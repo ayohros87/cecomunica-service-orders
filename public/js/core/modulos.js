@@ -39,7 +39,9 @@ window.MODULOS = (() => {
     // Usuarios y Cheila valide el recorrido. Las reglas ya admiten a todo el
     // personal (pide cualquiera, aprueba su jefe): abrirlo es agregar "caja"
     // a los demás roles de este mapa.
-    administrador: ["ordenes", "poc", "almacen", "inventario", "equipos", "pendientes", "facturacion", "caja", "vendedores", "centro", "contratos", "cotizaciones", "piezas", "firma"],
+    // "pagos" (solicitudes de pago, 2026-11-27): información financiera, solo
+    // administración y contabilidad (así lo exigen también las reglas).
+    administrador: ["ordenes", "poc", "almacen", "inventario", "equipos", "pendientes", "facturacion", "caja", "pagos", "vendedores", "centro", "contratos", "cotizaciones", "piezas", "firma"],
     gerente:       ["ordenes", "poc", "almacen", "inventario", "equipos", "centro", "contratos", "cotizaciones", "firma"],
     // inventario perdió "centro" el 2026-09-03: bodega asigna los seriales de
     // las gestiones desde Almacén · Asignar, ya no desde la ficha del cliente.
@@ -47,7 +49,7 @@ window.MODULOS = (() => {
     // contratos: archivo de CONSULTA (Alberto 2026-09-28). centro (D17, Alberto
     // 2026-10-01): contabilidad ve Finanzas, Centro de gestión y Clientes — el
     // Centro ES la entrada a clientes; ahí entra de consulta (sin gestiones).
-    contabilidad:  ["facturacion", "caja", "contratos", "centro", "firma"],
+    contabilidad:  ["facturacion", "caja", "pagos", "contratos", "centro", "firma"],
     vista:         ["ordenes", "poc", "firma"],
     tecnico:       ["ordenes", "poc", "firma"],
     // "no-devueltos" (2026-10-15): la jefa de taller cotiza la reposición de
@@ -115,6 +117,9 @@ window.MODULOS = (() => {
       { id: 'caja', label: 'Caja menuda', icon: 'banknote', href: '/caja/index.html',
         subtitulo: 'Reembolsos y anticipos',
         keywords: 'caja menuda gasto reembolso anticipo viatico peaje combustible estacionamiento factura efectivo' },
+      { id: 'pagos', label: 'Solicitudes de pago', icon: 'file-check', href: '/pagos/index.html',
+        subtitulo: 'Revisar, aprobar y pagar',
+        keywords: 'solicitud solicitudes pago pagos proveedor ach cheque aprobar revisar vobo visto bueno lote factura' },
     ]},
   ];
 

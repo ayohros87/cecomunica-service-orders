@@ -247,7 +247,7 @@ window.CajaUI = (() => {
       cajas.push(`<div class="cm-caja cm-caja--mal"><b>Contabilidad devolvió la rendición</b><br>${esc(g.rendicion_devuelta.motivo)}</div>`);
     }
     if (g.via === 'ach') {
-      cajas.push(`<div class="cm-caja">Pasa del tope de ${dinero(cfg.tope_recibo)}: no sale del fondo. Se paga por <b>ACH</b> con una solicitud de pago firmada.</div>`);
+      cajas.push(`<div class="cm-caja">Pasa del tope de ${dinero(cfg.tope_recibo)}: no sale del fondo. Se paga por <b>ACH</b> con solicitud de pago${g.solicitud_pago_numero ? ` (<b>${esc(g.solicitud_pago_numero)}</b>)` : ''}: revisión, aprobación y Vo.Bo.</div>`);
     }
     const e = g.entrega;
     const r = g.rendicion;

@@ -38,7 +38,7 @@ const gasto = (uid, extra = {}) => ({
 async function main() {
   const testEnv = await initializeTestEnvironment({
     projectId: process.env.GCLOUD_PROJECT || "demo-caja",
-    firestore: { rules: fs.readFileSync(path.join(__dirname, "../../firestore.rules"), "utf8"), host: "127.0.0.1", port: 8080 },
+    firestore: { rules: fs.readFileSync(path.join(__dirname, "../../firestore.rules"), "utf8"), host: "127.0.0.1", port: Number(process.env.EMU_FS_PORT) || 8080 },
   });
   await testEnv.clearFirestore();
   const sembrar = async (id, data) => testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -248,6 +248,37 @@ async function main() {
   await assertFails(mover("conta", "r1", { categoria: "Peaje" }, "reclasificado"));
   await assertSucceeds(mover("conta", "n1", { categoria: "Peaje" }, "reclasificado"));
   ok("un gasto que ya entró en una reposición no se reclasifica (el informe quedó congelado)");
+
+  // ── Solicitudes de pago (2026-11-27) ─────────────────────────────────
+  // Información financiera: la ven solo administración y contabilidad, y
+  // nadie la escribe desde el navegador (todo paso entra por la callable).
+  const sp = (uid, id) => doc(as(uid), `solicitudes_pago/${id}`);
+  const solicitud = { numero: "SP-0001", estado: "revision", beneficiario: "ZEGNATEX, S.A.", monto: 3373.16, mediante: "ach", concepto: "Alquiler" };
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "solicitudes_pago/sp1"), { ...solicitud, created_at: new Date() });
+  });
+  await assertSucceeds(getDoc(sp("conta", "sp1")));
+  await assertSucceeds(getDoc(sp("admin", "sp1")));
+  await assertSucceeds(getDocs(query(collection(as("admin2"), "solicitudes_pago"), where("estado", "in", ["borrador", "revision"]))));
+  for (const uid of ["tecnico", "jefa", "vendedor", "recepcion"]) {
+    await assertFails(getDoc(sp(uid, "sp1")));
+    await assertFails(getDocs(collection(as(uid), "solicitudes_pago")));
+  }
+  ok("las solicitudes de pago las ven solo administración y contabilidad");
+
+  for (const uid of ["conta", "admin", "admin2", "tecnico"]) {
+    await assertFails(addDoc(collection(as(uid), "solicitudes_pago"), { ...solicitud, estado: "borrador" }));
+    await assertFails(updateDoc(sp(uid, "sp1"), { estado: "aprobada" }));
+    await assertFails(updateDoc(sp(uid, "sp1"), { monto: 1 }));
+    await assertFails(deleteDoc(sp(uid, "sp1")));
+  }
+  ok("nadie crea, aprueba, cambia ni borra una solicitud desde el navegador: todo pasa por el servidor");
+
+  // Quién revisa y quién aprueba lo fija administración, no contabilidad.
+  await assertFails(setDoc(doc(as("conta"), "empresa/solicitudes_pago"), { revisor_uid: "conta", aprobador_uid: "conta" }));
+  await assertFails(setDoc(doc(as("tecnico"), "empresa/solicitudes_pago"), { revisor_uid: "tecnico", aprobador_uid: "admin" }));
+  await assertSucceeds(setDoc(doc(as("admin"), "empresa/solicitudes_pago"), { revisor_uid: "admin", aprobador_uid: "admin2" }));
+  ok("quién revisa y quién aprueba lo decide solo administración");
 
   await testEnv.cleanup();
   console.log(`\nCAJA MENUDA: ${n} grupos de reglas OK`);

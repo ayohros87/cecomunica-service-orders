@@ -1683,6 +1683,18 @@ service cloud.firestore {
       allow create, delete: if false;
     }
 
+    // ── Solicitudes de pago (2026-11-27) ─────────────────────────────────
+    // Un doc por solicitud (SP-0001). Información financiera: la ven solo
+    // administración y contabilidad. El navegador NO escribe: cada paso
+    // (preparar, enviar el lote, revisar, aprobar, devolver, Vo.Bo., pagar,
+    // anular) entra por la callable solicitudesPago, que mueve varias juntas,
+    // pone los consecutivos y manda un solo correo a quien le toca. Quién
+    // revisa y quién aprueba: empresa/solicitudes_pago (lo fija administración).
+    match /solicitudes_pago/{docId} {
+      allow get, list: if isSignedIn() && userRole() in ["administrador", "contabilidad"];
+      allow write: if false;
+    }
+
     // empresa/config guarda parámetros sensibles: umbrales de auto-envío de
     // cotizaciones (descuento_max_pct, total_max), seriales_editores_extra
     // (allowlist que salta el candado de seriales) e itbms_rate (tasa fiscal).

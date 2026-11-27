@@ -1,0 +1,64 @@
+/* Solicitudes de pago (2026-11-27). Prefijo .sp-. Reutiliza las piezas de
+   caja menuda (.cm-: tarjeta, formulario, detalle) y el kit de bandejas.
+   Pensada para el teléfono de quien aprueba: una columna, casillas grandes y
+   la barra de acciones pegada abajo. */
+
+.sp-wrap { max-width: 920px; padding-bottom: 40px; }
+body.sp-con-barra .sp-wrap { padding-bottom: 150px; }
+.sp-aviso { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px;
+  background: #FFFBEB; color: #92400E; }
+.sp-aviso[hidden] { display: none; }
+
+/* ── Tarjeta con casilla ──────────────────────────────────────────────── */
+.sp-todas { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin: 0 0 8px; font-size: 13px; color: var(--fg-3, #6b7280); }
+.sp-card { display: flex; align-items: stretch; background: #fff; border: 1px solid var(--border-subtle, #e5e7eb);
+  border-radius: var(--radius-lg, 10px); margin-bottom: 8px; overflow: hidden; }
+.sp-card.is-on { border-color: var(--accent, #0091D7); box-shadow: 0 0 0 1px var(--accent, #0091D7); background: #F5FBFF; }
+.sp-check { flex: none; width: 48px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.sp-check input { width: 22px; height: 22px; cursor: pointer; accent-color: var(--accent, #0091D7); }
+span.sp-check { cursor: default; width: 14px; }
+.sp-card-b { appearance: none; border: 0; background: transparent; flex: 1; min-width: 0; display: flex; align-items: flex-start;
+  gap: 12px; text-align: left; cursor: pointer; padding: 12px 14px 12px 0; font: inherit; color: inherit; }
+.sp-card-b:hover { background: rgba(11, 42, 71, .03); }
+.sp-card-b .cm-card-monto { min-width: 96px; }
+.sp-chips { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.sp-devuelta { color: #991B1B !important; font-weight: 600; }
+
+/* ── Barra de lo marcado ──────────────────────────────────────────────── */
+.sp-barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: flex; align-items: center; gap: 12px;
+  flex-wrap: wrap; padding: 12px 20px; background: #fff; border-top: 1px solid var(--border-default, #d1d5db);
+  box-shadow: 0 -6px 20px rgba(11, 42, 71, .12); }
+.sp-barra[hidden] { display: none; }
+.sp-barra-n { font-size: 14px; color: var(--fg-2, #374151); }
+.sp-barra-b { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.sp-barra-b .btn { min-height: 40px; }
+.sp-barra-no { font-size: 13px; color: #92400E; }
+/* Escritorio: la barra no tapa el menú lateral. */
+@media (min-width: 1025px) { .sp-barra { left: var(--rail-w, 72px); } }
+/* Teléfono: botones a todo lo ancho, el principal al final (bajo el pulgar),
+   dejando libre la esquina del botón del menú. */
+@media (max-width: 640px) {
+  .sp-barra { padding: 10px 12px 12px 84px; gap: 8px; }
+  .sp-barra-n { width: 100%; }
+  .sp-barra-b { margin-left: 0; width: 100%; justify-content: stretch; }
+  .sp-barra-b .btn { flex: 1 1 auto; justify-content: center; min-height: 44px; }
+  .sp-card-b { flex-wrap: wrap; }
+  .sp-card-b .cm-card-monto { min-width: 0; width: 100%; }
+  .sp-chips { flex-direction: row; width: 100%; justify-content: flex-start; }
+}
+
+/* ── Formulario y detalle ─────────────────────────────────────────────── */
+.sp-urgente { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; padding: 10px 12px;
+  border: 1px solid var(--border-default, #d1d5db); border-radius: var(--radius-md, 6px); }
+.sp-urgente input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.sp-urgente small { display: block; font-size: 12.5px; color: var(--fg-3, #6b7280); }
+.sp-fac { display: grid; grid-template-columns: 1fr 1.6fr 110px 32px; gap: 6px; margin-bottom: 6px; }
+.sp-fac-x { appearance: none; border: 0; background: transparent; font-size: 20px; line-height: 1; cursor: pointer;
+  color: var(--fg-3, #6b7280); }
+@media (max-width: 640px) { .sp-fac { grid-template-columns: 1fr 100px 32px; } .sp-fac [data-fac="descripcion"] { grid-column: 1 / -1; grid-row: 2; } }
+.sp-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sp-tabla th { text-align: left; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--fg-3, #6b7280);
+  padding: 4px 8px; border-bottom: 1px solid var(--border-default, #d1d5db); }
+.sp-tabla td { padding: 6px 8px; border-bottom: 1px solid var(--border-subtle, #e5e7eb); vertical-align: top; }
+.sp-tabla .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }

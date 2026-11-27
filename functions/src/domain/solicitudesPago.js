@@ -1,0 +1,369 @@
+// @ts-nocheck
+/* global window */
+// Solicitudes de pago — estados, quién puede hacer qué, validación, la hoja
+// para imprimir y los correos. Lógica PURA (sin Firestore). La comparten la
+// pantalla (pagos/index.html), la bandeja de caja menuda, el servidor
+// (callable solicitudesPago) y las pruebas
+// (functions/test/solicitudesPago.test.js).
+//
+// OJO: functions/src/domain/solicitudesPago.js es COPIA EXACTA de este
+// archivo. Si cambias uno, copia el otro: la prueba S9 falla si se separan.
+//
+// De dónde salen las reglas:
+//  · Cheila (contabilidad), cuestionario y muestras del 2026-11-26: se paga
+//    por ACH o cheque; la solicitud lleva factura y respaldo; firman
+//    preparado/solicitado, revisado (Zuleika Díaz), aprobado (Alberto Yohros)
+//    y Vo.Bo. (Sr. José/Joseph Bettsack; de $5,000 hacia arriba, el Sr.
+//    Michael). Al pagar se anota fecha, método, referencia del banco y mes.
+//    Lo que más tiempo le quita: buscar las firmas una por una.
+//  · Alberto, 2026-11-27: la revisión de Zuleika y su aprobación son pasos
+//    DENTRO del sistema; el Vo.Bo. del director sigue en papel, sobre una
+//    hoja que imprime el sistema con lo ya aprobado. Contabilidad manda las
+//    solicitudes EN LOTE, no una a una (salvo una urgente), y a quien le toca
+//    aprobar le llega un correo para que no se estanque.
+//
+// Recorrido (campo `estado`):
+//   borrador → revision → aprobacion → aprobada → por_pagar → pagada
+//   · borrador:   contabilidad la prepara (y aquí vuelve si la devuelven)
+//   · revision:   espera a quien revisa
+//   · aprobacion: espera a quien aprueba
+//   · aprobada:   se imprime y se lleva al Vo.Bo. del director (papel)
+//   · por_pagar:  ya tiene el Vo.Bo. (o no lo lleva): contabilidad paga
+//   salida: anulada (solo un borrador)
+//
+// Todo cambio de estado pasa por el servidor: el navegador no escribe en
+// solicitudes_pago (firestore.rules).
+(function () {
+  const CONFIG_DEFECTO = {
+    revisor_uid: null,
+    aprobador_uid: null,
+    // Quién pone el Vo.Bo. en papel, según el monto.
+    vobo_nombre: "Sr. Joseph Bettsack",
+    vobo_mayor_desde: 5000,
+    vobo_mayor_nombre: "Sr. Michael Bettsack",
+  };
+
+  // Información financiera: solo administración y contabilidad.
+  const ROLES = ["administrador", "contabilidad"];
+  const MEDIANTE = { ach: "ACH", cheque: "CHEQUE" };
+  const ESTADOS = {
+    borrador: { label: "Borrador", tono: "neutro" },
+    revision: { label: "Por revisar", tono: "aviso" },
+    aprobacion: { label: "Por aprobar", tono: "aviso" },
+    aprobada: { label: "Por Vo.Bo.", tono: "info" },
+    por_pagar: { label: "Por pagar", tono: "info" },
+    pagada: { label: "Pagada", tono: "listo" },
+    anulada: { label: "Anulada", tono: "neutro" },
+  };
+  const ABIERTAS = ["borrador", "revision", "aprobacion", "aprobada", "por_pagar"];
+  const MAX_FACTURAS = 20;
+  const MAX_ADJUNTOS = 8;
+  const MAX_LOTE = 50;
+  const MONTO_MAXIMO = 999999.99;
+
+  const num = (v) => {
+    const n = typeof v === "number" ? v : parseFloat(String(v == null ? "" : v).replace(/,/g, ""));
+    return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+  };
+  const centavos = (v) => Math.round((Number(v) || 0) * 100);
+  const texto = (s, max) => String(s == null ? "" : s).trim().replace(/\s+/g, " ").slice(0, max);
+  const dinero = (n) => `$${(Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const msDe = (t) => (t && typeof t.toMillis === "function" ? t.toMillis() : (t instanceof Date ? t.getTime() : Number(t) || 0));
+  // Panamá es UTC−5 todo el año.
+  const fechaPanama = (ms) => (ms ? new Date(ms - 5 * 3600000).toISOString().slice(0, 10) : "");
+  const dmy = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? iso.split("-").reverse().join("/") : "");
+  const numero = (n) => `SP-${String(n).padStart(4, "0")}`;
+  const numeroLote = (n) => `LT-${String(n).padStart(4, "0")}`;
+
+  function config(doc) {
+    const d = doc || {};
+    const uid = (v) => (typeof v === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(v) ? v : null);
+    const nombre = (v, def) => (typeof v === "string" ? v.trim().slice(0, 80) : def);
+    const desde = Number(d.vobo_mayor_desde);
+    return {
+      revisor_uid: uid(d.revisor_uid),
+      aprobador_uid: uid(d.aprobador_uid),
+      vobo_nombre: nombre(d.vobo_nombre, CONFIG_DEFECTO.vobo_nombre),
+      vobo_mayor_desde: Number.isFinite(desde) && desde > 0 ? desde : CONFIG_DEFECTO.vobo_mayor_desde,
+      vobo_mayor_nombre: nombre(d.vobo_mayor_nombre, CONFIG_DEFECTO.vobo_mayor_nombre),
+    };
+  }
+
+  // Sin quién revise y quién apruebe no se puede enviar nada. Y no puede ser
+  // la misma persona: son dos pares de ojos.
+  function configLista(cfg) {
+    const c = config(cfg);
+    return !!c.revisor_uid && !!c.aprobador_uid && c.revisor_uid !== c.aprobador_uid;
+  }
+
+  const puedePreparar = (rol) => ROLES.includes(rol);
+  // La reposición de caja menuda va sin Vo.Bo. (así es la de contabilidad).
+  const llevaVobo = (sp) => !!sp && sp.sin_vobo !== true;
+  // Quién firma el Vo.Bo.: cambia de $5,000 hacia arriba.
+  function voboDe(sp, cfg) {
+    if (!llevaVobo(sp)) return "";
+    const c = config(cfg);
+    return (num(sp.monto) || 0) >= c.vobo_mayor_desde ? c.vobo_mayor_nombre : c.vobo_nombre;
+  }
+
+  // Qué puede hacer `yo` ({uid, rol}) con la solicitud. El servidor decide con
+  // esta misma función.
+  function acciones(sp, yo, cfg) {
+    const out = [];
+    if (!sp || !yo || !yo.uid || !ROLES.includes(yo.rol)) return out;
+    const c = config(cfg);
+    switch (sp.estado) {
+      case "borrador": out.push("editar", "enviar", "anular"); break;
+      case "revision": if (yo.uid === c.revisor_uid) out.push("revisar", "devolver"); break;
+      case "aprobacion": if (yo.uid === c.aprobador_uid) out.push("aprobar", "devolver"); break;
+      case "aprobada": out.push("imprimir", "vobo"); break;
+      case "por_pagar": out.push("imprimir", "pagar"); break;
+      case "pagada": out.push("imprimir"); break;
+      default: break;
+    }
+    return out;
+  }
+
+  // La solicitud está esperando a `yo`.
+  function meToca(sp, yo, cfg) {
+    if (!sp || !yo || !ROLES.includes(yo.rol)) return false;
+    const c = config(cfg);
+    if (sp.estado === "revision") return yo.uid === c.revisor_uid;
+    if (sp.estado === "aprobacion") return yo.uid === c.aprobador_uid;
+    // Lo demás es trabajo de contabilidad (y de quien la preparó).
+    if (["borrador", "aprobada", "por_pagar"].includes(sp.estado)) {
+      return yo.rol === "contabilidad" || (sp.preparado && sp.preparado.por_uid === yo.uid);
+    }
+    return false;
+  }
+
+  // Una frase: en manos de quién está. `nombres` = { [uid]: nombre }.
+  function esperaA(sp, cfg, nombres = {}) {
+    const c = config(cfg);
+    switch (sp && sp.estado) {
+      case "borrador": return sp.devolucion ? `Devuelta por ${sp.devolucion.por_nombre || "quien revisa"}: corrígela y reenvíala` : "Sin enviar";
+      case "revision": return `Espera la revisión de ${nombres[c.revisor_uid] || "quien revisa"}`;
+      case "aprobacion": return `Espera la aprobación de ${nombres[c.aprobador_uid] || "quien aprueba"}`;
+      case "aprobada": return `Imprimir y llevar al Vo.Bo. de ${voboDe(sp, c) || "dirección"}`;
+      case "por_pagar": return "Lista para pagar";
+      default: return "";
+    }
+  }
+
+  // Valida lo que escribió contabilidad. Lista de problemas en sus palabras;
+  // vacía = se puede guardar.
+  function validar(f) {
+    const e = [];
+    const d = f || {};
+    const monto = num(d.monto);
+    if (texto(d.beneficiario, 120).length < 3) e.push("Escribe a quién se le paga.");
+    if (!(monto > 0)) e.push("Escribe el monto.");
+    else if (monto > MONTO_MAXIMO) e.push("El monto es demasiado grande.");
+    if (!MEDIANTE[d.mediante]) e.push("Elige si se paga por ACH o con cheque.");
+    if (texto(d.concepto, 300).length < 3) e.push("Escribe el concepto del pago.");
+    if (d.mes && !/^\d{4}-(0[1-9]|1[0-2])$/.test(String(d.mes))) e.push("El mes que se paga no es válido.");
+    const facturas = Array.isArray(d.facturas) ? d.facturas : [];
+    if (facturas.length > MAX_FACTURAS) e.push(`Máximo ${MAX_FACTURAS} facturas por solicitud.`);
+    let suma = 0;
+    for (const x of facturas) {
+      const m = num(x && x.monto);
+      if (!(m > 0)) { e.push("Cada factura lleva su monto."); break; }
+      suma += centavos(m);
+    }
+    // Si se detallan facturas, tienen que sumar lo que se pide pagar.
+    if (facturas.length && monto > 0 && !e.length && suma !== centavos(monto)) {
+      e.push(`Las facturas suman ${dinero(suma / 100)} y la solicitud dice ${dinero(monto)}.`);
+    }
+    if ((Array.isArray(d.adjuntos) ? d.adjuntos : []).length > MAX_ADJUNTOS) e.push(`Máximo ${MAX_ADJUNTOS} adjuntos.`);
+    return e;
+  }
+
+  // Lo que se guarda de un formulario ya validado (sin estado ni firmas).
+  function contenido(f) {
+    const d = f || {};
+    return {
+      beneficiario: texto(d.beneficiario, 120),
+      monto: num(d.monto),
+      mediante: d.mediante,
+      concepto: texto(d.concepto, 300),
+      mes: /^\d{4}-(0[1-9]|1[0-2])$/.test(String(d.mes || "")) ? String(d.mes) : "",
+      solicitado_por: texto(d.solicitado_por, 80),
+      facturas: (Array.isArray(d.facturas) ? d.facturas : []).slice(0, MAX_FACTURAS).map((x) => ({
+        numero: texto(x.numero, 40), monto: num(x.monto), descripcion: texto(x.descripcion, 200),
+      })),
+      adjuntos: (Array.isArray(d.adjuntos) ? d.adjuntos : []).slice(0, MAX_ADJUNTOS)
+        .filter((a) => a && typeof a.path === "string" && a.path)
+        .map((a) => ({ path: String(a.path).slice(0, 300), tipo: texto(a.tipo, 60), nombre: texto(a.nombre, 80) })),
+    };
+  }
+
+  // ── Lo que nace de caja menuda ─────────────────────────────────────────
+  // Un reembolso que pasa del tope no sale del fondo: se paga por ACH con
+  // solicitud de pago. Ya trae el visto bueno del jefe.
+  function desdeGasto(g) {
+    const dia = (t) => fechaPanama(msDe(t));
+    const consta = [{ que: "Pedido", por: g.solicitante_nombre || "", fecha: dia(g.created_at) }];
+    if (g.aprobacion) consta.push({ que: "Visto bueno del jefe", por: g.aprobacion.por_nombre || "", fecha: dia(g.aprobacion.at) });
+    return {
+      beneficiario: texto(g.solicitante_nombre, 120),
+      monto: num(g.monto),
+      mediante: "ach",
+      concepto: texto(`Reembolso: ${g.concepto || ""}`, 300),
+      mes: "",
+      solicitado_por: texto(g.solicitante_nombre, 80),
+      facturas: [{ numero: texto(g.factura_numero, 40), monto: num(g.monto),
+        descripcion: texto([g.concepto, g.proveedor, g.categoria, dmy(g.fecha_gasto)].filter(Boolean).join(" · "), 200) }],
+      adjuntos: (Array.isArray(g.recibos) ? g.recibos : []).slice(0, MAX_ADJUNTOS)
+        .map((a) => ({ path: String(a.path || "").slice(0, 300), tipo: texto(a.tipo, 60), nombre: texto(a.nombre, 80) })),
+      consta,
+    };
+  }
+
+  // El cheque que repone el fondo, a nombre de quien lo custodia. En el
+  // formato de contabilidad va sin Vo.Bo., y lleva la lista de recibos.
+  function desdeReposicion(r) {
+    const items = Array.isArray(r.items) ? r.items : [];
+    return {
+      beneficiario: texto(r.created_by_nombre, 120),
+      monto: num(r.total),
+      mediante: "cheque",
+      concepto: texto(`Reembolso de caja menuda ${r.desde || ""} al ${r.hasta || ""}`, 300),
+      mes: "",
+      solicitado_por: "",
+      facturas: [],
+      adjuntos: [],
+      sin_vobo: true,
+      recibos: items.slice(0, 200).map((it) => ({ numero: it.numero || "", fecha: it.fecha || "", beneficiario: it.beneficiario || "",
+        categoria: it.categoria || "", concepto: it.concepto || "", aprobo: it.aprobo || "", monto: num(it.monto) || 0 })),
+      consta: [{ que: `Reposición ${r.numero || ""} preparada`, por: r.created_by_nombre || "", fecha: r.fecha || "" }],
+    };
+  }
+
+  // ── El monto en letras ─────────────────────────────────────────────────
+  const UNI = ["", "UN", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO", "NUEVE", "DIEZ", "ONCE", "DOCE",
+    "TRECE", "CATORCE", "QUINCE", "DIECISÉIS", "DIECISIETE", "DIECIOCHO", "DIECINUEVE", "VEINTE", "VEINTIÚN",
+    "VEINTIDÓS", "VEINTITRÉS", "VEINTICUATRO", "VEINTICINCO", "VEINTISÉIS", "VEINTISIETE", "VEINTIOCHO", "VEINTINUEVE"];
+  const DEC = ["", "", "", "TREINTA", "CUARENTA", "CINCUENTA", "SESENTA", "SETENTA", "OCHENTA", "NOVENTA"];
+  const CEN = ["", "CIENTO", "DOSCIENTOS", "TRESCIENTOS", "CUATROCIENTOS", "QUINIENTOS", "SEISCIENTOS", "SETECIENTOS",
+    "OCHOCIENTOS", "NOVECIENTOS"];
+  function hasta999(n) {
+    if (n === 100) return "CIEN";
+    const r = n % 100;
+    const dec = r < 30 ? UNI[r] : DEC[Math.floor(r / 10)] + (r % 10 ? ` Y ${UNI[r % 10]}` : "");
+    return [CEN[Math.floor(n / 100)], dec].filter(Boolean).join(" ");
+  }
+  // 183.18 → "CIENTO OCHENTA Y TRES CON 18/100". Hasta 999,999.99.
+  function enLetras(monto) {
+    const c = centavos(monto);
+    if (monto === "" || monto == null || !Number.isFinite(Number(monto)) || c < 0 || c >= 100000000) return "";
+    const entero = Math.floor(c / 100);
+    const miles = Math.floor(entero / 1000), resto = entero % 1000;
+    const partes = [];
+    if (miles) partes.push(miles === 1 ? "MIL" : `${hasta999(miles)} MIL`);
+    // "UN" solo va delante de MIL: al final es UNO (VEINTIUNO, TREINTA Y UNO).
+    if (resto) partes.push(hasta999(resto).replace(/VEINTIÚN$/, "VEINTIUNO").replace(/(^| )UN$/, "$1UNO"));
+    return `${partes.join(" ") || "CERO"} CON ${String(c % 100).padStart(2, "0")}/100`;
+  }
+
+  const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+    "octubre", "noviembre", "diciembre"];
+  // "2026-11-18" → "18 de noviembre de 2026"
+  function fechaLarga(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+    return m ? `${Number(m[3])} de ${MESES_LARGOS[Number(m[2]) - 1]} de ${m[1]}` : "";
+  }
+
+  // ── La hoja para imprimir ──────────────────────────────────────────────
+  // El formato de contabilidad: "Páguese a la orden de · La suma de (en
+  // letras) · En concepto de · Mediante" y las casillas de firma. Lo que ya
+  // se firmó en el sistema sale sellado con nombre y fecha; el Vo.Bo. queda
+  // en blanco para la firma a mano. `hoy` es YYYY-MM-DD.
+  function hoja(sp, cfg, { hoy = "" } = {}) {
+    const s = sp || {};
+    const dia = (t) => fechaPanama(msDe(t));
+    const sello = (f) => (f && f.at ? `En el sistema · ${dmy(dia(f.at))}` : "");
+    const firmas = [
+      s.solicitado_por
+        ? { rol: "Solicitado por", nombre: s.solicitado_por, sello: (s.consta || []).some((c) => c.que === "Pedido") ? `En el sistema · ${dmy((s.consta.find((c) => c.que === "Pedido") || {}).fecha)}` : "" }
+        : { rol: "Preparado por", nombre: (s.preparado && s.preparado.por_nombre) || "", sello: sello(s.preparado) },
+      { rol: "Revisado por", nombre: (s.revision && s.revision.por_nombre) || "", sello: sello(s.revision) },
+      { rol: "Aprobado", nombre: (s.aprobacion && s.aprobacion.por_nombre) || "", sello: sello(s.aprobacion) },
+    ];
+    if (llevaVobo(s)) firmas.push({ rol: "Vo.Bo.", nombre: voboDe(s, cfg), sello: "" });
+    const consta = (Array.isArray(s.consta) ? s.consta : []).map((c) => ({ que: c.que, por: c.por, fecha: c.fecha }));
+    const paso = (que, f) => { if (f && f.at) consta.push({ que, por: f.por_nombre || "", fecha: dia(f.at) }); };
+    paso(s.solicitado_por ? "Solicitud preparada" : "Preparada", s.preparado);
+    paso("Revisada", s.revision);
+    paso("Aprobada", s.aprobacion);
+    if (s.pago && s.pago.at) {
+      consta.push({ que: `Pagada (${MEDIANTE[s.pago.metodo] || ""} ${s.pago.referencia || ""})`.replace(/\s+\)/, ")"),
+        por: s.pago.por_nombre || "", fecha: s.pago.fecha || dia(s.pago.at) });
+    }
+    return {
+      ref: s.numero || "",
+      fecha: dia(s.envio && s.envio.at) || dia(s.created_at) || hoy,
+      beneficiario: s.beneficiario || "",
+      monto: num(s.monto) || 0,
+      letras: enLetras(s.monto),
+      mediante: MEDIANTE[s.mediante] || "",
+      concepto: s.concepto || "",
+      urgente: s.urgente === true,
+      detalle: (Array.isArray(s.facturas) ? s.facturas : []).map((x) => ({ factura: x.numero || "", monto: num(x.monto) || 0, descripcion: x.descripcion || "" })),
+      recibos: Array.isArray(s.recibos) ? s.recibos : [],
+      consta,
+      firmas,
+    };
+  }
+
+  // ── Los correos ────────────────────────────────────────────────────────
+  // UN correo por envío, con todas las solicitudes que se movieron juntas:
+  // el lote llega entero a quien le toca, no un correo por solicitud.
+  //   paso: "revision"   → a quien revisa (contabilidad envió el lote)
+  //         "aprobacion" → a quien aprueba (ya están revisadas)
+  //         "aprobada"   → a quien las preparó (imprimir / pagar)
+  //         "devuelta"   → a quien las preparó (corregir y reenviar)
+  function aviso(paso, lista, { por = "", motivo = "", urgente = false } = {}) {
+    const sps = (lista || []).filter(Boolean);
+    if (!sps.length) return null;
+    const total = sps.reduce((n, s) => n + centavos(s.monto), 0) / 100;
+    const n = sps.length;
+    const una = n === 1 ? sps[0] : null;
+    const cuantas = una ? `${una.numero || "Solicitud de pago"}: ${una.beneficiario} ${dinero(una.monto)}` : `${n} solicitudes de pago (${dinero(total)})`;
+    const urg = urgente || sps.some((s) => s.urgente === true);
+    const pre = urg ? "URGENTE · " : "";
+    const filas = sps.map((s) => [s.numero || "", `${s.beneficiario || ""} — ${s.concepto || ""}`, dinero(s.monto)]);
+    const base = { n, total, urgente: urg, filas };
+    if (paso === "revision") {
+      return { ...base, asunto: `${pre}Por revisar · ${cuantas}`,
+        intro: `${por || "Contabilidad"} te envió ${una ? "una solicitud de pago" : `${n} solicitudes de pago`} para revisar${urg ? ", con urgencia" : ""}.`,
+        cta: { label: una ? "Revisar la solicitud" : "Revisar el lote", path: "/pagos/index.html?ver=mias" } };
+    }
+    if (paso === "aprobacion") {
+      return { ...base, asunto: `${pre}Por aprobar · ${cuantas}`,
+        intro: `${por || "Quien revisa"} ya revisó ${una ? "esta solicitud de pago" : `estas ${n} solicitudes de pago`}. Falta tu aprobación.`,
+        cta: { label: una ? "Aprobar la solicitud" : "Aprobar el lote", path: "/pagos/index.html?ver=mias" } };
+    }
+    if (paso === "aprobada") {
+      const conVobo = sps.some(llevaVobo);
+      return { ...base, asunto: `${pre}Aprobada${una ? "" : "s"} · ${cuantas}`,
+        intro: `${por || "Quien aprueba"} aprobó ${una ? "la solicitud" : `${n} solicitudes`}. ${conVobo ? "Imprime la hoja y llévala al Vo.Bo." : "Ya se puede pagar."}`,
+        cta: { label: conVobo ? "Imprimir para el Vo.Bo." : "Ver para pagar", path: "/pagos/index.html?ver=mias" } };
+    }
+    if (paso === "devuelta") {
+      return { ...base, motivo, asunto: `${pre}Devuelta${una ? "" : "s"} · ${cuantas}`,
+        intro: `${por || "Quien revisa"} devolvió ${una ? "la solicitud" : `${n} solicitudes`}: ${motivo}`,
+        cta: { label: "Corregir y reenviar", path: "/pagos/index.html?ver=mias" } };
+    }
+    return null;
+  }
+
+  const API = {
+    CONFIG_DEFECTO, ROLES, MEDIANTE, ESTADOS, ABIERTAS, MAX_FACTURAS, MAX_ADJUNTOS, MAX_LOTE, MONTO_MAXIMO,
+    num, dinero, fechaPanama, numero, numeroLote, config, configLista, puedePreparar, llevaVobo, voboDe,
+    acciones, meToca, esperaA, validar, contenido, desdeGasto, desdeReposicion,
+    enLetras, fechaLarga, hoja, aviso,
+  };
+
+  if (typeof window !== "undefined") window.SolicitudesPago = API;
+  if (typeof module !== "undefined" && module.exports) module.exports = API;
+})();

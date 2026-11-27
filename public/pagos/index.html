@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link rel="preconnect" href="https://www.gstatic.com">
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="dns-prefetch" href="https://securetoken.googleapis.com">
+  <link rel="preload" href="/brand/fonts/ibm-plex-sans-400-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/brand/fonts/barlow-700-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/svg+xml" href="/brand/cecomunica-monogram.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0B2A47">
+  <meta charset="UTF-8">
+  <title>Solicitudes de pago - Cecomunica</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="../css/ceco-ui.css">
+  <link rel="stylesheet" href="../css/ceco-rail.css">
+  <link rel="stylesheet" href="../css/bandeja.css">
+  <link rel="stylesheet" href="../css/caja.css">
+  <link rel="stylesheet" href="../css/pagos.css">
+
+  <script src="../js/core/modulos.js"></script>
+  <script src="../js/core/layout.js"></script>
+  <script src="../js/core/roles.js"></script>
+  <script src="../js/core/formatting.js"></script>
+  <script type="module" src="/js/entry/pagos-index.js"></script>
+</head>
+<body>
+  <div class="cc-app">
+  <div id="rail-mount"></div>
+  <div class="cc-work">
+
+<div id="topbar-mount"></div>
+<script>
+  Layout.renderTopbarFor('index', {
+    title: '<i data-lucide="file-check"></i> Solicitudes de pago',
+  });
+</script>
+
+<!-- Solicitudes de pago (2026-11-27). Una sola lista para contabilidad (que
+     prepara y envía en lote), quien revisa y quien aprueba. Pensada para el
+     teléfono de quien aprueba: una columna, casilla para marcar varias y la
+     barra de acciones abajo. -->
+<div class="app-wrap sp-wrap">
+  <p class="cm-aviso sp-aviso" id="spAviso" hidden></p>
+  <div class="bj-barra">
+    <div class="bj-filtros" id="spFiltros" role="tablist" aria-label="Filtrar"></div>
+    <span class="push"></span>
+    <input type="month" id="spMesVer" class="form-input cc-mes" title="Mes de las terminadas y del Excel" aria-label="Mes">
+    <button type="button" class="btn btn-ghost btn-sm" id="spExcel"><i data-lucide="file-spreadsheet"></i> Excel del mes</button>
+    <button type="button" class="btn btn-ghost btn-sm" id="spConfig" hidden><i data-lucide="settings-2"></i> Quién aprueba</button>
+    <button type="button" class="btn btn-accent btn-sm" id="spNueva"><i data-lucide="plus"></i> Nueva solicitud</button>
+  </div>
+  <div id="spLista"><div class="cm-vacio">Cargando…</div></div>
+</div>
+<div class="sp-barra" id="spBarra" hidden></div>
+
+  </div> <!-- /cc-work -->
+  </div> <!-- /cc-app -->
+  <script>document.addEventListener('DOMContentLoaded', () => Layout.initRail('pagos'));</script>
+</body>
+</html>

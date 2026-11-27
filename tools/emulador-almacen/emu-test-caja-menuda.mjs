@@ -14,8 +14,10 @@
 //      solo se comprueba que la columna pinta).
 //   7) El fondo: arqueo y reposición, con el informe de contabilidad.
 //   8) Viático: se pide sin factura, se aprueba y se cobra (2026-11-27).
-//   9) Solicitud de pago en papel: la hoja del reembolso por ACH (con Vo.Bo.)
-//      y la del cheque de la reposición, con lo que ya se aprobó.
+//   9) Lo que no se paga del fondo sale con SOLICITUD DE PAGO: el reembolso
+//      por ACH (2) y el cheque de la reposición. Aquí se crea el borrador y
+//      el servidor la lleva hasta el pago; la pantalla de solicitudes tiene
+//      su propio recorrido (emu-test-solicitudes-pago.mjs).
 //
 // Uso: emulador con auth,firestore,hosting (dist/ compilado). Este script
 // siembra sus propios usuarios y dispara el trigger a mano (sin emulador de
@@ -82,7 +84,7 @@ const admin = require('firebase-admin');
 admin.initializeApp({ projectId: 'cecomunica-service-orders' });
 const db = admin.firestore();
 const trigger = require('./src/triggers/caja/onCajaMenudaWrite');
-const CALLABLES = { cajaMenudaReponer: require('./src/callable/cajaMenudaReponer') };
+const CALLABLES = { cajaMenudaReponer: require('./src/callable/cajaMenudaReponer'), solicitudesPago: require('./src/callable/solicitudesPago') };
 
 let fallos = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FALLA ') + m); if (!c) fallos++; };
@@ -101,13 +103,18 @@ for (const [uid, u] of Object.entries(GENTE)) {
   await admin.auth().createUser({ uid, email: u.email, password: PASS, displayName: u.nombre });
   await db.doc(`usuarios/${uid}`).set({ ...u, activo: true });
 }
-for (const col of ['caja_menuda', 'caja_menuda_reposiciones', 'mail_queue']) {
+for (const col of ['caja_menuda', 'caja_menuda_reposiciones', 'solicitudes_pago', 'mail_queue']) {
   const s = await db.collection(col).get();
   await Promise.all(s.docs.map(d => d.ref.delete()));
 }
 await db.doc('contadores/caja_menuda').delete().catch(() => {});
 await db.doc('contadores/caja_menuda_reposiciones').delete().catch(() => {});
 await db.doc('empresa/caja_menuda').delete().catch(() => {});
+await db.doc('contadores/solicitudes_pago').delete().catch(() => {});
+// Quién revisa y quién aprueba las solicitudes de pago.
+await db.doc('empresa/solicitudes_pago').set({ revisor_uid: 'zuleika', aprobador_uid: 'alberto' });
+const sps = async () => (await db.collection('solicitudes_pago').get()).docs.map(d => ({ id: d.id, ...d.data() }));
+const llamarSP = (uid, data) => CALLABLES.solicitudesPago.run({ data, auth: { uid, token: {} } }).then(r => r, e => e.code || e.message);
 
 // Una imagen de verdad para la factura (la página la comprime a JPEG).
 const FOTO = path.join(os.tmpdir(), 'caja-factura-prueba.png');
@@ -243,17 +250,42 @@ await abrirTarjeta(zul, g2.id); await accion(zul, 'aprobar'); await servidor();
 await alb.ir('/caja/contabilidad.html', { esperar: 1500 });
 ok(/Reembolsos por ACH/.test(await alb.texto('#ccKpis')) && /\$35\.00/.test(await alb.texto('#ccKpis')), 'el KPI de ACH lo separa del efectivo');
 await alb.page.click(`#ccLista [data-cm-id="${g2.id}"]`); await alb.quieto(600);
-ok(!!(await alb.page.$('#ccDetalle [data-cc-solicitud]')) && /solicitud de pago firmada/.test(await alb.texto('#ccDetalle')),
-  'aprobado y por ACH: la bandeja ofrece imprimir la solicitud de pago');
-await alb.page.click('#ccDetalle [data-cc-accion="pagar"]');
-await alb.page.waitForSelector(`${hoja} #cmEntRef`, { timeout: 5000 });
-ok(/cuando la solicitud de pago tenga sus firmas/.test(await alb.texto(hoja)), 'y al registrar el pago recuerda que va con la solicitud firmada');
-await accion(alb, 'ok');
-ok(/referencia/i.test(await ultimoToast(alb)), `sin referencia del ACH no se registra: "${await ultimoToast(alb)}"`);
-await escribir(alb, '#cmEntRef', 'ACH-778899');
-await accion(alb, 'ok'); await servidor();
+ok(!!(await alb.page.$('#ccDetalle [data-cc-solicitud]')) && !(await alb.page.$('#ccDetalle [data-cc-accion="pagar"]')) && /con solicitud de pago/.test(await alb.texto('#ccDetalle')),
+  'aprobado y por ACH: no se paga a mano, la bandeja ofrece crear la solicitud de pago');
+await alb.page.click('#ccDetalle [data-cc-solicitud]'); await alb.quieto(1500, 15000);
+await servidor();
+let spAch = (await sps()).find(x => x.origen?.id === g2.id);
 g2 = await porConcepto('Gasolina gira');
-ok(g2.estado === 'pagado' && g2.entrega.metodo === 'ach' && g2.entrega.referencia === 'ACH-778899', 'pagado por ACH con su referencia');
+ok(!!spAch && spAch.numero === 'SP-0001' && spAch.estado === 'borrador' && spAch.mediante === 'ach' && spAch.monto === 35 && spAch.beneficiario === 'Cheila Sánchez'
+  && spAch.solicitado_por === 'Cheila Sánchez' && spAch.preparado.por_uid === 'alberto' && spAch.adjuntos.length === 1,
+  `nace el borrador SP-0001 con los datos y la factura del gasto: ${JSON.stringify(spAch && { n: spAch.numero, m: spAch.monto, b: spAch.beneficiario, a: spAch.adjuntos.length })}`);
+ok(spAch.consta.map(c => `${c.que}:${c.por}`).join(' | ') === 'Pedido:Cheila Sánchez | Visto bueno del jefe:Zuleika Diaz', `y consta quién pidió y el visto bueno del jefe: ${spAch.consta.map(c => c.que).join(', ')}`);
+ok(g2.solicitud_pago_numero === 'SP-0001' && g2.estado === 'aprobado', 'el gasto queda amarrado a su solicitud y sigue por pagar');
+ok(/Solicitud SP-0001/.test(await alb.texto('#ccDetalle')) && !(await alb.page.$('#ccDetalle [data-cc-solicitud]')) && !(await alb.page.$('#ccDetalle [data-cc-accion="rechazar"]')),
+  'la bandeja muestra la solicitud; con ella en curso ya no se crea otra ni se rechaza el gasto');
+ok(await llamarSP('alberto', { accion: 'guardar', origen: { tipo: 'caja_gasto', id: g2.id } }) === 'failed-precondition', 'el servidor no deja crear dos solicitudes del mismo gasto');
+ok(await llamarSP('alberto', { accion: 'guardar', origen: { tipo: 'caja_gasto', id: g1.id } }) === 'failed-precondition', 'ni una solicitud para lo que se pagó en efectivo');
+// El resto del camino (lo recorre la pantalla de Solicitudes de pago): lote,
+// revisión, aprobación, Vo.Bo. en papel y pago.
+const nMq = (await correos()).length;
+const env = await llamarSP('alberto', { accion: 'enviar', ids: [spAch.id] });
+ok(env.lote === 'LT-0001' && (await correos()).length === nMq + 1 && (await correos())[nMq].to === GENTE.zuleika.email && /^Por revisar · SP-0001: Cheila Sánchez \$35\.00/.test((await correos())[nMq].subject),
+  `enviada en el lote ${env.lote}: a quien revisa le llega su correo — ${(await correos())[nMq]?.subject}`);
+ok(await llamarSP('alberto', { accion: 'aprobar', ids: [spAch.id] }) === 'failed-precondition', 'no se aprueba sin pasar por la revisión');
+await llamarSP('zuleika', { accion: 'revisar', ids: [spAch.id] });
+ok((await correos())[nMq + 1].to === GENTE.alberto.email && /^Por aprobar · SP-0001/.test((await correos())[nMq + 1].subject), `revisada: le llega a quien aprueba — ${(await correos())[nMq + 1]?.subject}`);
+await llamarSP('alberto', { accion: 'aprobar', ids: [spAch.id] });
+ok((await sps()).find(x => x.id === spAch.id).estado === 'aprobada' && /Imprime la hoja y llévala al Vo\.Bo\./.test((await correos())[nMq + 2].text), 'aprobada: queda por el Vo.Bo. en papel y se le avisa a quien la preparó');
+ok(await llamarSP('cheila', { accion: 'pagar', id: spAch.id, fecha: '2026-01-01', referencia: 'X' }) === 'failed-precondition', 'sin el Vo.Bo. no se paga');
+await llamarSP('cheila', { accion: 'vobo', ids: [spAch.id] });
+ok(await llamarSP('cheila', { accion: 'pagar', id: spAch.id, fecha: '2026-01-01', referencia: '' }) === 'invalid-argument', 'sin la referencia del banco no se registra el pago');
+await llamarSP('cheila', { accion: 'pagar', id: spAch.id, fecha: '2026-01-01', referencia: 'ACH-778899' });
+await servidor();
+spAch = (await sps()).find(x => x.id === spAch.id);
+g2 = await porConcepto('Gasolina gira');
+ok(spAch.estado === 'pagada' && spAch.pago.referencia === 'ACH-778899' && spAch.vobo.firmante === 'Sr. Joseph Bettsack' && spAch.historial.map(h => h.accion).join('>') === 'preparada>enviada a revisión>revisada>aprobada>Vo.Bo. recibido>pagada',
+  `la solicitud queda pagada, con todo su recorrido: ${spAch.historial.map(h => h.accion).join(' > ')}`);
+ok(g2.estado === 'pagado' && g2.entrega.metodo === 'ach' && g2.entrega.referencia === 'ACH-778899' && g2.entrega.por_uid === 'cheila', 'y el gasto de caja queda pagado por ACH con su referencia, en el mismo paso');
 mq = await correos();
 ok(/te pagaron \$35\.00 por ACH/.test(mq[mq.length - 1].subject) && mq[mq.length - 1].to === GENTE.cheila.email, `a quien pidió le llega el aviso del ACH: ${mq[mq.length - 1].subject}`);
 
@@ -488,7 +520,7 @@ await zul.page.waitForSelector(`${hoja} [data-cm-det]`, { timeout: 6000 }).catch
 ok(/Viático: no lleva factura/.test(await zul.texto(hoja)), 'la jefa ve que es un viático sin factura');
 await accion(zul, 'aprobar'); await servidor();
 await cheE.ir(`/caja/contabilidad.html?g=${g5.id}`, { esperar: 1800 });
-ok(!(await cheE.page.$('#ccDetalle [data-cc-solicitud]')), 'un viático en efectivo no lleva solicitud de pago');
+ok(!(await cheE.page.$('#ccDetalle [data-cc-solicitud]')) && !!(await cheE.page.$('#ccDetalle [data-cc-accion="pagar"]')), 'un viático en efectivo no lleva solicitud de pago: se paga de la caja');
 // Cheila lo pidió y, ya aprobado por su jefa, lo paga ella misma como custodia.
 await cheE.page.click('#ccDetalle [data-cc-accion="pagar"]');
 await cheE.page.waitForSelector(`${hoja} #cmEntMonto`, { timeout: 5000 });
@@ -500,67 +532,34 @@ await cheE.ir('/caja/contabilidad.html', { esperar: 1800 });
 fondoTxt = await cheE.texto('#ccFondo');
 ok(/\$195\.00/.test(fondoTxt) && /1 recibo pagado sin reponer: \$5\.00/.test(fondoTxt), `y el fondo lo descuenta: ${fondoTxt.replace(/\s+/g, ' ').slice(0, 90)}`);
 
-// ═══ 9) Solicitud de pago en papel ═════════════════════════════════════════
-// Lo que no sale del fondo se paga con la SOLICITUD DE PAGO de contabilidad.
-// El sistema imprime la hoja con lo que ya se aprobó; las firmas y el Vo.Bo.
-// del director van a mano.
-console.log('\n9) Solicitud de pago en papel');
-const hojaImpresa = (s) => s.page.evaluate(() => { const h = window.__hoja || ''; window.__hoja = ''; return h; });
-const plano = (h) => h.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-await cheE.page.click('#ccFiltros [data-f="hechos"]'); await cheE.quieto(600);
-await cheE.page.click(`#ccLista [data-cm-id="${g1.id}"]`); await cheE.quieto(600);
-ok(!(await cheE.page.$('#ccDetalle [data-cc-solicitud]')), 'lo que se pagó del fondo no tiene solicitud de pago');
-await cheE.page.click(`#ccLista [data-cm-id="${g2.id}"]`); await cheE.quieto(600);
-await cheE.page.click('#ccDetalle [data-cc-solicitud]'); await cheE.quieto(300);
-const htmlAch = await hojaImpresa(cheE);
-const sp = plano(htmlAch);
-ok(/C COMUNICA, S\.A\./.test(sp) && /SOLICITUD DE PAGO/.test(sp) && /Páguese a la orden de: CHEILA SÁNCHEZ/.test(sp)
-  && /La suma de: B\/\.35\.00 \(TREINTA Y CINCO CON 00\/100\)/.test(sp) && /Mediante: ACH/.test(sp) && /Reembolso: Gasolina gira Colón/.test(sp),
-  `la hoja del ACH sale en el formato de contabilidad: ${sp.slice(sp.indexOf('SOLICITUD'), sp.indexOf('SOLICITUD') + 150)}`);
-ok(/Ya consta en el sistema · CM-0002/.test(sp) && /Pedido — Cheila Sánchez/.test(sp) && /Aprobado — Zuleika Diaz/.test(sp) && /Pagado \(ACH ACH-778899\) — Alberto Yohros/.test(sp),
-  'con lo que ya se aprobó en el sistema: quién pidió, quién aprobó y el pago');
-ok(/Solicitado por: Cheila Sánchez/.test(sp) && /Revisado por: Lic\. Zuleika Díaz/.test(sp) && /Aprobado: Ing\. Alberto Yohros/.test(sp) && /Vo\.Bo\.: Sr\. Joseph Bettsack/.test(sp)
-  && (htmlAch.match(/class="firma"/g) || []).length === 4, 'y las cuatro casillas para firmar a mano, la última el Vo.Bo.');
-
+// ═══ 9) El cheque de la reposición sale con solicitud de pago ══════════════
+console.log('\n9) La reposición pide su cheque con solicitud de pago');
 await cheE.page.$eval('#ccFondo [data-cc-fondo="historial"]', b => b.click());
 await cheE.page.waitForSelector(`${hoja} .cc-rep`, { timeout: 5000 });
 ok(!(await cheE.page.$(`${hoja} [data-rep-solicitud="${arq.id}"]`)), 'un arqueo suelto no pide cheque: no tiene solicitud');
-await cheE.page.click(`${hoja} [data-rep-solicitud="${rep.id}"]`); await cheE.quieto(300);
-const htmlRep = await hojaImpresa(cheE);
-const sr = plano(htmlRep);
-ok(/Páguese a la orden de: CHEILA SÁNCHEZ/.test(sr) && /B\/\.29\.75 \(VEINTINUEVE CON 75\/100\)/.test(sr) && /Mediante: CHEQUE/.test(sr)
-  && /Reembolso de caja menuda CM-0001 al CM-0003/.test(sr), `la del cheque de la reposición: ${sr.slice(sr.indexOf('Páguese'), sr.indexOf('Páguese') + 150)}`);
-ok(/Preparado por: Cheila Sánchez/.test(sr) && !/Vo\.Bo\./.test(sr) && (htmlRep.match(/class="firma"/g) || []).length === 3, 'va con tres firmas, sin Vo.Bo., como la de contabilidad');
-ok(/Recibos de esta reposición \(2\)/.test(sr) && /CM-0001 .* Peaje corredor sur visita banco Zuleika Diaz 12\.50/.test(sr) && /Total 29\.75/.test(sr),
-  'y lleva la lista de recibos con quién aprobó cada uno');
+await cheE.page.click(`${hoja} [data-rep-solicitud="${rep.id}"]`); await cheE.quieto(1500, 15000);
+const spRep = (await sps()).find(x => x.origen?.tipo === 'caja_reposicion');
+ok(!!spRep && spRep.numero === 'SP-0002' && spRep.estado === 'borrador' && spRep.mediante === 'cheque' && spRep.monto === 29.75 && spRep.sin_vobo === true
+  && spRep.beneficiario === 'Cheila Sánchez' && spRep.concepto === 'Reembolso de caja menuda CM-0001 al CM-0003',
+  `nace el borrador del cheque, a nombre de quien custodia y sin Vo.Bo.: ${JSON.stringify(spRep && { n: spRep.numero, m: spRep.monto, b: spRep.beneficiario })}`);
+ok(spRep.recibos.length === 2 && spRep.recibos[0].numero === 'CM-0001' && spRep.recibos[0].aprobo === 'Zuleika Diaz', 'con la lista de recibos y quién aprobó cada uno');
+ok(/Solicitud SP-0002/.test(await cheE.texto(hoja)) && !(await cheE.page.$(`${hoja} [data-rep-solicitud="${rep.id}"]`)), 'la reposición muestra su solicitud y no deja crear otra');
+ok(await llamarSP('cheila', { accion: 'guardar', origen: { tipo: 'caja_reposicion', id: rep.id } }) === 'failed-precondition', 'el servidor tampoco deja duplicarla');
+ok(await llamarSP('cheila', { accion: 'guardar', origen: { tipo: 'caja_reposicion', id: arq.id } }) === 'failed-precondition', 'ni pedir cheque por un arqueo');
 await accion(cheE, 'cerrar');
 
-// Quién firma se cambia en "Fondo y tope".
+// Qué categoría va sin factura se cambia en "Fondo y tope".
 await cheE.page.click('#ccConfig');
-await cheE.page.waitForSelector(`${hoja} #cfVobo`, { timeout: 5000 });
-ok(await cheE.page.$eval('#cfVobo', e => e.value) === 'Sr. Joseph Bettsack' && await cheE.page.$eval('#cfSinFac', e => e.value) === 'Vales y viáticos',
-  'la configuración trae quién firma y qué categoría va sin factura');
+await cheE.page.waitForSelector(`${hoja} #cfSinFac`, { timeout: 5000 });
+ok(await cheE.page.$eval('#cfSinFac', e => e.value) === 'Vales y viáticos', 'la configuración trae qué categoría va sin factura');
 await escribir(cheE, '#cfSinFac', 'Viaticos mal escrito');
 await accion(cheE, 'ok');
 ok(/no está en las categorías/.test(await ultimoToast(cheE)), `una categoría sin factura que no existe no se guarda: "${await ultimoToast(cheE)}"`);
 await escribir(cheE, '#cfSinFac', 'Vales y viáticos');
-await escribir(cheE, '#cfVobo', 'Sr. Michael Bettsack');
 await accion(cheE, 'ok'); await cheE.quieto(900);
 const cfgGuardada = (await db.doc('empresa/caja_menuda').get()).data() || {};
-ok(cfgGuardada.firmas?.vobo === 'Sr. Michael Bettsack' && cfgGuardada.sin_factura?.join() === 'Vales y viáticos' && cfgGuardada.fondo === 200,
-  `se guarda sin tocar lo demás: ${JSON.stringify({ v: cfgGuardada.firmas?.vobo, s: cfgGuardada.sin_factura, f: cfgGuardada.fondo })}`);
-await cheE.page.click(`#ccLista [data-cm-id="${g2.id}"]`); await cheE.quieto(600);
-await cheE.page.click('#ccDetalle [data-cc-solicitud]'); await cheE.quieto(300);
-ok(/Vo\.Bo\.: Sr\. Michael Bettsack/.test(plano(await hojaImpresa(cheE))), 'y la siguiente hoja sale con el nuevo nombre');
-
-// Las dos hojas, a la vista (para revisar cómo quedan impresas).
-const visor = await cheE.page.browser().newPage();
-await visor.setViewport({ width: 900, height: 1100 });
-for (const [nombre, h] of [['19-solicitud-pago-ach', htmlAch], ['20-solicitud-pago-reposicion', htmlRep]]) {
-  await visor.setContent(h, { waitUntil: 'load' });
-  await visor.screenshot({ path: `C:/Projects/cecomunica-service-orders/docs/auditoria-modulos/capturas/caja-menuda/${nombre}.png`, fullPage: true });
-}
-await visor.close();
+ok(cfgGuardada.sin_factura?.join() === 'Vales y viáticos' && cfgGuardada.fondo === 200 && !('firmas' in cfgGuardada),
+  `se guarda sin tocar lo demás: ${JSON.stringify({ s: cfgGuardada.sin_factura, f: cfgGuardada.fondo })}`);
 
 // ═══ 5) Piloto y 6) Usuarios ═══════════════════════════════════════════════
 console.log('\n5) Piloto · 6) Usuarios');
