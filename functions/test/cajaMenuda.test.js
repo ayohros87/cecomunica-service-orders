@@ -44,6 +44,17 @@ test("C2 — quién aprueba", () => {
   assert.equal(C.esAprobador(g({ solicitante_uid: "adm", aprobador_uid: null }), admin), false);
   assert.equal(C.esAprobador(g({ aprobador_uid: null }), jefa), false);
   assert.equal(C.esAprobador(g({ solicitante_uid: "jefa", aprobador_uid: "jefa" }), jefa), false);
+  // La cabeza de la cadena: el administrador que es su propio jefe aprueba
+  // lo suyo (Alberto, 2026-11-30). Otro administrador lo puede suplir.
+  const propio = g({ solicitante_uid: "adm", aprobador_uid: "adm" });
+  assert.equal(C.apruebaLoSuyo(propio), true);
+  assert.equal(C.apruebaLoSuyo(g()), false);
+  assert.equal(C.apruebaLoSuyo(g({ solicitante_uid: "adm", aprobador_uid: null })), false);
+  assert.equal(C.esAprobador(propio, admin), true);
+  assert.equal(C.esAprobador(propio, { uid: "adm2", rol: "administrador" }), true);
+  assert.equal(C.esAprobador(propio, conta), false);
+  assert.deepEqual(C.acciones(propio, admin), ["editar", "anular", "aprobar", "rechazar"]);
+  assert.equal(C.esperaA(propio), "Falta que lo apruebes tú");
 });
 
 test("C3 — los botones de cada quien, por estado", () => {
@@ -122,6 +133,13 @@ test("A1 — a quién se le avisa", () => {
   // El eco de poner el número: mismo estado, no se avisa otra vez.
   assert.deepEqual(para(g(), g({ numero: "CM-0001" })), []);
   assert.deepEqual(para(g(), null), []);
+  // Quien aprueba lo suyo no recibe correos de sí mismo: ni "aprueba esto"
+  // ni "te lo aprobaron". Contabilidad sí se entera. Si lo suple otro
+  // administrador, a la persona sí se le avisa.
+  const propio = { solicitante_uid: "adm", aprobador_uid: "adm" };
+  assert.deepEqual(para(null, g(propio)), []);
+  assert.deepEqual(para(g(propio), g({ ...propio, estado: "aprobado", aprobacion: { por_uid: "adm" } })), ["custodios"]);
+  assert.deepEqual(para(g(propio), g({ ...propio, estado: "aprobado", aprobacion: { por_uid: "adm2" } })), ["custodios", "solicitante"]);
 
   const [a] = avisos(null, g(), "abc");
   assert.match(a.asunto, /Marcos pide \$12\.50 \(reembolso\)/);

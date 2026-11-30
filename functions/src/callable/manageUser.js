@@ -226,12 +226,16 @@ module.exports = onCall(
         const uid = data.uid;
         const jefeUid = String(data.jefe_uid || "").trim();
         if (!uid) throw new HttpsError("invalid-argument", "uid requerido.");
-        if (jefeUid && jefeUid === uid) {
-          throw new HttpsError("invalid-argument", "Nadie puede ser su propio jefe: aprobaría sus propios gastos.");
-        }
         const ref = db.collection("usuarios").doc(uid);
         const snap = await ref.get();
         if (!snap.exists) throw new HttpsError("not-found", "Usuario no encontrado.");
+        // Su propio jefe = aprueba lo suyo. Solo un administrador: es la
+        // cabeza de la cadena, y lo que aprueba sigue después al Vo.Bo. del
+        // director (Alberto, 2026-11-30). Las reglas de caja_menuda exigen lo
+        // mismo al aprobar.
+        if (jefeUid && jefeUid === uid && snap.data().rol !== "administrador") {
+          throw new HttpsError("invalid-argument", "Solo un administrador puede aprobar sus propios gastos.");
+        }
         let jefeNombre = "";
         if (jefeUid) {
           const j = await db.collection("usuarios").doc(jefeUid).get();

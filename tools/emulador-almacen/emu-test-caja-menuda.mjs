@@ -10,14 +10,15 @@
 //      recibe el vuelto.
 //   4) Rechazo con motivo; un formulario incompleto no se envía.
 //   5) Piloto: un técnico todavía no entra a la pantalla.
-//   6) Usuarios: administración asigna el jefe (callable simulada aparte: aquí
-//      solo se comprueba que la columna pinta).
+//   6) Usuarios: administración asigna el jefe (corre la callable de verdad).
 //   7) El fondo: arqueo y reposición, con el informe de contabilidad.
 //   8) Viático: se pide sin factura, se aprueba y se cobra (2026-11-27).
 //   9) Lo que no se paga del fondo sale con SOLICITUD DE PAGO: el reembolso
 //      por ACH (2) y el cheque de la reposición. Aquí se crea el borrador y
 //      el servidor la lleva hasta el pago; la pantalla de solicitudes tiene
 //      su propio recorrido (emu-test-solicitudes-pago.mjs).
+//  10) La cabeza de la cadena: el administrador que es su propio jefe
+//      aprueba lo suyo (Alberto, 2026-11-30). Nadie más.
 //
 // Uso: emulador con auth,firestore,hosting (dist/ compilado). Este script
 // siembra sus propios usuarios y dispara el trigger a mano (sin emulador de
@@ -84,7 +85,8 @@ const admin = require('firebase-admin');
 admin.initializeApp({ projectId: 'cecomunica-service-orders' });
 const db = admin.firestore();
 const trigger = require('./src/triggers/caja/onCajaMenudaWrite');
-const CALLABLES = { cajaMenudaReponer: require('./src/callable/cajaMenudaReponer'), solicitudesPago: require('./src/callable/solicitudesPago') };
+const CALLABLES = { cajaMenudaReponer: require('./src/callable/cajaMenudaReponer'), solicitudesPago: require('./src/callable/solicitudesPago'),
+  manageUser: require('./src/callable/manageUser') };
 
 let fallos = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FALLA ') + m); if (!c) fallos++; };
@@ -473,6 +475,9 @@ await cheE.page.type('.overlay [data-role="prompt-input"]', '000445');
 await cheE.page.click('.overlay [data-action="confirm"]'); await cheE.quieto(1200, 15000);
 const repB = (await reps()).find(r => r.id === rep.id);
 ok(repB.estado === 'repuesta' && repB.pago.referencia === '000445' && repB.pago.por_uid === 'cheila', 'la reposición queda con el cheque cobrado y quién lo anotó');
+// La hoja se cierra, la bandeja recarga y el historial vuelve a abrirse: se
+// espera a que reaparezca en vez de confiar en una pausa fija.
+await cheE.page.waitForFunction((h) => /Cheque cobrado · 000445/.test(document.querySelector(h)?.innerText || ''), { timeout: 10000 }, hoja).catch(() => {});
 ok(/Cheque cobrado · 000445/.test(await cheE.texto(hoja)), 'y el historial lo muestra');
 await accion(cheE, 'cerrar');
 fondoTxt = await cheE.texto('#ccFondo');
@@ -573,9 +578,55 @@ ok(/Caja menuda/.test(await che.texto('body')), 'contabilidad sí ve "Caja menud
 await alb.ir('/admin/usuarios.html', { esperar: 2500 });
 const jefeCheila = await alb.page.evaluate(() => { const s = document.querySelector('select[data-action="jefe"][data-uid="cheila"]'); return s ? s.options[s.selectedIndex].textContent : null; });
 ok(jefeCheila === 'Zuleika Diaz', `Usuarios muestra el jefe de cada quien: Cheila → ${jefeCheila}`);
-const opcionesAlb = await alb.page.evaluate(() => [...document.querySelectorAll('select[data-action="jefe"][data-uid="alberto"] option')].map(o => o.value));
-ok(!opcionesAlb.includes('alberto') && opcionesAlb[0] === '', 'nadie se puede poner de jefe de sí mismo; vacío = administración');
+const opcionesDe = (uid) => alb.page.evaluate((u) => [...document.querySelectorAll(`select[data-action="jefe"][data-uid="${u}"] option`)].map(o => o.value), uid);
+ok((await opcionesDe('alberto'))[0] === '' && (await opcionesDe('alberto'))[1] === 'alberto', 'un administrador puede quedar como su propio jefe ("aprueba lo suyo"); vacío = administración');
+ok(!(await opcionesDe('cheila')).includes('cheila') && !(await opcionesDe('marcos')).includes('marcos'), 'quien no es administrador no se puede poner de jefe de sí mismo');
 await alb.captura('13-escritorio-usuarios');
+
+// ═══ 10) La cabeza de la cadena aprueba lo suyo ════════════════════════════
+// Alberto, 2026-11-30: "yo apruebo lo de Zuleika, lo mío también lo apruebo
+// yo y después pasa a Vo.Bo. como el resto de las cosas".
+console.log('\n10) El administrador que es su propio jefe aprueba lo suyo');
+const llamarMU = (uid, data) => CALLABLES.manageUser.run({ data, auth: { uid, token: {} } }).then(r => r, e => e.code || e.message);
+ok(await llamarMU('alberto', { action: 'updateJefe', uid: 'cheila', jefe_uid: 'cheila' }) === 'invalid-argument', 'el servidor no deja que alguien de contabilidad sea su propio jefe');
+await alb.page.select('select[data-action="jefe"][data-uid="alberto"]', 'alberto'); await alb.quieto(900);
+await alb.page.select('select[data-action="jefe"][data-uid="zuleika"]', 'alberto'); await alb.quieto(900);
+const uAlb = (await db.doc('usuarios/alberto').get()).data(), uZul = (await db.doc('usuarios/zuleika').get()).data();
+ok(uAlb.jefe_uid === 'alberto' && uZul.jefe_uid === 'alberto', `Usuarios guarda: Alberto → ${uAlb.jefe_uid}, Zuleika → ${uZul.jefe_uid}`);
+
+const antesCorreos = (await correos()).length;
+await alb.ir('/caja/index.html', { esperar: 1200 });
+await llenar(alb, { monto: '6', categoria: 'Vales y viáticos', concepto: 'Viático propio de Alberto', foto: false });
+ok(/Lo apruebas tú/.test(await alb.texto(hoja)), 'el formulario le dice que lo aprueba él');
+await accion(alb, 'enviar'); await servidor();
+let g10 = await porConcepto('Viático propio');
+ok(g10.aprobador_uid === 'alberto' && g10.solicitante_uid === 'alberto' && g10.estado === 'solicitado', 'nace solicitado, con él mismo de aprobador');
+ok((await correos()).length === antesCorreos, 'no se le manda un correo pidiéndose la aprobación a sí mismo');
+await alb.ir('/caja/index.html', { esperar: 1200 });
+ok(/Falta que lo apruebes tú/.test(await alb.texto('#cmLista')), '"Mis gastos" le dice que falta que lo apruebe');
+await alb.ir('/caja/index.html?ver=aprobar', { esperar: 1200 });
+ok(/Viático propio/.test(await alb.texto('#cmLista')), 'y le sale en "Por aprobar"');
+await abrirTarjeta(alb, g10.id);
+ok((await botones(alb)).includes('aprobar'), `puede aprobarlo: ${await botones(alb)}`);
+await alb.captura('14-escritorio-aprueba-lo-suyo');
+await accion(alb, 'aprobar'); await servidor();
+g10 = await porConcepto('Viático propio');
+ok(g10.estado === 'aprobado' && g10.aprobacion.por_uid === 'alberto', 'queda aprobado por él');
+mq = await correos();
+ok(mq.length === antesCorreos + 1 && mq[mq.length - 1].to === GENTE.cheila.email && !String(mq[mq.length - 1].cc || '').includes(GENTE.alberto.email),
+  `solo se le avisa a contabilidad para que lo pague: ${mq[mq.length - 1].subject}`);
+
+// Lo de Zuleika: ya no se lo aprueba "administración", se lo aprueba Alberto.
+await zul.ir('/caja/index.html', { esperar: 1200 });
+await llenar(zul, { monto: '7', categoria: 'Vales y viáticos', concepto: 'Viático de Zuleika', foto: false });
+ok(/Lo aprueba Alberto Yohros/.test(await zul.texto(hoja)), 'a Zuleika el formulario le dice que lo aprueba Alberto');
+await accion(zul, 'enviar'); await servidor();
+const g11 = await porConcepto('Viático de Zuleika');
+mq = await correos();
+ok(g11.aprobador_uid === 'alberto' && mq[mq.length - 1].to === GENTE.alberto.email, 'y el correo para aprobar le llega a Alberto');
+await zul.ir('/caja/index.html', { esperar: 1200 });
+await abrirTarjeta(zul, g11.id);
+ok(!(await botones(zul)).includes('aprobar'), `Zuleika no aprueba lo suyo: ${await botones(zul)}`);
 
 // Errores de consola de todo el recorrido.
 const errs = [che, zul, alb, cheE, mar].flatMap(s => s.errores).filter(e => !/favicon/.test(e));

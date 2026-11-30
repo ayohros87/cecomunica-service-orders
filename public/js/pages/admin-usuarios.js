@@ -87,6 +87,7 @@
         .sort((x, y) => String(x.nombre || '').localeCompare(String(y.nombre || '')));
       const jefeDropdown = `<select class="form-input form-input-sm" data-action="jefe" data-uid="${u.uid}" style="font-size:12px;padding:3px 6px;max-width:170px;" title="Quien le aprueba lo que pide de caja menuda. Sin jefe, aprueba administración.">
         <option value="">— administración —</option>
+        ${u.rol === 'administrador' || u.jefe_uid === u.uid ? `<option value="${u.uid}"${u.jefe_uid === u.uid ? ' selected' : ''}>— aprueba lo suyo —</option>` : ''}
         ${jefes.map(j => `<option value="${j.uid}"${u.jefe_uid === j.uid ? ' selected' : ''}>${escapeHtml(j.nombre || j.email || j.uid)}</option>`).join('')}
       </select>`;
       const actBtn = activo
@@ -152,7 +153,9 @@
           await UsuariosAdminService.updateJefe(sel.dataset.uid, sel.value);
           if (u) u.jefe_uid = sel.value || null;
           const j = state.all.find(x => x.uid === sel.value);
-          Toast.show(sel.value
+          Toast.show(sel.value && sel.value === sel.dataset.uid
+            ? `${u?.nombre || 'Esa persona'} aprueba desde ahora lo que pida de caja menuda.`
+            : sel.value
             ? `${j?.nombre || 'Esa persona'} aprueba desde ahora lo que pida ${u?.nombre || 'la persona'} de caja menuda.`
             : `Lo que pida ${u?.nombre || 'la persona'} de caja menuda lo aprueba administración.`, 'ok');
         } catch (err) {

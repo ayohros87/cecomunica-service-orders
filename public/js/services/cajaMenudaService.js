@@ -60,6 +60,7 @@ window.CajaMenudaService = (() => {
     const u = await db().collection('usuarios').doc(yo().uid).get();
     const jefeUid = (u.exists && u.data().jefe_uid) || null;
     if (!jefeUid) return { uid: null, nombre: null };
+    if (jefeUid === yo().uid) return { uid: jefeUid, nombre: yo().nombre || null, yo: true };
     const j = await db().collection('usuarios').doc(jefeUid).get();
     return { uid: jefeUid, nombre: (j.exists && (j.data().nombre || j.data().email)) || null };
   }
@@ -116,13 +117,14 @@ window.CajaMenudaService = (() => {
   }
 
   // Lo que espera MI aprobación: lo de mi gente y, si soy de administración,
-  // todo lo solicitado (suplencia y los que no tienen jefe). Nunca lo mío.
+  // todo lo solicitado (suplencia y los que no tienen jefe). Lo mío solo si
+  // soy mi propio jefe (C().esAprobador decide).
   async function porAprobar() {
     const q = yo().rol === 'administrador'
       ? db().collection(COL).where('estado', '==', 'solicitado')
       : db().collection(COL).where('aprobador_uid', '==', yo().uid).where('estado', '==', 'solicitado');
     const s = await q.get();
-    return deSnap(s).filter(g => g.solicitante_uid !== yo().uid)
+    return deSnap(s).filter(g => C().esAprobador(g, yo()))
       .sort((x, y) => ms(x.created_at) - ms(y.created_at)); // lo más viejo arriba
   }
 

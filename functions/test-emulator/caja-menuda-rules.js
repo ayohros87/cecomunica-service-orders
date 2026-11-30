@@ -21,6 +21,10 @@ const USUARIOS = {
   admin: { rol: "administrador", nombre: "Zuleika" },
   admin2: { rol: "administrador", nombre: "Alberto" },
   recepcion: { rol: "recepcion", nombre: "Brenda", jefe_uid: "admin" },
+  // La cabeza de la cadena: un administrador que es su propio jefe (aprueba
+  // lo suyo). Y un dato torcido: alguien que NO es administrador con lo mismo.
+  cabeza: { rol: "administrador", nombre: "Alberto Y.", jefe_uid: "cabeza" },
+  torcido: { rol: "tecnico", nombre: "Torcido", jefe_uid: "torcido" },
 };
 
 const paso = (uid, accion, extra = {}) => ({ at: new Date(), por_uid: uid, por_nombre: USUARIOS[uid].nombre, accion, ...extra });
@@ -150,6 +154,22 @@ async function main() {
   await assertFails(mover("admin", "a1", aprob("admin"), "aprobado"));
   await assertSucceeds(mover("admin2", "a1", aprob("admin2"), "aprobado"));
   ok("nadie aprueba lo suyo, ni administración: lo aprueba el otro administrador");
+
+  // La excepción (Alberto, 2026-11-30): el administrador que es su propio
+  // jefe aprueba lo suyo. Solo él, solo lo suyo y solo siendo administrador.
+  await assertSucceeds(addDoc(collection(as("cabeza"), "caja_menuda"), gasto("cabeza")));
+  await sembrar("c1", gasto("cabeza"));
+  await assertFails(mover("cabeza", "c1", aprob("admin"), "aprobado"));
+  await assertSucceeds(mover("cabeza", "c1", aprob("cabeza"), "aprobado"));
+  await sembrar("c2", gasto("cabeza"));
+  await assertSucceeds(mover("cabeza", "c2", rech("cabeza"), "rechazado"));
+  await sembrar("c3", gasto("cabeza"));
+  await assertSucceeds(mover("admin", "c3", aprob("admin"), "aprobado"));
+  ok("el administrador que es su propio jefe aprueba lo suyo (y otro administrador lo puede suplir)");
+  await sembrar("t1", gasto("torcido"));
+  await assertFails(mover("torcido", "t1", aprob("torcido"), "aprobado"));
+  await assertSucceeds(mover("admin", "t1", aprob("admin"), "aprobado"));
+  ok("ser su propio jefe sin ser administrador no deja aprobar lo suyo");
 
   // ── Pagar el reembolso ───────────────────────────────────────────────
   const entrega = (u, monto = 14, extra = {}) => ({ entrega: { por_uid: u, por_nombre: USUARIOS[u].nombre, at: new Date(), monto, metodo: "efectivo", ...extra } });

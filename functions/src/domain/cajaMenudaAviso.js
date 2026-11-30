@@ -6,7 +6,8 @@
 // cuando la respuesta ya está. No se avisa de lo que ocurre cara a cara (la
 // entrega del efectivo: la persona lo está recibiendo en la mano).
 //
-//   se pide                → al jefe que aprueba (o a administración)
+//   se pide                → al jefe que aprueba (o a administración);
+//                            a nadie si la persona aprueba lo suyo
 //   se aprueba             → a contabilidad (paga) y a quien pidió
 //   se rechaza             → a quien pidió, con el motivo
 //   se paga por ACH        → a quien pidió, con la referencia
@@ -47,8 +48,13 @@ function avisos(antes, despues, id) {
   const verMio = { path: `/caja/index.html?g=${id}`, label: "Ver mi gasto" };
   const out = [];
 
+  // Quien es su propio jefe (aprobador = solicitante) aprueba lo suyo: no se
+  // le escribe para pedirle la aprobación ni para contarle que aprobó.
+  const propio = !!g.aprobador_uid && g.aprobador_uid === g.solicitante_uid;
+  const seAprobo = propio && !!g.aprobacion && g.aprobacion.por_uid === g.solicitante_uid;
+
   if (!antes && a === "solicitado") {
-    out.push({
+    if (!propio) out.push({
       para: "aprobador",
       asunto: `Caja menuda: ${quien} pide ${dinero(g.monto)} (${tipo})`,
       intro: `${quien} pidió un ${tipo} de caja menuda y espera tu aprobación.`,
@@ -68,7 +74,7 @@ function avisos(antes, despues, id) {
       filas: filasBase(g),
       cta: { path: `/caja/contabilidad.html?g=${id}`, label: "Abrir en la bandeja" },
     });
-    out.push({
+    if (!seAprobo) out.push({
       para: "solicitante",
       asunto: `Caja menuda${num}: aprobaron tus ${dinero(g.monto)}`,
       intro: ach

@@ -108,9 +108,15 @@
 
   // Aprueba el jefe asignado al momento de pedir. Administración puede
   // aprobar cualquiera (suplencia, y los que no tienen jefe asignado). Nadie
-  // aprueba lo suyo.
+  // aprueba lo suyo — salvo el administrador que quedó como su propio jefe
+  // en Usuarios: la cabeza de la cadena (Alberto, 2026-11-30: "lo mío también
+  // lo apruebo yo y después pasa a Vo.Bo. como el resto de las cosas").
+  function apruebaLoSuyo(g) {
+    return !!g && !!g.aprobador_uid && g.aprobador_uid === g.solicitante_uid;
+  }
   function esAprobador(g, yo) {
-    if (!g || !yo || !yo.uid || g.solicitante_uid === yo.uid) return false;
+    if (!g || !yo || !yo.uid) return false;
+    if (g.solicitante_uid === yo.uid) return apruebaLoSuyo(g) && yo.rol === "administrador";
     return g.aprobador_uid === yo.uid || yo.rol === "administrador";
   }
 
@@ -140,7 +146,9 @@
   // Quién tiene la pelota: una frase para la fila de "mis gastos".
   function esperaA(g) {
     switch (g && g.estado) {
-      case "solicitado": return g.aprobador_nombre ? `Espera a ${g.aprobador_nombre}` : "Espera a administración";
+      case "solicitado":
+        if (apruebaLoSuyo(g)) return "Falta que lo apruebes tú";
+        return g.aprobador_nombre ? `Espera a ${g.aprobador_nombre}` : "Espera a administración";
       case "aprobado": return g.via === "ach" ? "Contabilidad tramita la solicitud de pago; te llega por ACH" : (g.tipo === "anticipo" ? "Pasa por contabilidad a retirar el efectivo" : "Pasa por contabilidad a cobrarlo");
       case "entregado": return "Falta que traigas la factura";
       case "rendido": return "Contabilidad revisa tu factura";
@@ -379,7 +387,7 @@
 
   const API = {
     CONFIG_DEFECTO, TIPOS, ESTADOS, ABIERTOS, ROLES_CUSTODIO, MAX_RECIBOS, MONTO_MAXIMO, DENOMINACIONES,
-    num, config, via, esCustodio, esAprobador, acciones, esperaA, diasSinRendir,
+    num, config, via, esCustodio, esAprobador, apruebaLoSuyo, acciones, esperaA, diasSinRendir,
     sinFactura, esViatico, llevaSolicitudPago,
     validar, rendicion, efectivoFuera, dinero,
     porReponer, enLaCalle, conteoValido, arqueo, cuadre, itemsInforme, numeroReposicion, informe, fechaPanama,

@@ -143,7 +143,7 @@ window.CajaUI = (() => {
           <select id="cmCategoria" class="form-input"><option value="">Elige…</option>
             ${categorias.map(c => `<option${f.categoria === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
         <p class="cm-aviso cm-aviso--info" id="cmAvisoViatico" hidden>Los viáticos <b>no llevan factura</b>.
-          Cuando lo apruebe tu jefe, pasas por contabilidad a cobrarlo.</p>
+          Cuando esté aprobado, pasas por contabilidad a cobrarlo.</p>
         <label class="cm-campo"><span>¿Para qué fue?</span>
           <input type="text" id="cmConcepto" class="form-input" maxlength="300" placeholder="Ej.: peaje para la visita a DECAMERON" value="${esc(f.concepto)}"></label>
         <div data-cm-solo="reembolso">
@@ -157,7 +157,7 @@ window.CajaUI = (() => {
           </div>
           <div class="cm-campo" data-cm-factura><span>Factura fiscal</span>${selectorFotos(f.recibos, C().MAX_RECIBOS)}</div>
         </div>
-        <p class="cm-aviso cm-aviso--info" data-cm-solo="anticipo">Cuando lo apruebe tu jefe, pasas por contabilidad a retirar el efectivo.
+        <p class="cm-aviso cm-aviso--info" data-cm-solo="anticipo">Cuando esté aprobado, pasas por contabilidad a retirar el efectivo.
           Después tienes <b>${cfg.dias_rendir} días</b> para traer la factura fiscal y el vuelto.</p>
         <p class="cm-aprueba" id="cmAprueba"></p>
       </div>`;
@@ -206,9 +206,10 @@ window.CajaUI = (() => {
         fotos = cablearFotos(root, f.recibos, C().MAX_RECIBOS);
         refrescar();
         if (previo) {
-          $(root, '#cmAprueba').textContent = previo.aprobador_nombre ? `Lo aprueba ${previo.aprobador_nombre}.` : 'Lo aprueba administración.';
+          $(root, '#cmAprueba').textContent = C().apruebaLoSuyo(previo) ? 'Lo apruebas tú.'
+            : (previo.aprobador_nombre ? `Lo aprueba ${previo.aprobador_nombre}.` : 'Lo aprueba administración.');
         } else {
-          S().miJefe().then(j => { $(root, '#cmAprueba').textContent = j.nombre ? `Lo aprueba ${j.nombre}.` : 'Lo aprueba administración.'; }).catch(() => {});
+          S().miJefe().then(j => { $(root, '#cmAprueba').textContent = j.yo ? 'Lo apruebas tú.' : (j.nombre ? `Lo aprueba ${j.nombre}.` : 'Lo aprueba administración.'); }).catch(() => {});
         }
       },
       async onAction(action, root) {
