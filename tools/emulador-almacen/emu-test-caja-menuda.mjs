@@ -544,13 +544,24 @@ await cheE.page.waitForSelector(`${hoja} .cc-rep`, { timeout: 5000 });
 ok(!(await cheE.page.$(`${hoja} [data-rep-solicitud="${arq.id}"]`)), 'un arqueo suelto no pide cheque: no tiene solicitud');
 await cheE.page.click(`${hoja} [data-rep-solicitud="${rep.id}"]`); await cheE.quieto(1500, 15000);
 const spRep = (await sps()).find(x => x.origen?.tipo === 'caja_reposicion');
-ok(!!spRep && spRep.numero === 'SP-0002' && spRep.estado === 'borrador' && spRep.mediante === 'cheque' && spRep.monto === 29.75 && spRep.sin_vobo === true
+ok(!!spRep && spRep.numero === 'SP-0002' && spRep.estado === 'borrador' && spRep.mediante === 'cheque' && spRep.monto === 29.75 && !('sin_vobo' in spRep)
   && spRep.beneficiario === 'Cheila Sánchez' && spRep.concepto === 'Reembolso de caja menuda CM-0001 al CM-0003',
-  `nace el borrador del cheque, a nombre de quien custodia y sin Vo.Bo.: ${JSON.stringify(spRep && { n: spRep.numero, m: spRep.monto, b: spRep.beneficiario })}`);
+  `nace el borrador del cheque, a nombre de quien custodia: ${JSON.stringify(spRep && { n: spRep.numero, m: spRep.monto, b: spRep.beneficiario })}`);
 ok(spRep.recibos.length === 2 && spRep.recibos[0].numero === 'CM-0001' && spRep.recibos[0].aprobo === 'Zuleika Diaz', 'con la lista de recibos y quién aprobó cada uno');
 ok(/Solicitud SP-0002/.test(await cheE.texto(hoja)) && !(await cheE.page.$(`${hoja} [data-rep-solicitud="${rep.id}"]`)), 'la reposición muestra su solicitud y no deja crear otra');
 ok(await llamarSP('cheila', { accion: 'guardar', origen: { tipo: 'caja_reposicion', id: rep.id } }) === 'failed-precondition', 'el servidor tampoco deja duplicarla');
 ok(await llamarSP('cheila', { accion: 'guardar', origen: { tipo: 'caja_reposicion', id: arq.id } }) === 'failed-precondition', 'ni pedir cheque por un arqueo');
+// La reposición lleva el proceso completo (Alberto, 2026-11-30): revisión,
+// aprobación y Vo.Bo. del director antes de poder pagarse.
+await llamarSP('cheila', { accion: 'enviar', ids: [spRep.id] });
+await llamarSP('zuleika', { accion: 'revisar', ids: [spRep.id] });
+await llamarSP('alberto', { accion: 'aprobar', ids: [spRep.id] });
+let spRep2 = (await sps()).find(x => x.id === spRep.id);
+ok(spRep2.estado === 'aprobada', `aprobada, la reposición espera el Vo.Bo. como cualquier otra (${spRep2.estado})`);
+ok(await llamarSP('cheila', { accion: 'pagar', id: spRep.id, fecha: '2026-01-01', referencia: '000445' }) === 'failed-precondition', 'sin el Vo.Bo. no se registra el pago del cheque');
+await llamarSP('cheila', { accion: 'vobo', ids: [spRep.id] });
+spRep2 = (await sps()).find(x => x.id === spRep.id);
+ok(spRep2.estado === 'por_pagar' && spRep2.vobo.firmante === 'Sr. Joseph Bettsack', `con el Vo.Bo. de ${spRep2.vobo?.firmante} queda lista para pagar`);
 await accion(cheE, 'cerrar');
 
 // Qué categoría va sin factura se cambia en "Fondo y tope".

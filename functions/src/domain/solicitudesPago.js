@@ -97,11 +97,11 @@
   }
 
   const puedePreparar = (rol) => ROLES.includes(rol);
-  // La reposición de caja menuda va sin Vo.Bo. (así es la de contabilidad).
-  const llevaVobo = (sp) => !!sp && sp.sin_vobo !== true;
-  // Quién firma el Vo.Bo.: cambia de $5,000 hacia arriba.
+  // Quién firma el Vo.Bo.: cambia de $5,000 hacia arriba. TODA solicitud lo
+  // lleva, también la que repone la caja menuda (Alberto, 2026-11-30: "esa
+  // solicitud sí lleva todo el proceso").
   function voboDe(sp, cfg) {
-    if (!llevaVobo(sp)) return "";
+    if (!sp) return "";
     const c = config(cfg);
     return (num(sp.monto) || 0) >= c.vobo_mayor_desde ? c.vobo_mayor_nombre : c.vobo_nombre;
   }
@@ -219,8 +219,10 @@
     };
   }
 
-  // El cheque que repone el fondo, a nombre de quien lo custodia. En el
-  // formato de contabilidad va sin Vo.Bo., y lleva la lista de recibos.
+  // El cheque que repone el fondo, a nombre de quien lo custodia, con la
+  // lista de los recibos que se pagaron del fondo. Lleva el proceso completo
+  // (revisión, aprobación y Vo.Bo.): es ahí donde el director ve los recibos
+  // de hasta el tope, que no llevan Vo.Bo. uno por uno.
   function desdeReposicion(r) {
     const items = Array.isArray(r.items) ? r.items : [];
     return {
@@ -232,7 +234,6 @@
       solicitado_por: "",
       facturas: [],
       adjuntos: [],
-      sin_vobo: true,
       recibos: items.slice(0, 200).map((it) => ({ numero: it.numero || "", fecha: it.fecha || "", beneficiario: it.beneficiario || "",
         categoria: it.categoria || "", concepto: it.concepto || "", aprobo: it.aprobo || "", monto: num(it.monto) || 0 })),
       consta: [{ que: `Reposición ${r.numero || ""} preparada`, por: r.created_by_nombre || "", fecha: r.fecha || "" }],
@@ -289,7 +290,7 @@
       { rol: "Revisado por", nombre: (s.revision && s.revision.por_nombre) || "", sello: sello(s.revision) },
       { rol: "Aprobado", nombre: (s.aprobacion && s.aprobacion.por_nombre) || "", sello: sello(s.aprobacion) },
     ];
-    if (llevaVobo(s)) firmas.push({ rol: "Vo.Bo.", nombre: voboDe(s, cfg), sello: "" });
+    firmas.push({ rol: "Vo.Bo.", nombre: voboDe(s, cfg), sello: "" });
     const consta = (Array.isArray(s.consta) ? s.consta : []).map((c) => ({ que: c.que, por: c.por, fecha: c.fecha }));
     const paso = (que, f) => { if (f && f.at) consta.push({ que, por: f.por_nombre || "", fecha: dia(f.at) }); };
     paso(s.solicitado_por ? "Solicitud preparada" : "Preparada", s.preparado);
@@ -344,10 +345,9 @@
         cta: { label: una ? "Aprobar la solicitud" : "Aprobar el lote", path: "/pagos/index.html?ver=mias" } };
     }
     if (paso === "aprobada") {
-      const conVobo = sps.some(llevaVobo);
       return { ...base, asunto: `${pre}Aprobada${una ? "" : "s"} · ${cuantas}`,
-        intro: `${por || "Quien aprueba"} aprobó ${una ? "la solicitud" : `${n} solicitudes`}. ${conVobo ? "Imprime la hoja y llévala al Vo.Bo." : "Ya se puede pagar."}`,
-        cta: { label: conVobo ? "Imprimir para el Vo.Bo." : "Ver para pagar", path: "/pagos/index.html?ver=mias" } };
+        intro: `${por || "Quien aprueba"} aprobó ${una ? "la solicitud" : `${n} solicitudes`}. Imprime la hoja y llévala al Vo.Bo.`,
+        cta: { label: "Imprimir para el Vo.Bo.", path: "/pagos/index.html?ver=mias" } };
     }
     if (paso === "devuelta") {
       return { ...base, motivo, asunto: `${pre}Devuelta${una ? "" : "s"} · ${cuantas}`,
@@ -359,7 +359,7 @@
 
   const API = {
     CONFIG_DEFECTO, ROLES, MEDIANTE, ESTADOS, ABIERTAS, MAX_FACTURAS, MAX_ADJUNTOS, MAX_LOTE, MONTO_MAXIMO,
-    num, dinero, fechaPanama, numero, numeroLote, config, configLista, puedePreparar, llevaVobo, voboDe,
+    num, dinero, fechaPanama, numero, numeroLote, config, configLista, puedePreparar, voboDe,
     acciones, meToca, esperaA, validar, contenido, desdeGasto, desdeReposicion,
     enLetras, fechaLarga, hoja, aviso,
   };

@@ -218,7 +218,7 @@ async function mover(yo, accion, d, cfg) {
       } else if (accion === "revisar") {
         cambio = { estado: "aprobacion", revision: firma };
       } else if (accion === "aprobar") {
-        cambio = { estado: S.llevaVobo(sp) ? "aprobada" : "por_pagar", aprobacion: firma };
+        cambio = { estado: "aprobada", aprobacion: firma };
       } else if (accion === "devolver") {
         cambio = { estado: "borrador", urgente: false, devolucion: { ...firma, motivo, paso: sp.estado },
           revision: FieldValue.delete(), aprobacion: FieldValue.delete() };

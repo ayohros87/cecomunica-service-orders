@@ -85,9 +85,6 @@ test("S3 — quién revisa, quién aprueba y quién pone el Vo.Bo.", () => {
   assert.equal(S.voboDe(sp({ monto: 4999.99 }), {}), "Sr. Joseph Bettsack");
   assert.equal(S.voboDe(sp({ monto: 5000 }), {}), "Sr. Michael Bettsack");
   assert.equal(S.voboDe(sp({ monto: 800 }), { vobo_nombre: "Otro", vobo_mayor_desde: 500, vobo_mayor_nombre: "El de arriba" }), "El de arriba");
-  // La reposición de caja menuda va sin Vo.Bo.
-  assert.ok(S.llevaVobo(sp()) && !S.llevaVobo(sp({ sin_vobo: true })));
-  assert.equal(S.voboDe(sp({ sin_vobo: true }), {}), "");
   assert.equal(S.numero(7), "SP-0007");
   assert.equal(S.numeroLote(12), "LT-0012");
 });
@@ -152,9 +149,9 @@ test("S6 — lo que nace de caja menuda", () => {
   // Lo que ya consta: quién pidió y el visto bueno del jefe (día de Panamá).
   assert.deepEqual(d.consta, [{ que: "Pedido", por: "Victor Mariche", fecha: "2026-11-12" }, { que: "Visto bueno del jefe", por: "Alberto Yohros", fecha: "2026-11-13" }]);
   assert.deepEqual(S.validar(d), [], "lo que arma el servidor pasa su propia validación");
-  assert.ok(S.llevaVobo(d));
 
-  // La reposición (muestra): cheque a nombre de quien custodia, sin Vo.Bo.
+  // La reposición: cheque a nombre de quien custodia, con el proceso completo
+  // (Alberto, 2026-11-30): nada la marca para saltarse el Vo.Bo.
   const r = { tipo: "reposicion", numero: "REP-0001", fecha: "2026-11-18", total: 183.18, desde: "CM-0001", hasta: "CM-0024", created_by_nombre: "Cheila Sánchez",
     items: [{ numero: "CM-0001", fecha: "2026-10-22", beneficiario: "Reynaldo Cruz", categoria: "Peaje", concepto: "Panapass", aprobo: "Victor Mariche", monto: 10 }] };
   const dr = S.desdeReposicion(r);
@@ -162,7 +159,8 @@ test("S6 — lo que nace de caja menuda", () => {
   assert.equal(dr.mediante, "cheque");
   assert.equal(dr.monto, 183.18);
   assert.equal(dr.concepto, "Reembolso de caja menuda CM-0001 al CM-0024");
-  assert.equal(dr.sin_vobo, true);
+  assert.ok(!("sin_vobo" in dr));
+  assert.equal(S.voboDe(dr, {}), "Sr. Joseph Bettsack");
   assert.equal(dr.recibos.length, 1);
   assert.equal(dr.recibos[0].aprobo, "Victor Mariche");
   assert.deepEqual(S.validar(dr), []);
@@ -200,9 +198,9 @@ test("S7 — la hoja", () => {
   const deCaja = S.hoja(sp({ solicitado_por: "Victor Mariche", consta: [{ que: "Pedido", por: "Victor Mariche", fecha: "2026-11-12" }, { que: "Visto bueno del jefe", por: "Alberto Yohros", fecha: "2026-11-13" }] }), cfg);
   assert.deepEqual(deCaja.firmas[0], { rol: "Solicitado por", nombre: "Victor Mariche", sello: "En el sistema · 12/11/2026" });
   assert.deepEqual(deCaja.consta.map((c) => c.que), ["Pedido", "Visto bueno del jefe", "Solicitud preparada"]);
-  // La reposición: tres casillas, sin Vo.Bo., con sus recibos.
-  const rep = S.hoja(sp({ sin_vobo: true, mediante: "cheque", recibos: [{ numero: "CM-0001", monto: 10 }] }), cfg);
-  assert.deepEqual(rep.firmas.map((f) => f.rol), ["Preparado por", "Revisado por", "Aprobado"]);
+  // La reposición: las cuatro casillas, como cualquier otra, y sus recibos.
+  const rep = S.hoja(sp({ mediante: "cheque", recibos: [{ numero: "CM-0001", monto: 10 }] }), cfg);
+  assert.deepEqual(rep.firmas.map((f) => f.rol), ["Preparado por", "Revisado por", "Aprobado", "Vo.Bo."]);
   assert.equal(rep.mediante, "CHEQUE");
   assert.equal(rep.recibos.length, 1);
   // Pagada y reimpresa: dice con qué referencia salió.
@@ -230,9 +228,8 @@ test("S8 — los correos", () => {
   const apr = S.aviso("aprobacion", [a, b], { por: "Zuleika Diaz" });
   assert.equal(apr.asunto, "Por aprobar · 2 solicitudes de pago ($3,793.66)");
   assert.match(apr.intro, /Zuleika Diaz ya revisó estas 2 solicitudes de pago\. Falta tu aprobación\./);
-  // Aprobadas: a contabilidad, para el Vo.Bo. (o directo a pagar si no lo lleva).
+  // Aprobadas: a contabilidad, para el Vo.Bo.
   assert.match(S.aviso("aprobada", [a, b], { por: "Alberto Yohros" }).intro, /Imprime la hoja y llévala al Vo\.Bo\./);
-  assert.match(S.aviso("aprobada", [sp({ sin_vobo: true })], { por: "Alberto Yohros" }).intro, /Ya se puede pagar\./);
   // Devuelta: con el motivo.
   const dev = S.aviso("devuelta", [a], { por: "Zuleika Diaz", motivo: "Falta la orden de compra" });
   assert.equal(dev.asunto, "Devuelta · SP-0001: ZEGNATEX, S.A. $3,373.16");
