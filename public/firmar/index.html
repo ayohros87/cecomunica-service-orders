@@ -27,7 +27,7 @@
     .tot { display: flex; justify-content: space-between; font-size: 14.5px; padding: 4px 0; }
     .tot b { font-size: 16px; }
     label { display: block; font-size: 12.5px; font-weight: 600; color: #40525f; margin: 12px 0 4px; }
-    input[type=text], select { width: 100%; padding: 10px 12px; border: 1px solid #c8d4de; border-radius: 8px; font-size: 15px; background: #fff; }
+    input[type=text], input[type=email], select { width: 100%; padding: 10px 12px; border: 1px solid #c8d4de; border-radius: 8px; font-size: 15px; background: #fff; }
     .nota { font-size: 12.5px; color: #5a6b7b; margin-top: 6px; }
     .aviso { background: #FBF3E0; border: 1px solid #E0A93A; color: #8A6415; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; margin-top: 10px; }
     /* Validación inline (nada de alert() frente al cliente). */
@@ -103,7 +103,7 @@
           <summary>📄 Documento completo</summary>
           <div class="docv2" id="yfDocumento"></div>
         </details>
-        <p class="nota">Guarde este enlace: es su constancia del documento tal como lo firmó.</p>
+        <p class="nota">Guarde este enlace: es su constancia del documento tal como lo firmó.<span id="yfCorreo"></span></p>
       </div>
       <!-- Expediente del cliente (2026-11-25): ya que el cliente está aquí,
            se le ofrece subir los documentos que falten (Aviso de Operación o
@@ -149,6 +149,13 @@
         <input type="text" id="fCedula">
         <label for="fCargo">Cargo</label>
         <input type="text" id="fCargo" value="Representante Legal">
+        <!-- Correo del FIRMANTE (2026-11-30): la copia firmada iba solo al
+             correo de la ficha; quien firmaba sin ser ese contacto no recibía
+             nada. Opcional: la copia sale igual al correo registrado. -->
+        <label for="fCorreo">Correo para recibir su copia firmada <span style="font-weight:400;">(opcional)</span></label>
+        <input type="email" id="fCorreo" autocomplete="email" inputmode="email" maxlength="120" placeholder="nombre@empresa.com">
+        <p class="nota">Al firmar le enviamos el documento en PDF a este correo, además del correo
+          que su empresa tiene registrado con C Comunica.</p>
       </div>
 
       <!-- Documento que autoriza al firmante (2026-09-24): aparece SOLO cuando
@@ -247,7 +254,7 @@
             const fAt = f.firmado_at?.toDate ? f.firmado_at.toDate().toLocaleString('es-PA') : '';
             document.getElementById('yfFirmaInfo').innerHTML =
               `✔ Firmado por <b>${this.esc(f.nombre || '—')}</b> (cédula ${this.esc(f.cedula || '—')})${fAt ? ` el ${this.esc(fAt)}` : ''}.`;
-            this.pintarDocumento(s, 'yfDocumento', 'yfDocDet');
+            this.pintarDocumento(s, 'yfDocumento', 'yfDocDet', true);
             document.getElementById('yfCopia').style.display = '';
           }
           this.ver('yaFirmado');
@@ -264,20 +271,14 @@
 
     pintar(s) {
       const r = s.resumen || {};
-      document.getElementById('fTitulo').textContent = s.titulo
-        || `${/RENOVACI[OÓ]N/.test(s.documento?.titulo || '') ? 'Contrato de renovación' : 'Contrato'} ${s.contrato_id || ''}`;
+      document.getElementById('fTitulo').textContent = DocumentoFirma.titulo(s);
       document.getElementById('fSub').textContent =
         `${s.cliente_nombre || ''} · ${r.tipo_contrato || ''} · ${r.duracion || ''}`;
-      const filas = [...(r.equipos || []).map(l =>
-        `<tr><td>${this.esc(l.modelo)}${l.modalidad === 'propio' ? ' <span style="color:#8a99a8;font-size:11px;">equipo del cliente</span>' : ''}</td><td class="num">${Number(l.cantidad || 0)}</td><td class="num">$${Number(l.precio || 0).toFixed(2)}</td></tr>`),
-      ...(r.cargos || []).map(x =>
-        `<tr><td>${this.esc(x.concepto)} <span style="color:#8a99a8;font-size:11px;">${x.recurrente ? 'mensual' : 'único'}</span>${(x.seriales || []).length ? `<div style="color:#8a99a8;font-size:11px;">Equipos: ${x.seriales.map(s => this.esc(s)).join(', ')}</div>` : ''}</td><td class="num">${Number(x.cantidad || 1)}</td><td class="num">$${Number(x.monto || 0).toFixed(2)}</td></tr>`)].join('');
-      document.getElementById('fTabla').innerHTML =
-        `<thead><tr><th>Detalle</th><th class="num">Cant.</th><th class="num">Precio</th></tr></thead><tbody>${filas}</tbody>`;
-      document.getElementById('fTotales').innerHTML =
-        `<div class="tot"><span>${this.esc(r.itbms_label || '')}</span><b>Mensual: $${Number(r.total_mensual || 0).toFixed(2)}</b></div>`
-        + (r.primer_pago && r.primer_pago !== r.total_mensual
-          ? `<div class="tot"><span></span><span>Primer pago: <b>$${Number(r.primer_pago || 0).toFixed(2)}</b></span></div>` : '');
+      // La tabla y los totales salen del mismo módulo que arma el PDF de la
+      // copia del cliente (js/domain/documentoFirma.js).
+      const res = DocumentoFirma.resumenHtml(s);
+      document.getElementById('fTabla').innerHTML = res.tabla;
+      document.getElementById('fTotales').innerHTML = res.totales;
       document.getElementById('fNombre').value = s.representante?.nombre || '';
       document.getElementById('fCedula').value = s.representante?.cedula || '';
       document.getElementById('fDocTipo').value = s.representante?.doc_tipo === 'pasaporte' ? 'pasaporte' : 'cedula';
@@ -295,89 +296,20 @@
     },
 
     // El contrato COMPLETO (2026-08-28): secciones 1-4 con los datos del
-    // enlace + cláusulas 5-18 del texto compartido (contratoV2Texto.js).
-    // Los enlaces viejos sin snapshot `documento` muestran las cláusulas
-    // igual, con las partes en genérico.
-    pintarDocumento(s, contId = 'fDocumento', detId = 'fDocDet') {
+    // enlace + cláusulas 5-18. Lo arma js/domain/documentoFirma.js — el MISMO
+    // módulo con el que la Cloud Function hace el PDF que se le adjunta al
+    // cliente (2026-11-30): lo que lee aquí es lo que recibe. Los enlaces
+    // viejos sin texto congelado usan el texto desplegado (ContratoV2Texto).
+    // `copia`: la vista de solo lectura de lo ya firmado; el anexo lleva ahí
+    // su tabla, porque su texto la cita y el formulario ya no está a la vista.
+    pintarDocumento(s, contId = 'fDocumento', detId = 'fDocDet', copia = false) {
       const cont = document.getElementById(contId);
-      if (!cont || !window.ContratoV2Texto) return;
-      const r = s.resumen || {};
-      const d = s.documento || {};
-      // Un ANEXO no repite el contrato: muestra sus líneas y remite al marco.
-      if (s.tipo === 'anexo_aumento') {
+      if (!cont || !window.DocumentoFirma) return;
+      if (DocumentoFirma.esAnexo(s) && detId === 'fDocDet') {
         const sum = document.querySelector(`#${detId} summary`);
-        if (sum && detId === 'fDocDet') sum.textContent = '📄 Leer el anexo completo';
-        const regu = s.es_regularizacion === true;
-        // De quién es cada radio (2026-09-09): el cliente firma que estos
-        // equipos están en su poder — tiene que ver cuáles son suyos y cuáles
-        // son de alquiler, igual que en el Anexo A del contrato.
-        const serialesRegu = (s.regulariza_seriales || []).map(u =>
-          `<tr><td class="mono">${this.esc(u.serial)}</td><td>${this.esc(u.modelo)}</td>
-           <td>${u.modalidad === 'propio' ? 'Del cliente' : u.modalidad === 'alquiler' ? 'Alquiler' : '—'}</td></tr>`).join('');
-        // Texto congelado en la solicitud (misma regla que el contrato); los
-        // enlaces anteriores al congelado usan el texto desplegado como
-        // respaldo.
-        const ajuste = s.es_ajuste === true;
-        const intro = ajuste
-          ? `Incorpora al contrato marco los <b>cargos y servicios</b> de la tabla de arriba, con las
-             tarifas indicadas; cuando un cargo lista equipos, aplica a <b>esos seriales</b>. No hay
-             equipos nuevos ni entrega pendiente — el ajuste rige desde su aceptación
-             (cláusula 9 — tarifas aceptadas mediante anexo firmado).`
-          : d.intro_html || (window.ContratoV2Texto ? ContratoV2Texto.anexoIntro(regu) : '');
-        const marco = d.marco_html || (window.ContratoV2Texto ? ContratoV2Texto.anexoMarco : '');
-        const claus = d.clausulas_html || (window.ContratoV2Texto ? ContratoV2Texto.clausulasHtml : '');
-        cont.innerHTML = `
-          <p>${s.contrato_papel ? 'Adenda' : 'Anexo'} de ${ajuste ? 'ajuste de tarifa' : regu ? 'regularización' : 'aumento'} al contrato <b>${this.esc(s.contrato_id || '—')}</b>${s.contrato_papel ? ' (contrato marco suscrito en documento físico, que ambas partes reconocen como vigente)' : ''} entre
-            <b>C COMUNICA, S.A.</b> y <b>${this.esc(s.cliente_nombre || 'EL CLIENTE')}</b>. ${intro}</p>
-          ${regu && serialesRegu ? `<table><thead><tr><th>Serial</th><th>Modelo</th><th>Propiedad</th></tr></thead><tbody>${serialesRegu}</tbody></table>` : ''}
-          ${ajuste && (s.ajustes_precio || []).length ? `
-            <h3>Tarifas renegociadas</h3>
-            <table><thead><tr><th>Línea</th><th class="num">Cant.</th><th class="num">Precio anterior</th><th class="num">Precio nuevo</th></tr></thead><tbody>
-            ${s.ajustes_precio.map(x => `<tr><td>${this.esc(x.modelo)}</td><td class="num">${Number(x.cantidad || 0)}</td>
-              <td class="num">$${Number(x.precio_anterior || 0).toFixed(2)}</td><td class="num"><b>$${Number(x.precio_nuevo || 0).toFixed(2)}</b></td></tr>`).join('')}
-            </tbody></table>` : ''}
-          <p>${marco}</p>
-          ${claus ? `<h3>Condiciones generales del contrato marco (cláusulas 5–18, para su referencia)</h3>
-            <ol class="clausulas">${claus}</ol>` : ''}
-          ${d.texto_version ? `<p style="color:#8a99a8; font-size:11.5px;">Texto del anexo: versión ${this.esc(d.texto_version)} — congelado en esta solicitud de firma.</p>` : ''}`;
-        return;
+        if (sum) sum.textContent = '📄 Leer el anexo completo';
       }
-      const durNum = String(r.duracion || '').match(/\d+/)?.[0];
-      const durUni = /d[ií]a/i.test(String(r.duracion || '')) ? 'días' : 'meses';
-      const durHtml = `<b>${durNum ? `${durNum} ${durUni}` : this.esc(r.duracion || '____ meses')}</b>`;
-      const filas = [...(r.equipos || []).map(l =>
-        `<tr><td>${Number(l.cantidad || 0)}</td><td>${l.modalidad === 'propio' ? `Servicio ${this.esc(l.modelo)} — equipo del cliente` : `Alquiler ${this.esc(l.modelo)}`}</td><td class="num">$${Number(l.precio || 0).toFixed(2)}</td></tr>`),
-      ...(r.cargos || []).map(x =>
-        `<tr><td>${Number(x.cantidad || 1)}</td><td>${this.esc(x.concepto)} <span style="color:#8a99a8;font-size:11px;">${x.recurrente ? 'mensual' : 'único'}</span></td><td class="num">$${Number(x.monto || 0).toFixed(2)}</td></tr>`)].join('');
-      const anexo = Array.isArray(d.anexo) ? d.anexo : [];
-      cont.innerHTML = `
-        ${d.titulo ? `<h3 style="text-align:center;">${this.esc(d.titulo)}</h3>` : ''}
-        <h3>1. Partes</h3>
-        <p><b>C COMUNICA, S.A.</b> (RUC 32977-27-249966 DV 39), en adelante <b>LA EMPRESA</b>, y
-          <b>${this.esc(s.cliente_nombre || 'EL CLIENTE')}</b>${d.cliente_rucdv ? ` (RUC ${this.esc(d.cliente_rucdv)})` : ''},
-          representada por <b>${this.esc(s.representante?.nombre || '____________')}</b>${s.representante?.cedula
-            ? `, ${this.esc(window.DocIdentidad
-                ? DocIdentidad.frase(s.representante.cedula, s.representante.doc_tipo)
-                : 'cédula ' + s.representante.cedula)}` : ''},
-          en adelante <b>EL CLIENTE</b>, convienen el presente contrato de servicio de comunicación
-          conforme a las secciones y cláusulas siguientes, que se citan por su número.</p>
-        <h3>2. Equipos y servicio contratado</h3>
-        <table><thead><tr><th>Cant.</th><th>Concepto</th><th class="num">Precio</th></tr></thead><tbody>${filas}</tbody></table>
-        <p>Total mensual: <b>$${Number(r.total_mensual || 0).toFixed(2)}</b>${r.itbms_label ? ` (${this.esc(r.itbms_label)})` : ''}${r.primer_pago && r.primer_pago !== r.total_mensual ? ` · Primer pago: <b>$${Number(r.primer_pago || 0).toFixed(2)}</b>` : ''}</p>
-        ${d.observaciones ? `<p style="color:#5a6b7b;">${this.esc(d.observaciones)}</p>` : ''}
-        <h3>3. Inventario — Anexo A</h3>
-        <p>${d.inventario_html || ContratoV2Texto.inventarioHtml}</p>
-        ${anexo.length ? (() => {
-          const conTarifa = anexo.some(u => u.tarifa_mensual != null);
-          return `<table><thead><tr><th>#</th><th>Serial</th><th>Modelo</th>${conTarifa ? '<th class="num">Tarifa/mes</th>' : ''}<th>Propiedad</th></tr></thead><tbody>
-          ${anexo.map((u, i) => `<tr><td>${i + 1}</td><td class="mono">${this.esc(u.serial)}</td><td>${this.esc(u.modelo)}</td>${conTarifa ? `<td class="num">${u.tarifa_mensual != null ? '$' + Number(u.tarifa_mensual).toFixed(2) : '—'}</td>` : ''}<td>${this.esc(u.propiedad)}</td></tr>`).join('')}
-          </tbody></table>`;
-        })() : ''}
-        <h3>4. Vigencia, renovación y anexos</h3>
-        <p>${d.vigencia_html || ContratoV2Texto.vigenciaHtml(durHtml)}</p>
-        <h3>Condiciones generales (cláusulas 5–18)</h3>
-        <ol class="clausulas">${d.clausulas_html || ContratoV2Texto.clausulasHtml}</ol>
-        ${d.texto_version ? `<p style="color:#8a99a8; font-size:11.5px;">Texto del contrato: versión ${this.esc(d.texto_version)} — congelado en esta solicitud de firma.</p>` : ''}`;
+      cont.innerHTML = copia ? DocumentoFirma.copiaHtml(s) : DocumentoFirma.cuerpoHtml(s);
     },
 
     armarCanvas() {
@@ -522,6 +454,12 @@
       const cargo  = document.getElementById('fCargo').value.trim();
       if (nombre.length < 3) { this.aviso('Escriba el nombre completo de quien firma.'); return; }
       if (!cedula) { this.aviso('Escriba el número del documento de quien firma.'); return; }
+      // Opcional; pero si lo escribe, que sirva: a ese correo va su copia.
+      const correo = document.getElementById('fCorreo').value.trim().toLowerCase();
+      if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+        this.aviso('Revise el correo para su copia: no parece una dirección válida. Puede dejarlo en blanco.');
+        return;
+      }
       if (!this._fotos.cedula) { this.aviso('Tome la foto de su cédula (paso 1 de Identidad).'); return; }
       if (!this._fotos.selfie) { this.aviso('Tome su selfie (paso 2 de Identidad).'); return; }
       const requiereAut = this.requiereAutorizacion();
@@ -568,6 +506,8 @@
           firma: {
             nombre, cedula, cargo,
             doc_tipo: docTipo,
+            // A dónde quiere su copia quien firma (onFirmaCopiaCliente).
+            ...(correo ? { email: correo.slice(0, 120) } : {}),
             png,
             cedula_path: cedPath,
             selfie_path: selPath,
@@ -594,7 +534,11 @@
         document.getElementById('yfFirmaInfo').innerHTML =
           `✔ Firmado por <b>${this.esc(nombre)}</b> (${this.esc(window.DocIdentidad
               ? DocIdentidad.frase(cedula, docTipo) : 'cédula ' + cedula)}) — ${new Date().toLocaleString('es-PA')}.`;
-        this.pintarDocumento(this.doc, 'yfDocumento', 'yfDocDet');
+        this.pintarDocumento(this.doc, 'yfDocumento', 'yfDocDet', true);
+        // Solo se promete lo que se sabe: el PDF sale cuando la firma queda
+        // confirmada (de inmediato si firmó el representante registrado).
+        if (correo) document.getElementById('yfCorreo').textContent =
+          ` Su copia en PDF llegará a ${correo} en cuanto la firma quede confirmada.`;
         document.getElementById('yfCopia').style.display = '';
         this.ver('yaFirmado');
         window.scrollTo(0, 0);

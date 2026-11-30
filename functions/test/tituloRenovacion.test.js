@@ -91,9 +91,12 @@ test("el documento pinta el título desde DocumentoContrato y avisa fuera de la 
 
 test("el enlace de firma congela el título y /firmar/ lo muestra", () => {
   assert.match(leer("public", "js", "pages", "centro-firma.js"), /titulo: DocumentoContrato\.titulo\(c\)\.largo/);
-  const firmar = leer("public", "firmar", "index.html");
-  assert.match(firmar, /d\.titulo \? `<h3[^`]*\$\{this\.esc\(d\.titulo\)\}/);
+  // Desde el 2026-11-30 el documento de /firmar/ lo arma el módulo compartido
+  // con el PDF de la copia del cliente (js/domain/documentoFirma.js).
+  const firmar = leer("public", "js", "domain", "documentoFirma.js");
+  assert.match(firmar, /d\.titulo \? `<h3[^`]*\$\{esc\(d\.titulo\)\}/);
   assert.match(firmar, /Contrato de renovación/);
+  assert.match(leer("public", "firmar", "index.html"), /DocumentoFirma\.titulo\(s\)/);
 });
 
 test("lista y Centro: la renovación va en chip, no en texto plano; el prefijo no se toca", () => {

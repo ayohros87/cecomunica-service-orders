@@ -51,6 +51,7 @@ exports.onPlanRenovacion              = require("./src/triggers/contratos/onPlan
 // Firma digital de contratos: procesa la firma del cliente (enlace portador),
 // valida al firmante contra el representante y activa el contrato
 exports.onFirmaContrato               = require("./src/triggers/firmas/onFirmaContrato");
+exports.onFirmaCopiaCliente           = require("./src/triggers/firmas/onFirmaCopiaCliente");
 exports.onOrdenWritePool              = require("./src/triggers/ordenes/onOrdenWritePool");
 // Check-in de órdenes de DEVOLUCIÓN: aplica cada resolución al pool y crea la
 // ENTRADA de inspección al cerrar (recibido→cuarentena, nunca_salio→bodega)

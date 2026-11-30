@@ -24,6 +24,7 @@ const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
 const logger = require("firebase-functions/logger");
 const { admin, db } = require("../../lib/admin");
 const { firmanteCoincide, hashFirma, etiquetaDocumento } = require("../../lib/firmas");
+const { resumenAnexoHtml, destinatariosCopia } = require("../../domain/constanciaFirma");
 const G = require("../../lib/gestiones");
 const { APP_BASE_URL } = require("../../lib/inventario");
 
@@ -195,66 +196,32 @@ async function aplicarAnexo(sid, s, extraFirma = {}) {
   return { g, hash };
 }
 
-// Detalle del anexo firmado, desde el snapshot de la solicitud (2026-09-02:
-// "en todos los emails se vea claro de qué se trata").
-function resumenAnexoHtml(s) {
-  const r = s.resumen || {};
-  let html = "";
-  const filas = [
-    ...(r.equipos || []).map((l) => [String(Number(l.cantidad || 0)),
-      G.escapeHtml(l.modelo || "—") + (l.modalidad === "propio" ? " — equipo del cliente" : ""),
-      `$${Number(l.precio || 0).toFixed(2)}/mes`]),
-    ...(r.cargos || []).map((c) => [String(Number(c.cantidad || 1)),
-      G.escapeHtml(c.concepto || "—") + ((c.seriales || []).length ? ` — <code>${c.seriales.map(G.escapeHtml).join(", ")}</code>` : ""),
-      `$${Number(c.monto || 0).toFixed(2)}${c.recurrente ? "/mes" : ""}`]),
-  ];
-  if (filas.length) html += G.tablaHtml(["Cant.", "Detalle", "Monto"], filas);
-  if ((s.ajustes_precio || []).length) {
-    html += G.tablaHtml(["Tarifa renegociada", "Antes", "Ahora"], s.ajustes_precio.map((x) => [
-      G.escapeHtml(x.modelo || "—"),
-      `$${Number(x.precio_anterior || 0).toFixed(2)}`,
-      `<b>$${Number(x.precio_nuevo || 0).toFixed(2)}</b>`]));
-  }
-  if (r.total_mensual != null) {
-    html += `<p style="margin:8px 0 0;font:14px Arial,sans-serif;">Total mensual del anexo: <b>$${Number(r.total_mensual || 0).toFixed(2)}</b></p>`;
-  }
-  return html;
-}
-
 async function correo(to, cc, subject, cuerpo, ctaUrl, ctaLabel, meta) {
   try {
     await G.encolarCorreo({ to, cc, subject, preheader: subject, bodyContent: cuerpo, ctaUrl, ctaLabel, meta });
   } catch (e) { logger.warn("[onFirmaContrato] correo no encolado", { message: e.message }); }
 }
 
-// La COPIA del cliente (2026-09-01, pedido de Alberto): al quedar firmado, el
-// cliente recibe por correo el enlace de su copia — /firmar/?s= muestra el
-// documento CONGELADO que leyó, con el rastro de la firma, en modo lectura.
-async function correoCopiaCliente(sid, s, esAnexo) {
+// La COPIA del cliente (2026-09-01, pedido de Alberto) ya no sale de aquí: desde
+// el 2026-11-30 la manda onFirmaCopiaCliente cuando la solicitud queda
+// 'activado', con el PDF adjunto (lib/copiaFirmada.js). Aquí solo se le cuenta
+// a ventas a dónde va — o que no hay a dónde: antes eso quedaba en un log y
+// nadie se enteraba de que el cliente no recibió su copia.
+async function avisoCopiaHtml(sid, s) {
   try {
-    const cli = await db.collection("clientes").doc(s.cliente_id || "-").get();
-    if (!cli.exists) return;
-    const c = cli.data();
-    const email = [c.representante_email, c.email]
-      .find((e) => typeof e === "string" && e.includes("@") && !e.endsWith("@sin.email.cecomunica.com"));
-    if (!email) {
-      logger.info("[onFirmaContrato] cliente sin email — copia no enviada", { sid, cliente: s.cliente_id });
-      return;
+    const cli = s.cliente_id ? await db.collection("clientes").doc(s.cliente_id).get() : null;
+    const para = destinatariosCopia(cli?.exists ? cli.data() : null, s.firma);
+    if (para.length) {
+      return `<p style="margin:10px 0 0;font:13px/1.5 Arial,sans-serif;color:#374151;">La copia firmada, con el PDF
+        adjunto, le llega al cliente a: <b>${para.map(G.escapeHtml).join(", ")}</b>.</p>`;
     }
-    const f = s.firma || {};
-    const etiqueta = esAnexo ? `anexo ${s.gestion_id || ""} al contrato ${s.contrato_id || ""}` : `contrato ${s.contrato_id || ""}`;
-    await correo(email, null,
-      `Su ${esAnexo ? "anexo" : "contrato"} ${esAnexo ? (s.gestion_id || "") : (s.contrato_id || "")} firmado — copia y constancia`,
-      `<h2 style="margin:0 0 12px;font:700 22px Arial,sans-serif;color:#0B2A47;">Gracias — su firma quedó registrada</h2>
-       <p style="margin:0 0 12px;font:14px/1.5 Arial,sans-serif;">
-         El ${G.escapeHtml(etiqueta)} con <b>C COMUNICA, S.A.</b> fue firmado por
-         <b>${G.escapeHtml(f.nombre || "—")}</b>. Con el botón puede abrir <b>su copia</b>:
-         el documento completo tal como lo firmó, con la constancia de la firma.
-         Le recomendamos conservar este correo.</p>
-       ${resumenAnexoHtml(s)}`,
-      `${APP_BASE_URL}/firmar/?s=${sid}`, esAnexo ? "Ver mi anexo firmado" : "Ver mi contrato firmado",
-      { firma_solicitud: sid, paso: "copia_cliente" });
-  } catch (e) { logger.warn("[onFirmaContrato] copia al cliente falló", { sid, message: e.message }); }
+    return `<p style="margin:10px 0 0;font:13px/1.5 Arial,sans-serif;color:#92400e;"><b>El cliente no recibió su copia:</b>
+      la ficha no tiene correo y quien firmó no dejó uno. Hazle llegar este enlace, que es su copia:
+      ${G.escapeHtml(`${APP_BASE_URL}/firmar/?s=${sid}`)}</p>`;
+  } catch (e) {
+    logger.warn("[onFirmaContrato] aviso de la copia no armado", { sid, message: e.message });
+    return "";
+  }
 }
 
 const fn = onDocumentUpdated(
@@ -302,9 +269,9 @@ const fn = onDocumentUpdated(
                    : after.es_regularizacion
                    ? "Los equipos (ya en poder del cliente) quedaron amarrados al contrato — sin bodega ni entrega."
                    : "Las líneas se aplicaron al contrato y Bodega ya tiene la asignación en su bandeja."}</p>
-               ${resumenAnexoHtml(after)}`,
+               ${resumenAnexoHtml(after)}
+               ${await avisoCopiaHtml(sid, after)}`,
               urlFicha, "Abrir la ficha del cliente", { firma_solicitud: sid, resultado: "activado" });
-            await correoCopiaCliente(sid, after, true);
             await copiarCedulaAlExpediente(sid, after);
             logger.info("[onFirmaContrato] anexo firmado", { sid, gestion: after.gestion_id });
           } else {
@@ -341,9 +308,9 @@ const fn = onDocumentUpdated(
                <b>${G.escapeHtml(after.contrato_id || "")}</b> de <b>${G.escapeHtml(after.cliente_nombre || "—")}</b> fue firmado
                digitalmente por <b>${G.escapeHtml(f.nombre || "—")}</b> (${etiquetaDocumento(f.doc_tipo)} ${G.escapeHtml(f.cedula || "—")}) — coincide con el
                representante registrado — y quedó <b>activo</b>. La firma, el rastro y el sello de verificación quedaron en el contrato.</p>
-             ${resumenAnexoHtml(after)}`,
+             ${resumenAnexoHtml(after)}
+             ${await avisoCopiaHtml(sid, after)}`,
             urlFicha, "Abrir la ficha del cliente", { firma_solicitud: sid, resultado: "activado" });
-          await correoCopiaCliente(sid, after, false);
           await copiarCedulaAlExpediente(sid, after);
           logger.info("[onFirmaContrato] firmado y activado", { sid, contrato: after.contrato_id });
         } else {
@@ -417,10 +384,10 @@ const fn = onDocumentUpdated(
                ? `del anexo <b>${G.escapeHtml(after.gestion_id || "")}</b> al contrato <b>${G.escapeHtml(after.contrato_id || "")}</b>${after.es_ajuste ? " (ajuste de tarifa/servicios — sin bodega)" : after.es_regularizacion ? " (regularización — sin bodega)" : ": las líneas se aplicaron y Bodega ya tiene la asignación"}.`
                : `del contrato <b>${G.escapeHtml(after.contrato_id || "")}</b> de <b>${G.escapeHtml(after.cliente_nombre || "—")}</b>; el contrato quedó <b>activo</b>.`}
              ${after.actualizar_ficha ? " La ficha del cliente se actualizó con el nuevo representante." : ""}</p>
-           ${resumenAnexoHtml(after)}`,
+           ${resumenAnexoHtml(after)}
+           ${await avisoCopiaHtml(sid, after)}`,
           `${APP_BASE_URL}/clientes/centro.html?id=${encodeURIComponent(after.cliente_id || "")}`,
           "Abrir la ficha del cliente", { firma_solicitud: sid, resultado: "aceptado" });
-        await correoCopiaCliente(sid, after, esAnexo);
         logger.info("[onFirmaContrato] firmante aceptado y contrato activado", { sid, contrato: after.contrato_id });
       } catch (e) {
         logger.error("[onFirmaContrato] fallo aceptando firmante", { sid, message: e.message });

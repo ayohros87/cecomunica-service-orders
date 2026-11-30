@@ -174,7 +174,9 @@ test("P7 los documentos y correos también dicen de quién es cada equipo", () =
 
   // Página de firma: la tabla de seriales de una regularización lleva
   // Propiedad, y el congelado de la solicitud la guarda.
-  const firmar = leer("public", "firmar", "index.html");
+  // (Desde el 2026-11-30 el documento de /firmar/ lo arma el módulo compartido
+  // con el PDF de la copia del cliente: js/domain/documentoFirma.js.)
+  const firmar = leer("public", "js", "domain", "documentoFirma.js");
   assert.match(firmar, /<th>Propiedad<\/th>/);
   assert.match(fuenteCentro(),
     /s\.modalidad \? \{ modalidad: s\.modalidad \} : \{\}/,

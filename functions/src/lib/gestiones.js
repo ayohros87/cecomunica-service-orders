@@ -118,12 +118,16 @@ async function aprobacionesTo() {
 
 // Devuelve el id del doc en mail_queue (la bandeja de facturación lo enlaza
 // para mostrar si el correo salió y reenviarlo si falló).
-async function encolarCorreo({ to, cc, subject, preheader, bodyContent, ctaUrl, ctaLabel, meta }) {
+// `attachments` (2026-11-30, copia firmada del cliente): formato de nodemailer.
+// lib/mail.sanitizeAttachments solo deja pasar `content` en línea o un `path`
+// https de Firebase Storage.
+async function encolarCorreo({ to, cc, subject, preheader, bodyContent, ctaUrl, ctaLabel, meta, attachments }) {
   const ref = await db.collection("mail_queue").add({
     to,
     cc: cc || null,
     subject, preheader, bodyContent,
     ctaUrl, ctaLabel,
+    ...(Array.isArray(attachments) && attachments.length ? { attachments } : {}),
     meta: { created_at: admin.firestore.FieldValue.serverTimestamp(), source: "gestiones", ...(meta || {}) },
     status: "queued",
   });
