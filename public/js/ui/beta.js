@@ -16,6 +16,17 @@
         hasta: '2026-11-20',
         nota: 'Función nueva (beta hasta el 20 de noviembre): si algo no cuadra, avísale a Alberto.',
       },
+      // Módulos enteros en prueba (Alberto, 2026-12-02: "ponle un tag de beta
+      // a estos módulos"). El chip sale en la tarjeta del inicio y en el
+      // título de la página; MODULOS.CATALOGO los liga con `beta: 'clave'`.
+      caja_menuda: {
+        hasta: '2027-01-31',
+        nota: 'Módulo nuevo, en prueba (beta hasta el 31 de enero): si algo no cuadra, avísale a Alberto.',
+      },
+      solicitudes_pago: {
+        hasta: '2027-01-31',
+        nota: 'Módulo nuevo, en prueba (beta hasta el 31 de enero): si algo no cuadra, avísale a Alberto.',
+      },
     },
 
     activa(clave, hoy = new Date()) {

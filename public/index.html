@@ -34,6 +34,9 @@
 
   <!-- Firebase -->
           <script src="js/core/modulos.js?v=9700916f"></script>
+  <!-- Chip "Beta" de las tarjetas (MODULOS.CATALOGO[].beta): síncrono porque
+       las tarjetas se generan en el parse. -->
+  <script src="js/ui/beta.js"></script>
   <!-- Síncrono como en el resto de páginas: su IIFE fija <html data-cc-rail>
        en el parse y la columna del rail no salta al montarse. -->
   <script src="js/core/layout.js?v=b5bb4629"></script>
@@ -125,7 +128,8 @@
               var href = String(it.href || '').replace(/^\//, '');
               return '<a class="mcard" data-keywords="' + esc(it.keywords || it.label) + '" data-mod="' + esc(it.id) + '" data-visible="false" href="' + esc(href) + '">'
                 + '<span class="mcard__ico"><i data-lucide="' + esc(it.icon) + '"></i></span>'
-                + '<span class="mcard__meta"><span class="mcard__t">' + esc(it.label) + '</span>'
+                + '<span class="mcard__meta"><span class="mcard__t">' + esc(it.label)
+                + (it.beta && window.Beta ? Beta.chip(it.beta) : '') + '</span>'
                 + (it.subtitulo ? '<span class="mcard__s">' + esc(it.subtitulo) + '</span>' : '')
                 + '</span>'
                 + (it.tecla ? '<span class="mcard__key">' + esc(it.tecla) + '</span>' : '')

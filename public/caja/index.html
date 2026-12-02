@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="../css/caja.css">
 
   <script src="../js/core/modulos.js"></script>
+  <script src="../js/ui/beta.js"></script>
   <script src="../js/core/layout.js"></script>
   <script src="../js/core/roles.js"></script>
   <script src="../js/core/formatting.js"></script>
@@ -35,7 +36,7 @@
 <div id="topbar-mount"></div>
 <script>
   Layout.renderTopbarFor('index', {
-    title: '<i data-lucide="banknote"></i> Caja menuda',
+    title: '<i data-lucide="banknote"></i> Caja menuda' + (window.Beta ? Beta.chip('caja_menuda') : ''),
   });
 </script>
 

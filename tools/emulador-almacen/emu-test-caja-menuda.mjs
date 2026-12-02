@@ -165,6 +165,7 @@ const botones = (s) => s.page.$$eval(`${hoja} [data-sheet-action]`, bs => bs.map
 console.log('\n1) Reembolso: pide Cheila (teléfono), aprueba Zuleika, paga Alberto');
 const che = await abrir({ email: GENTE.cheila.email, viewport: 'telefono', carpeta: 'caja-menuda' });
 let i = await che.ir('/caja/index.html', { esperar: 1500 });
+ok((await che.page.$$eval('.topbar-title .beta-chip', cs => cs.map(c => c.textContent).join('|'))) === 'Beta', 'el título de Caja menuda lleva el chip Beta');
 ok(i.url.startsWith('/caja/index.html'), `contabilidad entra a Caja menuda (${i.url})`);
 await stubStorage(che);
 ok(/Todavía no has pedido nada/.test(await che.texto('#cmLista')), 'lista vacía con la invitación a pedir');

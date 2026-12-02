@@ -71,7 +71,8 @@ window.MODULOS = (() => {
   // tarjetas del home (index.html las genera de aquí: antes eran HTML estático
   // con etiquetas distintas a las del rail y una tarjeta muerta).
   // `subtitulo` y `keywords` son de la tarjeta del home; `tecla` es el atajo
-  // de una tecla del home (index.html) y se pinta en la tarjeta.
+  // de una tecla del home (index.html) y se pinta en la tarjeta. `beta` es una
+  // clave de js/ui/beta.js: chip "Beta" en la tarjeta mientras no venza.
   const CATALOGO = [
     { grupo: 'Operación', items: [
       { id: 'ordenes',     label: 'Órdenes',           icon: 'settings-2',  href: '/ordenes/index.html',
@@ -115,10 +116,10 @@ window.MODULOS = (() => {
         subtitulo: 'Catálogo · QuickBooks · Emisión',
         keywords: 'finanzas facturacion contabilidad tarifas alquiler cargos modelos quickbooks activacion' },
       { id: 'caja', label: 'Caja menuda', icon: 'banknote', href: '/caja/index.html',
-        subtitulo: 'Reembolsos y anticipos',
+        subtitulo: 'Reembolsos y anticipos', beta: 'caja_menuda',
         keywords: 'caja menuda gasto reembolso anticipo viatico peaje combustible estacionamiento factura efectivo' },
       { id: 'pagos', label: 'Solicitudes de pago', icon: 'file-check', href: '/pagos/index.html',
-        subtitulo: 'Revisar, aprobar y pagar',
+        subtitulo: 'Revisar, aprobar y pagar', beta: 'solicitudes_pago',
         keywords: 'solicitud solicitudes pago pagos proveedor ach cheque aprobar revisar vobo visto bueno lote factura' },
     ]},
   ];

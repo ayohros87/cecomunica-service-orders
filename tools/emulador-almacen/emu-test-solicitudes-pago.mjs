@@ -152,6 +152,8 @@ console.log('\n1) Sin decir quién revisa y quién aprueba no se envía nada');
 const che = await abrir({ email: GENTE.cheila.email, carpeta: 'solicitudes-pago' });
 let i = await che.ir('/pagos/index.html', { esperar: 1800 });
 ok(i.url.startsWith('/pagos/index.html'), `contabilidad entra a Solicitudes de pago (${i.url})`);
+ok((await che.page.$$eval('.topbar-title .beta-chip', cs => cs.map(c => c.textContent).join('|'))) === 'Beta', 'el título lleva el chip Beta');
+await che.captura('00-titulo-beta');
 ok(/Falta decir quién revisa y quién aprueba/.test(await che.texto('#spAviso')) && /Lo fija administración/.test(await che.texto('#spAviso')), 'la pantalla avisa que falta configurarlo, y que lo fija administración');
 ok(await che.page.$eval('#spConfig', e => e.hidden), 'contabilidad no ve el botón de "Quién aprueba"');
 ok(/Nada espera por ti/.test(await che.texto('#spLista')), 'lista vacía');
@@ -390,6 +392,12 @@ await visor.setViewport({ width: 900, height: 1100 });
 await visor.setContent(htmlLote, { waitUntil: 'load' });
 await visor.screenshot({ path: 'C:/Projects/cecomunica-service-orders/docs/auditoria-modulos/capturas/solicitudes-pago/09-hojas-del-lote.png', fullPage: true });
 await visor.close();
+
+// El inicio: las dos tarjetas en prueba llevan el chip, y ninguna otra.
+await che.ir('/index.html', { esperar: 2500 });
+const chips = await che.page.$$eval('#gridModulos .mcard', cs => cs.filter(c => c.querySelector('.beta-chip')).map(c => c.dataset.mod).join('|'));
+ok(chips === 'caja|pagos', `en el inicio el chip Beta sale en Caja menuda y Solicitudes de pago (${chips})`);
+await che.captura('10-inicio-beta');
 
 const errs = [che, albE, zul, alb, mar].flatMap(s => s.errores).filter(e => !/favicon/.test(e));
 ok(errs.length === 0, `sin errores de consola${errs.length ? ': ' + errs.slice(0, 6).join(' ‖ ') : ''}`);

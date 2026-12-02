@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="../css/pagos.css">
 
   <script src="../js/core/modulos.js"></script>
+  <script src="../js/ui/beta.js"></script>
   <script src="../js/core/layout.js"></script>
   <script src="../js/core/roles.js"></script>
   <script src="../js/core/formatting.js"></script>
@@ -36,7 +37,7 @@
 <div id="topbar-mount"></div>
 <script>
   Layout.renderTopbarFor('index', {
-    title: '<i data-lucide="file-check"></i> Solicitudes de pago',
+    title: '<i data-lucide="file-check"></i> Solicitudes de pago' + (window.Beta ? Beta.chip('solicitudes_pago') : ''),
   });
 </script>
 
