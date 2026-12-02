@@ -123,7 +123,9 @@ test("D: el correo de la nota marca el radio que se devuelve sin reparar", () =>
 
 test("E: el QC exige destino y causa para resolver un descartado, y los guarda", () => {
   const qc = leer("public", "js", "pages", "ordenes-qc.js");
-  assert.match(qc, /st\.resultado === 'descartado'\) return !!st\.nota\.trim\(\) && !!st\.destino && !!st\.causa/);
+  assert.match(qc, /return !!st\.nota\.trim\(\) && !!st\.destino && !!st\.causa/);
+  // Un radio de Cecomunica no se "devuelve sin reparar" (PANDEPORTES 24220A2188).
+  assert.match(qc, /st\.destino === 'cliente' && it && esDeCecomunica\(it\.eq\)\) return false/);
   assert.match(qc, /destino: st\.destino, causa: st\.causa/);
   assert.match(qc, /destino: d\.destino,\s*causa: d\.causa/);
 });
@@ -135,4 +137,19 @@ test("las páginas que entregan cargan el módulo ANTES de entregaTandas", () =>
   const iT = s.findIndex((x) => /domain\/entregaTandas\.js$/.test(x));
   assert.ok(iD >= 0 && iT > iD, "descarteEntrega.js debe cargar antes que entregaTandas.js");
   assert.ok(scriptsDePagina("ordenes/imprimir-orden.html").some((x) => /domain\/descarteEntrega\.js$/.test(x)));
+});
+
+// F — el registro central decide si un descarte sigue en pie al cerrar una
+//     ENTRADA (Solangel 2026-11-26, SEGURIDAD PERMANENTE 25220A0507).
+test("F: descarteVigente — revocado y liberado después no valen; liberado antes sí", () => {
+  const reg = { orden_id: "2026101509", motivo: "Señal errónea", causa: "garantia",
+    revocado: false, descartado_at: "2026-10-21T15:48:41Z" };
+  assert.equal(servidor.descarteVigente(null, []), null);
+  assert.equal(servidor.descarteVigente({ ...reg, revocado: true }, []), null);
+  assert.deepEqual(servidor.descarteVigente(reg, []), { orden_id: "2026101509", motivo: "Señal errónea", causa: "garantia" });
+  const lib = (iso) => ({ tipo: "liberacion", at: { _seconds: Date.parse(iso) / 1000 } });
+  assert.equal(servidor.descarteVigente(reg, [lib("2026-11-19T17:18:00Z")]), null, "bodega lo liberó después");
+  assert.ok(servidor.descarteVigente(reg, [lib("2026-10-01T00:00:00Z")]), "una liberación vieja no borra el descarte");
+  assert.ok(servidor.descarteVigente(reg, [{ tipo: "cierre_entrada", at: new Date("2026-11-17") }]),
+    "el cierre automático de una ENTRADA no es una liberación");
 });

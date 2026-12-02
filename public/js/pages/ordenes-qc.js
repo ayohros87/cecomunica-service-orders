@@ -528,12 +528,24 @@
     // radio se vuelve a descartar, el motivo, el destino y la causa de la
     // vez anterior salen precargados (petición Solangel 2026-10-08).
     const serialesEqs = eqs.map(({ eq }) => String(eq.numero_de_serie || eq.serial || ''));
-    const [condiciones, descartesReg] = await Promise.all([
+    // Y las fichas del pool, para saber de quién es cada radio: uno de
+    // Cecomunica descartado no se "devuelve sin reparar" — se queda para su
+    // baja (Solangel 2026-11-26, PANDEPORTES 24220A2188, orden 2026111105).
+    const [condiciones, descartesReg, fichasPool] = await Promise.all([
       (typeof EquiposCondicionesService !== 'undefined' && eqs.length)
         ? EquiposCondicionesService.buscarVarios(serialesEqs).catch(() => new Map()) : new Map(),
       (porEquipoUI && !soloLectura && typeof EquiposDescartadosService !== 'undefined')
         ? EquiposDescartadosService.descartadosDe(serialesEqs).catch(() => new Map()) : new Map(),
+      (porEquipoUI && !soloLectura && typeof EquiposPoolService !== 'undefined')
+        ? EquiposPoolService.findBySeriales(serialesEqs).catch(() => new Map()) : new Map(),
     ]);
+    // De Cecomunica solo si TODAS las fichas del serial lo dicen (un serial
+    // repartido entre modelos o sin ficha no se presume nuestro).
+    const esDeCecomunica = (eq) => {
+      if (typeof EquiposPoolService === 'undefined') return false;
+      const fs = fichasPool.get(EquiposPoolService.normalizarSerial(String(eq.numero_de_serie || eq.serial || ''))) || [];
+      return fs.length > 0 && fs.every(f => f.propiedad === 'cecomunica');
+    };
     const descRegDe = (eq) => typeof EquiposDescartadosService === 'undefined' ? null
       : (descartesReg.get(EquiposDescartadosService.normalizar(String(eq.numero_de_serie || eq.serial || ''))) || null);
     const condRegDe = (eq) => typeof EquiposCondicionesService === 'undefined' ? null
@@ -691,7 +703,11 @@
       }
       // Descartar pide además adónde va el radio y por qué: sin destino no se
       // sabe si el cliente firma por él al retirar la orden.
-      if (st.resultado === 'descartado') return !!st.nota.trim() && !!st.destino && !!st.causa;
+      if (st.resultado === 'descartado') {
+        const it = eqs.find(x => x.key === key);
+        if (st.destino === 'cliente' && it && esDeCecomunica(it.eq)) return false;
+        return !!st.nota.trim() && !!st.destino && !!st.causa;
+      }
       return !!st.nota.trim();
     }
 
@@ -709,15 +725,20 @@
       const serial = String(item.eq.numero_de_serie || item.eq.serial || '');
       const prop = typeof window.propuestaReemplazoDe === 'function' ? window.propuestaReemplazoDe(orden, serial) : null;
       const avisos = [];
+      const propio = esDeCecomunica(item.eq);
       if (reg) {
         if (!st.nota.trim() && reg.motivo) st.nota = String(reg.motivo);
-        if (!st.destino && (reg.destino === 'cecomunica' || reg.destino === 'cliente')) st.destino = reg.destino;
+        if (!st.destino && (reg.destino === 'cecomunica' || (reg.destino === 'cliente' && !propio))) st.destino = reg.destino;
         if (!st.causa && (reg.causa === 'garantia' || reg.causa === 'dano_cliente')) st.causa = reg.causa;
         avisos.push(`Ya estaba descartado${reg.orden_id && reg.orden_id !== ordenId ? ` (orden ${esc(reg.orden_id)})` : ''}: se recuperó el motivo; puedes editarlo.`);
       }
       if (prop && prop.gestion_id) {
         if (!st.causa) st.causa = prop.causa === 'dano_cliente' ? 'dano_cliente' : 'garantia';
         avisos.push(`Reemplazo propuesto: ${esc(prop.gestion_id)}.`);
+      }
+      if (propio) {
+        st.destino = 'cecomunica';
+        avisos.push('El radio es de Cecomunica: se queda para su baja.');
       }
       return avisos.join(' ');
     }
@@ -808,7 +829,13 @@
       const descWrap = card.querySelector('.qc-eq-descarte-wrap');
       if (descWrap) {
         descWrap.style.display = sel === 'descartado' ? '' : 'none';
+        const propio = (() => { const it = eqs.find(x => x.key === eqKey); return it ? esDeCecomunica(it.eq) : false; })();
         descWrap.querySelectorAll('.qc-eq-opcion').forEach(b => {
+          // Radio de Cecomunica: "se devuelve sin reparar" no aplica.
+          if (b.dataset.campo === 'destino' && b.dataset.valor === 'cliente') {
+            b.disabled = propio;
+            if (propio) b.title = 'El radio es de Cecomunica: no se le devuelve al cliente, se queda para su baja';
+          }
           const activo = st[b.dataset.campo] === b.dataset.valor;
           b.classList.toggle('btn-primary', activo);
           b.classList.toggle('btn-secondary', !activo);

@@ -6,6 +6,7 @@ import '/js/firebase-init.js';
 import '/js/ui/modal.js';
 import '/js/ui/toast.js';
 import '/js/services/equiposPoolService.js';
+import '/js/services/equiposDescartadosService.js';
 import '/js/services/equiposCondicionesService.js';
 import '/js/ui/equipo-ficha.js';
 import '/js/pages/inventario-condiciones.js';

@@ -165,6 +165,37 @@ async function aterrizarEntrada(ordenId, after, equipos, { reintento = false } =
     } catch (err) {
       logger.warn("[onOrdenWritePool] no se pudo revisar el kardex antes del cierre", { ordenId, serial: e.serial, error: err.message });
     }
+    // Descartado en OTRA orden (QC de una reparación) y sin liberar desde
+    // entonces: no aterriza disponible. Se queda —o entra— en cuarentena.
+    // Caso SEGURIDAD PERMANENTE 25220A0507 (Solangel 2026-11-26).
+    try {
+      const reg = await db.collection("equipos_descartados").doc(pool.normSerial(e.serial)).get();
+      if (reg.exists) {
+        const { ref, data } = fila.ficha || {};
+        const kardex = ref ? (await ref.collection("movimientos").get()).docs.map((d) => d.data()) : [];
+        const vig = descarte.descarteVigente(reg.data(), kardex);
+        // Sin ficha sigue el camino normal: la incidencia sin_ficha avisa.
+        if (vig && data) {
+          if (data.estado !== pool.ESTADOS.DEVUELTO) {
+            await pool.transicionarPorId(ref.id, {
+              aEstado: pool.ESTADOS.DEVUELTO,
+              soloDesde: [pool.ESTADOS.EN_TALLER, pool.ESTADOS.EN_CLIENTE, pool.ESTADOS.ASIGNADO],
+              tipo: "descarte_revision",
+              refMov: refMovE,
+              notas: (`Descartado antes en la orden ${vig.orden_id || "¿?"}`
+                + (vig.motivo ? ` (${vig.motivo})` : "")
+                + ": queda en cuarentena hasta su baja").slice(0, 300),
+              extra: { orden_actual_id: null },
+            });
+          }
+          logger.info("[onOrdenWritePool] cierre de ENTRADA no aterriza un radio descartado",
+            { ordenId, serial: e.serial, descartadoEn: vig.orden_id });
+          continue;
+        }
+      }
+    } catch (err) {
+      logger.warn("[onOrdenWritePool] no se pudo consultar el registro de descartados", { ordenId, serial: e.serial, error: err.message });
+    }
     let r = null;
     try {
       const mover = {

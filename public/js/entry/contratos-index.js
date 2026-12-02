@@ -12,6 +12,7 @@ import '/js/domain/contratoFirma.js';
 import '/js/services/usuariosService.js';
 import '/js/services/ordenesService.js';
 import '/js/services/equiposPoolService.js';
+import '/js/services/equiposDescartadosService.js';
 import '/js/ui/equipo-ficha.js';
 import '/js/domain/totales.js';
 import '/js/ui/toast.js';

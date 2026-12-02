@@ -289,8 +289,12 @@ window.EquipoFicha = {
     const aviso = (msg, tipo = 'ok') => { if (window.Toast) Toast.show(msg, tipo); };
     try {
       if (accion === 'inspeccion_ok') {
-        if (!await Modal.confirm({ title: 'Inspección OK', confirmLabel: 'A bodega', message: `¿Inspección OK? ${serial} regresa a bodega como disponible (tipo Refurbished).` })) return;
-        await EquiposPoolService.liberar(eq.id, { notas: 'Inspección OK desde la ficha (Almacén)', esperado: EquiposPoolService.ESTADOS.DEVUELTO }, user);
+        // Descartado por el taller (Solangel 2026-11-26): aviso con el motivo.
+        const desc = window.EquiposDescartadosService ? await EquiposDescartadosService.vigentePara(eq) : null;
+        if (desc) {
+          if (!await EquiposDescartadosService.confirmarLiberacion(eq)) return;
+        } else if (!await Modal.confirm({ title: 'Inspección OK', confirmLabel: 'A bodega', message: `¿Inspección OK? ${serial} regresa a bodega como disponible (tipo Refurbished).` })) return;
+        await EquiposPoolService.liberar(eq.id, { notas: 'Inspección OK desde la ficha (Almacén)', esperado: EquiposPoolService.ESTADOS.DEVUELTO, aunDescartado: !!desc }, user);
         aviso(`${serial} → en bodega.`);
       } else if (accion === 'corregir') {
         const motivo = await Modal.prompt({ title: 'Corregir a bodega', confirmLabel: 'Corregir', message: `Corregir ${serial} a bodega — la unidad está físicamente en bodega y su estado era heredado. Motivo (opcional):` });

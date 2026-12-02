@@ -20,6 +20,10 @@
 //      cuarentena de una vez (Solangel 2026-10-30, SKY CHEFS B3600302); la
 //      entrega no lo mueve dos veces; un QC repetido que lo apruebe lo
 //      devuelve al taller, salvo que bodega ya lo haya dado de baja.
+//   7) al CERRAR una ENTRADA, el radio que el QC descartó en OTRA orden (registro
+//      equipos_descartados) tampoco aterriza (Solangel 2026-11-26, SEGURIDAD
+//      PERMANENTE 25220A0507); si bodega lo liberó después del descarte, o el
+//      descarte se revocó, aterriza normal.
 //
 // Corre con (desde la raíz del repo):
 //   firebase emulators:exec --only firestore --project demo-descarte-entrega \
@@ -45,7 +49,7 @@ const movs = async (s) => (await db.collection(`equipos_pool/${s}/movimientos`).
 const eq = (id, serial, extra = {}) => ({ id, numero_de_serie: serial, modelo: MOD.label, modelo_id: MOD.id, ...extra });
 
 async function limpiar() {
-  for (const col of ["equipos_pool", "ordenes_de_servicio"]) {
+  for (const col of ["equipos_pool", "ordenes_de_servicio", "equipos_descartados"]) {
     const s = await db.collection(col).get();
     for (const d of s.docs) {
       const m = await d.ref.collection("movimientos").get();
@@ -220,11 +224,51 @@ async function firmaQc() {
   ok("6) un radio ya dado de baja no vuelve al taller por un QC repetido");
 }
 
+// 7) Descartado por el QC de OTRA orden, sacado de la reparación y devuelto por
+//    una DEVOLUCIÓN: la ENTRADA no trae marca, pero el registro central sí.
+async function cierreEntradaDescartadoEnOtraOrden() {
+  await limpiar();
+  const OS = "2026102306";
+  const ayer = new Date(Date.now() - 86400000);
+  const antier = new Date(Date.now() - 2 * 86400000);
+  await ficha("25220A0507", "devuelto_revision");
+  await ficha("ENCLI0507", "en_cliente");
+  await ficha("LIBERADO01", "devuelto_revision");
+  await ficha("REVOCADO01", "devuelto_revision");
+  const reg = (serial, extra = {}) => db.doc(`equipos_descartados/${serial}`).set({
+    serial, serial_norm: serial, orden_id: "2026101509", motivo: "Recibe la señal erróneamente",
+    causa: "garantia", destino: "cecomunica", revocado: false, descartado_at: antier, ...extra,
+  });
+  await reg("25220A0507"); await reg("ENCLI0507"); await reg("LIBERADO01");
+  await reg("REVOCADO01", { revocado: true });
+  // Bodega lo liberó (Inspección OK) DESPUÉS del descarte: decisión consciente.
+  await db.collection("equipos_pool/LIBERADO01/movimientos").add({ tipo: "liberacion", at: ayer,
+    de_estado: "devuelto_revision", a_estado: "en_bodega", por_email: "bodega@x" });
+  const equipos = [eq("a", "25220A0507"), eq("b", "ENCLI0507"), eq("c", "LIBERADO01"), eq("d", "REVOCADO01")];
+  const base = { tipo_de_servicio: "ENTRADA", cliente_nombre: "SEGURIDAD PERMANENTE", equipos };
+  await correr(OS, { ...base, estado_reparacion: "COMPLETADO (EN OFICINA)" },
+    { ...base, estado_reparacion: "CERRADA (ENTRADA)" });
+
+  assert.equal((await leerFicha("25220A0507")).estado, "devuelto_revision");
+  assert.ok(!(await movs("25220A0507")).some((m) => m.tipo === "cierre_entrada" || m.tipo === "cambio_condicion"));
+  ok("7) el descartado en otra orden no aterriza: sigue en cuarentena, sin refurbished");
+
+  assert.equal((await leerFicha("ENCLI0507")).estado, "devuelto_revision");
+  const m = (await movs("ENCLI0507")).find((x) => x.tipo === "descarte_revision");
+  assert.ok(m && /orden 2026101509/.test(m.notas), "el movimiento cita la orden del descarte");
+  ok("7) si venía de en_cliente entra a cuarentena y el kardex cita la orden del descarte");
+
+  assert.equal((await leerFicha("LIBERADO01")).estado, "en_bodega");
+  assert.equal((await leerFicha("REVOCADO01")).estado, "en_bodega");
+  ok("7) liberado por bodega después del descarte, o descarte revocado: aterriza normal");
+}
+
 (async () => {
   await entregaReparacion();
   await cierreEntrada();
   await cierreSinRetirar();
   await firmaQc();
+  await cierreEntradaDescartadoEnOtraOrden();
   console.log(`\n${n} PASS`);
   process.exit(0);
 })().catch((e) => { console.error("FAIL", e); process.exit(1); });

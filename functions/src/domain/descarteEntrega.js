@@ -58,4 +58,45 @@ function serialesDescartadosEnRevision(orden) {
 
 const CAUSAS = { garantia: "garantía", dano_cliente: "daño del cliente" };
 
-module.exports = { normSerial, descartesPorSerial, serialesQueSeQuedan, serialesDescartadosEnRevision, CAUSAS };
+const ms = (v) => {
+  if (!v) return 0;
+  if (typeof v.toMillis === "function") return v.toMillis();
+  if (v instanceof Date) return v.getTime();
+  if (typeof v === "number") return v;
+  if (typeof v === "object" && typeof v._seconds === "number") return v._seconds * 1000;
+  const t = Date.parse(v);
+  return Number.isFinite(t) ? t : 0;
+};
+
+/**
+ * ¿Sigue en pie el descarte del registro central (`equipos_descartados`) de
+ * este radio? (Solangel 2026-11-26, SEGURIDAD PERMANENTE 25220A0507.)
+ *
+ * La marca de descarte de una ENTRADA vive en la propia orden; la del QC, en
+ * OTRA orden. Un radio que el QC descartó, se sacó de la reparación y volvió
+ * por una DEVOLUCIÓN llegaba al cierre de la ENTRADA sin marca y aterrizaba
+ * DISPONIBLE en bodega. El registro central es la única fuente que cruza
+ * órdenes.
+ *
+ * Deja de valer si se revocó, o si bodega lo liberó a sabiendas DESPUÉS del
+ * descarte (movimiento `liberacion`: "Inspección OK", que desde 2026-12-02
+ * avisa del descarte antes de confirmar).
+ *
+ * @param {object|null} registro  doc de equipos_descartados
+ * @param {object[]} movimientos  kardex de la ficha del pool (puede ir vacío)
+ * @returns {{orden_id:string, motivo:string, causa:string}|null}
+ */
+function descarteVigente(registro, movimientos) {
+  if (!registro || registro.revocado === true) return null;
+  const desde = ms(registro.descartado_at);
+  const liberado = (movimientos || []).some((m) => m && m.tipo === "liberacion" && ms(m.at) > desde);
+  if (liberado) return null;
+  return {
+    orden_id: String(registro.orden_id || ""),
+    motivo: String(registro.motivo || ""),
+    causa: registro.causa === "garantia" || registro.causa === "dano_cliente" ? registro.causa : "",
+  };
+}
+
+module.exports = { normSerial, descartesPorSerial, serialesQueSeQuedan, serialesDescartadosEnRevision,
+  descarteVigente, CAUSAS };

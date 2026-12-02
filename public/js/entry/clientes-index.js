@@ -11,6 +11,7 @@ import '/js/ui/modal.js';
 import '/js/vendor/lucide.min.js';
 import '/js/core/icons.js';
 import '/js/services/equiposPoolService.js';
+import '/js/services/equiposDescartadosService.js';
 import '/js/ui/equipo-ficha.js';
 import '/js/ui/equipos-cliente.js';
 import '/js/pages/clientes-index.js';

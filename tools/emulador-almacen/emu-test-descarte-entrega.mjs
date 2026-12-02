@@ -7,6 +7,9 @@
 //      el aviso "No se entrega"; el que vuelve sale marcado.
 //   3) La impresión de la orden y la nota de entrega dicen lo mismo.
 //   4) La fila del equipo muestra la marca (escritorio y teléfono).
+//   5) (2026-12-02) Un radio de Cecomunica no se puede "devolver sin reparar";
+//      en Almacén · Por inspeccionar el descartado sale marcado, "Inspección
+//      OK" avisa antes de liberarlo y liberar() sin confirmar lo rechaza.
 // Uso (emulador propio, para no chocar con otra sesión en 8080/9099/5000):
 //   EMU_FS=127.0.0.1:8292 EMU_AUTH=127.0.0.1:9299 BASE=http://127.0.0.1:5052 node emu-test-descarte-entrega.mjs
 import { createRequire } from 'node:module';
@@ -36,8 +39,9 @@ await db.doc(`ordenes_de_servicio/${OS}`).set({
   equipos: [eq('a', S.a), eq('b', S.b), eq('c', S.c)],
 });
 for (const s of Object.values(S)) {
+  // c es del cliente: solo un radio propio del cliente "se devuelve sin reparar".
   await db.doc(`equipos_pool/${s}`).set({ serial: s, serial_norm: s, modelo_label: 'HYTERA PNC360S', estado: 'en_taller',
-    orden_actual_id: OS, propiedad: 'cecomunica', verificado: true });
+    orden_actual_id: OS, propiedad: s === S.c ? 'cliente' : 'cecomunica', verificado: true });
 }
 // b ya estaba descartado en otra orden: su motivo tiene que salir precargado.
 await db.doc(`equipos_descartados/${S.b}`).set({ serial: S.b, serial_norm: S.b, revocado: false,
@@ -45,6 +49,7 @@ await db.doc(`equipos_descartados/${S.b}`).set({ serial: S.b, serial_norm: S.b, 
 
 // ── 1) QC ──────────────────────────────────────────────────────────────────
 const sol = await abrir({ email: USUARIOS.jefe_taller, carpeta: 'descarte-entrega' });
+sol.page.on('response', r => { if (r.status() === 400) console.log('  [400 QC]', r.request().method(), r.url().slice(0, 160), (r.request().postData() || '').slice(0, 300)); });
 await sol.ir(`/ordenes/index.html?ids=${OS}`, { esperar: 3000 });
 await sol.page.evaluate((id) => window.OrdenesQC.abrir(id), OS);
 await sol.page.waitForSelector('.qc-equipo-card', { timeout: 15000 });
@@ -62,6 +67,10 @@ const pre = await sol.page.evaluate((c) => ({
 ok(pre.nota === 'Daño lógico, daño no causado' && pre.destino === 'cecomunica' && pre.causa === 'garantia',
   `motivo, destino y causa precargados del registro: ${JSON.stringify(pre)}`);
 ok(/Ya estaba descartado/.test(pre.info), 'avisa que ya estaba descartado');
+const propioBloqueado = await sol.page.evaluate((c) =>
+  document.querySelector(`${c} .qc-eq-opcion[data-campo="destino"][data-valor="cliente"]`).disabled, card('b'));
+ok(propioBloqueado, 'radio de Cecomunica: "Se devuelve sin reparar" deshabilitado');
+ok(/es de Cecomunica/.test(pre.info), 'y lo dice en la tarjeta');
 
 await sol.page.click(`${card('c')} .qc-eq-resultado[data-resultado="descartado"]`);
 await sol.page.type(`${card('c')} .qc-eq-nota`, 'El cliente no quiere repararlo');
@@ -152,6 +161,42 @@ ok(badges.some(t => /Descartado · se queda/.test(t)) && badges.some(t => /Desca
   `tarjetas del teléfono: ${JSON.stringify(badges)}`);
 await tel.captura('05-telefono-equipos');
 
-await Promise.all([sol.cerrar(), rec.cerrar(), tel.cerrar()]);
+// ── 5) Bodega: Por inspeccionar (José Solís) ────────────────────────────────
+const D = 'TESTQC0004';
+await db.doc(`equipos_pool/${D}`).set({ serial: D, serial_norm: D, modelo_label: 'HYTERA PNC360S', estado: 'devuelto_revision',
+  orden_actual_id: null, propiedad: 'cecomunica', verificado: true });
+await db.doc(`equipos_descartados/${D}`).set({ serial: D, serial_norm: D, revocado: false, motivo: 'Humedad en la tarjeta',
+  orden_id: '2026091102', descartado_at: admin.firestore.Timestamp.now() });
+const jose = await abrir({ email: USUARIOS.inventario, carpeta: 'descarte-entrega' });
+jose.page.on('response', r => { if (r.status() === 400) console.log('  [400 bodega]', r.request().method(), r.url().slice(0, 160), (r.request().postData() || '').slice(0, 300)); });
+await jose.ir('/almacen/index.html?tab=serial&estado=devuelto_revision', { esperar: 4000 });
+await espera(1500);
+const fila = await jose.page.evaluate((d) => Array.from(document.querySelectorAll('#eqTabla tr'))
+  .map(r => r.textContent.replace(/\s+/g, ' ')).find(t => t.includes(d)) || '', D);
+ok(/Descartado por el taller/.test(fila), `Por inspeccionar marca el descartado: ${fila.slice(0, 160)}`);
+await jose.captura('06-por-inspeccionar-descartado');
+jose.page.evaluate((d) => window.EquiposPool.inspeccionOk(d), D).catch(() => {});
+await jose.page.waitForSelector('[data-action="cancel"]', { timeout: 10000 });
+const aviso = await jose.texto('body');
+ok(/Este radio está descartado/.test(aviso) && /2026091102/.test(aviso) && /Humedad en la tarjeta/.test(aviso),
+  'Inspección OK avisa del descarte con orden y motivo');
+await jose.captura('07-aviso-inspeccion-ok');
+await jose.page.click('[data-action="cancel"]');
+await espera(800);
+ok((await db.doc(`equipos_pool/${D}`).get()).data().estado === 'devuelto_revision', 'cancelar no lo libera');
+const err = await jose.page.evaluate(async (d) => {
+  try { await EquiposPoolService.liberar(d, { notas: 'lote', esperado: 'devuelto_revision' }, firebase.auth().currentUser); return 'liberado'; }
+  catch (e) { return e.code || e.message; }
+}, D);
+ok(err === 'descartado', `liberar() sin confirmar lo rechaza (como en los lotes): ${err}`);
+const ya = await jose.page.evaluate(async (d) => {
+  await EquiposPoolService.liberar(d, { notas: 'Inspección OK', esperado: 'devuelto_revision', aunDescartado: true }, firebase.auth().currentUser);
+  return 'ok';
+}, D).catch(e => String(e));
+const fD = (await db.doc(`equipos_pool/${D}`).get()).data();
+ok(ya === 'ok' && fD.estado === 'en_bodega' && !!fD.liberado_at, 'a sabiendas sí se libera y queda liberado_at');
+ok(!jose.errores.filter(e => !/favicon|DevTools/.test(e)).length, 'bodega sin errores: ' + jose.errores.join(' | '));
+
+await Promise.all([sol.cerrar(), rec.cerrar(), tel.cerrar(), jose.cerrar()]);
 console.log(fallos ? `\n${fallos} FALLA(S)` : '\nTODO OK');
 process.exit(fallos ? 1 : 0);

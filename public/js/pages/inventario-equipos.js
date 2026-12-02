@@ -393,6 +393,8 @@ window.EquiposPool = {
   },
 
   _ordenEstados: new Map(), // orden_actual_id → estado_reparacion
+  _descartes: new Map(),    // serial_norm → descarte vigente (Por inspeccionar)
+  _descartesClave: '',      // ids en revisión ya consultados
 
   async _cargarEstadosOrdenTaller() {
     const ids = [...new Set(this._equipos
@@ -409,6 +411,28 @@ window.EquiposPool = {
       }
     } catch (e) { /* best-effort: sin sub-estado */ }
     this._ordenEstados = out;
+  },
+
+  // Radios en "Por inspeccionar" que el taller descartó (Solangel 2026-11-26:
+  // José liberaba como "Inspección OK" radios descartados sin saberlo).
+  // Consulta por lote de doc-ID; un descarte anterior a la última liberación
+  // de la ficha no cuenta (EquiposDescartadosService.vigentePara).
+  async _cargarDescartes() {
+    const enRevision = (this._equipos || []).filter(e => e.estado === 'devuelto_revision');
+    const out = new Map();
+    if (enRevision.length && window.EquiposDescartadosService) {
+      try {
+        const docs = await EquiposDescartadosService.descartadosDe(enRevision.map(e => e.serial_norm || e.id));
+        for (const e of enRevision) {
+          const d = docs.get(e.serial_norm || e.id);
+          if (!d) continue;
+          const t = d.descartado_at?.toMillis?.() || 0;
+          const lib = e.liberado_at?.toMillis?.() || 0;
+          if (!(lib && t && lib > t)) out.set(e.serial_norm || e.id, d);
+        }
+      } catch (e) { console.warn('[Equipos] descartes no disponibles:', e); }
+    }
+    this._descartes = out;
   },
 
   _listoParaEntrega(eq) {
@@ -755,6 +779,14 @@ window.EquiposPool = {
     }
     const lista = this._filtrados();
     const esc = FMT.esc;
+    // Descartes de lo que está "Por inspeccionar": se piden cuando cambia el
+    // conjunto de radios en revisión y se repinta al llegar. Cuelga de render()
+    // porque todo camino de carga (caché, pestaña, deep-link) pasa por aquí.
+    const claveDesc = lista.filter(e => e.estado === 'devuelto_revision').map(e => e.id).join('|');
+    if (claveDesc && claveDesc !== this._descartesClave) {
+      this._descartesClave = claveDesc;
+      this._cargarDescartes().then(() => this.render()).catch(() => {});
+    }
     // Pintado por TANDAS (2026-09-30): la pestaña Bodega son 2,861 filas y
     // pintarlas de una vez costaba ~2.6 s. Se pintan PAGINA y el resto se pide
     // con "Ver más"; la tanda se reinicia al cambiar pestaña, filtro o
@@ -894,6 +926,12 @@ window.EquiposPool = {
               ? `<span class="eqpool-compartido" style="background:#fef3c7;color:#92400e;" title="Confirmado: dos radios físicos distintos comparten esta numeración (típico Kenwood NX-420 / NX-920). Verifica el modelo antes de operar. Si la decisión fue equivocada, se reabre desde la ficha (Historia).">2+ modelos · confirmado</span>`
               : `<span class="eqpool-compartido" title="Este serial existe en más de un modelo y nadie lo ha revisado — verifica el modelo antes de operar. Se resuelve en la cola de Conflictos de Almacén · Hoy.">2+ modelos</span>`)
           : '';
+        // Descartado por el taller (Solangel 2026-11-26): en "Por inspeccionar"
+        // bodega tiene que verlo ANTES de darle Inspección OK.
+        const dsc = eq.estado === 'devuelto_revision' ? this._descartes?.get(eq.serial_norm || eq.id) : null;
+        const chipDescarte = dsc
+          ? `<span class="eqpool-chip" style="background:#FEE2E2;color:#991B1B;display:inline-block;margin-top:3px;" title="${esc('Descartado por el taller ' + EquiposDescartadosService.detalleDescarte(dsc) + '. Lo normal es darlo de baja.')}">Descartado por el taller</span>`
+          : '';
         const noVerif = eq.verificado === false
           ? `<span class="eqpool-noverif" title="Creado por migración automática — pendiente de confirmación">Sin verificar</span>` : '';
         const casilla = puede
@@ -902,7 +940,7 @@ window.EquiposPool = {
                     aria-label="Seleccionar ${esc(eq.serial || eq.serial_norm)}">` : '';
         return `<tr>
           <td class="eq-td-sel">${casilla}</td>
-          <td class="td-mono">${esc(eq.serial || eq.serial_norm)}${compartido}${noVerif}</td>
+          <td class="td-mono">${esc(eq.serial || eq.serial_norm)}${compartido}${noVerif}${chipDescarte}</td>
           <td>${esc(eq.modelo_label || '—')}</td>
           <td>${eq.condicion === 'reuso' ? 'Refurbished' : 'Nuevo'}</td>
           <td>${EquiposPoolService.chipPropiedadHtml(eq)}</td>
@@ -992,7 +1030,8 @@ window.EquiposPool = {
       aplica: (eq) => eq.estado === 'devuelto_revision' && !eq.orden_actual_id,
       titulo: 'Inspección OK en lote',
       cuerpo: (n) => `<b>${n}</b> unidad(es) pasan inspección y vuelven a bodega como disponibles `
-        + '(tipo Refurbished). Las que tienen ENTRADA de taller abierta no se incluyen.<br><br>Cada una deja su movimiento en el kardex.',
+        + '(tipo Refurbished). Las que tienen ENTRADA de taller abierta no se incluyen, y las que el taller '
+        + '<b>descartó</b> se saltan (se dan de baja, o se liberan de una en una).<br><br>Cada una deja su movimiento en el kardex.',
       pideMotivo: false,
       correr: (eq) => EquiposPoolService.liberar(eq.id,
         { notas: 'Inspección OK tras devolución (lote)', esperado: EquiposPoolService.ESTADOS.DEVUELTO }, firebase.auth().currentUser),
@@ -1416,11 +1455,16 @@ window.EquiposPool = {
 
   async inspeccionOk(id) {
     const eq = this._equipos.find(x => x.id === id);
-    if (!await Modal.confirm({
+    // Descartado por el taller (Solangel 2026-11-26): se avisa con el motivo
+    // y se pide confirmar a sabiendas; si no, el confirm de siempre.
+    const desc = await EquiposDescartadosService.vigentePara(eq || { id });
+    if (desc) {
+      if (!await EquiposDescartadosService.confirmarLiberacion(eq || { id })) return;
+    } else if (!await Modal.confirm({
       message: `El equipo ${eq?.serial || id} pasó inspección y regresa a bodega como disponible (tipo: Refurbished). ¿Confirmar?`,
     })) return;
     try {
-      await EquiposPoolService.liberar(id, { notas: 'Inspección OK tras devolución' }, firebase.auth().currentUser);
+      await EquiposPoolService.liberar(id, { notas: 'Inspección OK tras devolución', aunDescartado: !!desc }, firebase.auth().currentUser);
       Toast.show('Equipo devuelto a bodega.', 'ok');
       this.refrescar(id);
     } catch (e) {

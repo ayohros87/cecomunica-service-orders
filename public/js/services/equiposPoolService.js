@@ -1195,15 +1195,36 @@ const EquiposPoolService = {
   // estar la unidad para liberarla. Lo pasa la inspección en lote para que una
   // unidad que cambió entre la carga y el clic (o que entró al taller) no se
   // regrese a bodega por encima; la transacción de cambiarEstado lo verifica.
-  async liberar(id, { ref = null, notas = '', esperado = null } = {}, user) {
+  // `aunDescartado` (Solangel 2026-11-26): un radio que el taller descartó NO
+  // se libera por inercia. Sin la bandera, liberar() lo rechaza con
+  // code 'descartado' — así un lote lo salta y lo reporta. La pantalla de una
+  // sola unidad pregunta antes (EquiposDescartadosService.confirmarLiberacion)
+  // y pasa la bandera solo si bodega confirmó a sabiendas. Casos MAS VIDA
+  // B6711370 y Medicina Legal 26814A0951: liberados sin saber del descarte.
+  // `liberado_at` marca la decisión: un descarte anterior ya no frena.
+  async liberar(id, { ref = null, notas = '', esperado = null, aunDescartado = false } = {}, user) {
     const extra = { asignacion: null, orden_actual_id: null, condicion: 'reuso',
-                    pendiente_devolucion: firebase.firestore.FieldValue.delete() };
+                    pendiente_devolucion: firebase.firestore.FieldValue.delete(),
+                    liberado_at: firebase.firestore.FieldValue.serverTimestamp() };
     let notaR = '';
+    let ficha = null;
+    try {
+      const s = await firebase.firestore().collection('equipos_pool').doc(id).get();
+      ficha = s.exists ? { id: s.id, ...s.data() } : null;
+    } catch (e) { console.warn('[pool.liberar] no se pudo leer la ficha:', e?.message || e); }
+    if (ficha && window.EquiposDescartadosService) {
+      const d = await EquiposDescartadosService.vigentePara(ficha);
+      if (d && !aunDescartado) {
+        const e = new Error(`Descartado por el taller ${EquiposDescartadosService.detalleDescarte(d)} — se da de baja, no se libera`);
+        e.code = 'descartado'; throw e;
+      }
+      if (d) notas = [notas, `Liberado a sabiendas: el taller lo había descartado ${EquiposDescartadosService.detalleDescarte(d)}`]
+        .filter(Boolean).join(' — ').slice(0, 300);
+    }
     try {
       if (window.ModeloFamilia && window.ModelosService?.catalogo) {
         await ModelosService.catalogo();
-        const snap = await firebase.firestore().collection('equipos_pool').doc(id).get();
-        const eq = snap.exists ? snap.data() : null;
+        const eq = ficha;
         const filaR = eq ? ModeloFamilia.filaRefurbishedDe({ modelo_id: eq.modelo_id, modelo_label: eq.modelo_label }) : null;
         if (filaR && eq.modelo_id !== filaR.id) {
           extra.modelo_id = filaR.id;

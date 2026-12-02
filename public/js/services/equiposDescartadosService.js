@@ -198,6 +198,52 @@ const EquiposDescartadosService = {
   },
 
   /**
+   * Descarte que sigue en pie para una ficha del pool (Solangel 2026-11-26):
+   * vigente y POSTERIOR a la última vez que bodega liberó el radio
+   * (`liberado_at`). Un descarte viejo de un radio que bodega ya revisó y
+   * volvió a circular no vuelve a frenarlo. Mismo criterio que el cierre de
+   * ENTRADA en el servidor (domain/descarteEntrega.descarteVigente).
+   * Sin red devuelve null (fail-open, como buscar()).
+   */
+  async vigentePara(eq) {
+    if (!eq) return null;
+    const d = await this.buscar(eq.serial_norm || eq.serial || eq.id);
+    if (!d) return null;
+    const t = d.descartado_at?.toMillis?.() || 0;
+    const lib = eq.liberado_at?.toMillis?.() || 0;
+    return (lib && t && lib > t) ? null : d;
+  },
+
+  /** "en la orden X el dd/mm/aaaa: motivo" — para avisos y chips. */
+  detalleDescarte(d) {
+    if (!d) return '';
+    const f = d.descartado_at?.toDate?.();
+    const fecha = f ? f.toLocaleDateString('es-PA', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+    return [d.orden_id ? `en la orden ${d.orden_id}` : '', fecha ? `el ${fecha}` : '']
+      .filter(Boolean).join(' ') + (d.motivo ? `: ${d.motivo}` : '');
+  },
+
+  /**
+   * Antes de un "Inspección OK" de UNA unidad: si el taller la descartó, lo
+   * dice y pide confirmar a sabiendas. true = seguir (no descartada, o
+   * bodega confirmó). Los lotes no preguntan: liberar() los rechaza.
+   */
+  async confirmarLiberacion(eq) {
+    const d = await this.vigentePara(eq);
+    if (!d) return true;
+    const esc = (s) => (window.FMT?.esc ? FMT.esc(s) : String(s ?? ''));
+    return Modal.confirm({
+      title: 'Este radio está descartado',
+      danger: true,
+      confirmLabel: 'Liberar de todas formas',
+      cancelLabel: 'No liberar',
+      message: `El taller descartó <b>${esc(eq.serial || eq.serial_norm || eq.id)}</b> ${esc(this.detalleDescarte(d))}.<br><br>`
+        + 'Lo normal es <b>darlo de baja</b>. Libéralo solo si lo revisaste y de verdad sirve: '
+        + 'regresa a bodega como disponible (Refurbished).',
+    });
+  },
+
+  /**
    * Consulta en LOTE (auditoría UX 2026-09-28, T12): ¿cuáles de estos seriales
    * están descartados y vigentes? Consultas `in` de 10 por doc-ID (el ID es el
    * serial normalizado). Devuelve Map norm → doc vigente (solo los que están).
