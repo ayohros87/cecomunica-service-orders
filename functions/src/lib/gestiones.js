@@ -306,6 +306,18 @@ function decisionesHeredadas(g) {
   return patch;
 }
 
+// ENTRADA / SALIDA en los correos de un reemplazo (2026-12-03, pedido de
+// Brenda). Los correos decían "Sale" por el radio que deja de estar en el
+// contrato y "Entra" por el que lo sustituye — el punto de vista del papel.
+// Recepción, Taller y Bodega lo dicen al revés, desde el mostrador: ENTRADA es
+// el radio que recibimos del cliente (el que llega con la orden de ENTRADA) y
+// SALIDA el que sale de Bodega hacia el cliente. Con dos vocabularios
+// cruzados, el mismo correo se podía leer como el cambio contrario. Manda el
+// del mostrador, y cada columna lleva su aclaración para que no dependa de
+// saberlo. Una sola fuente: no escribir "Sale"/"Entra" a mano en un correo.
+const COL_ENTRADA = "Entrada (lo devuelve el cliente)";
+const COL_SALIDA = "Salida (se le entrega)";
+
 // Texto de la decisión para correos e historial.
 function tarifaDecididaTxt(d) {
   if (!d || d.estado === "pendiente") return "tarifa POR DECIDIR (administración)";
@@ -1151,9 +1163,9 @@ function tramiteResumen(gid, g = {}) {
     filas.push(["Contrato(s)", contratos.length
       ? contratos.map(c => `${c}${tipoContratoDeNumero(c) ? ` — ${tipoContratoDeNumero(c)}` : ""}`).join(", ")
       : "sin contrato interno (equipo en custodia)"]);
-    filas.push(["Equipos", `${(g.items || []).length} radio(s) sustituido(s) — cada uno indica el serial saliente`]);
+    filas.push(["Equipos", `${(g.items || []).length} radio(s) sustituido(s) — cada uno indica el serial que devuelve el cliente`]);
     for (const c of cambios) {
-      filas.push(["Cambio de modelo", `sale ${c.saliente || "—"} (${c.de || "—"}) → entra ${c.serial} (${c.a || "—"})`
+      filas.push(["Cambio de modelo", `el cliente devuelve ${c.saliente || "—"} (${c.de || "—"}) → recibe ${c.serial} (${c.a || "—"})`
         + `${c.origen === "vendedor" ? " — pedido por el vendedor" : " — puesto por bodega"} · ${tarifaDecididaTxt(dec[c.clave])}`]);
     }
   } else {
@@ -1286,7 +1298,7 @@ module.exports = {
   planSalienteEnOrdenOrigen, cerrarSalienteEnOrdenOrigen, CERRADA_REEMPLAZO,
   modeloEntrante, completarModeloEntrante,
   cambiosDeModelo, estadoCambiosModelo, cambioModeloEnEspera, tarifasContrato,
-  modeloSaliente, cambiosPedidos, decisionesHeredadas, tarifaDecididaTxt,
+  modeloSaliente, cambiosPedidos, decisionesHeredadas, tarifaDecididaTxt, COL_ENTRADA, COL_SALIDA,
   bodegaEmailTo,
   salientesDeReemplazo,
 };

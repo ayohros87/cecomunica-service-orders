@@ -360,7 +360,7 @@ async function correoAdmins(gid, g) {
         <b>propios del cliente y sin garantía vigente</b> (marcados abajo): ese reemplazo procede
         como <b>excepción por servicio al cliente</b> — no hay obligación contractual de reponerlo.
       </p>` : ""}
-      ${G.tablaHtml(["Serial", "Modelo", "Sale por", "Motivo"], todos.map(it => [
+      ${G.tablaHtml([G.COL_ENTRADA, "Modelo", "Cobertura", "Motivo"], todos.map(it => [
         `<code>${G.escapeHtml(it.serial_saliente || "—")}</code>`,
         cambiaSal.has(String(it.serial_saliente || "").trim())
           ? `${G.escapeHtml(it.modelo || "—")} → <b>${G.escapeHtml(it.modelo_solicitado || "—")}</b>`
@@ -393,7 +393,7 @@ async function correoCambioModelo(gid, g, cambios) {
         asignado es de un modelo <b>distinto al que tenía el cliente</b>. La gestión no se programa hasta que administración decida
         si lo acepta y si la tarifa del cliente se mantiene.
       </p>
-      ${G.tablaHtml(["Sale", "Tenía el cliente", "Entra", "Tarifa hoy", "Quién lo cambió"], cambios.map(c => [
+      ${G.tablaHtml([G.COL_ENTRADA, "Modelo que tenía", G.COL_SALIDA, "Tarifa hoy", "Quién lo cambió"], cambios.map(c => [
         `<code>${G.escapeHtml(c.saliente || "—")}</code>`,
         G.escapeHtml(c.de || "—"),
         `<b>${G.escapeHtml(c.a || "—")}</b> <code>${G.escapeHtml(c.serial)}</code>`,
@@ -440,7 +440,7 @@ async function escalarCambioModelo(ref, gid, g, sinDecidir) {
   });
   if (!nuevos.length) return;
   await G.registrarEvento(gid, "cambio_modelo",
-    `Entra otro modelo: ${nuevos.map(c => `${c.serial} es ${c.a || "—"} (el cliente tenía ${c.de || "—"}; ${c.origen === "vendedor" ? "lo pidió el vendedor" : "lo puso bodega"})`).join("; ")}. `
+    `Se le entrega otro modelo: ${nuevos.map(c => `${c.serial} es ${c.a || "—"} (el cliente tenía ${c.de || "—"}; ${c.origen === "vendedor" ? "lo pidió el vendedor" : "lo puso bodega"})`).join("; ")}. `
     + "Vuelve a administración: no se programa hasta que se decida si se acepta y si la tarifa se mantiene.");
   await correoCambioModelo(gid, g, nuevos);
 }
@@ -508,7 +508,7 @@ async function correoTarifaDecidida(gid, g, aprobados) {
         El reemplazo <b>${G.escapeHtml(gid)}</b> de <b>${G.escapeHtml(g.cliente_nombre || "—")}</b> cambió de modelo.
         Administración ya decidió qué pasa con la tarifa:
       </p>
-      ${G.tablaHtml(["Sale", "Entra", "Tarifa"], aprobados.map(c => [
+      ${G.tablaHtml([G.COL_ENTRADA, G.COL_SALIDA, "Tarifa"], aprobados.map(c => [
         `<code>${G.escapeHtml(c.saliente || "—")}</code> ${G.escapeHtml(c.de || "")}`,
         `<code>${G.escapeHtml(c.serial)}</code> <b>${G.escapeHtml(c.a || "")}</b>`,
         G.escapeHtml(G.tarifaDecididaTxt(dec[c.clave])),
@@ -666,7 +666,7 @@ async function correoBodega(gid, g, { anticipo = false } = {}) {
           : "Al completar la asignación, el sistema crea solo la orden de programación y avisa a Recepción."}
       </p>
       ${g.tipo === "reemplazo"
-        ? G.tablaHtml(["Sale", "Modelo actual", "Modelo solicitado", "Motivo"], filas)
+        ? G.tablaHtml([G.COL_ENTRADA, "Modelo actual", "Modelo solicitado", "Motivo"], filas)
         : G.tablaHtml(["Cantidad", "Modelo", g.tipo === "aumento" ? "Detalle" : "Finalidad", ""], filas)}`,
     ctaUrl: G.urlBodegaGestion(gid),
     ctaLabel: "Asignar seriales",
@@ -797,7 +797,7 @@ async function correoReemplazoEnOrden(gid, g, absorbida) {
         <b>${e(absorbida.orden_id)}</b> todavía no se ha entregado, el radio nuevo <b>entró en esa misma orden</b> en lugar del
         dañado: <b>no se creó una segunda orden</b> y el cliente firma un solo documento.`)}
       ${G.cambiosDeModelo(g).length ? G.tramiteResumen(gid, g).html : ""}
-      ${G.tablaHtml(["Entra", "Sustituye a", "Modelo", "Contrato"], [[
+      ${G.tablaHtml([G.COL_SALIDA, G.COL_ENTRADA, "Modelo", "Contrato"], [[
         `<code>${e(absorbida.entrante)}</code>`, `<code>${e(absorbida.saliente)}</code>`,
         e(G.modeloEntrante(it).modelo || it.modelo_solicitado || it.modelo || "—"), e(it.contrato_id || "custodia"),
       ]])}
@@ -819,8 +819,10 @@ async function correoRecepcion(gid, g, ordenIds, absorbida = null) {
     return;
   }
   // Reemplazo: columna "Contrato" por fila — los ítems pueden cruzar contratos.
-  // Cambio de modelo (2026-11-27): la columna dice "sale → entra" para que
-  // nadie lo lea como un igual por igual.
+  // Cambio de modelo (2026-11-27): la columna Modelo dice "el que tenía → el
+  // nuevo" para que nadie lo lea como un igual por igual.
+  // Entrada / Salida (2026-12-03, Brenda): las columnas se llaman como las
+  // dice Recepción, Taller y Bodega — ver COL_ENTRADA en lib/gestiones.js.
   const cmPorSerial = new Map(G.cambiosDeModelo(g).map(c => [c.serial, c]));
   const pares = g.tipo === "reemplazo"
     ? (g.items || []).map(it => [
@@ -834,7 +836,7 @@ async function correoRecepcion(gid, g, ordenIds, absorbida = null) {
     : ((g.tipo === "aumento" ? g.aumento?.seriales_asignados : g.demo?.seriales_asignados) || []).map(s => [
         `<code>${G.escapeHtml(s.serial || "—")}</code>`, "—", G.escapeHtml(s.modelo || "—"),
       ]);
-  const cabeceras = g.tipo === "reemplazo" ? ["Entra", "Sustituye a", "Modelo", "Contrato"] : ["Entra", "Sustituye a", "Modelo"];
+  const cabeceras = g.tipo === "reemplazo" ? [G.COL_SALIDA, G.COL_ENTRADA, "Modelo", "Contrato"] : ["Se entrega al cliente", "Sustituye a", "Modelo"];
   // Aumento pre-asignado (2026-09-03): la OS sale con el anexo aún en firma —
   // programar se puede desde ya; la ENTREGA queda candada hasta cierre.firma.
   const firmaEnParalelo = g.tipo === "aumento" && g.estado === "pendiente_firma"
@@ -863,7 +865,7 @@ async function correoRecepcion(gid, g, ordenIds, absorbida = null) {
         (<b>${G.escapeHtml(g.cliente_nombre || "—")}</b>) y el sistema creó la(s) orden(es)
         <b>${ordenIds.map(G.escapeHtml).join(", ")}</b>.
         ${g.tipo === "reemplazo"
-          ? "Cada equipo indica el serial que sustituye: <b>copia su configuración, coloca su ID y confirma</b>."
+          ? "Cada equipo que sale indica el serial que devuelve el cliente: <b>copia su configuración, coloca su ID y confirma</b>."
           : g.tipo === "aumento"
             ? "Programar los equipos nuevos del aumento y coordinar la entrega."
             : "Programar y coordinar la entrega del demo."}

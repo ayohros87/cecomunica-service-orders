@@ -1081,7 +1081,7 @@ module.exports = onSchedule(
         const avance = p.total > 0 && p.asignados > 0
           ? `Van <b>${p.asignados} de ${p.total}</b> asignados.` : "";
         const tabla = p.faltan.length
-          ? tablaHtml([g.tipo === "reemplazo" || g.tipo === "cambio_serial" ? "Sale" : "Falta", "Modelo"],
+          ? tablaHtml([g.tipo === "reemplazo" ? G.COL_ENTRADA : g.tipo === "cambio_serial" ? "Serial a corregir" : "Falta", "Modelo"],
               p.faltan.map(f => [esc(f.que), esc(f.detalle || "")]))
           : "";
         const escala = dec.accion === "escalacion";

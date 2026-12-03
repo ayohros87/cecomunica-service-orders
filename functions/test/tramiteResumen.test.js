@@ -82,7 +82,7 @@ test("reemplazo: contratos únicos de los ítems; custodia cuando no hay", () =>
   assert.match(r.titulo, /REEMPLAZO/);
   const filas = Object.fromEntries(r.filas);
   assert.equal(filas["Contrato(s)"], "ALQ20230529-01 — Alquiler (histórico), PROP20260727-02 — Equipos propios del cliente (histórico)");
-  assert.equal(filas.Equipos, "3 radio(s) sustituido(s) — cada uno indica el serial saliente");
+  assert.equal(filas.Equipos, "3 radio(s) sustituido(s) — cada uno indica el serial que devuelve el cliente");
   const r2 = G.tramiteResumen("GR2", { tipo: "reemplazo", items: [{}] });
   assert.equal(Object.fromEntries(r2.filas)["Contrato(s)"], "sin contrato interno (equipo en custodia)");
 });

@@ -200,7 +200,7 @@ test("tramiteResumen: reemplazo con cambio de modelo NO dice 'la facturación no
   const sin = G.tramiteResumen("GR1", { tipo: "reemplazo", items: [itML()] });
   assert.match(sin.titulo, /REEMPLAZO CON CAMBIO DE MODELO — tarifa POR DECIDIR/);
   assert.doesNotMatch(sin.titulo, /no cambian/);
-  assert.match(Object.fromEntries(sin.filas)["Cambio de modelo"], /26814A0935 \(HYTERA HYT-P50PRO\) → entra 24O22A0016 \(HYTERA PNC460-R\) — pedido por el vendedor/);
+  assert.match(Object.fromEntries(sin.filas)["Cambio de modelo"], /el cliente devuelve 26814A0935 \(HYTERA HYT-P50PRO\) → recibe 24O22A0016 \(HYTERA PNC460-R\) — pedido por el vendedor/);
   assert.match(sin.html, /#d97706/);
   const ok = G.tramiteResumen("GR1", { tipo: "reemplazo", items: [itML()],
     cambio_modelo: { "24O22A0016": { estado: "aprobado", a_id: PNC460, tarifa: "se_mantiene" } } });
