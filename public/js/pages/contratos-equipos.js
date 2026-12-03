@@ -265,11 +265,64 @@ window.ContratosEquipos = {
       // la que este contrato tenía antes (corrección).
       const todas = this._unidadesDeLaVenta(contrato, await this._fetchUnidades(id));
       const facturaDe = (u) => (u.venta?.factura || '').toString().trim();
-      const unidades = todas.filter(u => !facturaDe(u) || facturaDe(u) === actual);
+      let unidades = todas.filter(u => !facturaDe(u) || facturaDe(u) === actual);
       const ajenas = todas.filter(u => facturaDe(u) && facturaDe(u) !== actual && facturaDe(u) !== num);
       const lista = (us) => us.slice(0, 12)
         .map(u => `<span style="font-family:var(--font-mono,monospace);">${esc(u.serial || u.serial_norm)}</span>`)
         .join(', ') + (us.length > 12 ? ` … (+${us.length - 12})` : '');
+
+      // Un contrato con aumento junta radios de ventas distintas, y si NINGUNO
+      // trae factura propia no hay cómo distinguirlos por la factura (ERICK
+      // REYES 2026-12-03: la venta original de julio nunca se registró, y la
+      // 11601 del aumento GA20261203-01 caía en los 10). Lo que sí los separa
+      // es la gestión que asignó cada serial (asignacion.gestion_doc_id; los
+      // originales no la tienen). Si hay más de un grupo, Recepción elige.
+      // Esto también cubre registrar DESPUÉS la factura vieja: los del
+      // aumento ya traen la vigente (`actual`) y no se tocan si no se eligen.
+      const grupoDe = (u) => (u.asignacion?.gestion_doc_id || '').toString().trim();
+      const grupos = new Map();
+      unidades.forEach(u => {
+        const g = grupoDe(u);
+        if (!grupos.has(g)) grupos.set(g, []);
+        grupos.get(g).push(u);
+      });
+      if (grupos.size > 1) {
+        const orden = [...grupos.keys()].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)));
+        const etiqueta = (g) => g === '' ? 'Radios originales del contrato'
+          : (/^GA/i.test(g) ? `Aumento ${g}` : `Gestión ${g}`);
+        const elegidos = await Modal.sheet({
+          title: '¿A qué radios corresponde la factura?',
+          icon: 'receipt',
+          size: 'md',
+          html: `<p style="margin:0 0 12px; font-size:14px; line-height:1.5;">Este contrato tiene radios de
+              más de una venta. Marca solo los de la factura <b>${esc(num)}</b>; los demás se quedan
+              como están y se les registra su factura después.</p>
+            ${orden.map((g, i) => {
+              const us = grupos.get(g);
+              const conActual = actual && us.some(u => facturaDe(u) === actual);
+              return `<label style="display:flex; gap:10px; align-items:flex-start; padding:10px 12px;
+                  border:1px solid var(--line); border-radius:8px; margin-bottom:8px; cursor:pointer;">
+                <input type="checkbox" data-grupo="${i}" style="margin-top:3px;">
+                <span style="font-size:13.5px; line-height:1.5;"><b>${esc(etiqueta(g))}</b> · ${us.length} radio(s)
+                  ${conActual ? `<span style="color:var(--fg-3);">(hoy con la factura ${esc(actual)})</span>` : ''}<br>
+                  ${lista(us)}</span>
+              </label>`;
+            }).join('')}
+            <div data-error style="display:none; color:#b42318; font-size:13px;">Marca al menos un grupo.</div>`,
+          buttons: [
+            { action: 'cancelar', label: 'Cancelar' },
+            { action: 'ok', label: 'Continuar', primary: true },
+          ],
+          onAction: (action, root) => {
+            if (action !== 'ok') return null;
+            const marcados = [...root.querySelectorAll('input[data-grupo]:checked')].map(x => orden[Number(x.dataset.grupo)]);
+            if (!marcados.length) { root.querySelector('[data-error]').style.display = ''; return false; }
+            return marcados;
+          },
+        });
+        if (!elegidos) return;
+        unidades = elegidos.flatMap(g => grupos.get(g));
+      }
       const detalle = lista(unidades);
       const porFactura = {};
       ajenas.forEach(u => { (porFactura[facturaDe(u)] = porFactura[facturaDe(u)] || []).push(u); });
