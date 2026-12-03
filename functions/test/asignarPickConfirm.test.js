@@ -120,7 +120,7 @@ test("V2 · la gestión completa se verifica y deja evento; el cambio de serial 
   const g = src.slice(src.indexOf("async function guardarGestion("), src.indexOf("async function siguiente("));
   assert.match(g, /if \(!esCambio\(g\) && esperado && datos\.seriales\.length >= esperado\) \{\s*v = await verificarPicklist/,
     "solo cuando la asignación queda completa y saca radios del estante");
-  assert.match(g, /r = await asg\.exigirEnBodega\(datos\.seriales, \{ modeloDistinto: politicaModeloGestion\(g\) \}\);\s*if \(!r\) return;\s*\}\s*\}/,
+  assert.match(g, /r = await asg\.exigirEnBodega\(datos\.seriales, \{ modeloDistinto: politicaModeloGestion\(g\), permitir: permitirGestion\(g\) \}\);\s*if \(!r\) return;\s*\}\s*\}/,
     "con sustitutos se vuelve a validar contra el pool");
   // D1/P7 (2026-10-01): el evento distingue lo escaneado de lo tecleado a mano.
   assert.match(g, /if \(v && \(v\.n \|\| v\.manual\)\) \{\s*await GestionesService\.registrarEvento\(t\.gid, 'asignar',\s*\(v\.n \? `Lista verificada por escaneo/,

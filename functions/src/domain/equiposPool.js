@@ -413,6 +413,38 @@ async function transicionar(serial, modeloId, modeloLabel,
   });
 }
 
+// ¿La unidad es un radio VENDIDO a este cliente? Es lo que deja que un aumento
+// tome un radio que el cliente ya compró (SHEBANDOWAN 2026-12-03: factura
+// 11598 primero, anexo después). Función pura (test/aumentoViaVenta.test.js);
+// espejo en almacen-asignar.js (permitirGestion).
+function esVendidoDelCliente(unidad, clienteId) {
+  if (!unidad || !clienteId || unidad.estado !== ESTADOS.VENDIDO) return false;
+  return unidad.venta?.cliente_id === clienteId || unidad.asignacion?.cliente_id === clienteId;
+}
+
+// Amarra un radio VENDIDO al contrato de un aumento SIN moverle el estado: la
+// venta es un hecho de propiedad y el radio sigue su propia orden de venta.
+// La factura (venta.*) no se toca. Al entregarse el aumento pasa a en_cliente
+// (lib/entregaAumento.asentarVendidos).
+// Retorna { r: 'asignado'|'sin-cambio'|'no-existe', vendido, orden, factura }.
+async function asignarVendidoAGestion(serial, modeloId, modeloLabel,
+                                      { clienteId, asignacion, refMov = null, notas = "" }) {
+  const { ref, data } = await resolver(serial, modeloId, modeloLabel);
+  if (!data) return { r: "no-existe", vendido: false, orden: null, factura: null };
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const d = snap.exists ? snap.data() : null;
+    if (!esVendidoDelCliente(d, clienteId)) return { r: "sin-cambio", vendido: false, orden: null, factura: null };
+    const info = { vendido: true, orden: d.venta?.orden_programacion_id || null, factura: d.venta?.factura || null };
+    if (d.asignacion?.gestion_doc_id === asignacion.gestion_doc_id) return { r: "sin-cambio", ...info };
+    tx.set(ref, { asignacion, updated_at: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    tx.set(ref.collection("movimientos").doc(), _movimiento({
+      tipo: "asignacion_gestion", de_estado: d.estado, a_estado: d.estado, ref: refMov, notas,
+    }));
+    return { r: "asignado", ...info };
+  });
+}
+
 // Suelta la asignación a un contrato SIN mover el estado. Existe porque
 // transicionar() exige un cambio de estado: cuando el serial deja de estar en
 // el contrato pero la unidad está donde dice estar (en_taller por una orden
@@ -721,4 +753,5 @@ module.exports = { ESTADOS, normSerial, esSerialValido, modeloKey, mismoModelo, 
   upsertContacto, declaracionManda, transicionar, transicionarPorId, custodiaPatch,
   marcarRefurbished, marcarRefurbishedPorRef, modeloCorregiblePorLinea, corregirModeloPorLinea,
   desasignarContrato, soltarDelCliente, estadoPrevioAOrden, destinoAlSalirDeOrden,
-  facturaVentaPatch, estamparVentaContrato };
+  facturaVentaPatch, estamparVentaContrato,
+  esVendidoDelCliente, asignarVendidoAGestion };

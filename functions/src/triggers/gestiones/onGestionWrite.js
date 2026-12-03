@@ -23,6 +23,7 @@ const G = require("../../lib/gestiones");
 const CS = require("../../lib/cambioSerial");
 const CG = require("../../lib/correccionGestion");
 const AP = require("../../lib/adendaPapel");
+const EA = require("../../lib/entregaAumento");
 const RC = require("../../domain/regularizacionCuentas");
 const RD = require("../../lib/reposicionDano");
 
@@ -1901,7 +1902,32 @@ module.exports = onDocumentWritten(
                 },
                 nota: `Asignado por gestión ${gid} (demo)`,
               }));
+        // Aumento con radios que el cliente YA COMPRÓ (SHEBANDOWAN 2026-12-03):
+        // a veces se factura primero ("Venta facturada") y el anexo va
+        // después. Esos radios no salen de bodega: se amarran al contrato sin
+        // moverles el estado y siguen con su orden de venta. Solo los de
+        // bodega llevan OS del aumento; si todos son vendidos, no hay OS
+        // propia y la entrega la cierra la venta (lib/entregaAumento).
+        const vendidos = new Map();   // serial norm → { orden, factura }
+        if (gC.tipo === "aumento" && !AP.esAdendaPapel(gC.aumento)) {
+          for (const u of entrantes) {
+            try {
+              const rv = await pool.asignarVendidoAGestion(u.serial, u.modelo_id, u.modelo, {
+                clienteId: gC.cliente_id,
+                asignacion: u.asignacion,
+                refMov: { tipo: "gestion", id: gid, label: gid },
+                notas: `Radio vendido aparte, amarrado al aumento ${gid} (contrato ${gC.aumento?.contrato_id || "—"}): sigue con su orden de venta`,
+              });
+              if (rv.vendido) {
+                vendidos.set(pool.normSerial(u.serial), { orden: rv.orden, factura: rv.factura });
+              }
+            } catch (e) {
+              logger.warn("[onGestionWrite] radio vendido no amarrado al aumento", { gid, serial: u.serial, message: e.message });
+            }
+          }
+        }
         for (const u of entrantes) {
+          if (vendidos.has(pool.normSerial(u.serial))) continue;
           try {
             const r = await pool.transicionar(u.serial, u.modelo_id, u.modelo, {
               aEstado: pool.ESTADOS.ASIGNADO,
@@ -1929,13 +1955,46 @@ module.exports = onDocumentWritten(
         // lugar del saliente — una sola orden, una sola firma del cliente.
         // Si no aplica (o falla), la gestión crea su OS como siempre.
         let absorbida = null;
+        const deBodega = gC.tipo === "aumento"
+          ? (gC.aumento?.seriales_asignados || []).filter(s => !vendidos.has(pool.normSerial(s.serial)))
+          : null;
+        const viaVenta = gC.tipo === "aumento" && vendidos.size > 0 && deBodega.length === 0;
         try {
-          absorbida = await G.absorberEnOrdenOrigen(gid, gC);
-          ordenIds = absorbida ? [absorbida.orden_id] : await G.crearOrdenesProgramacion(gid, gC);
+          if (viaVenta) {
+            const ordenesVenta = [...new Set([...vendidos.values()].map(v => v.orden).filter(Boolean))];
+            const preFirmaV = gC.estado === "pendiente_firma";
+            await ref.set({
+              ...(preFirmaV ? {} : { estado: "en_proceso" }),
+              aumento: { via_venta: {
+                ordenes: ordenesVenta,
+                seriales: [...vendidos.keys()],
+                facturas: [...new Set([...vendidos.values()].map(v => v.factura).filter(Boolean))],
+                at: admin.firestore.FieldValue.serverTimestamp(),
+              } },
+              ordenes: {
+                ...(gC.ordenes || {}),
+                // La "OS de la gestión" es la de la venta: la marca cierra la
+                // puerta de esta sección, y la anulación no la elimina.
+                programacion_id: ordenesVenta[0] || "via_venta",
+                programacion_ids: ordenesVenta,
+                programacion_en_curso: admin.firestore.FieldValue.delete(),
+              },
+              cierre: { ...(gC.cierre || {}), asignacion: true },
+            }, { merge: true });
+            await G.registrarEvento(gid, "programacion",
+              `Asignación completa con radios que el cliente ya compró${[...vendidos.values()].some(v => v.factura) ? ` (factura ${[...new Set([...vendidos.values()].map(v => v.factura).filter(Boolean))].join(", ")})` : ""}. No se abre OS del aumento: los radios se programan y entregan con ${ordenesVenta.length ? `la orden de venta ${ordenesVenta.join(", ")}` : "su venta"}. El tramo arranca cuando estén entregados y el anexo firmado.`);
+            await EA.cerrarAumentoViaVenta(gid);
+          } else {
+            absorbida = await G.absorberEnOrdenOrigen(gid, gC);
+            const gOS = deBodega && vendidos.size
+              ? { ...gC, aumento: { ...(gC.aumento || {}), seriales_asignados: deBodega } }
+              : gC;
+            ordenIds = absorbida ? [absorbida.orden_id] : await G.crearOrdenesProgramacion(gid, gOS);
+          }
         } finally {
           // Sin órdenes (o con excepción) la puerta se vuelve a abrir: si se
           // quedara reservada, la gestión no volvería a intentar la OS nunca.
-          if (!ordenIds.length) {
+          if (!ordenIds.length && !viaVenta) {
             await ref.set({
               ordenes: { ...(gC.ordenes || {}), programacion_en_curso: admin.firestore.FieldValue.delete() },
             }, { merge: true }).catch(() => {});
@@ -1968,6 +2027,17 @@ module.exports = onDocumentWritten(
       }
     } catch (e) {
       logger.error("[onGestionWrite] bloque de asignación falló", { gid, message: e.message });
+    }
+
+    // ── C1) Aumento con radios ya vendidos: llegó la firma del anexo ─────
+    // La entrega la cierra la venta (lib/entregaAumento): hace falta el anexo
+    // firmado Y las órdenes de venta entregadas, en el orden que pase. Aquí
+    // se cubre "la firma llega de última"; onOrdenWriteGestion cubre "la
+    // venta se entrega de última".
+    if (after.tipo === "aumento" && after.aumento?.via_venta && after.cierre?.firma === true
+        && after.cierre?.entrega !== true && before?.cierre?.firma !== true) {
+      try { await EA.cerrarAumentoViaVenta(gid); }
+      catch (e) { logger.warn("[onGestionWrite] cierre del aumento por la venta falló", { gid, message: e.message }); }
     }
 
     // ── C2) CAMBIO DE SERIAL con el serial correcto declarado → aplicar ──

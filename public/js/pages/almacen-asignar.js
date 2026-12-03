@@ -996,6 +996,17 @@ window.AlmacenAsignar = (() => {
     return 'bloquear';
   }
 
+  // Aumento con radios que el cliente YA COMPRÓ (SHEBANDOWAN 2026-12-03): a
+  // veces se factura primero ("Venta facturada") y el anexo va después. Esos
+  // radios están `vendido`, no en bodega; sin esto bodega quedaba trancada.
+  // No salen del estante: el aumento los amarra al contrato y siguen con su
+  // orden de venta (onGestionWrite). Espejo de pool.esVendidoDelCliente.
+  function permitirGestion(g) {
+    return (e) => g.tipo === 'aumento' && e.tipo === 'ocupado' && !!e.doc && !!g.cliente_id
+      && e.doc.estado === EquiposPoolService.ESTADOS.VENDIDO
+      && (e.doc.venta?.cliente_id === g.cliente_id || e.doc.asignacion?.cliente_id === g.cliente_id);
+  }
+
   async function guardarGestion() {
     const t = st.trabajo; const asg = st.asignador;
     const g = t.g;
@@ -1006,7 +1017,7 @@ window.AlmacenAsignar = (() => {
     // Misma política dura que el resto: el serial existe, está en bodega y es
     // del modelo pedido. En una corrección eso es justo lo que se espera —
     // el radio "correcto" nunca salió, así que en el sistema sigue en bodega.
-    let r = await asg.exigirEnBodega(datos.seriales, { modeloDistinto: politicaModeloGestion(g) });
+    let r = await asg.exigirEnBodega(datos.seriales, { modeloDistinto: politicaModeloGestion(g), permitir: permitirGestion(g) });
     if (!r) return;
     // Pick & confirm: cuando la asignación queda COMPLETA (sale del estante de
     // verdad) se verifica por escaneo, como en el contrato. Un cambio de
@@ -1020,7 +1031,7 @@ window.AlmacenAsignar = (() => {
       if (!v) return;
       if (v.reemplazos.length) {
         datos = asg.collect();
-        r = await asg.exigirEnBodega(datos.seriales, { modeloDistinto: politicaModeloGestion(g) });
+        r = await asg.exigirEnBodega(datos.seriales, { modeloDistinto: politicaModeloGestion(g), permitir: permitirGestion(g) });
         if (!r) return;
       }
     }

@@ -846,6 +846,12 @@ async function limpiarAnulacion(gid, g) {
       // Reemplazo que entró en la orden de ORIGEN (2026-11-20): esa orden es
       // la del contrato del cliente, no una OS de esta gestión — anular el
       // reemplazo no puede llevársela. Se deja dicho qué radio revisar.
+      // Aumento con radios ya vendidos (2026-12-03): la OS es la de la VENTA,
+      // que el cliente compró aparte. Anular el anexo no deshace la venta.
+      if (o && !o.eliminado && (g.aumento?.via_venta?.ordenes || []).includes(pid)) {
+        acciones.push(`la orden ${pid} es la de la venta de los radios — no se elimina`);
+        continue;
+      }
       if (o && !o.eliminado && (g.ordenes?.en_orden_origen === true || o.reemplazos_absorbidos?.[gid])) {
         const ab = o.reemplazos_absorbidos?.[gid] || {};
         acciones.push(`la orden ${pid} es la del contrato (el radio ${ab.entrante || "de reemplazo"} entró en ella en lugar del ${ab.saliente || "saliente"}) — no se elimina; retirar ese radio a mano si ya no procede`);
