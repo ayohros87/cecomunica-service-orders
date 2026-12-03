@@ -200,8 +200,36 @@ const traspasar = (sustitutoId, over = {}) => traspasarASustituto({
   assert.equal(s2.entrega_confirmada, undefined, "no inventa una entrega que no ocurrió");
   assert.equal(s2.transicion_auto_at, undefined, "sin entrega no hace falta el candado");
 
+  // ── "Entregado con la firma pendiente" sigue al radio ───────────────────
+  // SHEVET (2026-12-03): el temporal se entregó sin firmar y pasa a fijo. La
+  // marca tiene que quedar en el contrato que AHORA espera la firma.
+  const MARCA = { orden_id: "2026091403", via: "recepcion", por_email: "recepcion@prueba.test" };
+  await limpiar();
+  await db.collection("contratos").doc("c-sust").set({ cliente_id: "cli-1", estado: "aprobado", contrato_id: "SERV-NUEVO" });
+  r = await traspasar("c-sust", { entrega_sin_firma: MARCA });
+  assert.equal(r.ok, true);
+  const s3 = (await db.collection("contratos").doc("c-sust").get()).data();
+  assert.equal(s3.entrega_sin_firma.orden_id, "2026091403", "el sustituto sin firmar hereda la marca");
+  assert.equal(s3.entrega_sin_firma.heredada_de, "ALQ-VIEJO", "y dice de qué contrato viene");
+
+  // Un sustituto ya firmado (activo) no espera firma: no se le cuelga la marca.
+  await limpiar();
+  await db.collection("contratos").doc("c-sust").set({ cliente_id: "cli-1", estado: "activo", firmado: true, contrato_id: "SERV-NUEVO" });
+  r = await traspasar("c-sust", { entrega_sin_firma: MARCA });
+  assert.equal(r.ok, true);
+  assert.equal((await db.collection("contratos").doc("c-sust").get()).data().entrega_sin_firma, undefined,
+    "un sustituto firmado no queda marcado como pendiente de firma");
+
+  // Un reemplazo no lleva firma: tampoco.
+  await limpiar();
+  await db.collection("contratos").doc("c-sust").set({ cliente_id: "cli-1", estado: "aprobado", contrato_id: "REEMP-NUEVO" });
+  r = await traspasar("c-sust", { entrega_sin_firma: MARCA });
+  assert.equal(r.ok, true);
+  assert.equal((await db.collection("contratos").doc("c-sust").get()).data().entrega_sin_firma, undefined,
+    "un REEMP no lleva firma y no hereda la marca");
+
   await limpiar();
   console.log("OK — sustitucion-contrato: candados, traspaso parcial por modelo, "
-    + "idempotencia y herencia de entrega");
+    + "idempotencia, herencia de entrega y de la firma pendiente");
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

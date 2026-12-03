@@ -19,6 +19,7 @@ const { admin, db } = require("./admin");
 const { APP_BASE_URL, inventarioEmailTo } = require("./inventario");
 
 const { catalogo, ModeloFamilia } = require("../domain/modeloCatalogo");
+const { esperandoFirma } = require("../domain/contratoFirma");
 
 // Clave de modelo para casar un serial con el renglón que le corresponde en el
 // contrato sustituto: la FAMILIA del catálogo ("una familia, dos filas",
@@ -125,6 +126,18 @@ async function traspasarASustituto({ origenId, origen, sustitutoId, unidades }) 
     // que ese trigger ya consulta.
     patch.transicion_auto_at = admin.firestore.FieldValue.serverTimestamp();
     patch.transicion_auto_motivo = "sustitucion_de_contrato";
+    // "Entregado con la firma pendiente" sigue al radio (SHEVET, 2026-12-03:
+    // TEMP20260909-01 -> SERV20261201-01). Los equipos salieron con el contrato
+    // viejo sin firmar y el sustituto tampoco está firmado: si la marca se
+    // quedara en el anulado, el vendedor dejaría de recibir el recordatorio
+    // diario justo cuando el papel que falta firmar es el nuevo. Solo si el
+    // sustituto de verdad espera firma (un REEMP/DEMO o uno ya firmado, no).
+    if (origen.entrega_sin_firma && !s.entrega_sin_firma && esperandoFirma(s)) {
+      patch.entrega_sin_firma = {
+        ...origen.entrega_sin_firma,
+        heredada_de: origen.contrato_id || origenId,
+      };
+    }
   }
   await ref.set(patch, { merge: true });
 
