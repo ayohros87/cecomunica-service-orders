@@ -28,7 +28,7 @@
   <script src="../js/core/formatting.js"></script>
   <script type="module" src="/js/entry/caja-contabilidad.js"></script>
 </head>
-<body>
+<body class="cc-pag">
   <div class="cc-app">
   <div id="rail-mount"></div>
   <div class="cc-work">
@@ -36,8 +36,16 @@
 <div id="topbar-mount"></div>
 <script>
   Layout.renderTopbarFor('index', {
-    back: { href: 'index.html', label: '<i data-lucide="arrow-left"></i> Caja menuda' },
+    // "Mis gastos": contabilidad entra directo a esta bandeja (caja-index.js
+    // la manda aquí); para pedir lo suyo vuelve por este enlace.
+    back: { href: 'index.html?mios=1', label: '<i data-lucide="arrow-left"></i> Mis gastos' },
     title: '<i data-lucide="banknote"></i> Caja menuda · Contabilidad' + (window.Beta ? Beta.chip('caja_menuda') : ''),
+    // Lo de una vez al mes va en "Más": la barra de la bandeja queda para
+    // buscar y filtrar (2026-12-03).
+    menu: [
+      { id: 'ccExcel', label: '<i data-lucide="file-spreadsheet"></i> Excel del mes' },
+      { id: 'ccConfig', label: '<i data-lucide="settings-2"></i> Fondo y tope' },
+    ],
   });
 </script>
 
@@ -46,17 +54,21 @@
      derecha. En pantalla angosta el detalle abre en hoja. -->
 <div class="app-wrap app-wrap--full">
   <div class="cc-fondo" id="ccFondo"></div>
-  <div class="cc-kpis" id="ccKpis"></div>
-  <div class="bj-barra">
-    <span class="bj-buscar"><i data-lucide="search"></i><input type="search" id="ccBuscar" class="form-input" placeholder="Buscar persona, concepto o número…" autocomplete="off" aria-label="Buscar"></span>
+  <div class="bj-barra cc-barra">
+    <span class="bj-buscar"><i data-lucide="search"></i><input type="search" id="ccBuscar" class="form-input" placeholder="Buscar persona o concepto…" autocomplete="off" aria-label="Buscar"></span>
     <div class="bj-filtros" id="ccFiltros" role="tablist" aria-label="Filtrar"></div>
     <span class="push"></span>
-    <input type="month" id="ccMes" class="form-input cc-mes" title="Mes de los terminados y del Excel" aria-label="Mes">
-    <button type="button" class="btn btn-ghost btn-sm" id="ccExcel"><i data-lucide="file-spreadsheet"></i> Excel del mes</button>
-    <button type="button" class="btn btn-ghost btn-sm" id="ccConfig"><i data-lucide="settings-2"></i> Fondo y tope</button>
+    <!-- El mes solo cuenta para los terminados (y para el Excel): sale con ese filtro. -->
+    <span class="cc-mes-grupo" id="ccMesGrupo" hidden>
+      <input type="month" id="ccMes" class="form-input cc-mes" title="Mes de los terminados y del Excel" aria-label="Mes">
+      <button type="button" class="btn btn-ghost btn-sm" id="ccExcelMes"><i data-lucide="file-spreadsheet"></i> Excel del mes</button>
+    </span>
   </div>
   <div class="cc-dos">
-    <div id="ccLista"><div class="cm-vacio">Cargando…</div></div>
+    <div>
+      <div class="cc-resumen" id="ccResumen"></div>
+      <div id="ccLista"><div class="cm-vacio">Cargando…</div></div>
+    </div>
     <aside class="cc-detalle" id="ccDetalle"><div class="cc-detalle-vacio">Elige un gasto para ver su factura.</div></aside>
   </div>
 </div>

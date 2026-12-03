@@ -8,7 +8,9 @@
 //
 // Se marcan con la casilla de cada tarjeta; abajo aparece la barra con lo que
 // se puede hacer con las marcadas. Tocar la tarjeta abre la solicitud con su
-// respaldo. Enlace de los correos: ?ver=mias · una solicitud: ?s=<id>.
+// respaldo: en escritorio, a la derecha de la lista (se revisa un lote
+// bajando por la lista, con la factura a la vista); en el teléfono, en una
+// hoja. Enlace de los correos: ?ver=mias · una solicitud: ?s=<id>.
 (function () {
   const C = () => window.SolicitudesPago;
   const S = () => window.SolicitudesPagoService;
@@ -22,10 +24,10 @@
     { id: 'aprobacion', label: 'Por aprobar', tono: 'aviso' },
     { id: 'aprobada', label: 'Por Vo.Bo.', tono: 'info' },
     { id: 'por_pagar', label: 'Por pagar', tono: 'info' },
-    { id: 'hechas', label: 'Terminadas del mes', tono: 'listo' },
+    { id: 'hechas', label: 'Terminadas', title: 'Pagadas y anuladas del mes elegido', tono: 'listo' },
   ];
   // Lo que se hace con varias a la vez, en el orden de los botones.
-  const EN_LOTE = ['imprimir', 'devolver', 'enviar', 'revisar', 'aprobar', 'vobo'];
+  const EN_LOTE = ['imprimir', 'devolver', 'enviar', 'revisar', 'aprobar', 'vobo', 'pagar'];
   const BOTONES = {
     editar: { label: 'Corregir', icon: 'pencil' },
     anular: { label: 'Anular', danger: true },
@@ -45,6 +47,7 @@
   let filtro = 'mias';
   let mes = '';
   const sel = new Set();
+  let det = null; // la solicitud abierta a la derecha (escritorio)
 
   const ms = (t) => (t?.toMillis ? t.toMillis() : 0);
   const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -78,14 +81,19 @@
     const sub = [s.numero, C().MEDIANTE[s.mediante], s.lote, fCorta(s.created_at)].filter(Boolean).map(esc).join(' · ');
     const espera = C().esperaA(s, cfg, nombres);
     const marcable = enLote(s).length > 0;
-    return `<div class="sp-card${sel.has(s.id) ? ' is-on' : ''}" data-sp-id="${esc(s.id)}">
+    // El respaldo: cuántos adjuntos trae, o que va sin factura mientras
+    // todavía se puede corregir (la que nace de caja menuda lleva el suyo allá).
+    const adj = (s.adjuntos || []).length;
+    const sinAdj = !adj && !s.origen && ['borrador', 'revision', 'aprobacion'].includes(s.estado);
+    return `<div class="sp-card${sel.has(s.id) ? ' is-on' : ''}${det === s.id ? ' is-sel' : ''}" data-sp-id="${esc(s.id)}">
       ${marcable ? `<label class="sp-check" title="Marcar para hacerlo junto con otras"><input type="checkbox" data-sp-sel="${esc(s.id)}"${sel.has(s.id) ? ' checked' : ''} aria-label="Marcar ${esc(s.numero || '')}"></label>` : '<span class="sp-check"></span>'}
       <button type="button" class="sp-card-b" data-sp-abrir="${esc(s.id)}">
         <span class="cm-card-monto">${d(s.monto)}</span>
         <span class="cm-card-main">
           <span class="cm-card-quien">${esc(s.beneficiario || '')}</span>
           <b>${esc(s.concepto || '')}</b>
-          <span class="cm-card-sub">${sub}</span>
+          <span class="cm-card-sub">${sub}${adj ? ` · <span class="sp-clip" title="${adj} ${adj === 1 ? 'adjunto' : 'adjuntos'}"><i data-lucide="paperclip"></i>${adj}</span>` : ''}</span>
+          ${sinAdj ? '<span class="sp-sin-adj">Sin factura adjunta</span>' : ''}
           ${espera ? `<span class="cm-card-espera${s.devolucion && s.estado === 'borrador' ? ' sp-devuelta' : ''}">${esc(espera)}</span>` : ''}
         </span>
         <span class="sp-chips">${s.urgente ? '<span class="bj-chip bj-chip--alerta">Urgente</span>' : ''}${chip(s)}</span>
@@ -95,8 +103,9 @@
 
   function pintarFiltros() {
     const items = [{ id: 'mias', label: 'Me tocan', n: deFiltro('mias').length, all: true, active: filtro === 'mias' },
-      ...FILTROS.map(f => ({ id: f.id, label: f.label, n: deFiltro(f.id).length, tono: f.tono, active: filtro === f.id }))];
+      ...FILTROS.map(f => ({ id: f.id, label: f.label, title: f.title, n: deFiltro(f.id).length, tono: f.tono, active: filtro === f.id }))];
     $('spFiltros').innerHTML = items.map(Bandeja.filtro).join('');
+    $('spMesGrupo').hidden = filtro !== 'hechas';
   }
 
   function pintarAviso() {
@@ -108,8 +117,14 @@
       ${yo.rol === 'administrador' ? '<button type="button" class="btn btn-ghost btn-sm" data-sp-config>Configurar</button>' : ''}`;
   }
 
+  // ¿Hay sitio para el detalle al lado? (En pantalla angosta abre en hoja.)
+  const panelVisible = () => getComputedStyle($('spDetalle')).display !== 'none';
+
   function pintarLista() {
     const lista = visibles();
+    // En escritorio siempre hay una abierta: la que estaba, o la primera. Al
+    // revisar o aprobar una, sale de la lista y queda abierta la siguiente.
+    if (panelVisible()) { if (!lista.some(s => s.id === det)) det = lista[0]?.id || null; } else det = null;
     const marcables = lista.filter(s => enLote(s).length);
     $('spLista').innerHTML = (marcables.length > 1
       ? `<div class="sp-todas"><button type="button" class="btn btn-ghost btn-sm" data-sp-todas>${marcables.every(s => sel.has(s.id)) ? 'Desmarcar todas' : `Marcar las ${marcables.length}`}</button>
@@ -136,13 +151,30 @@
     iconos(barra);
   }
 
-  function pintar() { pintarAviso(); pintarFiltros(); pintarLista(); pintarBarra(); }
+  // El detalle a la derecha: la solicitud, su factura y los botones que me tocan.
+  function pintarDetalle() {
+    const cont = $('spDetalle');
+    if (!panelVisible()) { cont.innerHTML = ''; return; }
+    const s = todas.find(x => x.id === det);
+    if (!s) { cont.innerHTML = `<div class="sp-detalle-vacio">${visibles().length ? 'Elige una solicitud para ver su respaldo.' : 'Aquí sale la solicitud con su factura.'}</div>`; return; }
+    const acciones = C().acciones(s, yo, cfg);
+    const orden = [...acciones].sort((a, b) => (BOTONES[a].primary ? 1 : 0) - (BOTONES[b].primary ? 1 : 0));
+    cont.innerHTML = detalleHtml(s) + (orden.length ? `<div class="sp-acciones">${orden.map(a =>
+      `<button type="button" class="btn ${BOTONES[a].danger ? 'btn-danger' : BOTONES[a].primary ? 'btn-primary' : 'btn-ghost'}" data-sp-accion="${a}">${BOTONES[a].icon ? `<i data-lucide="${BOTONES[a].icon}"></i> ` : ''}${esc(BOTONES[a].label)}</button>`).join('')}</div>` : '');
+    iconos(cont);
+    cont.scrollTop = 0;
+    cargarAdjuntos(cont.querySelector('[data-sp-adjuntos]'), [...(s.adjuntos || []), ...(s.pago?.comprobante ? [s.pago.comprobante] : [])], { incrustar: true });
+  }
+
+  function pintar() { pintarAviso(); pintarFiltros(); pintarLista(); pintarDetalle(); pintarBarra(); }
 
   async function cargar() {
     try {
       todas = await S().lista({ desde: inicioDelMes() });
       for (const id of [...sel]) if (!todas.some(s => s.id === id)) sel.delete(id);
       pintar();
+      // El contador del menú lateral, al día con lo que se acaba de mover.
+      if (window.Layout?.toca) Layout.toca().then(T => T.refrescar()).catch(() => {});
     } catch (e) {
       console.error('[pagos] cargar:', e);
       $('spLista').innerHTML = `<div class="cm-vacio">No se pudo cargar. Revisa la conexión y recarga.</div>`;
@@ -222,21 +254,32 @@
           return true;
         }
         case 'editar': return !!(await formulario(lista[0]));
-        case 'pagar': return !!(await hojaPagar(lista[0]));
+        case 'pagar': return lista.length === 1 ? !!(await hojaPagar(lista[0])) : await hojaPagarVarias(lista);
         default: return false;
       }
     } catch (e) { fallo(e); await cargar(); return false; }
   }
 
   // ── Adjuntos ────────────────────────────────────────────────────────────
-  function cargarAdjuntos(cont, adjuntos) {
+  // `incrustar` (el panel del escritorio): el PDF se muestra ahí mismo, con su
+  // enlace debajo por si el navegador no lo pinta. En la hoja del teléfono
+  // queda como enlace, que es lo que abre bien un PDF en el móvil.
+  function cargarAdjuntos(cont, adjuntos, { incrustar = false } = {}) {
+    if (!cont) return;
     (adjuntos || []).forEach((r, i) => {
       const a = document.createElement('a');
       a.className = 'cm-recibo'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Cargando…';
       cont.appendChild(a);
       S().urlAdjunto(r.path).then((url) => {
         a.href = url;
-        if (r.tipo === 'application/pdf') { a.classList.add('is-pdf'); a.textContent = r.nombre || `Adjunto ${i + 1} (PDF)`; }
+        if (r.tipo === 'application/pdf' && incrustar) {
+          const caja = document.createElement('div');
+          caja.className = 'sp-pdf-caja';
+          const marco = document.createElement('iframe');
+          marco.className = 'sp-pdf'; marco.title = r.nombre || `Adjunto ${i + 1}`; marco.loading = 'lazy'; marco.src = url;
+          a.className = ''; a.textContent = `Abrir ${r.nombre || 'el PDF'} en otra pestaña`;
+          a.replaceWith(caja); caja.appendChild(marco); caja.appendChild(a);
+        } else if (r.tipo === 'application/pdf') { a.classList.add('is-pdf'); a.textContent = r.nombre || `Adjunto ${i + 1} (PDF)`; }
         else { a.textContent = ''; const img = new Image(); img.alt = `Adjunto ${i + 1}`; img.loading = 'lazy'; img.src = url; a.appendChild(img); }
       }).catch(() => { a.textContent = 'No se pudo cargar el adjunto'; a.classList.add('is-error'); });
     });
@@ -304,11 +347,13 @@
   }
 
   // ── Preparar o corregir ─────────────────────────────────────────────────
-  async function formulario(previo = null) {
+  // `semilla` = { mediante, mes } de la que se acaba de guardar, cuando se
+  // preparan varias seguidas ("Guardar y hacer otra").
+  async function formulario(previo = null, semilla = null) {
     const f = previo
       ? { beneficiario: previo.beneficiario || '', monto: previo.monto, mediante: previo.mediante, concepto: previo.concepto || '', mes: previo.mes || '',
           solicitado_por: previo.solicitado_por || '', facturas: (previo.facturas || []).map(x => ({ ...x })), adjuntos: [...(previo.adjuntos || [])] }
-      : { beneficiario: '', monto: '', mediante: 'ach', concepto: '', mes: '', solicitado_por: '', facturas: [], adjuntos: [] };
+      : { beneficiario: '', monto: '', mediante: semilla?.mediante || 'ach', concepto: '', mes: semilla?.mes || '', solicitado_por: '', facturas: [], adjuntos: [] };
     const fijo = !!previo?.origen; // nació de caja menuda: el monto y el concepto son los del gasto
     const dis = fijo ? ' disabled' : '';
     const filaFactura = (x = {}) => `<div class="sp-fac">
@@ -320,7 +365,7 @@
       ${fijo ? `<p class="cm-aviso cm-aviso--info">Viene de caja menuda (${esc(previo.origen.numero || '')}): el monto y el concepto son los del gasto. Aquí completas el mes y los adjuntos.</p>` : ''}
       <label class="cm-campo"><span>Páguese a la orden de</span>
         <input type="text" id="spBenef" class="form-input" maxlength="120" placeholder="Proveedor o persona" value="${esc(f.beneficiario)}"${dis}></label>
-      <div class="cm-seg" role="radiogroup" aria-label="Mediante">
+      <div class="cm-seg sp-seg" role="radiogroup" aria-label="Mediante">
         ${Object.entries(C().MEDIANTE).map(([k, v]) => `<button type="button" class="cm-seg-btn${f.mediante === k ? ' is-on' : ''}" data-sp-med="${k}"${dis}><b>${esc(v === 'CHEQUE' ? 'Cheque' : v)}</b></button>`).join('')}
       </div>
       <label class="cm-campo"><span>En concepto de</span>
@@ -328,6 +373,10 @@
       <div class="cm-campo"><span>Facturas que se pagan <em>(si son varias, una por línea)</em></span>
         <div id="spFacs">${f.facturas.map(filaFactura).join('')}</div>
         ${fijo ? '' : '<button type="button" class="btn btn-ghost btn-sm" id="spFacMas" style="align-self:flex-start;"><i data-lucide="plus"></i> Agregar factura</button>'}</div>
+      <div class="cm-campo"><span>Factura y respaldo <em>(PDF o foto: es lo que ve quien revisa y quien aprueba)</em></span>
+        <div class="cm-fotos-lista" id="spAdj"></div>
+        <label class="btn btn-ghost cm-foto-btn" style="align-self:flex-start;"><i data-lucide="paperclip"></i> Adjuntar
+          <input type="file" accept="image/*,application/pdf" hidden id="spAdjFile"></label></div>
       <div class="cm-dos">
         <label class="cm-campo cm-campo--monto"><span>Monto a pagar</span>
           <span class="cm-monto-in"><i>$</i><input type="text" inputmode="decimal" id="spMonto" class="form-input" placeholder="0.00" value="${esc(f.monto)}" autocomplete="off"${dis}></span></label>
@@ -336,10 +385,6 @@
       </div>
       <label class="cm-campo"><span>Solicitado por <em>(si no es contabilidad)</em></span>
         <input type="text" id="spSolicita" class="form-input" maxlength="80" value="${esc(f.solicitado_por)}"${dis}></label>
-      <div class="cm-campo"><span>Factura y respaldo <em>(PDF o foto)</em></span>
-        <div class="cm-fotos-lista" id="spAdj"></div>
-        <label class="btn btn-ghost cm-foto-btn" style="align-self:flex-start;"><i data-lucide="paperclip"></i> Adjuntar
-          <input type="file" accept="image/*,application/pdf" hidden id="spAdjFile"></label></div>
     </div>`;
     let subiendo = 0;
     const leerFacs = (root) => [...root.querySelectorAll('.sp-fac')].map(r => ({
@@ -347,7 +392,11 @@
     })).filter(x => x.numero.trim() || x.descripcion.trim() || String(x.monto).trim());
     const res = await Modal.sheet({
       title: previo ? `Corregir ${previo.numero || ''}` : 'Nueva solicitud de pago', icon: 'file-check', size: 'md', html,
-      buttons: [{ action: 'cancelar', label: 'Cancelar' }, { action: 'ok', label: previo ? 'Guardar' : 'Guardar borrador', primary: true }],
+      // "Guardar y hacer otra": el lote se prepara de corrido, sin volver a
+      // "Nueva solicitud" por cada una.
+      buttons: [{ action: 'cancelar', label: 'Cancelar' },
+        ...(previo ? [] : [{ action: 'otra', label: 'Guardar y hacer otra' }]),
+        { action: 'ok', label: previo ? 'Guardar' : 'Guardar borrador', primary: true }],
       onMount(root) {
         const pintarAdj = () => {
           root.querySelector('#spAdj').innerHTML = f.adjuntos.map((r, i) =>
@@ -386,22 +435,32 @@
         pintarAdj();
       },
       async onAction(action, root) {
-        if (action !== 'ok') return action;
+        if (action !== 'ok' && action !== 'otra') return action;
         if (subiendo) { Toast.show('Espera a que termine de subir el adjunto.', 'warn'); return false; }
         const datos = { ...f, beneficiario: root.querySelector('#spBenef').value, monto: root.querySelector('#spMonto').value,
           concepto: root.querySelector('#spConcepto').value, mes: root.querySelector('#spMes').value,
           solicitado_por: root.querySelector('#spSolicita').value, facturas: leerFacs(root) };
         const errores = C().validar(datos);
         if (errores.length) { Toast.show(errores[0], 'warn'); return false; }
-        const btn = root.querySelector('[data-sheet-action="ok"]');
-        btn.disabled = true;
-        try { return await S().llamar('guardar', { id: previo?.id, datos: C().contenido(datos) }); }
-        catch (e) { fallo(e); btn.disabled = false; return false; }
+        const btns = [...root.querySelectorAll('[data-sheet-action="ok"], [data-sheet-action="otra"]')];
+        btns.forEach(b => { b.disabled = true; });
+        try {
+          const r = await S().llamar('guardar', { id: previo?.id, datos: C().contenido(datos) });
+          return { ...r, otra: action === 'otra', semilla: { mediante: datos.mediante, mes: datos.mes } };
+        } catch (e) { fallo(e); btns.forEach(b => { b.disabled = false; }); return false; }
       },
     });
     if (!res || res === 'cancelar') return null;
-    Toast.show(previo ? `${res.numero} corregida.` : `${res.numero} guardada como borrador. Márcala junto con las demás y envía el lote.`, 'ok');
+    Toast.show(previo ? `${res.numero} corregida.`
+      : (res.otra ? `${res.numero} guardada como borrador.` : `${res.numero} guardada como borrador. Márcala junto con las demás y envía el lote.`), 'ok');
     return res;
+  }
+
+  // Una o varias seguidas: se queda en el formulario mientras elijan "hacer otra".
+  async function nuevas() {
+    let hechas = 0, r = null;
+    do { r = await formulario(null, r?.semilla || null); if (r) hechas++; } while (r?.otra);
+    if (hechas) { filtro = 'borrador'; await cargar(); }
   }
 
   // ── Registrar el pago ───────────────────────────────────────────────────
@@ -448,6 +507,83 @@
     if (!res || res === 'cancelar') return null;
     Toast.show(`${res.numero} pagada.`, 'ok');
     return res;
+  }
+
+  // Varios pagos de una vez (2026-12-03): cuando sale el lote de ACH del
+  // banco no hay que abrir una ventana por solicitud. Una fecha para todos,
+  // la referencia de cada uno y, si se quiere, un mismo comprobante. Se
+  // registran uno tras otro: si alguno falla, los que ya entraron quedan
+  // marcados y se reintenta el resto sin salir.
+  async function hojaPagarVarias(lista) {
+    const orden = [...lista].sort((a, b) => String(a.numero).localeCompare(String(b.numero)));
+    let cp = null, subiendo = false, hechas = 0, ocupado = false;
+    const listos = new Set();
+    await Modal.sheet({
+      title: `Registrar ${orden.length} pagos`, icon: 'banknote', size: 'md',
+      html: `<div class="cm-form">
+        <p class="cm-aviso cm-aviso--info">Registras el pago de <b>${esc(cuantas(orden))}</b>. Una fecha para todos y la referencia de cada uno.</p>
+        <label class="cm-campo"><span>Fecha del pago</span>
+          <input type="date" id="spPagoFecha" class="form-input" max="${FMT.hoyISOPanama()}" value="${FMT.hoyISOPanama()}"></label>
+        <div class="cm-campo"><span>Referencia de cada pago <em>(transacción del banco o número del cheque)</em></span>
+          <div class="sp-pagos">${orden.map(s => `<div class="sp-pago" data-pago="${esc(s.id)}">
+            <span class="sp-pago-q"><b>${esc(s.numero || '')}</b> · ${d(s.monto)}<small>${esc(C().MEDIANTE[s.mediante] || '')} · ${esc(s.beneficiario || '')}</small></span>
+            <input type="text" class="form-input" data-pago-ref maxlength="60" autocomplete="off" placeholder="${s.mediante === 'cheque' ? 'N.º del cheque' : 'N.º de transacción'}" aria-label="Referencia de ${esc(s.numero || '')}">
+          </div>`).join('')}</div>
+          <button type="button" class="btn btn-ghost btn-sm" id="spPagoCopiar" style="align-self:flex-start;">Usar la primera referencia en todas</button></div>
+        <div class="cm-campo"><span>Comprobante <em>(opcional; el mismo para todas)</em></span>
+          <div class="cm-fotos-lista" id="spPagoCp"></div>
+          <label class="btn btn-ghost cm-foto-btn" style="align-self:flex-start;"><i data-lucide="paperclip"></i> Adjuntar comprobante
+            <input type="file" accept="image/*,application/pdf" hidden id="spPagoFile"></label></div>
+      </div>`,
+      buttons: [{ action: 'cancelar', label: 'Cancelar' }, { action: 'ok', label: `Registrar los ${orden.length}`, primary: true }],
+      onMount(root) {
+        // Al escribir la que faltaba se le quita la marca roja.
+        root.querySelector('.sp-pagos').addEventListener('input', (e) => e.target.closest('.sp-pago')?.classList.remove('is-mal'));
+        root.querySelector('#spPagoCopiar').addEventListener('click', () => {
+          const refs = [...root.querySelectorAll('[data-pago-ref]')];
+          const v = refs[0]?.value.trim();
+          if (!v) { Toast.show('Escribe la primera referencia.', 'warn'); refs[0]?.focus(); return; }
+          refs.forEach(i => { if (!i.disabled) { i.value = v; i.closest('.sp-pago').classList.remove('is-mal'); } });
+        });
+        root.querySelector('#spPagoFile').addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          const cont = root.querySelector('#spPagoCp');
+          subiendo = true; cont.innerHTML = '<span class="cm-foto-chip is-subiendo">Subiendo…</span>';
+          try { cp = await S().subirAdjunto(file); cont.innerHTML = `<span class="cm-foto-chip">${esc(cp.nombre || 'Comprobante')}</span>`; }
+          catch (err) { cont.innerHTML = ''; fallo(err); }
+          finally { subiendo = false; }
+        });
+      },
+      async onAction(action, root) {
+        if (action !== 'ok') return action;
+        if (ocupado) return false;
+        if (subiendo) { Toast.show('Espera a que termine de subir el comprobante.', 'warn'); return false; }
+        const fecha = root.querySelector('#spPagoFecha').value;
+        const filas = [...root.querySelectorAll('.sp-pago')].filter(f => !listos.has(f.dataset.pago));
+        const vacia = filas.find(f => !f.querySelector('[data-pago-ref]').value.trim());
+        filas.forEach(f => f.classList.toggle('is-mal', f === vacia));
+        if (vacia) { Toast.show('Falta la referencia de una de las solicitudes.', 'warn'); vacia.querySelector('[data-pago-ref]').focus(); return false; }
+        const btn = root.querySelector('[data-sheet-action="ok"]');
+        ocupado = true; btn.disabled = true;
+        try {
+          for (const f of filas) {
+            const ref = f.querySelector('[data-pago-ref]');
+            await S().llamar('pagar', { id: f.dataset.pago, fecha, referencia: ref.value.trim(), comprobante: cp });
+            listos.add(f.dataset.pago); hechas++;
+            f.classList.add('is-ok'); ref.disabled = true;
+          }
+          return 'hecho';
+        } catch (e) {
+          fallo(e);
+          Toast.show(hechas ? `Se registraron ${hechas} de ${orden.length}. Revisa la que falló y vuelve a registrar.` : 'No se registró ninguno.', 'warn');
+          return false;
+        } finally { ocupado = false; btn.disabled = false; }
+      },
+    });
+    if (hechas) Toast.show(hechas === 1 ? '1 pago registrado.' : `${hechas} pagos registrados.`, 'ok');
+    return hechas > 0;
   }
 
   // ── Quién revisa, quién aprueba, quién pone el Vo.Bo. ───────────────────
@@ -546,8 +682,39 @@
       const b = e.target.closest('[data-sp-abrir]');
       if (!b) return;
       const s = todas.find(x => x.id === b.dataset.spAbrir);
-      if (s) abrir(s);
+      if (!s) return;
+      if (!panelVisible()) { abrir(s); return; }
+      det = s.id;
+      $('spLista').querySelectorAll('.sp-card').forEach(c => c.classList.toggle('is-sel', c.dataset.spId === det));
+      pintarDetalle();
     });
+    // Los botones del detalle (escritorio).
+    $('spDetalle').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-sp-accion]');
+      if (!b) return;
+      const s = todas.find(x => x.id === det);
+      if (!s) return;
+      b.disabled = true;
+      try { if (await hacer(b.dataset.spAccion, [s])) { sel.delete(s.id); await cargar(); } }
+      finally { b.disabled = false; }
+    });
+    // Flechas arriba y abajo: recorrer el lote sin el ratón.
+    document.addEventListener('keydown', (e) => {
+      if (!['ArrowDown', 'ArrowUp'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey || !panelVisible()) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || document.querySelector('.modal-backdrop.open, .overlay')) return;
+      const lista = visibles();
+      const i = lista.findIndex(s => s.id === det);
+      const sig = lista[i + (e.key === 'ArrowDown' ? 1 : -1)];
+      if (!sig) return;
+      e.preventDefault();
+      det = sig.id;
+      $('spLista').querySelectorAll('.sp-card').forEach(c => c.classList.toggle('is-sel', c.dataset.spId === det));
+      $('spLista').querySelector('.sp-card.is-sel')?.scrollIntoView({ block: 'nearest' });
+      pintarDetalle();
+    });
+    // Si la ventana cruza el ancho en que el detalle cabe al lado, se repinta.
+    let conPanel = null;
+    window.addEventListener('resize', () => { const p = panelVisible(); if (p !== conPanel) { conPanel = p; if (yo) { pintarLista(); pintarDetalle(); } } });
     $('spBarra').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-sp-lote]');
       if (!b) return;
@@ -557,9 +724,15 @@
       finally { b.disabled = false; }
     });
     $('spAviso').addEventListener('click', (e) => { if (e.target.closest('[data-sp-config]')) configurar(); });
-    $('spNueva').addEventListener('click', async () => { if (await formulario()) { filtro = 'borrador'; await cargar(); } });
-    $('spExcel').addEventListener('click', excel);
-    $('spConfig').addEventListener('click', configurar);
+    // "Nueva solicitud" va en el topbar (en el teléfono, en la barra). "Excel
+    // del mes" y "Quién aprueba" viven en el menú "Más"; el Excel sale además
+    // junto al mes cuando se miran las terminadas.
+    const cerrarMenu = () => document.querySelectorAll('.overflow-menu-dropdown.open').forEach(m => m.classList.remove('open'));
+    $('spNueva').addEventListener('click', nuevas);
+    $('spNuevaM').addEventListener('click', nuevas);
+    $('spExcel').addEventListener('click', () => { cerrarMenu(); excel(); });
+    $('spExcelMes').addEventListener('click', excel);
+    $('spConfig').addEventListener('click', () => { cerrarMenu(); configurar(); });
 
     firebase.auth().onAuthStateChanged(async (user) => {
       if (!user) { window.location.href = '../login.html'; return; }
@@ -572,6 +745,7 @@
         [cfg, admins] = await Promise.all([S().config(), S().administradores().catch(() => [])]);
         nombres = Object.fromEntries(admins.map(a => [a.uid, a.nombre]));
         $('spConfig').hidden = yo.rol !== 'administrador';
+        $('spConfig').style.display = yo.rol === 'administrador' ? '' : 'none';
         const q = new URLSearchParams(location.search);
         if (FILTROS.some(f => f.id === q.get('ver'))) filtro = q.get('ver');
         await cargar();
@@ -581,7 +755,11 @@
           if (con) { filtro = con.id; pintar(); }
         }
         const s = q.get('s') && (todas.find(x => x.id === q.get('s')) || await S().get(q.get('s')).catch(() => null));
-        if (s) abrir(s);
+        // El enlace a una solicitud: en escritorio queda abierta a la derecha,
+        // en el filtro de su paso; en el teléfono (o si es de otro mes), en hoja.
+        const suFiltro = s && (FILTROS.some(f => f.id === s.estado) ? s.estado : 'hechas');
+        if (s && panelVisible() && deFiltro(suFiltro).some(x => x.id === s.id)) { filtro = suFiltro; det = s.id; pintar(); }
+        else if (s) abrir(s);
       } catch (e) {
         console.error('[pagos] arranque:', e);
         $('spLista').innerHTML = `<div class="cm-vacio">No se pudo cargar. Revisa la conexión y recarga.</div>`;

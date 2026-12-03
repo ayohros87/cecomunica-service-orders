@@ -24,7 +24,6 @@
     cnt.textContent = String(aprobar.length); cnt.hidden = !aprobar.length;
     // La pestaña de aprobar sale para administración y para quien tenga algo esperando.
     $('cmTabAprobar').hidden = !(yo.rol === 'administrador' || aprobar.length || tab === 'aprobar');
-    if (window.Layout?.setRailBadge) Layout.setRailBadge('caja', aprobar.length);
 
     if (tab === 'aprobar') {
       cont.innerHTML = aprobar.length
@@ -45,6 +44,8 @@
     try {
       [mios, aprobar] = await Promise.all([S().mios(), S().porAprobar()]);
       pintar();
+      // El contador del menú lateral (lo mismo que cuenta el inicio).
+      if (window.Layout?.toca) Layout.toca().then(T => T.refrescar()).catch(() => {});
     } catch (e) {
       console.error('[caja] cargar:', e);
       $('cmLista').innerHTML = `<div class="cm-vacio">No se pudo cargar. Revisa la conexión y recarga.</div>`;
@@ -76,13 +77,22 @@
         window.userRole = p.rol || '';
         if (!MODULOS.exigir(window.userRole, 'caja')) return;
         yo = { uid: user.uid, rol: p.rol, nombre: p.nombre || user.displayName || '', email: user.email || '' };
+        const q = new URLSearchParams(location.search);
+        // Contabilidad trabaja en la bandeja del fondo: entra directo allá
+        // (2026-12-03; antes caía aquí y tenía que dar clic cada vez). A esta
+        // pantalla vuelve con "Mis gastos" (?mios=1), o por el enlace de un
+        // correo a un gasto suyo (?g=) o a algo por aprobar.
+        if (yo.rol === 'contabilidad' && !q.get('g') && !q.get('mios') && q.get('ver') !== 'aprobar') {
+          location.replace('contabilidad.html');
+          return;
+        }
         S().usar(yo);
         const cfg = await S().config();
         CajaUI.init({ yo, cfg, onCambio: cargar });
         $('cmLinkConta').hidden = !C().esCustodio(yo.rol);
         await cargar();
-        const q = new URLSearchParams(location.search);
-        if (q.get('ver') === 'aprobar') { tab = 'aprobar'; pintar(); }
+        // ?ver=toca (la tarjeta del inicio): a lo que espera mi aprobación, si hay.
+        if (q.get('ver') === 'aprobar' || (q.get('ver') === 'toca' && aprobar.length)) { tab = 'aprobar'; pintar(); }
         if (q.get('g')) abrirPorId(q.get('g'));
       } catch (e) {
         console.error('[caja] arranque:', e);

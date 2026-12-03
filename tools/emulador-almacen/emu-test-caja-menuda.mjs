@@ -164,9 +164,15 @@ const botones = (s) => s.page.$$eval(`${hoja} [data-sheet-action]`, bs => bs.map
 // ═══ 1) Reembolso desde el teléfono ════════════════════════════════════════
 console.log('\n1) Reembolso: pide Cheila (teléfono), aprueba Zuleika, paga Alberto');
 const che = await abrir({ email: GENTE.cheila.email, viewport: 'telefono', carpeta: 'caja-menuda' });
-let i = await che.ir('/caja/index.html', { esperar: 1500 });
+// Contabilidad entra directo a la bandeja del fondo (2026-12-03); a lo suyo
+// va con "Mis gastos" (?mios=1).
+let i = await che.ir('/caja/index.html', { esperar: 1800 });
+ok(i.url.startsWith('/caja/contabilidad.html'), `contabilidad cae directo en su bandeja (${i.url})`);
+ok(!(await che.geometria()).scrollHorizontal, 'la bandeja, en el teléfono, sin scroll horizontal');
+await che.captura('00-telefono-bandeja-contabilidad');
+i = await che.ir('/caja/index.html?mios=1', { esperar: 1500 });
 ok((await che.page.$$eval('.topbar-title .beta-chip', cs => cs.map(c => c.textContent).join('|'))) === 'Beta', 'el título de Caja menuda lleva el chip Beta');
-ok(i.url.startsWith('/caja/index.html'), `contabilidad entra a Caja menuda (${i.url})`);
+ok(i.url.startsWith('/caja/index.html'), `"Mis gastos" la lleva a lo suyo (${i.url})`);
 await stubStorage(che);
 ok(/Todavía no has pedido nada/.test(await che.texto('#cmLista')), 'lista vacía con la invitación a pedir');
 const geo = await che.geometria();
@@ -194,7 +200,7 @@ ok(g1.recibos.length === 1 && g1.recibos[0].path.startsWith('caja_menuda_recibos
 let mq = await correos();
 ok(mq.length === 1 && mq[0].to === GENTE.zuleika.email && /Cheila Sánchez pide \$12\.50/.test(mq[0].subject) && mq[0].ctaUrl.includes(`/caja/index.html?g=${g1.id}`),
   `correo a la jefa con enlace directo: ${mq[0]?.to} · ${mq[0]?.subject}`);
-await che.ir('/caja/index.html', { esperar: 1500 });
+await che.ir('/caja/index.html?mios=1', { esperar: 1500 });
 ok(/Espera a Zuleika/.test(await che.texto('#cmLista')) && /Por aprobar/.test(await che.texto('#cmLista')), 'en "Mis gastos" sale Por aprobar · Espera a Zuleika');
 await che.captura('03-telefono-mis-gastos');
 await stubStorage(che);
@@ -222,7 +228,8 @@ ok(/Por aprobar/.test(await zul.texto('.cm-tabs')) || true, 'pestaña Por aproba
 const alb = await abrir({ email: GENTE.alberto.email, carpeta: 'caja-menuda' });
 i = await alb.ir('/caja/contabilidad.html', { esperar: 1800 });
 ok(i.url.startsWith('/caja/contabilidad.html'), 'administración entra a la bandeja de contabilidad');
-ok(/Por pagar o entregar en efectivo/.test(await alb.texto('#ccKpis')) && /\$12\.50/.test(await alb.texto('#ccKpis')), 'el KPI cuenta lo que hay por pagar');
+ok(/1 por pagar o entregar en efectivo: \$12\.50/.test((await alb.texto('#ccResumen')).replace(/\s+/g, ' ')), `el resumen de la lista cuenta lo que hay por pagar: ${(await alb.texto('#ccResumen')).replace(/\s+/g, ' ')}`);
+ok(new Set(await alb.page.$$eval('#ccFiltros > *', els => els.map(e => e.offsetTop))).size === 1 && await alb.page.$eval('#ccMesGrupo', e => e.hidden), 'los filtros caben en una fila; el mes y el Excel solo salen con los terminados');
 await alb.page.click(`#ccLista [data-cm-id="${g1.id}"]`); await alb.quieto(800);
 ok(/Peaje corredor/.test(await alb.texto('#ccDetalle')) && /Registrar el pago/.test(await alb.texto('#ccDetalle')), 'el gasto abre a la derecha con su botón de pago');
 await alb.captura('06-escritorio-bandeja');
@@ -238,7 +245,7 @@ ok((await correos()).length === 3, 'el pago en efectivo no manda correo (se entr
 
 // ═══ 2) Reembolso por encima del tope → ACH ════════════════════════════════
 console.log('\n2) Reembolso de $35: sale por ACH');
-await che.ir('/caja/index.html', { esperar: 1200 }); await stubStorage(che);
+await che.ir('/caja/index.html?mios=1', { esperar: 1200 }); await stubStorage(che);
 await llenar(che, { monto: '35', categoria: 'Combustible', concepto: 'Gasolina gira Colón', proveedor: 'Terpel' });
 ok(/ACH/.test(await che.page.$eval('#cmAvisoVia', e => e.hidden ? '' : e.textContent)), 'el formulario avisa que pasa del tope y va por ACH');
 await che.captura('07-telefono-aviso-ach');
@@ -251,7 +258,7 @@ ok(/Gasolina gira/.test(await zul.texto('#cmLista')) && /Cheila/.test(await zul.
 await zul.captura('08-telefono-por-aprobar');
 await abrirTarjeta(zul, g2.id); await accion(zul, 'aprobar'); await servidor();
 await alb.ir('/caja/contabilidad.html', { esperar: 1500 });
-ok(/Reembolsos por ACH/.test(await alb.texto('#ccKpis')) && /\$35\.00/.test(await alb.texto('#ccKpis')), 'el KPI de ACH lo separa del efectivo');
+ok(/1 por ACH: \$35\.00 \(va con solicitud de pago\)/.test((await alb.texto('#ccResumen')).replace(/\s+/g, ' ')), `el resumen separa el ACH del efectivo: ${(await alb.texto('#ccResumen')).replace(/\s+/g, ' ')}`);
 await alb.page.click(`#ccLista [data-cm-id="${g2.id}"]`); await alb.quieto(600);
 ok(!!(await alb.page.$('#ccDetalle [data-cc-solicitud]')) && !(await alb.page.$('#ccDetalle [data-cc-accion="pagar"]')) && /con solicitud de pago/.test(await alb.texto('#ccDetalle')),
   'aprobado y por ACH: no se paga a mano, la bandeja ofrece crear la solicitud de pago');
@@ -321,7 +328,7 @@ await cheE.page.waitForSelector(`${hoja} #cmEntMonto`, { timeout: 5000 });
 await accion(cheE, 'ok'); await servidor();
 g3 = await porConcepto('Taxi instalación');
 ok(g3.estado === 'entregado' && g3.entrega.monto === 20, 'entregado: queda por rendir');
-ok(/Anticipos en la calle/.test(await cheE.texto('#ccKpis')) && /\$20\.00/.test(await cheE.texto('#ccKpis')), 'el KPI cuenta el efectivo que anda en la calle');
+ok(/1 anticipo en la calle: \$20\.00/.test((await cheE.texto('#ccResumen')).replace(/\s+/g, ' ')), `el resumen cuenta el efectivo que anda en la calle: ${(await cheE.texto('#ccResumen')).replace(/\s+/g, ' ')}`);
 
 await alb.ir('/caja/index.html', { esperar: 1200 }); await stubStorage(alb);
 ok(/Falta que traigas la factura/.test(await alb.texto('#cmLista')), '"Mis gastos" le recuerda que falta la factura');
@@ -357,7 +364,7 @@ await cheE.captura('11-escritorio-terminados');
 
 // ═══ 4) Rechazo con motivo ═════════════════════════════════════════════════
 console.log('\n4) Rechazo');
-await che.ir('/caja/index.html', { esperar: 1200 }); await stubStorage(che);
+await che.ir('/caja/index.html?mios=1', { esperar: 1200 }); await stubStorage(che);
 await llenar(che, { monto: '8', categoria: 'Misceláneo', concepto: 'Café para la oficina', proveedor: 'Super 99' });
 await accion(che, 'enviar'); await servidor();
 const g4 = await porConcepto('Café para');
@@ -495,7 +502,7 @@ ok((await reps()).length === 2, 'y ninguno de esos intentos dejó un documento')
 // Los "vales" de alimentación son viáticos: no llevan factura. Se piden, los
 // aprueba el jefe y se cobran, igual que en el papel.
 console.log('\n8) Viático: se pide sin factura');
-await che.ir('/caja/index.html', { esperar: 1200 });
+await che.ir('/caja/index.html?mios=1', { esperar: 1200 });
 await llenar(che, { monto: '9.60', categoria: 'Peaje', concepto: 'Peaje sin foto', proveedor: 'ENA', foto: false });
 await accion(che, 'enviar');
 ok(/foto de la factura/.test(await ultimoToast(che)), `un peaje sin foto sigue sin salir: "${await ultimoToast(che)}"`);
@@ -519,7 +526,7 @@ await accion(che, 'enviar'); await servidor();
 let g5 = await porConcepto('Viático gira');
 ok(!!g5 && g5.estado === 'solicitado' && g5.tipo === 'reembolso' && g5.via === 'efectivo' && g5.recibos.length === 0 && g5.proveedor === '' && g5.numero === 'CM-0005',
   `el viático nace sin factura y con su número: ${JSON.stringify(g5 && { e: g5.estado, t: g5.tipo, r: g5.recibos.length, n: g5.numero })}`);
-await che.ir('/caja/index.html', { esperar: 1500 });
+await che.ir('/caja/index.html?mios=1', { esperar: 1500 });
 ok(/Viático · /.test(await che.texto(`[data-cm-id="${g5.id}"]`)) && !/Reembolso/.test(await che.texto(`[data-cm-id="${g5.id}"]`)), 'en la lista se llama Viático, no Reembolso');
 await zul.ir(`/caja/index.html?g=${g5.id}`, { esperar: 1800 });
 await zul.page.waitForSelector(`${hoja} [data-cm-det]`, { timeout: 6000 }).catch(() => {});
@@ -566,7 +573,7 @@ ok(spRep2.estado === 'por_pagar' && spRep2.vobo.firmante === 'Sr. Joseph Bettsac
 await accion(cheE, 'cerrar');
 
 // Qué categoría va sin factura se cambia en "Fondo y tope".
-await cheE.page.click('#ccConfig');
+await cheE.page.$eval('#ccConfig', b => b.click()); // vive en el menu Mas
 await cheE.page.waitForSelector(`${hoja} #cfSinFac`, { timeout: 5000 });
 ok(await cheE.page.$eval('#cfSinFac', e => e.value) === 'Vales y viáticos', 'la configuración trae qué categoría va sin factura');
 await escribir(cheE, '#cfSinFac', 'Viaticos mal escrito');
@@ -639,6 +646,30 @@ ok(g11.aprobador_uid === 'alberto' && mq[mq.length - 1].to === GENTE.alberto.ema
 await zul.ir('/caja/index.html', { esperar: 1200 });
 await abrirTarjeta(zul, g11.id);
 ok(!(await botones(zul)).includes('aprobar'), `Zuleika no aprueba lo suyo: ${await botones(zul)}`);
+
+// ═══ 11) Lo que te toca, a la vista sin entrar al módulo ═══════════════════
+console.log('\n11) El contador del menú y la tarjeta del inicio');
+const insignia = (ses, m) => ses.page.$$eval(`[data-rail-badge="${m}"]`, els => els.map(e => (e.style.display === 'none' ? '' : e.textContent))[0] || '');
+const tarjeta = async (ses, id) => {
+  await ses.page.waitForFunction((k) => { const t = document.querySelector(`[data-signal="${k}"]`); return t && !t.classList.contains('is-loading'); }, { timeout: 12000 }, id).catch(() => {});
+  return ses.page.$eval(`[data-signal-val="${id}"]`, e => e.textContent.trim()).catch(() => 'no está');
+};
+await alb.ir('/caja/index.html?ver=aprobar', { esperar: 1800 });
+const nAprobar = (await alb.page.$$('#cmLista [data-cm-id]')).length;
+ok(nAprobar >= 1 && /Viático de Zuleika/.test(await alb.texto('#cmLista')), `a Alberto le espera lo de Zuleika (${nAprobar} por aprobar)`);
+ok(await insignia(alb, 'caja') === String(nAprobar), `el menú lateral lleva el mismo número: ${await insignia(alb, 'caja')}`);
+await alb.ir('/index.html', { esperar: 3000 });
+ok(await tarjeta(alb, 'CAJ') === String(nAprobar), `el inicio de administración dice cuántos gastos esperan su aprobación: ${await tarjeta(alb, 'CAJ')}`);
+ok(await insignia(alb, 'caja') === String(nAprobar), `y el contador del menú sale también fuera del módulo: ${await insignia(alb, 'caja')}`);
+ok(await alb.page.$eval('[data-signal="CAJ"]', a => a.getAttribute('href')) === 'caja/index.html?ver=toca', 'la tarjeta lleva directo a lo que toca');
+await alb.captura('18-escritorio-inicio-te-toca');
+const gsFin = await gastos();
+const nConta = gsFin.filter(g => g.estado === 'rendido' || (g.estado === 'aprobado' && (g.via !== 'ach' || !g.solicitud_pago_id))).length;
+await cheE.ir('/index.html', { esperar: 3000 });
+ok(nConta >= 1 && await tarjeta(cheE, 'CAJ') === String(nConta), `a contabilidad le cuenta lo que hay por pagar o cerrar: ${await tarjeta(cheE, 'CAJ')} (esperado ${nConta})`);
+ok(await insignia(cheE, 'caja') === String(nConta), `con el mismo número en su menú: ${await insignia(cheE, 'caja')}`);
+ok(Number(await tarjeta(cheE, 'PAG')) >= 1 && await insignia(cheE, 'pagos') === await tarjeta(cheE, 'PAG'), `y las solicitudes de pago que le tocan: ${await tarjeta(cheE, 'PAG')}`);
+await cheE.captura('19-escritorio-inicio-contabilidad');
 
 // Errores de consola de todo el recorrido.
 const errs = [che, zul, alb, cheE, mar].flatMap(s => s.errores).filter(e => !/favicon/.test(e));

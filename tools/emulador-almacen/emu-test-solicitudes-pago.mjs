@@ -122,12 +122,27 @@ const lote = async (s, a) => { await s.page.$eval(`#spBarra [data-sp-lote="${a}"
 const botonesBarra = (s) => s.page.$$eval('#spBarra [data-sp-lote]', bs => bs.map(b => b.dataset.spLote).filter(a => a !== 'limpiar'));
 const abrirTarjeta = async (s, id) => { await s.page.$eval(`[data-sp-abrir="${id}"]`, b => b.click()); await s.page.waitForSelector(`${hoja} [data-sp-det]`, { timeout: 5000 }); await s.quieto(400); };
 const botones = (s) => s.page.$$eval(`${hoja} [data-sheet-action]`, bs => bs.map(b => b.dataset.sheetAction).filter(a => a !== '__cerrar'));
+// Escritorio (2026-12-03): la solicitud abre a la derecha de la lista, no en una hoja.
+const panel = '#spDetalle';
+const abiertaEnPanel = (s) => s.page.$eval('.sp-card.is-sel', c => c.dataset.spId).catch(() => null);
+const abrirPanel = async (s, id) => {
+  await s.page.$eval(`[data-sp-abrir="${id}"]`, b => b.click());
+  await s.page.waitForFunction((k) => document.querySelector('.sp-card.is-sel')?.dataset.spId === k && document.querySelector('#spDetalle [data-sp-det]')?.dataset.spDet === k, { timeout: 5000 }, id);
+  await s.quieto(300);
+};
+const botonesPanel = (s) => s.page.$$eval('#spDetalle [data-sp-accion]', bs => bs.map(b => b.dataset.spAccion));
+const enPanel = async (s, a) => { await s.page.$eval(`#spDetalle [data-sp-accion="${a}"]`, b => b.click()); };
+const insignia = (s, m) => s.page.$$eval(`[data-rail-badge="${m}"]`, els => els.map(e => (e.style.display === 'none' ? '' : e.textContent))[0] || '');
+const tarjetaInicio = async (s, id) => {
+  await s.page.waitForFunction((k) => { const t = document.querySelector(`[data-signal="${k}"]`); return t && !t.classList.contains('is-loading'); }, { timeout: 12000 }, id).catch(() => {});
+  return s.page.$eval(`[data-signal-val="${id}"]`, e => e.textContent.trim()).catch(() => 'no está');
+};
 const filtrar = async (s, f) => { await s.page.click(`#spFiltros [data-f="${f}"]`); await s.quieto(400); };
 const hojaImpresa = (s) => s.page.evaluate(() => { const h = window.__hoja || ''; window.__hoja = ''; return h; });
 const plano = (h) => h.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
 
-async function nueva(s, { benef, cheque = false, concepto, facturas = [], monto = null, mes = '', adjunto = false }) {
-  await s.page.click('#spNueva');
+async function nueva(s, datos) { await s.page.click('#spNueva'); await llenarSP(s, datos); }
+async function llenarSP(s, { benef, cheque = false, concepto, facturas = [], monto = null, mes = '', adjunto = false }) {
   await s.page.waitForSelector(`${hoja} #spBenef`, { timeout: 5000 });
   await escribir(s, '#spBenef', benef);
   if (cheque) await s.page.click(`${hoja} [data-sp-med="cheque"]`);
@@ -156,6 +171,9 @@ ok((await che.page.$$eval('.topbar-title .beta-chip', cs => cs.map(c => c.textCo
 await che.captura('00-titulo-beta');
 ok(/Falta decir quién revisa y quién aprueba/.test(await che.texto('#spAviso')) && /Lo fija administración/.test(await che.texto('#spAviso')), 'la pantalla avisa que falta configurarlo, y que lo fija administración');
 ok(await che.page.$eval('#spConfig', e => e.hidden), 'contabilidad no ve el botón de "Quién aprueba"');
+ok(new Set(await che.page.$$eval('#spFiltros > *', els => els.map(e => e.offsetTop))).size === 1 && await che.page.$eval('#spMesGrupo', e => e.hidden),
+  'los filtros caben en una fila; el mes y el Excel solo salen con las terminadas');
+ok(/Aquí sale la solicitud con su factura/.test(await che.texto(panel)), 'escritorio: a la derecha queda el sitio de la solicitud');
 ok(/Nada espera por ti/.test(await che.texto('#spLista')), 'lista vacía');
 
 const albE = await abrir({ email: GENTE.alberto.email, carpeta: 'solicitudes-pago' });
@@ -209,6 +227,16 @@ await accion(che, 'ok');
 let s3 = await sp('SP-0003');
 ok(!!s3 && s3.monto === 85.24 && s3.facturas.length === 2, 'SP-0003 guardada con sus dos facturas');
 ok((await correos()).length === 0, 'preparar no le manda correo a nadie');
+ok((await che.page.$$('#spLista .sp-sin-adj')).length === 2 && (await che.page.$$('#spLista .sp-clip')).length === 1, 'la lista marca las dos que van sin factura adjunta, y con un clip la que sí la lleva');
+const primera = await che.page.$eval('#spLista .sp-card', c => c.dataset.spId);
+ok(await abiertaEnPanel(che) === primera && !!(await che.page.$(`${panel} [data-sp-det="${primera}"]`)), 'escritorio: la primera de la lista ya está abierta a la derecha');
+await che.page.focus(`[data-sp-abrir="${primera}"]`); await che.page.keyboard.press('ArrowDown'); await che.quieto(300);
+const segunda = await che.page.$$eval('#spLista .sp-card', cs => cs[1].dataset.spId);
+ok(await abiertaEnPanel(che) === segunda && !!(await che.page.$(`${panel} [data-sp-det="${segunda}"]`)), 'con la flecha hacia abajo se pasa a la siguiente');
+await abrirPanel(che, s1.id);
+ok(/INV07105/.test(await che.texto(panel)) && (await che.page.$$(`${panel} [data-sp-adjuntos] .cm-recibo`)).length === 1 && (await botonesPanel(che)).join() === 'editar,anular,enviar',
+  `la solicitud abre al lado con su factura, su respaldo y sus botones: ${await botonesPanel(che)}`);
+ok(!(await che.page.$(hoja)), 'sin abrir ninguna ventana');
 
 // ═══ 3) El lote ════════════════════════════════════════════════════════════
 console.log('\n3) Envía el lote');
@@ -230,9 +258,8 @@ ok(/SP-0001/.test(mq[0].text) && /SP-0002/.test(mq[0].text) && /SP-0003/.test(mq
   'el correo lista las tres, el total y lleva el enlace directo');
 await filtrar(che, 'revision');
 ok(!(await che.page.$('#spLista [data-sp-sel]')) && /Espera la revisión de Zuleika Diaz/.test(await che.texto('#spLista')), 'enviadas, contabilidad ya no las puede marcar: dicen a quién esperan');
-await abrirTarjeta(che, s1.id);
-ok((await botones(che)).length === 0, 'ni corregirlas ni anularlas mientras están en revisión');
-await che.page.click(`${hoja} [data-sheet-action="__cerrar"]`);
+await abrirPanel(che, s1.id);
+ok((await botonesPanel(che)).length === 0, 'ni corregirlas ni anularlas mientras están en revisión');
 
 // ═══ 4) Zuleika revisa desde el teléfono ═══════════════════════════════════
 console.log('\n4) Quien revisa: devuelve una y pasa dos juntas');
@@ -267,6 +294,16 @@ ok(/Nada espera por ti/.test(await zul.texto('#spLista')), 'a quien revisa ya no
 await filtrar(zul, 'aprobacion');
 ok(!(await zul.page.$('#spLista [data-sp-sel]')) && /Espera la aprobación de Alberto Yohros/.test(await zul.texto('#spLista')), 'quien revisa no puede aprobar: las ve, sin casilla');
 ok(await llamar('zuleika', { accion: 'aprobar', ids: [s1.id] }) === 'failed-precondition', 'y el servidor tampoco la deja');
+
+// Lo que le toca a quien aprueba, a la vista desde el inicio y el menú.
+await albE.ir('/index.html', { esperar: 3000 });
+ok(await tarjetaInicio(albE, 'PAG') === '2', `el inicio de quien aprueba dice que le tocan 2 pagos: ${await tarjetaInicio(albE, 'PAG')}`);
+ok(await insignia(albE, 'pagos') === '2', `y el menú lateral lleva el contador: ${await insignia(albE, 'pagos')}`);
+await albE.captura('05b-escritorio-inicio-te-toca');
+await albE.ir(`/pagos/index.html?s=${s2.id}`, { esperar: 1800 });
+ok(await abiertaEnPanel(albE) === s2.id && /CABLE & WIRELESS/.test(await albE.texto(panel)) && (await botonesPanel(albE)).join() === 'devolver,aprobar' && !(await albE.page.$(hoja)),
+  `el enlace a una solicitud la deja abierta a la derecha, con Devolver y Aprobar: ${await botonesPanel(albE)}`);
+await albE.captura('05c-escritorio-aprobar-al-lado');
 
 // ═══ 5) Alberto aprueba desde el teléfono ══════════════════════════════════
 console.log('\n5) Quien aprueba: las dos juntas');
@@ -317,9 +354,9 @@ ok(todas.filter(s => s.estado === 'por_pagar').map(s => `${s.numero}:${s.vobo.fi
 ok((await correos()).length === 4, 'anotar el Vo.Bo. no manda correos');
 
 await filtrar(che, 'por_pagar');
-await abrirTarjeta(che, s1.id);
-ok((await botones(che)).join() === 'imprimir,pagar', `lista para pagar: ${await botones(che)}`);
-await che.page.click(`${hoja} [data-sheet-action="pagar"]`);
+await abrirPanel(che, s1.id);
+ok((await botonesPanel(che)).join() === 'imprimir,pagar', `lista para pagar: ${await botonesPanel(che)}`);
+await enPanel(che, 'pagar');
 await che.page.waitForSelector(`${hoja} #spPagoRef`, { timeout: 5000 });
 ok(/Número de transacción del banco/.test(await che.texto(hoja)), 'por ACH pide el número de transacción del banco');
 await accion(che, 'ok');
@@ -332,22 +369,23 @@ ok(s1.estado === 'pagada' && s1.pago.referencia === 'ACH-20261127-01' && s1.pago
   `pagada, con fecha, método y referencia: ${JSON.stringify(s1.pago && { f: s1.pago.fecha, r: s1.pago.referencia })}`);
 ok(s1.historial.map(h => h.accion).join(' > ') === 'preparada > enviada a revisión > revisada > aprobada > Vo.Bo. recibido > pagada', `el historial cuenta todo el camino: ${s1.historial.map(h => h.accion).join(' > ')}`);
 await filtrar(che, 'hechas');
-ok(/ZEGNATEX/.test(await che.texto('#spLista')) && /Pagada/.test(await che.texto('#spLista')), '"Terminadas del mes" la lista');
+ok(/ZEGNATEX/.test(await che.texto('#spLista')) && /Pagada/.test(await che.texto('#spLista')), '"Terminadas" la lista');
+ok(!(await che.page.$eval('#spMesGrupo', e => e.hidden)) && /ACH-20261127-01/.test(await che.texto(panel)), 'ahí sí sale el mes con su Excel, y la pagada abre al lado con su referencia');
 
 // ═══ 7) La devuelta, corregida y urgente ═══════════════════════════════════
 console.log('\n7) La devuelta se corrige y sale sola, urgente');
 await filtrar(che, 'borrador');
-await abrirTarjeta(che, s3.id);
-ok(/Devuelta por Zuleika Diaz/.test(await che.texto(hoja)) && /Falta la orden de compra/.test(await che.texto(hoja)) && (await botones(che)).join() === 'editar,anular,enviar', `el borrador muestra por qué volvió: ${await botones(che)}`);
-await che.page.click(`${hoja} [data-sheet-action="editar"]`);
+await abrirPanel(che, s3.id);
+ok(/Devuelta por Zuleika Diaz/.test(await che.texto(panel)) && /Falta la orden de compra/.test(await che.texto(panel)) && (await botonesPanel(che)).join() === 'editar,anular,enviar', `el borrador muestra por qué volvió: ${await botonesPanel(che)}`);
+await enPanel(che, 'editar');
 await che.page.waitForSelector(`${hoja} #spAdjFile`, { timeout: 5000 });
 await (await che.page.$(`${hoja} #spAdjFile`)).uploadFile(FOTO);
 await che.page.waitForFunction(() => document.querySelectorAll('#spAdj .cm-foto-chip:not(.is-subiendo)').length >= 1, { timeout: 8000 });
 await accion(che, 'ok');
 s3 = await sp('SP-0003');
 ok(s3.adjuntos.length === 1 && s3.estado === 'borrador' && /SP-0003 corregida/.test(await ultimoToast(che)), 'corregida: ahora lleva la orden de compra');
-await abrirTarjeta(che, s3.id);
-await che.page.click(`${hoja} [data-sheet-action="enviar"]`);
+await abrirPanel(che, s3.id);
+await enPanel(che, 'enviar');
 await che.page.waitForSelector(`${hoja} #spUrgente`, { timeout: 5000 });
 await che.page.click(`${hoja} #spUrgente`);
 await accion(che, 'ok');
@@ -379,12 +417,60 @@ ok(/Solicitudes de pago/.test(await che.texto('body')), 'contabilidad sí la ve 
 
 // El Excel del mes, con las columnas para QuickBooks.
 await che.ir('/pagos/index.html', { esperar: 1500 });
-await che.page.click('#spExcel'); await che.quieto(500);
+await che.page.$eval('#spExcel', b => b.click()); await che.quieto(500); // vive en el menu Mas
 const xl = await che.page.evaluate(() => window.__excel);
 const f1 = xl?.filas.find(f => f['N.º'] === 'SP-0001') || {};
 ok(/^solicitudes-de-pago-\d{4}-\d{2}\.xlsx$/.test(xl?.archivo || '') && xl.filas.length === 3 && f1['Monto'] === 3373.16 && f1['N.º de factura'] === 'INV07105' && f1['Mes pagado'] === '2026-11'
   && f1['Referencia del banco'] === 'ACH-20261127-01' && f1['Revisó'] === 'Zuleika Diaz' && f1['Aprobó'] === 'Alberto Yohros' && f1['Vo.Bo.'] === 'Sr. Joseph Bettsack',
   `el Excel del mes trae fecha, monto, factura, mes pagado, referencia y quién firmó: ${xl?.archivo}`);
+
+// ═══ 9) Varias de corrido y varios pagos de una vez ════════════════════════
+console.log('\n9) "Guardar y hacer otra" y registrar varios pagos juntos');
+await nueva(che, { benef: 'ENSA', cheque: true, concepto: 'Luz de la oficina noviembre', monto: '410.55', mes: '2026-11' });
+ok((await botones(che)).join() === 'cancelar,otra,ok', `una nueva ofrece "Guardar y hacer otra": ${await botones(che)}`);
+await che.page.click(`${hoja} [data-sheet-action="otra"]`);
+await che.page.waitForFunction(() => { const b = document.querySelector('.modal-backdrop.open #spBenef'); return !!b && b.value === ''; }, { timeout: 10000 });
+await che.quieto(400);
+ok(/SP-0004 guardada como borrador\.$/.test(await ultimoToast(che)), `guarda y vuelve a abrir el formulario en blanco: "${await ultimoToast(che)}"`);
+ok(await che.page.$eval(`${hoja} #spMes`, e => e.value) === '2026-11' && await che.page.$eval(`${hoja} [data-sp-med="cheque"]`, b => b.classList.contains('is-on')),
+  'la siguiente hereda el mes y el "mediante" de la anterior');
+await che.captura('11-escritorio-hacer-otra');
+await llenarSP(che, { benef: 'IDAAN', concepto: 'Agua de la oficina noviembre', monto: '38.20' });
+await accion(che, 'ok');
+const s4 = await sp('SP-0004'), s5 = await sp('SP-0005');
+ok(!!s4 && !!s5 && s4.beneficiario === 'ENSA' && s4.monto === 410.55 && s5.beneficiario === 'IDAAN' && s5.mediante === 'cheque' && s5.mes === '2026-11' && s4.estado === 'borrador' && s5.estado === 'borrador',
+  `quedan las dos como borrador: ${s4?.numero} ${s4?.beneficiario} · ${s5?.numero} ${s5?.beneficiario}`);
+ok((await che.page.$$('#spLista [data-sp-id]')).length === 2 && /2 solicitudes · \$448\.75/.test(await che.texto('#spLista')), 'y la lista queda en los borradores, con las dos');
+// El resto del camino, por el servidor (ya lo recorrió la pantalla arriba).
+await llamar('cheila', { accion: 'enviar', ids: [s4.id, s5.id] });
+await llamar('zuleika', { accion: 'revisar', ids: [s4.id, s5.id] });
+await llamar('alberto', { accion: 'aprobar', ids: [s4.id, s5.id] });
+await llamar('cheila', { accion: 'vobo', ids: [s4.id, s5.id] });
+await che.ir('/pagos/index.html', { esperar: 1800 });
+await filtrar(che, 'por_pagar');
+ok((await che.page.$$('#spLista [data-sp-id]')).length === 3, 'tres por pagar: la del cheque de antes y las dos nuevas');
+await che.page.click('#spLista [data-sp-todas]'); await che.quieto(300);
+ok((await botonesBarra(che)).join() === 'imprimir,pagar', `marcadas las tres, la barra ofrece registrar el pago: ${await botonesBarra(che)}`);
+await lote(che, 'pagar');
+await che.page.waitForSelector(`${hoja} .sp-pago`, { timeout: 5000 });
+ok((await che.page.$$(`${hoja} .sp-pago`)).length === 3 && /Registrar 3 pagos/.test(await che.texto(hoja)) && /3 solicitudes \(\$5,648\.75\)/.test(await che.texto(hoja)),
+  'una sola ventana con las tres: una fecha y la referencia de cada una');
+await accion(che, 'ok');
+ok(/Falta la referencia/.test(await ultimoToast(che)), `sin las referencias no registra nada: "${await ultimoToast(che)}"`);
+ok((await sps()).filter(x => x.estado === 'pagada').length === 1, 'y nada cambió');
+await che.page.type(`${hoja} [data-pago="${s2.id}"] [data-pago-ref]`, '000446');
+await che.page.click(`${hoja} #spPagoCopiar`);
+ok((await che.page.$$eval(`${hoja} [data-pago-ref]`, is => is.map(x => x.value).join())) === '000446,000446,000446', '"Usar la primera referencia en todas" la copia (un solo lote del banco)');
+await escribir(che, `${hoja} [data-pago="${s4.id}"] [data-pago-ref]`, '000447');
+await escribir(che, `${hoja} [data-pago="${s5.id}"] [data-pago-ref]`, '000448');
+await che.captura('12-escritorio-pagar-varias');
+await che.page.click(`${hoja} [data-sheet-action="ok"]`); await che.quieto(2500, 20000);
+const pagadas = (await sps()).filter(x => [s2.id, s4.id, s5.id].includes(x.id));
+ok(pagadas.every(x => x.estado === 'pagada' && x.pago.metodo === 'cheque' && x.pago.por_uid === 'cheila') && pagadas.map(x => x.pago.referencia).join() === '000446,000447,000448'
+  && new Set(pagadas.map(x => x.pago.fecha)).size === 1,
+  `las tres quedan pagadas, cada una con su referencia y la misma fecha: ${pagadas.map(x => `${x.numero}:${x.estado}:${x.pago?.referencia}`).join(' | ')}`);
+ok(/3 pagos registrados/.test(await ultimoToast(che)) && !(await che.page.$(hoja)), `y lo dice: "${await ultimoToast(che)}"`);
+ok(await insignia(che, 'pagos') === '', `sin nada pendiente, el contador del menú se apaga: "${await insignia(che, 'pagos')}"`);
 
 // Las hojas, a la vista (para revisar cómo quedan impresas).
 const visor = await che.page.browser().newPage();

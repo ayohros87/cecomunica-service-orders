@@ -288,6 +288,11 @@ const Layout = (() => {
     if ((visibles.includes('almacen') || visibles.includes('pendientes')) && window.ColaInventarioService) {
       ColaInventarioService.pintarBadgeRail();
     }
+    // Lo que le toca en Caja menuda y Solicitudes de pago (2026-12-03): el
+    // contador sale en todas las páginas, no solo dentro del módulo. Solo lo
+    // pagan los roles que tienen esos módulos (js/services/tocaService.js,
+    // con caché de 5 minutos por pestaña).
+    if (visibles.includes('caja') || visibles.includes('pagos')) _pintarToca();
 
     // El ancho de la columna lo manda <html data-cc-rail> (fijado ya en el
     // parse, arriba); aquí solo se sincroniza al alternar. Modo mini (solo
@@ -447,6 +452,31 @@ const Layout = (() => {
     });
   }
 
+  /* "Lo que te toca" (caja menuda y solicitudes de pago). El servicio se
+     trae la primera vez que hace falta; Layout.toca() lo devuelve cargado
+     (lo usan las señales del inicio y las dos pantallas para refrescar). */
+  let _tocaP = null;
+  function toca() {
+    if (window.TocaService) return Promise.resolve(window.TocaService);
+    if (!_tocaP) {
+      _tocaP = new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = '/js/services/tocaService.js?v=toca1';
+        s.onload = () => res(window.TocaService);
+        s.onerror = () => { _tocaP = null; rej(new Error('No cargó tocaService.js')); };
+        document.head.appendChild(s);
+      });
+    }
+    return _tocaP;
+  }
+  // El rail se pinta antes de que Auth restaure la sesión: se espera al usuario.
+  function _pintarToca() {
+    if (typeof firebase === 'undefined' || !firebase.auth) return;
+    const ir = () => toca().then(T => T && T.pintar()).catch(() => { /* sin contador */ });
+    if (firebase.auth().currentUser) { ir(); return; }
+    const off = firebase.auth().onAuthStateChanged((u) => { if (u) { off(); ir(); } });
+  }
+
   /* Pinta un conteo en el badge de un módulo del rail (oculto si n falsy). */
   function setRailBadge(moduloId, n) {
     document.querySelectorAll(`[data-rail-badge="${moduloId}"]`).forEach(el => {
@@ -455,7 +485,7 @@ const Layout = (() => {
     });
   }
 
-  return { renderTopbar, renderTopbarFor, renderShell, renderRail, initRail, setRailBadge, wireMenuToggle: _wireMenuToggle };
+  return { renderTopbar, renderTopbarFor, renderShell, renderRail, initRail, setRailBadge, toca, wireMenuToggle: _wireMenuToggle };
 })();
 
 /* ── Ctrl/Cmd+K: buscador global (auditoría UX 2026-08, A2) ────────────────

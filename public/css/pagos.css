@@ -3,8 +3,34 @@
    Pensada para el teléfono de quien aprueba: una columna, casillas grandes y
    la barra de acciones pegada abajo. */
 
-.sp-wrap { max-width: 920px; padding-bottom: 40px; }
+.sp-wrap { padding-bottom: 40px; }
 body.sp-con-barra .sp-wrap { padding-bottom: 150px; }
+
+/* ── Escritorio: lista + la solicitud con su factura al lado ──────────── */
+.sp-dos { display: grid; grid-template-columns: minmax(380px, 5fr) minmax(400px, 6fr); gap: 16px; align-items: start; }
+.sp-detalle { position: sticky; top: 12px; background: #fff; border: 1px solid var(--border-subtle, #e5e7eb);
+  border-radius: var(--radius-lg, 10px); padding: 16px; max-height: calc(100vh - 24px); overflow-y: auto; }
+body.sp-con-barra .sp-detalle { max-height: calc(100vh - 100px); }
+.sp-detalle .cm-recibo { width: 100%; }
+.sp-detalle-vacio { color: var(--fg-3, #6b7280); text-align: center; padding: 48px 12px; font-size: 14px; }
+/* Los botones se quedan a la vista aunque la factura sea alta. */
+.sp-acciones { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin: 14px -16px -16px;
+  padding: 12px 16px; border-top: 1px solid var(--border-subtle, #e5e7eb);
+  position: sticky; bottom: -16px; background: #fff; border-radius: 0 0 var(--radius-lg, 10px) var(--radius-lg, 10px); }
+/* La factura en PDF, a la vista (con su enlace por si el navegador no la pinta). */
+.sp-pdf-caja { width: 100%; display: flex; flex-direction: column; gap: 4px; }
+.sp-pdf { width: 100%; height: 560px; border: 1px solid var(--border-subtle, #e5e7eb); border-radius: var(--radius-md, 6px); background: var(--surface-sunken, #f9fafb); }
+.sp-pdf-caja a { font-size: 12.5px; color: var(--accent-press, #005781); }
+/* Pantalla angosta: una columna y el detalle abre en hoja. */
+@media (max-width: 1100px) {
+  .sp-dos { grid-template-columns: 1fr; max-width: 920px; margin: 0 auto; }
+  .sp-detalle { display: none; }
+}
+.sp-nueva-movil { display: none; }
+@media (max-width: 640px) {
+  .sp-pag .sp-nueva-top, .sp-pag .topbar-menu { display: none !important; }
+  .sp-nueva-movil { display: inline-flex; }
+}
 .sp-aviso { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px;
   background: #FFFBEB; color: #92400E; }
 .sp-aviso[hidden] { display: none; }
@@ -15,6 +41,12 @@ body.sp-con-barra .sp-wrap { padding-bottom: 150px; }
 .sp-card { display: flex; align-items: stretch; background: #fff; border: 1px solid var(--border-subtle, #e5e7eb);
   border-radius: var(--radius-lg, 10px); margin-bottom: 8px; overflow: hidden; }
 .sp-card.is-on { border-color: var(--accent, #0091D7); box-shadow: 0 0 0 1px var(--accent, #0091D7); background: #F5FBFF; }
+/* La que está abierta a la derecha (no es lo mismo que marcada). */
+.sp-card.is-sel { border-color: var(--fg-1, #111827); box-shadow: inset 4px 0 0 var(--accent, #0091D7); }
+.sp-card.is-on.is-sel { box-shadow: inset 4px 0 0 var(--accent, #0091D7), 0 0 0 1px var(--accent, #0091D7); }
+.sp-clip { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.sp-clip svg { width: 12px; height: 12px; }
+.sp-sin-adj { font-size: 12px; font-weight: 600; color: #B45309; }
 .sp-check { flex: none; width: 48px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .sp-check input { width: 22px; height: 22px; cursor: pointer; accent-color: var(--accent, #0091D7); }
 span.sp-check { cursor: default; width: 14px; }
@@ -35,7 +67,7 @@ span.sp-check { cursor: default; width: 14px; }
 .sp-barra-b .btn { min-height: 40px; }
 .sp-barra-no { font-size: 13px; color: #92400E; }
 /* Escritorio: la barra no tapa el menú lateral. */
-@media (min-width: 1025px) { .sp-barra { left: var(--rail-w, 72px); } }
+@media (min-width: 1025px) { .sp-barra { left: var(--cc-rail-cur, 236px); } }
 /* Teléfono: botones a todo lo ancho, el principal al final (bajo el pulgar),
    dejando libre la esquina del botón del menú. */
 @media (max-width: 640px) {
@@ -53,6 +85,17 @@ span.sp-check { cursor: default; width: 14px; }
   border: 1px solid var(--border-default, #d1d5db); border-radius: var(--radius-md, 6px); }
 .sp-urgente input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
 .sp-urgente small { display: block; font-size: 12.5px; color: var(--fg-3, #6b7280); }
+/* ACH / Cheque: aquí es una sola palabra, no la tarjeta de dos líneas de caja. */
+.sp-seg .cm-seg-btn { min-height: 0; padding: 9px 12px; text-align: center; }
+/* Registrar varios pagos de una vez: una fila por solicitud. */
+.sp-pagos { display: flex; flex-direction: column; gap: 6px; }
+.sp-pago { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 10px; align-items: center; }
+.sp-pago-q { min-width: 0; font-size: 13.5px; line-height: 1.3; }
+.sp-pago-q b { font-variant-numeric: tabular-nums; }
+.sp-pago-q small { display: block; font-size: 12px; color: var(--fg-3, #6b7280); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-pago.is-ok .sp-pago-q { color: #166534; }
+.sp-pago.is-mal .form-input { border-color: #DC2626; }
+@media (max-width: 520px) { .sp-pago { grid-template-columns: 1fr; gap: 4px; } }
 .sp-fac { display: grid; grid-template-columns: 1fr 1.6fr 110px 32px; gap: 6px; margin-bottom: 6px; }
 .sp-fac-x { appearance: none; border: 0; background: transparent; font-size: 20px; line-height: 1; cursor: pointer;
   color: var(--fg-3, #6b7280); }

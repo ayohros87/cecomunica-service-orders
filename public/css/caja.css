@@ -116,11 +116,17 @@
 .cm-hist li em { display: block; font-style: normal; color: var(--fg-2, #374151); }
 
 /* ── Bandeja de contabilidad (escritorio primero) ─────────────────────── */
-.cc-kpis { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
-.cc-kpi { border: 1px solid var(--border-subtle, #e5e7eb); border-radius: var(--radius-md, 6px); padding: 8px 14px; min-width: 150px; background: #fff; }
-.cc-kpi-n { font: 800 20px var(--font-body, system-ui); line-height: 1.15; }
-.cc-kpi-n small { font: 600 13px var(--font-mono, monospace); color: var(--fg-3, #6b7280); margin-left: 6px; }
-.cc-kpi-l { font-size: 11.5px; color: var(--fg-3, #6b7280); }
+/* Los avisos flotantes salen arriba a la derecha, encima de los filtros: que
+   no se coman el clic mientras duran (2026-12-03). */
+.sp-pag .toast-region .toast, .cc-pag .toast-region .toast { pointer-events: none; }
+/* La barra en UNA fila: buscar, filtros y —solo en los terminados— el mes. */
+.cc-barra .bj-buscar input { width: 160px; }
+.cc-mes-grupo { display: inline-flex; align-items: center; gap: 6px; }
+.cc-mes-grupo[hidden] { display: none; }
+/* Lo que hay a la vista y cuánto suma (reemplaza las tarjetas de totales). */
+.cc-resumen { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0 0 8px; font-size: 13px; color: var(--fg-3, #6b7280); min-height: 18px; }
+.cc-resumen b { color: var(--fg-1, #111827); font-variant-numeric: tabular-nums; }
+.cc-resumen-mal { color: #B45309; font-weight: 600; }
 .cc-dos { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(380px, 460px); gap: 16px; align-items: start; }
 .cc-detalle { position: sticky; top: 12px; background: #fff; border: 1px solid var(--border-subtle, #e5e7eb);
   border-radius: var(--radius-lg, 10px); padding: 16px; max-height: calc(100vh - 24px); overflow-y: auto; }
@@ -166,9 +172,9 @@
 @media (max-width: 520px) { .cc-dens { grid-template-columns: 1fr; } }
 
 .cc-reps { display: flex; flex-direction: column; }
-.cc-rep { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; }
+.cc-rep { padding: 12px 0; }
 .cc-rep + .cc-rep { border-top: 1px solid var(--border-subtle, #e5e7eb); }
-.cc-rep-t { font-size: 13.5px; }
-.cc-rep-d { grid-column: 1; font-size: 13px; color: var(--fg-2, #374151); }
+.cc-rep-t { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; font-size: 14px; }
+.cc-rep-d { margin-top: 3px; font-size: 13px; color: var(--fg-2, #374151); }
 .cc-rep-dif { color: #B91C1C; font-weight: 600; }
-.cc-rep-b { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.cc-rep-b { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 10px; }

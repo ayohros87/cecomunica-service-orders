@@ -419,6 +419,24 @@ window.HomeSignals = (() => {
       hrefLabel: 'Abrir comisiones →',
       vacio: 'Ninguna comisión espera confirmación.',
     },
+    // Lo que te toca en Solicitudes de pago y en Caja menuda (2026-12-03).
+    // Hasta ahora solo lo decía el correo. El conteo es el mismo del contador
+    // del menú (js/services/tocaService.js); la tarjeta lleva a la pantalla,
+    // que abre en "Me tocan".
+    PAG: {
+      modulo: 'pagos', icon: 'file-check', moreIsBad: true,
+      label: 'Pagos que te tocan', sub: 'solicitudes de pago',
+      href: 'pagos/index.html',
+      nuevo: { hasta: '2026-12-31', nota: 'Las solicitudes de pago que esperan por ti.' },
+      count: () => Layout.toca().then(T => T.contar({ fresco: true })).then(t => (t ? t.pagos : 0)),
+    },
+    CAJ: {
+      modulo: 'caja', icon: 'banknote', moreIsBad: true,
+      label: 'Caja menuda', sub: 'te toca aprobar o pagar',
+      href: 'caja/index.html?ver=toca',
+      nuevo: { hasta: '2026-12-31', nota: 'Los gastos de caja menuda que esperan por ti.' },
+      count: () => Layout.toca().then(T => T.contar({ fresco: true })).then(t => (t ? t.caja : 0)),
+    },
   };
 
   // Rol efectivo → señales (hasta 8; la rejilla se ajusta con data-n, ver
@@ -450,7 +468,9 @@ window.HomeSignals = (() => {
     // pendiente 14 veces y Comisiones 9 sin tener tarjeta. FAV y COM entran
     // como tarjetas; las colas ajenas bajan a la línea "Seguimiento"
     // (SEGUIMIENTO, abajo): se ven, no compiten.
-    administrador:     ['APR', 'SAP', 'FAV', 'COM', 'OPC', 'S1', 'EST', 'S4Q', 'LPC', 'S7', 'FIRV', 'REGV', 'REGG'],
+    // PAG y CAJ (2026-12-03): lo que espera su aprobación en solicitudes de
+    // pago y en caja menuda, junto a las otras cosas que aprueba.
+    administrador:     ['APR', 'SAP', 'PAG', 'CAJ', 'FAV', 'COM', 'OPC', 'S1', 'EST', 'S4Q', 'LPC', 'S7', 'FIRV', 'REGV', 'REGG'],
     // gerencia también aprueba gestiones (misma regla que el Centro): la señal
     // unificada le trae las dos colas, antes solo veía contratos.
     // S1 (por asignar) solo para quien PUEDE asignar técnico ('asignar-tecnico'
@@ -483,7 +503,7 @@ window.HomeSignals = (() => {
     vista:             ['S1', 'S3', 'S4'],
     // Contabilidad (D17, 2026-10-01): sus dos colas de Finanzas en vez de un
     // home vacío. El gate de módulo ('facturacion') ya es suyo.
-    contabilidad:      ['FAV', 'COM'],
+    contabilidad:      ['PAG', 'CAJ', 'FAV', 'COM'],
   };
 
   // Por rol: señales que se quitan (en vez de ir a "Al día") cuando están
@@ -513,7 +533,7 @@ window.HomeSignals = (() => {
   const AUTO_ABRIR = { tecnico: 'S5', tecnico_operativo: 'S5' };
   const GRUPOS = {
     administrador: [
-      { t: 'Aprobar', ids: ['APR', 'SAP'] },
+      { t: 'Aprobar', ids: ['APR', 'SAP', 'PAG', 'CAJ'] },
       { t: 'Facturación', ids: ['FAV', 'COM'] },
       { t: 'Mis cosas', ids: ['S7', 'FIRV', 'REGV'] },
     ],
@@ -534,7 +554,7 @@ window.HomeSignals = (() => {
     S9: 'Sin stock', LPC: 'Lotes PoC',
     S13: 'Por inspeccionar', S14: 'Por clasificar', S15: 'Seriales por asignar',
     ADB: 'Apartados', REGV: 'Por regularizar', REGG: 'Por regularizar',
-    FAV: 'Sin facturar', COM: 'Comisiones',
+    FAV: 'Sin facturar', COM: 'Comisiones', PAG: 'Pagos', CAJ: 'Caja menuda',
   };
   const _esMovil = () => !!window.matchMedia?.(MOVIL).matches;
 
@@ -1164,6 +1184,7 @@ window.HomeSignals = (() => {
       // Las listas memo (5 min) solo se tiran cuando la persona pide
       // "Actualizar"; en el recuento automático el TTL ya las mantiene frescas.
       if (forzar && window.SenalesService?.invalidarListas) SenalesService.invalidarListas();
+      if (forzar && window.TocaService?.invalidar) TocaService.invalidar();
       const previos = (_readCache(o.uid, o.rolEfectivo) || {}).counts || {};
       const counts = { ...previos };
       // Las `fresh` (aprobaciones, órdenes por crear) las recuenta

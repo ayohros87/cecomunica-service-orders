@@ -26,11 +26,11 @@
   // Filtro → estados. El orden es el del trabajo: primero lo que espera a
   // contabilidad.
   const FILTROS = [
-    { id: 'pagar', label: 'Por pagar o entregar', tono: 'aviso', estados: ['aprobado'] },
-    { id: 'cerrar', label: 'Por cerrar', tono: 'info', estados: ['rendido'] },
-    { id: 'rendir', label: 'Esperan la factura', tono: 'neutro', estados: ['entregado'] },
-    { id: 'jefe', label: 'Esperan al jefe', tono: 'neutro', estados: ['solicitado'] },
-    { id: 'hechos', label: 'Terminados del mes', tono: 'listo', estados: ['pagado', 'cerrado', 'rechazado', 'anulado'] },
+    { id: 'pagar', label: 'Por pagar', title: 'Reembolsos por pagar y anticipos por entregar', tono: 'aviso', estados: ['aprobado'] },
+    { id: 'cerrar', label: 'Por cerrar', title: 'Anticipos ya rendidos: falta cerrar la cuenta', tono: 'info', estados: ['rendido'] },
+    { id: 'rendir', label: 'Esperan factura', title: 'Anticipos entregados que no han traído la factura', tono: 'neutro', estados: ['entregado'] },
+    { id: 'jefe', label: 'Esperan al jefe', title: 'Pedidos que el jefe no ha aprobado', tono: 'neutro', estados: ['solicitado'] },
+    { id: 'hechos', label: 'Terminados', title: 'Pagados, cerrados, rechazados y anulados del mes elegido', tono: 'listo', estados: ['pagado', 'cerrado', 'rechazado', 'anulado'] },
   ];
 
   let yo = null, cfg = null;
@@ -70,27 +70,35 @@
 
   const suma = (lista, campo = 'monto') => lista.reduce((n, g) => n + (Number(campo === 'entrega' ? g.entrega?.monto : g.monto) || 0), 0);
 
-  function pintarKpis() {
-    const pagar = deFiltro('pagar').filter(g => g.via !== 'ach');
-    const ach = deFiltro('pagar').filter(g => g.via === 'ach');
-    const rendir = deFiltro('rendir');
-    const tarde = rendir.filter(g => (C().diasSinRendir(g) ?? 0) > cfg.dias_rendir).length;
-    const kpi = (n, monto, label) => `<div class="cc-kpi"><div class="cc-kpi-n">${n}${n ? `<small>${C().dinero(monto)}</small>` : ''}</div><div class="cc-kpi-l">${label}</div></div>`;
-    $('ccKpis').innerHTML =
-      kpi(pagar.length, suma(pagar), 'Por pagar o entregar en efectivo')
-      + kpi(ach.length, suma(ach), 'Reembolsos por ACH')
-      + kpi(rendir.length, suma(rendir, 'entrega'), `Anticipos en la calle${tarde ? ` · ${tarde} pasados de ${cfg.dias_rendir} días` : ''}`)
-      + kpi(deFiltro('cerrar').length, suma(deFiltro('cerrar'), 'entrega'), 'Rendiciones por cerrar');
+  // Una línea encima de la lista con lo que hay a la vista y cuánto suma
+  // (2026-12-03). Antes eran cuatro tarjetas de totales que repetían, con
+  // otras palabras, los mismos números de los filtros de abajo.
+  function pintarResumen(lista) {
+    const d = C().dinero;
+    const efectivo = lista.filter(g => g.estado === 'aprobado' && g.via !== 'ach');
+    const ach = lista.filter(g => g.estado === 'aprobado' && g.via === 'ach');
+    const calle = lista.filter(g => g.estado === 'entregado');
+    const tarde = calle.filter(g => (C().diasSinRendir(g) ?? 0) > cfg.dias_rendir).length;
+    const partes = [];
+    if (efectivo.length) partes.push(`${efectivo.length} por pagar o entregar en efectivo: <b>${d(suma(efectivo))}</b>`);
+    if (ach.length) partes.push(`${ach.length} por ACH: <b>${d(suma(ach))}</b> (${ach.length === 1 ? 'va' : 'van'} con solicitud de pago)`);
+    if (calle.length) partes.push(`${calle.length} ${calle.length === 1 ? 'anticipo' : 'anticipos'} en la calle: <b>${d(suma(calle, 'entrega'))}</b>`
+      + (tarde ? ` <span class="cc-resumen-mal">${tarde} ${tarde === 1 ? 'pasado' : 'pasados'} de ${cfg.dias_rendir} días</span>` : ''));
+    $('ccResumen').innerHTML = !lista.length ? ''
+      : `<span>${lista.length} ${lista.length === 1 ? 'gasto' : 'gastos'}${partes.length ? '' : ` · <b>${d(suma(lista))}</b>`}</span>`
+        + partes.map(p => `<span>${p}</span>`).join('');
   }
 
   function pintarFiltros() {
     const items = [{ id: 'abiertos', label: 'Pendientes', n: deFiltro('abiertos').length, all: true, active: filtro === 'abiertos' },
-      ...FILTROS.map(f => ({ id: f.id, label: f.label, n: deFiltro(f.id).length, tono: f.tono, active: filtro === f.id }))];
+      ...FILTROS.map(f => ({ id: f.id, label: f.label, title: f.title, n: deFiltro(f.id).length, tono: f.tono, active: filtro === f.id }))];
     $('ccFiltros').innerHTML = items.map(Bandeja.filtro).join('');
+    $('ccMesGrupo').hidden = filtro !== 'hechos';
   }
 
   function pintarLista() {
     const lista = visibles();
+    pintarResumen(lista);
     $('ccLista').innerHTML = lista.length
       ? lista.map(g => CajaUI.tarjeta(g, { quien: 'otro' })).join('')
       : Bandeja.vacio(filtro === 'hechos' ? 'Nada terminado este mes.' : 'Nada pendiente.');
@@ -276,18 +284,22 @@
       const estado = !esRep ? '' : (r.estado === 'repuesta'
         ? `<span class="bj-chip bj-chip--listo">Cheque cobrado${r.pago?.referencia ? ' · ' + esc(r.pago.referencia) : ''}</span>`
         : `<span class="bj-chip bj-chip--aviso">Cheque por cobrar</span>`);
+      // Tres renglones (2026-12-03): quién y cuándo con su estado a la
+      // derecha, el resumen, y abajo los botones — resaltado el paso que
+      // sigue (pedir el cheque; después, anotar que se cobró). Antes los
+      // botones iban al lado y apretaban el texto en una columna.
       return `<div class="cc-rep" data-rep="${esc(r.id)}">
-        <div class="cc-rep-t"><b>${esc(r.numero || '')}</b> · ${esc(dmy(r.fecha))}${r.created_by_nombre ? ' · ' + esc(r.created_by_nombre) : ''} ${estado}</div>
+        <div class="cc-rep-t"><span><b>${esc(r.numero || '')}</b> · ${esc(dmy(r.fecha))}${r.created_by_nombre ? ' · ' + esc(r.created_by_nombre) : ''}</span>${estado}</div>
         <div class="cc-rep-d">${esRep
           ? `${r.n} ${r.n === 1 ? 'recibo' : 'recibos'} (${esc(r.desde || '')} al ${esc(r.hasta || '')}) · <b>${d(r.total)}</b>`
           : `Contado ${d(r.arqueo?.efectivo)} de ${d(r.esperado)}`}
           · ${dif === 0 ? 'cuadró' : `<span class="cc-rep-dif">${dif > 0 ? 'sobraron' : 'faltaron'} ${d(Math.abs(dif))}</span>`}${r.nota ? ` · ${esc(r.nota)}` : ''}</div>
         <div class="cc-rep-b">
-          ${esRep && r.estado === 'preparada' ? `<button type="button" class="btn btn-ghost btn-sm" data-rep-cobrada="${esc(r.id)}">Cheque cobrado</button>` : ''}
           ${!esRep ? '' : (r.solicitud_pago_id
             ? `<a class="btn btn-ghost btn-sm" href="../pagos/index.html?s=${encodeURIComponent(r.solicitud_pago_id)}"><i data-lucide="file-check"></i> Solicitud ${esc(r.solicitud_pago_numero || '')}</a>`
-            : `<button type="button" class="btn btn-ghost btn-sm" data-rep-solicitud="${esc(r.id)}" title="Para pedir el cheque"><i data-lucide="file-check"></i> Crear solicitud de pago</button>`)}
-          <button type="button" class="btn btn-ghost btn-sm" data-rep-excel="${esc(r.id)}"><i data-lucide="file-spreadsheet"></i> Informe</button>
+            : `<button type="button" class="btn btn-primary btn-sm" data-rep-solicitud="${esc(r.id)}" title="Para pedir el cheque"><i data-lucide="file-check"></i> Crear solicitud de pago</button>`)}
+          ${esRep && r.estado === 'preparada' ? `<button type="button" class="btn ${r.solicitud_pago_id ? 'btn-primary' : 'btn-ghost'} btn-sm" data-rep-cobrada="${esc(r.id)}"><i data-lucide="check"></i> Anotar cheque cobrado</button>` : ''}
+          <button type="button" class="btn btn-ghost btn-sm" data-rep-excel="${esc(r.id)}"><i data-lucide="file-spreadsheet"></i> Informe en Excel</button>
         </div></div>`;
     };
     const res = await Modal.sheet({
@@ -319,13 +331,15 @@
     if (res === 'solicitud') { await cargar(); hojaHistorial(); }
   }
 
-  function pintar() { pintarFondo(); pintarKpis(); pintarFiltros(); pintarLista(); pintarDetalle(); }
+  function pintar() { pintarFondo(); pintarFiltros(); pintarLista(); pintarDetalle(); }
 
   async function cargar() {
     try {
       [todos, fondo] = await Promise.all([S().bandeja({ desde: inicioDelMes() }), S().fondo()]);
       if (sel && !todos.some(g => g.id === sel)) sel = null;
       pintar();
+      // El contador del menú lateral, al día con lo que se acaba de mover.
+      if (window.Layout?.toca) Layout.toca().then(T => T.refrescar()).catch(() => {});
     } catch (e) {
       console.error('[caja-contabilidad] cargar:', e);
       $('ccLista').innerHTML = `<div class="cm-vacio">No se pudo cargar. Revisa la conexión y recarga.</div>`;
@@ -452,8 +466,12 @@
       if (!b || !cfg) return;
       if (b.dataset.ccFondo === 'arqueo') hojaArqueo(); else hojaHistorial();
     });
-    $('ccExcel').addEventListener('click', excel);
-    $('ccConfig').addEventListener('click', configurar);
+    // "Excel del mes" y "Fondo y tope" viven en el menú "Más" del topbar; el
+    // Excel sale además junto al mes cuando se miran los terminados.
+    const cerrarMenu = () => document.querySelectorAll('.overflow-menu-dropdown.open').forEach(m => m.classList.remove('open'));
+    $('ccExcel').addEventListener('click', () => { cerrarMenu(); excel(); });
+    $('ccExcelMes').addEventListener('click', excel);
+    $('ccConfig').addEventListener('click', () => { cerrarMenu(); configurar(); });
 
     firebase.auth().onAuthStateChanged(async (user) => {
       if (!user) { window.location.href = '../login.html'; return; }

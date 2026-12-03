@@ -29,7 +29,7 @@
   <script src="../js/core/formatting.js"></script>
   <script type="module" src="/js/entry/pagos-index.js"></script>
 </head>
-<body>
+<body class="sp-pag">
   <div class="cc-app">
   <div id="rail-mount"></div>
   <div class="cc-work">
@@ -38,24 +38,39 @@
 <script>
   Layout.renderTopbarFor('index', {
     title: '<i data-lucide="file-check"></i> Solicitudes de pago' + (window.Beta ? Beta.chip('solicitudes_pago') : ''),
+    // Arriba lo que se usa a diario; lo de una vez al mes, en "Más". Así los
+    // filtros caben en una fila y la lista empieza más arriba (2026-12-03).
+    actions: [{ id: 'spNueva', cls: 'btn-accent btn-sm sp-nueva-top', label: '<i data-lucide="plus"></i> Nueva solicitud' }],
+    menu: [
+      { id: 'spExcel', label: '<i data-lucide="file-spreadsheet"></i> Excel del mes' },
+      { id: 'spConfig', label: '<i data-lucide="settings-2"></i> Quién aprueba' },
+    ],
   });
 </script>
 
 <!-- Solicitudes de pago (2026-11-27). Una sola lista para contabilidad (que
-     prepara y envía en lote), quien revisa y quien aprueba. Pensada para el
-     teléfono de quien aprueba: una columna, casilla para marcar varias y la
-     barra de acciones abajo. -->
-<div class="app-wrap sp-wrap">
+     prepara y envía en lote), quien revisa y quien aprueba. En el teléfono de
+     quien aprueba: una columna, casilla para marcar varias y la barra de
+     acciones abajo. En escritorio (2026-12-03): la lista a la izquierda y la
+     solicitud con su factura a la derecha, para revisar un lote sin abrir y
+     cerrar una ventana por cada una. -->
+<div class="app-wrap app-wrap--full sp-wrap">
   <p class="cm-aviso sp-aviso" id="spAviso" hidden></p>
   <div class="bj-barra">
     <div class="bj-filtros" id="spFiltros" role="tablist" aria-label="Filtrar"></div>
     <span class="push"></span>
-    <input type="month" id="spMesVer" class="form-input cc-mes" title="Mes de las terminadas y del Excel" aria-label="Mes">
-    <button type="button" class="btn btn-ghost btn-sm" id="spExcel"><i data-lucide="file-spreadsheet"></i> Excel del mes</button>
-    <button type="button" class="btn btn-ghost btn-sm" id="spConfig" hidden><i data-lucide="settings-2"></i> Quién aprueba</button>
-    <button type="button" class="btn btn-accent btn-sm" id="spNueva"><i data-lucide="plus"></i> Nueva solicitud</button>
+    <!-- El mes solo cuenta para las terminadas (y para el Excel): sale con ese filtro. -->
+    <span class="cc-mes-grupo" id="spMesGrupo" hidden>
+      <input type="month" id="spMesVer" class="form-input cc-mes" title="Mes de las terminadas y del Excel" aria-label="Mes">
+      <button type="button" class="btn btn-ghost btn-sm" id="spExcelMes"><i data-lucide="file-spreadsheet"></i> Excel del mes</button>
+    </span>
+    <!-- En el teléfono el botón del topbar no cabe: va aquí. -->
+    <button type="button" class="btn btn-accent btn-sm sp-nueva-movil" id="spNuevaM"><i data-lucide="plus"></i> Nueva solicitud</button>
   </div>
-  <div id="spLista"><div class="cm-vacio">Cargando…</div></div>
+  <div class="sp-dos">
+    <div id="spLista"><div class="cm-vacio">Cargando…</div></div>
+    <aside class="sp-detalle" id="spDetalle"><div class="sp-detalle-vacio">Elige una solicitud para ver su respaldo.</div></aside>
+  </div>
 </div>
 <div class="sp-barra" id="spBarra" hidden></div>
 

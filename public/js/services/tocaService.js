@@ -1,0 +1,129 @@
+// @ts-nocheck
+// Lo que le toca a quien entró, en Caja menuda y en Solicitudes de pago
+// (2026-12-03). Antes la única señal era el correo: el contador del menú solo
+// salía estando ya dentro de Caja menuda, y el inicio no decía nada.
+//
+// Un solo conteo para los dos sitios donde se ve:
+//   · el contador del menú lateral, en TODAS las páginas (lo pide layout.js,
+//     que carga este archivo solo si el rol tiene "caja" o "pagos");
+//   · las tarjetas del inicio (señales PAG y CAJ de home-signals.js).
+//
+// Qué cuenta — las mismas funciones del dominio que usan las pantallas:
+//   pagos  SolicitudesPago.meToca: lo que espera mi revisión o mi aprobación;
+//          y para contabilidad (o quien la preparó), los borradores, las que
+//          hay que llevar al Vo.Bo. y las que están por pagar.
+//   caja   lo que espera mi aprobación (CajaMenuda.esAprobador) y, para
+//          contabilidad, lo que hay que pagar o entregar, pedirle solicitud
+//          de pago (ACH) o cerrar. Administración también custodia el fondo,
+//          pero pagar es trabajo de contabilidad: a ella no se le suma.
+//
+// Caché de 5 minutos por pestaña (sessionStorage): navegar entre páginas no
+// vuelve a consultar. Las dos pantallas llaman refrescar() cuando algo cambia,
+// y el inicio siempre cuenta de nuevo (es donde se mira qué hay pendiente: lo
+// que otra persona acaba de enviar tiene que salir al entrar).
+window.TocaService = (() => {
+  const TTL_MS = 5 * 60 * 1000;
+  const clave = (uid) => `ccToca:v1:${uid}`;
+  const db = () => firebase.firestore();
+
+  const _cargas = {};
+  const _script = (src) => (_cargas[src] = _cargas[src] || new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = () => { delete _cargas[src]; rej(new Error('No cargó ' + src)); };
+    document.head.appendChild(s);
+  }));
+  // En las páginas de caja y de pagos el dominio ya viene en su paquete; en
+  // las demás se trae aquí (dos archivos chicos, sin dependencias).
+  async function _dominios(caja, pagos) {
+    if (caja && !window.CajaMenuda) await _script('/js/domain/cajaMenuda.js?v=toca1');
+    if (pagos && !window.SolicitudesPago) await _script('/js/domain/solicitudesPago.js?v=toca1');
+  }
+
+  function _leer(uid) {
+    try {
+      const c = JSON.parse(sessionStorage.getItem(clave(uid)) || 'null');
+      return c && Date.now() - c.t < TTL_MS ? c : null;
+    } catch { return null; }
+  }
+  function _guardar(uid, datos) {
+    try { sessionStorage.setItem(clave(uid), JSON.stringify({ ...datos, t: Date.now() })); } catch { /* sin storage */ }
+  }
+  function invalidar() {
+    const uid = firebase.auth().currentUser?.uid;
+    try { if (uid) sessionStorage.removeItem(clave(uid)); } catch { /* sin storage */ }
+  }
+
+  const deSnap = (s) => s.docs.map(d => ({ id: d.id, ...d.data() }));
+
+  async function _caja(yo) {
+    const C = window.CajaMenuda;
+    const col = db().collection('caja_menuda');
+    const porAprobar = yo.rol === 'administrador'
+      ? col.where('estado', '==', 'solicitado')
+      : col.where('aprobador_uid', '==', yo.uid).where('estado', '==', 'solicitado');
+    const [a, c] = await Promise.all([
+      porAprobar.get(),
+      yo.rol === 'contabilidad' ? col.where('estado', 'in', ['aprobado', 'rendido']).get() : Promise.resolve(null),
+    ]);
+    const aprobar = deSnap(a).filter(g => C.esAprobador(g, yo)).length;
+    // Un ACH que ya tiene su solicitud de pago sigue su camino allá.
+    const conta = c ? deSnap(c).filter(g => g.estado === 'rendido' || g.via !== 'ach' || !g.solicitud_pago_id).length : 0;
+    return { aprobar, conta };
+  }
+
+  async function _pagos(yo) {
+    const C = window.SolicitudesPago;
+    const [cfgSnap, abiertas] = await Promise.all([
+      db().collection('empresa').doc('solicitudes_pago').get(),
+      db().collection('solicitudes_pago').where('estado', 'in', C.ABIERTAS).get(),
+    ]);
+    const cfg = C.config(cfgSnap.exists ? cfgSnap.data() : {});
+    return deSnap(abiertas).filter(s => C.meToca(s, yo, cfg)).length;
+  }
+
+  function _insignias(t) {
+    if (!t || !window.Layout?.setRailBadge) return;
+    Layout.setRailBadge('caja', t.caja);
+    Layout.setRailBadge('pagos', t.pagos);
+  }
+
+  let _enCurso = null;
+  // → { caja, pagos, caja_aprobar, caja_conta } (null si no hay sesión).
+  // Un módulo que el rol no tiene vale 0. `fresco` salta la caché.
+  async function contar({ fresco = false } = {}) {
+    if (typeof firebase === 'undefined' || !window.Sesion || !window.MODULOS) return null;
+    const user = firebase.auth().currentUser;
+    if (!user) return null;
+    if (!fresco) { const c = _leer(user.uid); if (c) return c; }
+    if (_enCurso) return _enCurso;
+    _enCurso = (async () => {
+      const p = await Sesion.miPerfil(user);
+      const yo = { uid: user.uid, rol: p.rol || '' };
+      const mods = MODULOS.deRol(yo.rol);
+      const conCaja = mods.includes('caja'), conPagos = mods.includes('pagos');
+      const out = { caja: 0, pagos: 0, caja_aprobar: 0, caja_conta: 0 };
+      if (conCaja || conPagos) {
+        await _dominios(conCaja, conPagos);
+        const [c, n] = await Promise.all([conCaja ? _caja(yo) : null, conPagos ? _pagos(yo) : 0]);
+        if (c) { out.caja_aprobar = c.aprobar; out.caja_conta = c.conta; out.caja = c.aprobar + c.conta; }
+        out.pagos = n;
+      }
+      _guardar(user.uid, out);
+      _insignias(out); // un conteo nuevo corrige el contador del menú, lo pida quien lo pida
+      return out;
+    })();
+    try { return await _enCurso; } finally { _enCurso = null; }
+  }
+
+  // Pinta los contadores del menú lateral.
+  async function pintar(opts) {
+    try {
+      const t = await contar(opts);
+      _insignias(t);
+      return t;
+    } catch (e) { console.warn('[toca] no se pudo contar:', e?.message || e); return null; }
+  }
+  const refrescar = () => pintar({ fresco: true });
+
+  return { contar, pintar, refrescar, invalidar };
+})();
