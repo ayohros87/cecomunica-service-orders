@@ -258,19 +258,37 @@ window.ContratosEquipos = {
       if (!num) { Toast.show('Escribe el número de la factura.', 'bad'); return; }
       if (num === actual) { Toast.show('Ese número ya está registrado.', 'ok'); return; }
 
-      const unidades = this._unidadesDeLaVenta(contrato, await this._fetchUnidades(id));
-      const detalle = unidades.slice(0, 12)
+      // El orden no es fijo (SHEBANDOWAN 2026-12-03): un radio vendido antes
+      // por "Venta facturada" y agregado después al contrato ya trae SU
+      // factura, y un PROP con aumento junta radios de facturas distintas.
+      // Esos no se tocan; solo se estampan los que no tienen factura o tienen
+      // la que este contrato tenía antes (corrección).
+      const todas = this._unidadesDeLaVenta(contrato, await this._fetchUnidades(id));
+      const facturaDe = (u) => (u.venta?.factura || '').toString().trim();
+      const unidades = todas.filter(u => !facturaDe(u) || facturaDe(u) === actual);
+      const ajenas = todas.filter(u => facturaDe(u) && facturaDe(u) !== actual && facturaDe(u) !== num);
+      const lista = (us) => us.slice(0, 12)
         .map(u => `<span style="font-family:var(--font-mono,monospace);">${esc(u.serial || u.serial_norm)}</span>`)
-        .join(', ') + (unidades.length > 12 ? ` … (+${unidades.length - 12})` : '');
-      const msg = unidades.length
-        ? `La factura <b>${esc(num)}</b> quedará asociada al contrato y a sus
+        .join(', ') + (us.length > 12 ? ` … (+${us.length - 12})` : '');
+      const detalle = lista(unidades);
+      const porFactura = {};
+      ajenas.forEach(u => { (porFactura[facturaDe(u)] = porFactura[facturaDe(u)] || []).push(u); });
+      const notaAjenas = ajenas.length
+        ? `<br><br><b>${ajenas.length}</b> radio(s) ya tienen su propia factura de venta y se quedan con ella:<br>`
+          + Object.entries(porFactura).map(([f, us]) => `Factura <b>${esc(f)}</b>: ${lista(us)}`).join('<br>')
+        : '';
+      const msg = (unidades.length
+        ? `La factura <b>${esc(num)}</b> quedará asociada al contrato y a
            <b>${unidades.length}</b> unidad(es) del pool:<br><br>${detalle}`
+        : ajenas.length
+          ? `La factura <b>${esc(num)}</b> queda registrada en el contrato. Se asociará sola
+             a cada serial nuevo que bodega asigne sin factura propia.`
         : this._esVentaPropio(contrato)
           ? `El contrato aún no tiene seriales en el pool: la factura <b>${esc(num)}</b>
              queda registrada en el contrato y se asociará sola a cada serial que bodega asigne.`
           : `La factura <b>${esc(num)}</b> queda registrada en el contrato. Se asociará sola
              a cada radio que bodega saque de su inventario para la línea propio; los radios
-             que el cliente ya tenía no se marcan como vendidos.`;
+             que el cliente ya tenía no se marcan como vendidos.`) + notaAjenas;
       if (!await Modal.confirm({
         title: 'Confirmar factura de venta', message: msg,
         confirmLabel: actual ? 'Corregir' : 'Registrar',
@@ -281,14 +299,15 @@ window.ContratosEquipos = {
       let ok = 0; const errores = [];
       for (const u of unidades) {
         try {
-          await EquiposPoolService.estamparFacturaContrato(u.id, {
+          const r = await EquiposPoolService.estamparFacturaContrato(u.id, {
             factura: num,
             cliente_id:      contrato.cliente_id || '',
             cliente_nombre:  contrato.cliente_nombre || '',
             contrato_doc_id: id,
             contrato_id:     contrato.contrato_id || '',
+            reemplaza:       actual,
           }, user);
-          ok++;
+          if (r !== 'otra-factura') ok++;
         } catch (e) { errores.push(`${u.serial || u.id}: ${e.message || e}`); }
       }
       let fin = `Factura ${num} registrada en el contrato${unidades.length ? ` y en ${ok} unidad(es)` : ''}.`;

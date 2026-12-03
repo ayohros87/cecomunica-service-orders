@@ -1527,8 +1527,13 @@ const EquiposPoolService = {
   // contrato, no del feed "Órdenes por crear" (que además filtra por estado
   // 'vendido'). Espejo server-side: equiposPool.facturaVentaPatch (functions) —
   // mantener sincronizados.
+  // NO pisa la factura de OTRA venta (SHEBANDOWAN 2026-12-03): un radio
+  // vendido antes por pedidos_venta y luego agregado al contrato trae su
+  // propia factura → 'otra-factura', sin tocarlo. Solo se sustituye la que el
+  // contrato tenía antes (`reemplaza`, corrección de un número mal escrito).
   async estamparFacturaContrato(id, { factura = '', cliente_id = '', cliente_nombre = '',
-                                      contrato_doc_id = '', contrato_id = '' } = {}, user) {
+                                      contrato_doc_id = '', contrato_id = '',
+                                      reemplaza = '' } = {}, user) {
     const fact = (factura || '').toString().trim();
     if (!fact) throw new Error('Falta el número de la factura QBO.');
     const db = firebase.firestore();
@@ -1537,8 +1542,10 @@ const EquiposPoolService = {
       const snap = await tx.get(ref);
       if (!snap.exists) { const e = new Error('El equipo no existe en el pool'); e.code = 'no-existe'; throw e; }
       const d = snap.data();
-      if ((d.venta?.factura || '') === fact) return 'sin-cambio';
-      const correccion = !!(d.venta?.factura && d.venta.factura !== fact);
+      const previa = (d.venta?.factura || '').toString().trim();
+      if (previa === fact) return 'sin-cambio';
+      if (previa && previa !== (reemplaza || '').toString().trim()) return 'otra-factura';
+      const correccion = !!previa;
       tx.update(ref, {
         'venta.factura':         fact,
         'venta.cliente_id':      (cliente_id || '').toString().trim(),

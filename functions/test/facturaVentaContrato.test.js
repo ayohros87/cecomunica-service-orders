@@ -51,12 +51,21 @@ test("idempotente: la misma factura ya puesta → null (onSerialWrite re-corre)"
   assert.equal(facturaVentaPatch(actual, OPTS), null);
 });
 
-test("corrección: otra factura ya puesta → se sobreescribe", () => {
+test("corrección: la factura anterior del contrato (reemplaza) → se sobreescribe", () => {
   const actual = { estado: "en_cliente", venta: { factura: "001-0000009999", orden_programacion_id: "OS-1" } };
-  const patch = facturaVentaPatch(actual, OPTS);
+  const patch = facturaVentaPatch(actual, { ...OPTS, reemplaza: "001-0000009999" });
   assert.equal(patch["venta.factura"], "001-0000010274");
   // dot-paths: orden_programacion_id del doc sobrevive porque no se lista.
   assert.ok(!("venta.orden_programacion_id" in patch));
+});
+
+test("otra venta: la unidad trae OTRA factura → no se pisa (SHEBANDOWAN 10043 vs 11598)", () => {
+  // Radio vendido antes por pedidos_venta y luego agregado al contrato: su
+  // factura es suya. La del contrato (o la del aumento) no la sustituye.
+  const vendidoAntes = { estado: "en_cliente", venta: { factura: "10043" } };
+  assert.equal(facturaVentaPatch(vendidoAntes, { ...OPTS, factura: "11598" }), null);
+  // Ni siquiera en una corrección de OTRO número.
+  assert.equal(facturaVentaPatch(vendidoAntes, { ...OPTS, factura: "11598", reemplaza: "11500" }), null);
 });
 
 test("factura vacía o solo espacios → null (nada que estampar)", () => {

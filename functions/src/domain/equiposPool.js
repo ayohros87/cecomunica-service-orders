@@ -508,13 +508,25 @@ async function soltarDelCliente(serial, modeloId, modeloLabel,
 // contrato, no del feed "Órdenes por crear" (que además filtra estado
 // 'vendido'). Devuelve null si no hay nada que estampar (factura vacía o la
 // misma ya puesta — idempotente: onSerialWrite corre en cada edición).
+//
+// NO pisa la factura de OTRA venta (SHEBANDOWAN 2026-12-03): el orden no es
+// fijo — a veces el radio se vende primero (pedidos_venta, factura propia) y
+// luego entra al contrato, y a veces el contrato va primero y la factura llega
+// después. Un PROP con un aumento junta radios de facturas distintas (los 12
+// originales con la 10043, los 9 del anexo con la 11598). Si la unidad ya
+// trae otra factura, se respeta. Única excepción: `reemplaza` = la factura
+// que el contrato tenía antes (corrección de un número mal escrito), que sí
+// se sustituye en las unidades que la heredaron.
 // Función pura (test/facturaVentaContrato.test.js). Espejo del frontend
 // equiposPoolService.estamparFacturaContrato — mantener sincronizados.
 function facturaVentaPatch(actual, { factura, cliente_id = "", cliente_nombre = "",
-                                     contrato_doc_id = null, contrato_id = "" } = {}) {
+                                     contrato_doc_id = null, contrato_id = "",
+                                     reemplaza = "" } = {}) {
   const fact = (factura || "").toString().trim();
   if (!fact) return null;
-  if (((actual || {}).venta?.factura || "") === fact) return null;
+  const previa = ((actual || {}).venta?.factura || "").toString().trim();
+  if (previa === fact) return null;
+  if (previa && previa !== (reemplaza || "").toString().trim()) return null;
   return {
     "venta.factura":         fact,
     "venta.cliente_id":      (cliente_id || "").toString().trim(),
