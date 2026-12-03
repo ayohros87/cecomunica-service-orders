@@ -104,6 +104,26 @@ test("huella: el contrato ya renovado por otro no cuenta como vivo", () => {
   assert.equal(hit?.id, "c-ren", "gana el vivo más reciente; el renovado queda fuera");
 });
 
+test("huella: un contrato DORMIDO que ya tiene seriales sí cuenta (temporal que pasa a fijo)", () => {
+  // SHEVET AHIM BETHEL (2026-12-02): TEMP20260909-01 dormido por 45 días sin
+  // firma, con su radio en manos del cliente. El SERV que lo volvía fijo no
+  // preguntó nada y bodega le asignó otro serial.
+  const C = montar("vendedor");
+  const temp = { id: "c-temp", contrato_id: "TEMP20260909-01", codigo_tipo: "TEMP", estado: "aprobado", dormido: true,
+    seriales_estado: "asignados", seriales_count: 1, equipos: [L("PNC360S-R", 1)], fecha_creacion: { seconds: 5 } };
+  C.contratos = [temp];
+  assert.equal(C._wcCandidatos().length, 0, "dormido: sigue fuera de los vigentes (no es origen de renovación)");
+  assert.equal(C._wcContratoVivoIgual([L("PNC360S-R", 1)])?.id, "c-temp", "pero amarra radios: se pregunta si este lo sustituye");
+  // Dormido SIN seriales no amarra nada: no se pregunta.
+  C.contratos = [{ ...temp, seriales_estado: "pendiente", seriales_count: 0 }];
+  assert.equal(C._wcContratoVivoIgual([L("PNC360S-R", 1)]), null);
+  // Anulado o borrado: tampoco.
+  C.contratos = [{ ...temp, estado: "anulado" }, { ...temp, id: "c-b", deleted: true }];
+  assert.equal(C._wcContratoVivoIgual([L("PNC360S-R", 1)]), null);
+  // El texto de la pregunta nombra el caso.
+  assert.match(leer("public", "js", "pages", "centro-wiz-contrato.js"), /se queda con esos mismos radios<\/b> bajo este contrato \(un temporal que pasa a fijo\)/);
+});
+
 test("el resumen de aprobación avisa cuando el contrato sustituye a otro", () => {
   const C = montar("administrador");
   const c = { id: "c-nuevo", contrato_id: "ALQ20260812-02", estado: "pendiente_aprobacion", equipos: [L("PNC460-R", 22)], total_mensual: 550,

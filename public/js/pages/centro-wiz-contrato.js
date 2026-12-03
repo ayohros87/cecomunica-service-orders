@@ -189,10 +189,20 @@ Object.assign(window.Centro, {
     }
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, n]) => `${k}=${n}`).join(';');
   },
+  // Un contrato DORMIDO (45 días sin firma) sale de los vigentes, pero si ya
+  // tiene seriales sigue amarrando esos radios. SHEVET AHIM BETHEL, 2026-12-02:
+  // el temporal TEMP20260909-01 estaba dormido con su radio en manos del
+  // cliente; al pasarlo a contrato fijo el wizard no lo vio, no preguntó, y
+  // bodega asignó OTRO serial al contrato nuevo. Solo cuenta para esta
+  // pregunta: como origen de una renovación sigue sin ofrecerse.
+  _wcDormidoConRadios(c) {
+    return !!c && c.dormido === true && !c.deleted && ['activo', 'aprobado'].includes(c.estado)
+      && (c.seriales_estado === 'asignados' || Number(c.seriales_count) > 0);
+  },
   _wcContratoVivoIgual(lineas) {
     const huella = this._wcHuellaLineas(lineas);
     if (!huella) return null;
-    return this._wcCandidatos()
+    return [...this._wcCandidatos(), ...this.contratos.filter(c => this._wcDormidoConRadios(c))]
       .filter(c => !this._renovadoPor(c) && this._wcHuellaLineas(c.equipos) === huella)
       .sort((a, b) => (b.fecha_creacion?.seconds || 0) - (a.fecha_creacion?.seconds || 0))[0] || null;
   },
@@ -204,7 +214,7 @@ Object.assign(window.Centro, {
           <b class="cg-mono">${this.esc(dup.contrato_id || dup.id)}</b> (${this.esc(this._estadoLabel(dup))}) tiene exactamente las mismas líneas: ${unid} equipo(s)${dup.total_mensual ? ` por $${Number(dup.total_mensual).toFixed(2)}/mes` : ''}.
         </p>
         <p style="margin:0 0 6px;font-size:13px;color:var(--fg-3);line-height:1.5;">
-          Si este contrato <b>rehace</b> aquel (precio, representante, modelo…), dilo aquí: al aprobarlo, el viejo se anula por sustitución y sus seriales pasan solos a este. Dejar los dos vivos amarra el inventario al contrato muerto y las alertas de seriales no paran.
+          Si este contrato <b>rehace</b> aquel (precio, representante, modelo…) o el cliente <b>se queda con esos mismos radios</b> bajo este contrato (un temporal que pasa a fijo), dilo aquí: al aprobarlo, el viejo se anula por sustitución y sus seriales pasan solos a este — bodega no asigna nada. Dejar los dos vivos amarra el inventario al contrato muerto y las alertas de seriales no paran.
         </p>`,
       buttons: [
         { action: 'cancelar', label: 'Cancelar' },
