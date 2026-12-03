@@ -55,14 +55,20 @@ const AUTOR = "script:parea-huerfanas-contrato";
     process.exit(1);
   }
 
-  const [cSnap, pSnap] = await Promise.all([
+  const [cSnap, pSnap, sSnap] = await Promise.all([
     db.collection("contratos").get(),
     db.collection("equipos_pool").get(),
+    db.collectionGroup("seriales").get(),
   ]);
   const vigentes = P.contratosVigentes(cSnap);
   const porDocId = new Map(vigentes.map((c) => [c.id, c]));
-  const { asignadas, huerfanas, nombre } = P.leerPool(pSnap);
-  const huecos = P.huecosPorCliente(vigentes, asignadas, nombre);
+  const pool = P.leerPool(pSnap);
+  const { huerfanas, nombre } = pool;
+  // El cupo sale de las DOS puertas (ficha amarrada + fila del contrato). Con
+  // solo la ficha en_cliente, un contrato con sus radios en el taller parecía
+  // vacío y este script le ofrecía huérfanas para unidades que ya tenía.
+  const { cupo } = P.cubrir(vigentes, pool, sSnap);
+  const huecos = P.huecosPorCliente(vigentes, cupo, nombre);
 
   console.log(`\n=== parea-huerfanas-contrato ${dryRun ? "(DRY-RUN)" : "(WRITE)"} ===`);
 
@@ -84,7 +90,11 @@ const AUTOR = "script:parea-huerfanas-contrato";
       const c = porDocId.get(it.contrato_doc_id);
       const bloqueado = c && c.seriales_estado === "asignados" && !INCLUIR_ASIGNADOS;
       const marca = bloqueado ? "[CANDADO]" : "        ";
-      console.log(`  ${marca} ${it.contrato.padEnd(18)} ${it.modelo.padEnd(24)} ← ${it.candidato.serial.padEnd(14)} ${it.candidato.modelo}`);
+      // El radio del cliente (propiedad 'cliente') en un renglón de alquiler es
+      // una propuesta dudosa: se marca para que quien revisa el dry-run la vea.
+      const ajeno = it.candidato.propiedad === "cliente" ? "  (radio del cliente)" : "";
+      const venc = it.situacion === "vencido_sin_renovar" ? "  (contrato vencido sin renovar)" : "";
+      console.log(`  ${marca} ${it.contrato.padEnd(18)} ${it.modelo.padEnd(24)} ← ${it.candidato.serial.padEnd(14)} ${it.candidato.modelo}${ajeno}${venc}`);
       if (bloqueado) { saltadosPorCandado++; continue; }
       escrituras.push({ cli, it, c });
     }
