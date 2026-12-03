@@ -26,16 +26,19 @@ function nodo(cls = "") {
     insertBefore(nuevo, ref) { nuevo.parentNode = n; n.children.splice(n.children.indexOf(ref), 0, nuevo); },
     appendChild(h) { h.parentNode = n; n.children.push(h); return h; },
     get previousElementSibling() { const p = n.parentNode; if (!p) return null; const i = p.children.indexOf(n); return i > 0 ? p.children[i - 1] : null; },
-    closest(sel) { let x = n; while (x) { if (sel === ".modal-footer" && x.classList.contains("modal-footer")) return x; x = x.parentNode; } return null; },
+    closest(sel) { const c = sel.replace(/^\./, ""); let x = n; while (x) { if (x.classList.contains(c)) return x; x = x.parentNode; } return null; },
     scrollIntoView() {},
   };
   return n;
 }
 
-function montar({ conAuth = true } = {}) {
+// sinPie: el modal simple del Centro (_abrirModal) — los botones van en una
+// fila DENTRO del cuerpo y no existe `.modal-footer`.
+function montar({ conAuth = true, sinPie = false } = {}) {
   const modal = nodo("modal");
   const body = modal.appendChild(nodo("modal-body"));
-  const pie = modal.appendChild(nodo("modal-footer"));
+  if (sinPie) body.appendChild(nodo("campos"));
+  const pie = sinPie ? body.appendChild(nodo("fila-botones")) : modal.appendChild(nodo("modal-footer"));
   const btn = pie.appendChild(nodo("btn btn-primary"));
   btn.dataset = {}; btn.disabled = false; btn.removeAttribute = () => {};
   btn.classList.add = () => {}; btn.classList.remove = () => {};
@@ -48,7 +51,7 @@ function montar({ conAuth = true } = {}) {
     document: {
       createElement: () => nodo(),
       createTextNode: (t) => ({ t }),
-      querySelectorAll: (sel) => (sel === ".modal-footer" ? [pie] : []),
+      querySelectorAll: (sel) => (sel === ".modal-footer" && !sinPie ? [pie] : []),
       querySelector: () => null,
     },
     Toast: { show(msg, type = "ok") { toasts.push([msg, type]); }, persist(msg, type = "ok") { toasts.push([msg, type]); return nodo(); } },
@@ -87,6 +90,43 @@ test("un aviso de validación queda FIJO encima de los botones y se registra com
   assert.equal(d.uid, "u1");
   assert.equal(d.accion, "crearAumento");
   assert.equal(d.error, null);
+});
+
+// Zuleika 2026-12-03 (reemplazo de TROPICAL RESORTS): le dio diez veces a
+// "Enviar solicitud" sin elegir el motivo. Quedó registrado las diez, pero el
+// aviso fijo no salía: el wizard de reemplazo no tiene `.modal-footer`.
+test("en un modal SIN pie el aviso queda encima de la fila de botones, dentro del cuerpo", async () => {
+  const m = montar({ sinPie: true });
+  await m.ctx.withBusy(m.btn, async () => { m.ctx.Toast.show("Elige el motivo del serial B5100042", "warn"); }, { rethrow: false, intento: INTENTO });
+  await tick();
+  assert.ok(m.aviso(), "el aviso vive justo antes de la fila de botones");
+  assert.equal(m.aviso().parentNode, m.body, "dentro del cuerpo del modal");
+  assert.match(m.aviso().innerHTML, /Elige el motivo del serial B5100042/);
+  assert.match(m.aviso().style.cssText, /margin:12px 0 0/, "sin el margen lateral del pie: el cuerpo ya trae su padding");
+  assert.equal(m.escritos.length, 1);
+  // El siguiente intento lo limpia igual que con pie.
+  await m.ctx.withBusy(m.btn, async () => { m.ctx.Toast.show("Solicitud GR-1 creada", "ok"); }, { rethrow: false, intento: INTENTO });
+  assert.equal(m.aviso(), null);
+});
+
+test("los wizards sin pie del Centro pasan el botón (sin él no hay dónde anclar el aviso)", () => {
+  const src = fuenteCentro();
+  for (const acc of ["crearReemplazo", "crearDemo", "crearCambioSerial"]) {
+    assert.match(src, new RegExp(`onclick="Centro\\.${acc}\\(this\\)"`), `${acc} recibe el botón`);
+  }
+  assert.match(src, /if \(!motivo\) \{\s*this\._faltaCampo\(selMotivo\);/, "el reemplazo señala el motivo que falta");
+});
+
+// La otra mitad del mismo reporte: el toast SÍ salía, pero detrás del fondo
+// del modal (9999 contra 10000+), oscurecido y desenfocado.
+test("los avisos (toast) van por encima de cualquier modal, confirm o visor", () => {
+  const css = leer("css", "ceco-ui.css");
+  const zToast = Number(/\.toast-region \{[^}]*?z-index:\s*(\d+)/.exec(css)[1]);
+  const modal = leer("js", "ui", "modal.js");
+  const zHoja = Number(/_SHEET_Z_BASE = (\d+)/.exec(modal)[1]);
+  const zDialogos = [...modal.matchAll(/zIndex = '(\d+)'/g)].map((m) => Number(m[1]));
+  // Diez hojas apiladas (10 de z cada una) siguen quedando debajo.
+  assert.ok(zToast > Math.max(zHoja + 100, ...zDialogos), `toast ${zToast} debe superar hojas (${zHoja}+) y diálogos (${zDialogos})`);
 });
 
 test("si el envío sale bien ('ok'), no hay aviso ni registro — aunque antes hubiera un warn", async () => {

@@ -1436,7 +1436,13 @@ input[readonly]#numero_de_serie,
   top: calc(var(--sp-4) + env(safe-area-inset-top, 0px));
   right: var(--sp-4);
   bottom: auto;
-  z-index: 9999;
+  /* Por ENCIMA de todo modal (Zuleika 2026-12-03). Estaba en 9999 y las hojas
+     de Modal.sheet van de 10000 para arriba (confirm/prompt 10100, visor de
+     fotos 10050): todo aviso que saliera con un modal abierto quedaba DETRÁS
+     del fondo, oscurecido y con el desenfoque de 4px — ilegible. "Le doy a
+     Enviar solicitud y el sistema no hace nada" era el aviso de validación
+     borroso en la esquina. */
+  z-index: 20000;
   display: flex;
   flex-direction: column;
   align-items: flex-end;

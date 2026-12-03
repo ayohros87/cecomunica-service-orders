@@ -138,8 +138,9 @@ Object.assign(window.Centro, {
     for (const ix of seleccion) {
       const e = flota[ix];
       if (!e) continue;
-      const motivo = document.querySelector(`select[data-csmot="${ix}"]`)?.value || '';
-      if (!motivo) { Toast.show(`Indica qué pasó con el serial ${e.serial || e.id}`, 'warn'); return; }
+      const selMotivo = document.querySelector(`select[data-csmot="${ix}"]`);
+      const motivo = selMotivo?.value || '';
+      if (!motivo) { this._faltaCampo(selMotivo); Toast.show(`Indica qué pasó con el serial ${e.serial || e.id}`, 'warn'); return; }
       const real = (document.querySelector(`input[data-csreal="${ix}"]`)?.value || '').trim();
       let serialNuevo = null;
       if (real) {
@@ -264,7 +265,7 @@ Object.assign(window.Centro, {
     const finalidad = document.getElementById('wdFin')?.value.trim() || '';
     const salida = document.getElementById('wdSalida')?.value || '';
     if (!lineas.length) { Toast.show('Indica al menos un modelo', 'warn'); return; }
-    if (!finalidad) { Toast.show('Indica la finalidad del demo', 'warn'); return; }
+    if (!finalidad) { this._faltaCampo(document.getElementById('wdFin')); Toast.show('Indica la finalidad del demo', 'warn'); return; }
     try {
       const gid = await GestionesService.crear({ ...Centro._estampaReg(),
         tipo: 'demo',

@@ -374,6 +374,24 @@ Object.assign(window.Centro, {
     document.getElementById(`wcfg-${ix}`)?.classList.toggle('hidden', !on);
   },
 
+  // Señala el campo que frenó el envío: borde rojo y foco, hasta que se toca
+  // (Zuleika 2026-12-03). "— Motivo —" parece un campo ya lleno: escribió el
+  // detalle, dejó el motivo sin elegir y "no identificó ningún campo
+  // pendiente". El aviso dice qué falta; esto dice DÓNDE.
+  _faltaCampo(el) {
+    if (!el) return;
+    el.style.borderColor = 'var(--bad, #D24545)';
+    el.style.boxShadow = '0 0 0 3px rgba(210, 69, 69, .18)';
+    el.setAttribute('aria-invalid', 'true');
+    const limpiar = () => {
+      el.style.borderColor = ''; el.style.boxShadow = ''; el.removeAttribute('aria-invalid');
+      el.removeEventListener('change', limpiar); el.removeEventListener('input', limpiar);
+    };
+    el.addEventListener('change', limpiar);
+    el.addEventListener('input', limpiar);
+    try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); el.focus({ preventScroll: true }); } catch (_) { /* jsdom */ }
+  },
+
   // Candado contra el doble submit (auditoría UX 2026-09-28, P0 #10): cada
   // click consumía un correlativo y mandaba un correo de aprobación.
   crearReemplazo(btn) {
@@ -388,11 +406,17 @@ Object.assign(window.Centro, {
       if (!e) continue;
       // Declarado a mano: no hay ficha todavía, la crea el trigger al enviar.
       const el = e.sin_ficha ? { code: 'alquiler' } : this._eleg(e);
-      const motivo = document.querySelector(`select[data-wmot="${ix}"]`)?.value || '';
-      if (!motivo) { Toast.show(`Indica el motivo del serial ${e.serial}`, 'warn'); return; }
+      const selMotivo = document.querySelector(`select[data-wmot="${ix}"]`);
+      const motivo = selMotivo?.value || '';
+      if (!motivo) {
+        this._faltaCampo(selMotivo);
+        Toast.show(`Elige el motivo del serial ${e.serial || e.id} en la lista "— Motivo —" (el detalle escrito no lo reemplaza)`, 'warn');
+        return;
+      }
       const contrato = this.contratos.find(c => c.id === e.asignacion?.contrato_doc_id);
-      const modeloSel = this._modeloDeSelect(document.querySelector(`select[data-wmod="${ix}"]`));
-      if (!modeloSel) { Toast.show(`Elige el modelo de reemplazo del serial ${e.serial} (lista de modelos)`, 'warn'); return; }
+      const selModelo = document.querySelector(`select[data-wmod="${ix}"]`);
+      const modeloSel = this._modeloDeSelect(selModelo);
+      if (!modeloSel) { this._faltaCampo(selModelo); Toast.show(`Elige el modelo de reemplazo del serial ${e.serial || e.id} (lista de modelos)`, 'warn'); return; }
       items.push({
         serial_saliente: e.serial || e.id,
         pool_doc_id_saliente: e.sin_ficha ? null : e.id,

@@ -22,11 +22,19 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const hoyPanama = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Panama' });
 
-  // El pie del modal donde vive el botón; sin botón (onclick sin `this`),
-  // el último modal abierto.
+  // Dónde se ancla el aviso: el pie del modal donde vive el botón; sin botón
+  // (onclick sin `this`), el último modal abierto.
+  //
+  // Modal SIN pie (Zuleika 2026-12-03, reemplazo de TROPICAL RESORTS): los
+  // wizards de reemplazo, demo y cambio de serial traen sus botones dentro
+  // del cuerpo (Centro._abrirModal), así que no hay `.modal-footer`. Aquí se
+  // devolvía null y el aviso fijo no salía: le dio diez veces a "Enviar
+  // solicitud" sin elegir el motivo y solo vio "no hace nada". Ahí el ancla es
+  // la fila de botones: el aviso queda justo encima, igual que con pie.
   function _pie(btn) {
     const desdeBtn = btn && btn.closest ? btn.closest('.modal-footer') : null;
     if (desdeBtn) return desdeBtn;
+    if (btn && btn.closest && btn.parentNode && btn.closest('.modal-body')) return btn.parentNode;
     const pies = document.querySelectorAll('.modal-footer');
     return pies.length ? pies[pies.length - 1] : null;
   }
@@ -47,7 +55,10 @@
     const tono = esError
       ? 'background:#FEF2F2; border-color:#FCA5A5; color:#991B1B;'
       : 'background:#FFFBEB; border-color:#FCD34D; color:#92400E;';
-    caja.style.cssText = `margin:0 20px 12px; padding:10px 14px; border:1px solid; border-radius:6px; font-size:13.5px; line-height:1.45; ${tono}`;
+    // Entre cuerpo y pie va con el margen lateral del modal; dentro del cuerpo
+    // (modal sin pie) el padding ya lo pone el cuerpo.
+    const margen = pie.classList && pie.classList.contains('modal-footer') ? '0 20px 12px' : '12px 0 0';
+    caja.style.cssText = `margin:${margen}; padding:10px 14px; border:1px solid; border-radius:6px; font-size:13.5px; line-height:1.45; ${tono}`;
     const titulo = esError
       ? 'No se guardó — hubo un error. Ya quedó registrado para administración.'
       : 'No se envió todavía. Corrige esto y vuelve a darle al botón:';
