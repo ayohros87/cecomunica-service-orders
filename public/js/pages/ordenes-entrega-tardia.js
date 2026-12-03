@@ -13,6 +13,15 @@
    Mismos candados que "Entregar" (QC, firma del contrato, anexo, factura):
    una entrega tardía sigue siendo una entrega.
 
+   Contrato SIN FIRMAR (2026-12-03, Brenda, SHEVET AHIM BETHEL 2026091403):
+   recepción pasa el candado con "Entregar con la firma del contrato
+   pendiente", pero eso abría el modal de la entrega de HOY, que exige la
+   firma digital de quien recibe — imposible con un cliente que se llevó el
+   radio en septiembre. Ahora el candado sigue en ESTA hoja (`continuar`), la
+   marca `entrega_contrato_sin_firma` viaja en el write (las rules la exigen
+   a recepción) y la constancia es la nota firmada en papel, que se sube aquí
+   mismo. El contrato queda «entregado con firma pendiente» igual que siempre.
+
    Diferido (CargaDiferida.entregaTardia). Expone window.abrirEntregaTardia.
    ============================================================= */
 (function () {
@@ -29,9 +38,31 @@
     const orden = (APP.state.orders || []).find(o => o.ordenId === ordenId) || await OrdenesService.getOrder(ordenId);
     if (!orden) { Toast.show('Orden no encontrada', 'bad'); return; }
     if ((orden.estado_reparacion || '') !== 'COMPLETADO (EN OFICINA)') { Toast.show('Solo una orden en COMPLETADO (EN OFICINA) admite una entrega tardía.', 'warn'); return; }
-    // Los mismos candados que Entregar (expuesto por ordenes-flujo.js).
-    if (typeof window.puedeEntregarOrden === 'function' && !(await window.puedeEntregarOrden(orden, ordenId))) return;
+    // Los mismos candados que Entregar (expuesto por ordenes-flujo.js). Si uno
+    // se salta —admin, o recepción con la firma del contrato pendiente— se
+    // sigue en esta hoja, no en el modal de la entrega de hoy.
+    if (typeof window.puedeEntregarOrden === 'function') {
+      const libre = await window.puedeEntregarOrden(orden, ordenId, {
+        tardia: true,
+        continuar: (extra) => abrirHoja(orden, ordenId, extra || {}),
+      });
+      if (!libre) return;
+    }
+    return abrirHoja(orden, ordenId, {});
+  }
 
+  // La nota impresa que el cliente firmó: misma ruta y mismas reglas de
+  // Storage que la del modal de entrega (imagen o PDF, menos de 10 MB).
+  async function subirNotaFirmada(ordenId, file) {
+    if (window.CargaDiferida?.storage) await CargaDiferida.storage();
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const path = `ordenes_notas_firmadas/${ordenId}_nota_${Date.now()}.${ext}`;
+    const ref = firebase.storage().ref(path);
+    await ref.put(file, { contentType: file.type || 'image/jpeg' });
+    return { url: await ref.getDownloadURL(), path };
+  }
+
+  async function abrirHoja(orden, ordenId, { contratoSinFirma = null } = {}) {
     const equipos = (typeof EntregaTandas !== 'undefined')
       ? EntregaTandas.equiposPendientes(orden)
       : (orden.equipos || []).filter(e => e && !e.eliminado);
@@ -59,6 +90,12 @@
         </div>
         <label class="form-label" for="etNotas" style="margin-top:10px;">¿Cómo se sabe? *</label>
         <textarea id="etNotas" class="form-input" rows="2" placeholder="Ej.: lo confirmó el vendedor con el cliente; el radio aparece en la Base PoC desde agosto"></textarea>
+        <label class="form-label" for="etNota" style="margin-top:10px;">Nota de entrega firmada en papel</label>
+        <input type="file" id="etNota" class="form-input" accept="image/*,application/pdf">
+        <div style="margin-top:4px;font-size:12px;color:var(--fg-3);">Foto o PDF de la nota que firmó el cliente. Si no la tienes a mano, se sube después desde la línea de tiempo de la orden.</div>
+        ${contratoSinFirma ? `<div style="margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:13px;line-height:1.45;">
+          <b>Entrega con la firma del contrato pendiente.</b> El contrato <b>${esc(contratoSinFirma.contrato_id || orden.contrato?.contrato_id || '')}</b>
+          todavía no está firmado: esto <b>no lo firma</b>. Queda marcado y el vendedor recibe un recordatorio diario hasta que el contrato firmado esté en la plataforma.</div>` : ''}
         <div id="etAviso" role="alert" style="display:none;margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:13px;"></div>`,
       buttons: [
         { action: 'cerrar', label: 'Cancelar' },
@@ -76,10 +113,15 @@
         const notas = (root.querySelector('#etNotas').value || '').trim();
         if (notas.length < 10) return avisar('Di en una frase cómo se sabe que se entregó (mínimo 10 caracteres).');
         const receptor = (root.querySelector('#etReceptor').value || '').trim();
+        const fileNota = root.querySelector('#etNota')?.files?.[0] || null;
+        if (fileNota && fileNota.size >= 10 * 1024 * 1024) return avisar('La nota pesa más de 10 MB: tómale una foto más liviana o escanéala de nuevo.');
+        if (fileNota && fileNota.type && !(/^image\//.test(fileNota.type) || fileNota.type === 'application/pdf')) return avisar('La nota tiene que ser una imagen o un PDF.');
         const botones = root.querySelectorAll('button');
         botones.forEach(b => { b.disabled = true; });
         try {
-          const r = await OrdenesService.registrarEntregaTardia(ordenId, { fecha, receptor, notas });
+          // La nota primero: si no sube, no se movió nada todavía.
+          const notaFirmada = fileNota ? await subirNotaFirmada(ordenId, fileNota) : null;
+          const r = await OrdenesService.registrarEntregaTardia(ordenId, { fecha, receptor, notas, contratoSinFirma, notaFirmada });
           return r;
         } catch (err) {
           console.error('[entrega-tardia]', err);

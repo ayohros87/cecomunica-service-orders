@@ -753,10 +753,18 @@ const OrdenesService = {
    * La custodia es la del cliente de la orden; si la ficha ya colgaba de un
    * contrato de ese cliente, lo conserva.
    *
+   * Con el contrato SIN FIRMAR (2026-12-03): `contratoSinFirma` es la misma
+   * marca de la entrega con la firma pendiente — las rules se la exigen a
+   * recepción en este write y onOrdenEntregada la lleva al contrato. Va
+   * también en el pool-primero: sin ella las rules rechazarían la orden con
+   * los radios ya movidos. `notaFirmada` es la nota en papel ya subida.
+   *
    * @param {string} ordenId
-   * @param {{fecha:Date, receptor?:string, notas?:string}} payload
+   * @param {{fecha:Date, receptor?:string, notas?:string,
+   *   contratoSinFirma?:{contrato_doc_id:string, contrato_id?:string, via?:string}|null,
+   *   notaFirmada?:{url:string, path:string}|null}} payload
    */
-  async registrarEntregaTardia(ordenId, { fecha, receptor = '', notas = '' }) {
+  async registrarEntregaTardia(ordenId, { fecha, receptor = '', notas = '', contratoSinFirma = null, notaFirmada = null }) {
     if (!(fecha instanceof Date) || Number.isNaN(fecha.getTime())) throw new Error('Indica la fecha real de la entrega.');
     if (fecha.getTime() > Date.now() + 60_000) throw new Error('La fecha de entrega no puede ser futura.');
     const db = firebase.firestore();
@@ -830,6 +838,15 @@ const OrdenesService = {
       correccion_terminal: true,
       correccion_terminal_at: hoy,
       correccion_terminal_de: estadoDe,
+      ...(contratoSinFirma?.contrato_doc_id ? { entrega_contrato_sin_firma: {
+        contrato_doc_id: contratoSinFirma.contrato_doc_id,
+        contrato_id: contratoSinFirma.contrato_id || null,
+        via: contratoSinFirma.via || 'recepcion',
+        por_uid: user?.uid || '', por_email: user?.email || null, at: hoy,
+      } } : {}),
+      ...(notaFirmada?.url ? {
+        nota_firmada_url: notaFirmada.url, nota_firmada_path: notaFirmada.path || null, nota_firmada_at: hoy,
+      } : {}),
       entrega_tardia: {
         registrada_at: hoy, fecha_real: firebase.firestore.Timestamp.fromDate(fecha),
         receptor: String(receptor || '').trim() || null,

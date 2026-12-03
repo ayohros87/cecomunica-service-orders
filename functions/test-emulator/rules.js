@@ -402,6 +402,37 @@ async function main() {
   }, { merge: true }));
   ok("firma pendiente: recepcion entrega (30 equipos) declarando la excepcion para ESE contrato");
 
+  // Entrega TARDIA con el contrato sin firmar (2026-12-03, Brenda / SHEVET
+  // 2026091403): el mismo write de OrdenesService.registrarEntregaTardia —
+  // fecha real, sin firma digital, nota en papel — con la marca. Importa que
+  // PASE: el pool ya se movio antes de este write.
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const base = { estado_reparacion: "COMPLETADO (EN OFICINA)", tipo_de_servicio: "PROGRAMACIÓN",
+      qc_requerido: true, qc: { resultado: "aprobado", equipos_n: 1 },
+      equipos: [{ id: "e0", numero_de_serie: "24708A1190", modelo: "PNC360S-R" }],
+      contrato: { aplica: true, contrato_doc_id: "cTemp" } };
+    await db.doc("ordenes_de_servicio/oTardiaTemp").set(base);
+    await db.doc("ordenes_de_servicio/oTardiaTempSinMarca").set(base);
+  });
+  const TARDIA = {
+    estado_reparacion: "ENTREGADO AL CLIENTE", fecha_entrega: new Date("2026-09-14T17:00:00Z"),
+    no_recibido: true, receptor_nombre: "Sara Levy", notas_entrega: "Nota firmada en papel el 14 de septiembre",
+    entrega_por_uid: "recepcion", entrega_por_email: "recepcion@c.com",
+    correccion_terminal: true, correccion_terminal_at: new Date(), correccion_terminal_de: "COMPLETADO (EN OFICINA)",
+    nota_firmada_url: "https://x/nota.jpg", nota_firmada_path: "ordenes_notas_firmadas/oTardiaTemp_nota_1.jpg", nota_firmada_at: new Date(),
+    entrega_tardia: { registrada_at: new Date(), fecha_real: new Date("2026-09-14T17:00:00Z"), receptor: "Sara Levy",
+      por_uid: "recepcion", por_email: "recepcion@c.com", movidos: ["24708A1190"], omitidos: [] },
+  };
+  await assertFails(as("recepcion").doc("ordenes_de_servicio/oTardiaTempSinMarca").set(TARDIA, { merge: true }));
+  ok("entrega tardia: contrato TEMP sin firmar y SIN la marca NO pasa");
+  await assertSucceeds(as("recepcion").doc("ordenes_de_servicio/oTardiaTemp").set({
+    ...TARDIA,
+    entrega_contrato_sin_firma: { contrato_doc_id: "cTemp", contrato_id: "TEMP-1", via: "recepcion",
+      por_uid: "recepcion", por_email: "recepcion@c.com", at: new Date() },
+  }, { merge: true }));
+  ok("entrega tardia: recepcion la registra con la nota en papel declarando la firma pendiente");
+
   // ── Anular la ORDEN cuando su contrato se anulo (2026-09-15) ────────────
   // La salida que faltaba: sin ella una orden con el contrato anulado no se
   // podia entregar (el candado deniega), ni editar (solo POR ASIGNAR), ni

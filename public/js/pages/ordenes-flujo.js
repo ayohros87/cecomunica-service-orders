@@ -295,7 +295,20 @@ async function contratoSinFirmarParaEntrega(orden) {
   }
 }
 
-function abrirModalFirmaPendiente(orden, contrato) {
+// Por dónde SIGUE la entrega cuando un candado se salta (el override de admin
+// o la puerta de recepción con la firma del contrato pendiente). Lo normal es
+// el modal de la entrega de hoy; la entrega TARDÍA trae su propia hoja
+// (`opts.continuar`) — sin esto, saltarse el candado desde "Registrar entrega
+// tardía" abría el modal de hoy y le pedía la firma digital a un cliente que
+// se llevó los radios hace meses (Brenda, SHEVET AHIM BETHEL, 2026-12-02).
+function _seguirEntrega(orden, opts) {
+  return (opts && typeof opts.continuar === 'function')
+    ? opts.continuar
+    : (extra) => abrirModalEntrega(orden.ordenId, extra);
+}
+
+function abrirModalFirmaPendiente(orden, contrato, opts = {}) {
+  const seguir = _seguirEntrega(orden, opts);
   const esAdmin = (APP.state.userRole || '') === (typeof ROLES !== 'undefined' ? ROLES.ADMIN : 'administrador');
   const clienteId = orden.cliente_id || contrato.cliente_id || '';
   // Contrato MUERTO (anulado o vencido): no es que falte una firma — es que ya
@@ -306,7 +319,7 @@ function abrirModalFirmaPendiente(orden, contrato) {
   // `contrato_anulado_revisar` y le avisa a Recepción— pero la salida real la
   // decide una persona, y este es el momento en que está parada frente a ella.
   if (['anulado', 'vencido'].includes(contrato.estado)) {
-    return abrirModalContratoMuerto(orden, contrato, { esAdmin, clienteId });
+    return abrirModalContratoMuerto(orden, contrato, { esAdmin, clienteId, seguir });
   }
   const enValidacion = contrato.firmado_pendiente_validacion === true;
   const detalle = enValidacion
@@ -341,11 +354,15 @@ function abrirModalFirmaPendiente(orden, contrato) {
         cliente firme el contrato antes de recibir los radios.
       </p>
       <p style="margin:0 0 ${esRecepcion ? 8 : 4}px;font-size:13.5px;color:var(--fg-2,#374151);">${detalle}</p>
-      ${esRecepcion ? `<p style="margin:0 0 4px;font-size:13.5px;color:var(--fg-2,#374151);">
+      ${!esRecepcion ? '' : opts.tardia ? `<p style="margin:0 0 4px;font-size:13.5px;color:var(--fg-2,#374151);">
+        <b>¿El cliente ya se llevó los radios?</b> Puedes registrar la entrega con la firma del contrato
+        pendiente: indicas la fecha real y subes la <b>nota que firmó en papel</b>. El contrato queda marcado
+        como «entregado con firma pendiente» y al vendedor le llega un recordatorio diario hasta
+        que el contrato firmado esté en la plataforma.</p>` : `<p style="margin:0 0 4px;font-size:13.5px;color:var(--fg-2,#374151);">
         <b>¿El cliente ya está aquí para retirar?</b> Puedes entregar con la firma del contrato
         pendiente: quien recibe deja su <b>firma digital de recibido</b>, el contrato queda marcado
         como «entregado con firma pendiente» y al vendedor le llega un recordatorio diario hasta
-        que el contrato firmado esté en la plataforma.</p>` : ''}`,
+        que el contrato firmado esté en la plataforma.</p>`}`,
     buttons: [
       ...(esAdmin ? [{ action: 'override', label: 'Entregar sin firma (admin)' }] : []),
       ...(esRecepcion ? [{ action: 'pendiente', label: 'Entregar con la firma del contrato pendiente' }] : []),
@@ -354,8 +371,8 @@ function abrirModalFirmaPendiente(orden, contrato) {
     ],
     onAction: (a) => {
       // El override de admin también deja la marca (antes no dejaba rastro).
-      if (a === 'override') { setTimeout(() => abrirModalEntrega(orden.ordenId, { contratoSinFirma: { ...marca, via: 'admin' } }), 0); return 'override'; }
-      if (a === 'pendiente') { setTimeout(() => abrirModalEntrega(orden.ordenId, { contratoSinFirma: { ...marca, via: 'recepcion' } }), 0); return 'pendiente'; }
+      if (a === 'override') { setTimeout(() => seguir({ contratoSinFirma: { ...marca, via: 'admin' } }), 0); return 'override'; }
+      if (a === 'pendiente') { setTimeout(() => seguir({ contratoSinFirma: { ...marca, via: 'recepcion' } }), 0); return 'pendiente'; }
       if (a === 'ficha') { location.href = url; return 'ficha'; }
       return null;
     },
@@ -365,7 +382,7 @@ function abrirModalFirmaPendiente(orden, contrato) {
 // El contrato de esta orden está ANULADO o VENCIDO. No hay firma que perseguir:
 // la pregunta es otra — ¿el cliente firmó un contrato nuevo? Entonces esta orden
 // pasa a ese contrato. ¿No? Entonces la orden ya no va a ninguna parte.
-function abrirModalContratoMuerto(orden, contrato, { esAdmin, clienteId }) {
+function abrirModalContratoMuerto(orden, contrato, { esAdmin, clienteId, seguir = _seguirEntrega(orden) }) {
   const num = escapeHtml(contrato.contrato_id || orden.contrato?.contrato_id || '—');
   const anulado = contrato.estado === 'anulado';
   const motivo = String(contrato.anulado_motivo || contrato.vencido_motivo || '').trim();
@@ -394,7 +411,7 @@ function abrirModalContratoMuerto(orden, contrato, { esAdmin, clienteId }) {
       { action: 'resolver', label: 'Resolver esta orden…', primary: true, icon: 'git-branch' },
     ],
     onAction: (a) => {
-      if (a === 'override') { setTimeout(() => abrirModalEntrega(orden.ordenId), 0); return 'override'; }
+      if (a === 'override') { setTimeout(() => seguir(), 0); return 'override'; }
       if (a === 'ficha') { location.href = url; return 'ficha'; }
       if (a === 'resolver') { setTimeout(() => abrirResolverContratoAnulado(orden.ordenId), 0); return 'resolver'; }
       return null;
@@ -553,7 +570,8 @@ async function anexoSinFirmarParaEntrega(orden) {
   }
 }
 
-function abrirModalFirmaAnexoPendiente(orden, gestion) {
+function abrirModalFirmaAnexoPendiente(orden, gestion, opts = {}) {
+  const seguir = _seguirEntrega(orden, opts);
   const esAdmin = (APP.state.userRole || '') === (typeof ROLES !== 'undefined' ? ROLES.ADMIN : 'administrador');
   const clienteId = orden.cliente_id || gestion.cliente_id || '';
   const url = `../clientes/centro.html?id=${encodeURIComponent(clienteId)}&g=${encodeURIComponent(gestion.id || '')}`;
@@ -578,7 +596,7 @@ function abrirModalFirmaAnexoPendiente(orden, gestion) {
       ...(clienteId ? [{ action: 'ficha', label: 'Abrir el expediente y gestionar la firma', primary: true, icon: 'pen-line' }] : []),
     ],
     onAction: (a) => {
-      if (a === 'override') { setTimeout(() => abrirModalEntrega(orden.ordenId), 0); return 'override'; }
+      if (a === 'override') { setTimeout(() => seguir(), 0); return 'override'; }
       if (a === 'ficha') { location.href = url; return 'ficha'; }
       return null;
     },
@@ -626,7 +644,8 @@ async function contratoSinFacturaParaEntrega(orden) {
   }
 }
 
-function abrirModalFacturaPendiente(orden, contrato) {
+function abrirModalFacturaPendiente(orden, contrato, opts = {}) {
+  const seguir = _seguirEntrega(orden, opts);
   const rol = APP.state.userRole || '';
   const esAdmin = rol === (typeof ROLES !== 'undefined' ? ROLES.ADMIN : 'administrador');
   const puedeRegistrar = typeof canRole === 'function' && canRole(rol, 'registrar-factura-venta');
@@ -653,7 +672,7 @@ function abrirModalFacturaPendiente(orden, contrato) {
       ...(puedeRegistrar ? [{ action: 'registrar', label: 'Registrar la factura', primary: true, icon: 'receipt' }] : []),
     ],
     onAction: (a) => {
-      if (a === 'override') { setTimeout(() => abrirModalEntrega(orden.ordenId), 0); return 'override'; }
+      if (a === 'override') { setTimeout(() => seguir(), 0); return 'override'; }
       if (a === 'registrar') { location.href = url; return 'registrar'; }
       return null;
     },
@@ -669,7 +688,7 @@ function abrirModalFacturaPendiente(orden, contrato) {
 // Devuelve true si se puede entregar. Si NO, ya dejó al operador frente a lo
 // que le falta (el checklist de QC, o la hoja que explica qué firma/factura
 // falta y cómo resolverla) — el llamador solo tiene que salirse.
-async function puedeEntregar(orden, ordenId) {
+async function puedeEntregar(orden, ordenId, opts = {}) {
   // Candado de QC: con control de calidad pendiente no se abre la entrega
   // (las rules además rechazan la transición). Al rol que puede ejecutar el
   // QC se le abre directamente el checklist.
@@ -687,13 +706,13 @@ async function puedeEntregar(orden, ordenId) {
   }
   // Candado de firma del contrato (ver contratoSinFirmarParaEntrega arriba).
   const sinFirmar = await contratoSinFirmarParaEntrega(orden);
-  if (sinFirmar) { abrirModalFirmaPendiente(orden, sinFirmar); return false; }
+  if (sinFirmar) { abrirModalFirmaPendiente(orden, sinFirmar, opts); return false; }
   // Candado de firma del ANEXO (aumentos con la firma en paralelo — arriba).
   const anexoSinFirmar = await anexoSinFirmarParaEntrega(orden);
-  if (anexoSinFirmar) { abrirModalFirmaAnexoPendiente(orden, anexoSinFirmar); return false; }
+  if (anexoSinFirmar) { abrirModalFirmaAnexoPendiente(orden, anexoSinFirmar, opts); return false; }
   // Candado de factura de la venta (solo contratos "Propio" — ver arriba).
   const sinFactura = await contratoSinFacturaParaEntrega(orden);
-  if (sinFactura) { abrirModalFacturaPendiente(orden, sinFactura); return false; }
+  if (sinFactura) { abrirModalFacturaPendiente(orden, sinFactura, opts); return false; }
   return true;
 }
 

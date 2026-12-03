@@ -210,3 +210,118 @@ test("P9 · queda a la vista: señal del home, archivo y Centro", () => {
   C.contratos = [{ ...SERV, entrega_confirmada: true }];
   assert.equal(C._tramitesContrato().length, 0);
 });
+
+// ── Entrega TARDÍA con el contrato sin firmar (2026-12-03) ──────────────────
+// Brenda, SHEVET AHIM BETHEL (orden 2026091403): el cliente tenía el radio
+// desde septiembre con una nota firmada en papel. "Registrar entrega tardía"
+// chocaba con el candado de firma y la puerta de recepción abría el modal de
+// la entrega de HOY, que pide la firma digital de quien recibe.
+function montarTardia({ rol = "recepcion", candado = null } = {}) {
+  const llamadas = { sheet: [], registrar: [], subidas: [] };
+  const orden = { ordenId: "2026091403", estado_reparacion: "COMPLETADO (EN OFICINA)",
+    cliente_nombre: "SHEVET", contrato: { aplica: true, contrato_doc_id: "cT", contrato_id: "TEMP20260909-01" },
+    equipos: [{ numero_de_serie: "24708A1190", modelo: "PNC360S-R" }] };
+  const ctx = {
+    window: {}, console, Date, Number, String, Promise, setTimeout,
+    APP: { state: { userRole: rol, orders: [orden] } },
+    ROLES: { ADMIN: "administrador", RECEPCION: "recepcion" },
+    Toast: { show() {} },
+    Modal: { sheet: async (cfg) => { llamadas.sheet.push(cfg); return "cerrar"; }, alert: async () => {} },
+    OrdenesService: { getOrder: async () => orden,
+      registrarEntregaTardia: async (id, p) => { llamadas.registrar.push({ id, ...p }); return { movidos: [{ serial: "24708A1190" }], omitidos: [] }; } },
+    firebase: { storage: () => ({ ref: (p) => ({ put: async (f, m) => { llamadas.subidas.push({ p, m }); }, getDownloadURL: async () => `https://x/${p}` }) }) },
+  };
+  ctx.window.puedeEntregarOrden = async (o, id, opts) => {
+    llamadas.opts = opts;
+    if (!candado) return true;
+    setTimeout(() => opts.continuar(candado), 0);   // lo que hace la hoja del candado al saltarlo
+    return false;
+  };
+  vm.createContext(ctx);
+  vm.runInContext(leer("public", "js", "pages", "ordenes-entrega-tardia.js"), ctx);
+  return { ctx, llamadas, orden };
+}
+const campos = (valores) => ({
+  querySelector: (sel) => valores[sel] ?? null,
+  querySelectorAll: () => [],
+});
+
+test("P10 · entrega tardía: el candado de firma sigue en SU hoja y acepta la nota en papel", async () => {
+  const marca = { contratoSinFirma: { contrato_doc_id: "cT", contrato_id: "TEMP20260909-01", via: "recepcion" } };
+  const { ctx, llamadas } = montarTardia({ candado: marca });
+  await ctx.window.abrirEntregaTardia("2026091403");
+  assert.equal(llamadas.opts.tardia, true, "el candado sabe que es una entrega tardía");
+  assert.equal(llamadas.sheet.length, 0, "con el candado puesto la hoja no se abre sola");
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(llamadas.sheet.length, 1, "al saltar el candado se abre la hoja de la entrega tardía");
+  const hoja = llamadas.sheet[0];
+  assert.match(hoja.title, /Registrar entrega tardía · orden 2026091403/);
+  assert.match(hoja.html, /Entrega con la firma del contrato pendiente\./);
+  assert.match(hoja.html, /TEMP20260909-01/);
+  assert.match(hoja.html, /id="etNota"[^>]*accept="image\/\*,application\/pdf"/);
+
+  const nota = { name: "nota firmada.JPG", type: "image/jpeg", size: 400000 };
+  const aviso = { textContent: "", style: {} };
+  const r = await hoja.onAction("registrar", campos({
+    "#etAviso": aviso, "#etFecha": { value: "2026-09-14" }, "#etReceptor": { value: "Sara Levy" },
+    "#etNotas": { value: "Nota de entrega firmada en papel el 14 de septiembre" }, "#etNota": { files: [nota] },
+  }));
+  assert.equal(aviso.textContent, "", "sin avisos");
+  assert.equal(llamadas.subidas.length, 1, "la nota sube antes de mover nada");
+  assert.match(llamadas.subidas[0].p, /^ordenes_notas_firmadas\/2026091403_nota_\d+\.jpg$/);
+  assert.equal(llamadas.registrar.length, 1);
+  const p = llamadas.registrar[0];
+  assert.equal(p.contratoSinFirma.contrato_doc_id, "cT");
+  assert.equal(p.contratoSinFirma.via, "recepcion");
+  assert.match(p.notaFirmada.path, /^ordenes_notas_firmadas\//);
+  assert.equal(p.fecha.toISOString(), "2026-09-14T17:00:00.000Z", "mediodía de Panamá del día real");
+  assert.deepEqual(r.movidos.map((m) => m.serial), ["24708A1190"]);
+});
+
+test("P11 · entrega tardía sin candado: igual que siempre, y la nota es opcional", async () => {
+  const { ctx, llamadas } = montarTardia();
+  await ctx.window.abrirEntregaTardia("2026091403");
+  assert.equal(llamadas.sheet.length, 1);
+  const hoja = llamadas.sheet[0];
+  assert.ok(!/firma del contrato pendiente/.test(hoja.html), "sin candado no hay aviso de firma");
+  const aviso = { textContent: "", style: {} };
+  await hoja.onAction("registrar", campos({
+    "#etAviso": aviso, "#etFecha": { value: "2026-08-01" }, "#etReceptor": { value: "" },
+    "#etNotas": { value: "Lo confirmó el vendedor con el cliente" }, "#etNota": { files: [] },
+  }));
+  assert.equal(llamadas.subidas.length, 0);
+  assert.equal(llamadas.registrar[0].contratoSinFirma, null);
+  assert.equal(llamadas.registrar[0].notaFirmada, null);
+  // Un archivo que Storage rechazaría se frena antes de mover el inventario.
+  const hoja2 = llamadas.sheet[0];
+  const aviso2 = { textContent: "", style: {} };
+  const r = await hoja2.onAction("registrar", campos({
+    "#etAviso": aviso2, "#etFecha": { value: "2026-08-01" }, "#etReceptor": { value: "" },
+    "#etNotas": { value: "Lo confirmó el vendedor con el cliente" },
+    "#etNota": { files: [{ name: "nota.docx", type: "application/msword", size: 1000 }] },
+  }));
+  assert.equal(r, false);
+  assert.match(aviso2.textContent, /imagen o un PDF/);
+  assert.equal(llamadas.registrar.length, 1, "no se registró la segunda");
+});
+
+test("P12 · los candados de la entrega siguen por donde diga quien los llamó", () => {
+  const flujo = leer("public", "js", "pages", "ordenes-flujo.js");
+  // El helper: la hoja de quien llama, o el modal de la entrega de hoy.
+  assert.match(flujo, /function _seguirEntrega\(orden, opts\) \{\s*return \(opts && typeof opts\.continuar === 'function'\)\s*\? opts\.continuar\s*: \(extra\) => abrirModalEntrega\(orden\.ordenId, extra\);/);
+  // Ningún override abre ya el modal de hoy a mano.
+  assert.ok(!/setTimeout\(\(\) => abrirModalEntrega\(/.test(flujo), "todos los saltos de candado pasan por seguir()");
+  assert.match(flujo, /async function puedeEntregar\(orden, ordenId, opts = \{\}\)/);
+  for (const hoja of ["abrirModalFirmaPendiente(orden, sinFirmar, opts)", "abrirModalFirmaAnexoPendiente(orden, anexoSinFirmar, opts)", "abrirModalFacturaPendiente(orden, sinFactura, opts)"]) {
+    assert.ok(flujo.includes(hoja), hoja);
+  }
+  // La hoja de firma le explica a recepción la variante tardía (nota en papel).
+  assert.match(flujo, /opts\.tardia \? `[\s\S]{0,200}¿El cliente ya se llevó los radios\?/);
+  // El write de la entrega tardía lleva la marca que las rules exigen a recepción.
+  const svc = leer("public", "js", "services", "ordenesService.js");
+  const i = svc.indexOf("async registrarEntregaTardia(");
+  const fn = svc.slice(i, svc.indexOf("return { movidos, omitidos };", i));
+  assert.match(fn, /contratoSinFirma\?\.contrato_doc_id \? \{ entrega_contrato_sin_firma: \{\s*contrato_doc_id: contratoSinFirma\.contrato_doc_id/);
+  assert.match(fn, /nota_firmada_url: notaFirmada\.url/);
+  assert.match(fn, /estado_reparacion: 'ENTREGADO AL CLIENTE'/);
+});
