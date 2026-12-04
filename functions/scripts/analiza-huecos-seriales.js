@@ -42,8 +42,7 @@
 const admin = require("firebase-admin");
 admin.initializeApp({ projectId: "cecomunica-service-orders" });
 const db = admin.firestore();
-const P = require("./_pareo-huecos");
-const { codigoTipo } = require("../src/lib/vigencia");
+const { SITUACION, UBICACION, EN_CAMPO, censar } = require("./_censo-radios");
 
 const args = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? (args[i + 1] || true) : null; };
@@ -51,32 +50,6 @@ const TODOS = args.includes("--todos");
 const CLIENTE = flag("--cliente");
 const EXCEL = flag("--excel");
 const AHORA = new Date();
-
-const SITUACION = {
-  al_dia: "Al día",
-  vencido_sin_renovar: "Vencido sin renovar",
-  renovado: "Renovado (lo releva otro contrato)",
-  cerrado: "Cerrado",
-  anulado: "Anulado",
-  borrado: "Borrado",
-  inexistente: "No existe",
-};
-// Dónde ubica la base a cada radio. El orden es el del reporte.
-const UBICACION = {
-  campo_al_dia: "En campo · contrato al día",
-  campo_vencido: "En campo · contrato vencido sin renovar",
-  campo_cerrado: "En campo · contrato cerrado o anulado",
-  campo_sin_contrato: "En campo · sin contrato (radio nuestro)",
-  campo_del_cliente: "En campo · sin contrato (radio del cliente)",
-  campo_sin_cliente: "En campo · sin cliente ni contrato",
-  en_casa: "Amarrado a contrato · en casa (taller o por entregar)",
-  por_clasificar: "Por clasificar · paradero sin confirmar",
-};
-const EN_CAMPO = ["campo_al_dia", "campo_vencido", "campo_cerrado", "campo_sin_contrato", "campo_del_cliente", "campo_sin_cliente"];
-
-const aDate = (v) => (v && typeof v.toDate === "function" ? v.toDate() : (v ? new Date(v) : null));
-const ymd = (d) => (d && !isNaN(d) ? d.toISOString().slice(0, 10) : "");
-const unidades = (c) => (c.equipos || []).reduce((s, e) => s + Math.max(0, Number(e.cantidad || 0)), 0);
 
 (async () => {
   const [cSnap, pSnap, sSnap, kSnap] = await Promise.all([
@@ -86,130 +59,9 @@ const unidades = (c) => (c.equipos || []).reduce((s, e) => s + Math.max(0, Numbe
     db.collection("clientes").get(),
   ]);
 
-  const todos = P.todosLosContratos(cSnap);
-  const vigentes = P.contratosVigentes(cSnap, AHORA);
-  const pool = P.leerPool(pSnap);
-  const { huerfanas, nombre } = pool;
-  const { cupo, avisos } = P.cubrir(vigentes, pool, sSnap);
-  const huecos = P.huecosPorCliente(vigentes, cupo, nombre);
+  const { filas, contratos, detalle, radios, avisos, censo, tot, vendidos, huerfanas } = censar(
+    { contratos: cSnap, pool: pSnap, seriales: sSnap, clientes: kSnap }, AHORA);
 
-  const clientes = new Map();
-  kSnap.forEach((d) => clientes.set(d.id, d.data()));
-  const nombreDe = (cli) => (clientes.get(cli) && (clientes.get(cli).nombre || clientes.get(cli).razon_social))
-    || nombre.get(cli) || cli;
-
-  // ── Una fila por cliente: contratos, huecos y censo ──
-  const porCliente = new Map();
-  const fila = (cli) => {
-    if (!porCliente.has(cli)) {
-      const k = clientes.get(cli);
-      porCliente.set(cli, {
-        cliente_id: cli, cliente: nombreDe(cli), activo: k ? k.activo !== false : null,
-        c_al_dia: 0, c_vencidos: 0, c_renovados: 0,
-        declaradas: 0, con_serial: 0, falta: 0, pare: 0, ir: 0, sobran: 0,
-        ...Object.fromEntries(Object.keys(UBICACION).map((u) => [u, 0])),
-      });
-    }
-    return porCliente.get(cli);
-  };
-
-  // ── Contratos vivos ──
-  const contratos = new Map();   // doc id → fila de la hoja "Contratos"
-  const tot = { al_dia: { n: 0, decl: 0, ser: 0 }, vencido_sin_renovar: { n: 0, decl: 0, ser: 0 }, renovado: { n: 0, decl: 0, ser: 0 } };
-  for (const c of vigentes) {
-    const decl = unidades(c);
-    const ser = Math.min(cupo.get(c.id) || 0, decl);
-    const fv = aDate(c.fecha_vencimiento);
-    contratos.set(c.id, {
-      cliente: nombreDe(c.cliente_id), cliente_id: c.cliente_id || "",
-      contrato: c.contrato_id || c.id, tipo: codigoTipo(c) || "",
-      situacion: c.situacion, vence: ymd(fv),
-      dias_vencido: c.situacion === "vencido_sin_renovar" && fv ? Math.floor((AHORA - fv) / 86400000) : "",
-      declaradas: decl, con_serial: ser,
-      sin_serial: c.situacion === "renovado" ? 0 : decl - ser,
-      en_campo: 0, en_casa: 0,
-    });
-    const t = tot[c.situacion]; t.n++; t.decl += decl; t.ser += ser;
-    if (!c.cliente_id) continue;
-    const f = fila(c.cliente_id);
-    if (c.situacion === "al_dia") f.c_al_dia++;
-    else if (c.situacion === "vencido_sin_renovar") f.c_vencidos++;
-    else f.c_renovados++;
-    if (c.situacion !== "renovado") { f.declaradas += decl; f.con_serial += ser; }
-  }
-
-  // ── Pareo por cliente. Cada huérfana se usa una sola vez. ──
-  const detalle = [];
-  for (const [cli, items] of huecos) {
-    const disp = huerfanas.get(cli) || [];
-    const pare = P.parear(items, disp);
-    for (const it of items) {
-      detalle.push({
-        cliente: nombreDe(cli), cliente_id: cli,
-        contrato: it.contrato, situacion: SITUACION[it.situacion] || it.situacion,
-        seriales_estado: it.seriales_estado, modelo: it.modelo,
-        candidato: it.candidato ? it.candidato.serial : "",
-        candidato_modelo: it.candidato ? it.candidato.modelo : "",
-        candidato_propiedad: it.candidato ? (it.candidato.propiedad || "") : "",
-        accion: it.candidato ? "parear (escritorio)" : "levantar en campo",
-      });
-    }
-    const f = fila(cli);
-    f.falta = items.length; f.pare = pare; f.ir = items.length - pare;
-  }
-  for (const [cli, disp] of huerfanas) {
-    const n = disp.filter((x) => !x.usada).length;
-    if (n) fila(cli).sobran = n;
-  }
-
-  // ── Censo: dónde ubica la base a cada radio ──
-  const censo = Object.fromEntries(Object.keys(UBICACION).map((u) => [u, 0]));
-  const radios = [];
-  let vendidos = 0;
-  pSnap.forEach((d) => {
-    const u = d.data();
-    if (u.estado === "vendido") { vendidos++; return; }
-    const a = u.asignacion || {};
-    const cdoc = a.contrato_doc_id ? todos.get(a.contrato_doc_id) : null;
-    const sit = a.contrato_doc_id ? P.situacionContrato(cdoc, todos, AHORA) : null;
-    const cli = a.cliente_id || (cdoc && cdoc.cliente_id) || null;
-    let ubic = null;
-    if (u.estado === "en_cliente") {
-      if (sit) ubic = (sit === "al_dia" || sit === "renovado") ? "campo_al_dia" : sit === "vencido_sin_renovar" ? "campo_vencido" : "campo_cerrado";
-      else if (!cli) ubic = "campo_sin_cliente";
-      else ubic = u.propiedad === "cliente" ? "campo_del_cliente" : "campo_sin_contrato";
-    } else if (u.estado === "por_clasificar") {
-      if (cli) ubic = "por_clasificar";
-    } else if (sit && !P.ESTADOS_FUERA_DEL_CONTRATO.includes(u.estado)) {
-      ubic = "en_casa";
-    }
-    if (!ubic) return;
-    censo[ubic]++;
-    if (cli) fila(cli)[ubic]++;
-    const kc = a.contrato_doc_id ? contratos.get(a.contrato_doc_id) : null;
-    if (kc) { if (u.estado === "en_cliente") kc.en_campo++; else if (ubic === "en_casa") kc.en_casa++; }
-    // Contrato cerrado/anulado con radios todavía afuera: entra a la hoja de
-    // contratos aunque no esté vivo — es justo el que hay que mirar.
-    if (ubic === "campo_cerrado" && cdoc && !kc) {
-      contratos.set(a.contrato_doc_id, {
-        cliente: nombreDe(cli), cliente_id: cli || "", contrato: cdoc.contrato_id || a.contrato_doc_id,
-        tipo: codigoTipo(cdoc) || "", situacion: sit, vence: ymd(aDate(cdoc.fecha_vencimiento)), dias_vencido: "",
-        declaradas: unidades(cdoc), con_serial: "", sin_serial: "", en_campo: 1, en_casa: 0,
-      });
-    }
-    radios.push({
-      serial: u.serial || u.serial_norm || d.id, modelo: u.modelo_label || u.modelo || "",
-      cliente: cli ? nombreDe(cli) : "", cliente_id: cli || "",
-      ubicacion: UBICACION[ubic],
-      contrato: a.contrato_id || (cdoc && cdoc.contrato_id) || "",
-      situacion: sit ? (SITUACION[sit] || sit) : "",
-      vence: cdoc ? ymd(aDate(cdoc.fecha_vencimiento)) : "",
-      estado: u.estado || "", propiedad: u.propiedad || "", origen: u.origen || "",
-      verificado: u.verificado ? "sí" : "",
-    });
-  });
-
-  const filas = [...porCliente.values()];
   const totF = filas.reduce((s, f) => s + f.falta, 0);
   const totP = filas.reduce((s, f) => s + f.pare, 0);
   const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
@@ -223,7 +75,7 @@ const unidades = (c) => (c.equipos || []).reduce((s, e) => s + Math.max(0, Numbe
     console.log(`\n=== ${f ? f.cliente : CLIENTE} ===\n`);
     console.log("Contratos vivos:");
     [...contratos.values()].filter((k) => k.cliente_id === cli).forEach((k) => console.log(
-      `  ${k.contrato.padEnd(18)} ${(SITUACION[k.situacion] || k.situacion).padEnd(36)} vence ${k.vence || "—"}  declaradas ${pad(k.declaradas, 3)}  con serial ${pad(k.con_serial, 3)}  en campo ${pad(k.en_campo, 3)}  en casa ${pad(k.en_casa, 3)}`));
+      `  ${k.contrato.padEnd(18)} ${(SITUACION[k.situacion] || k.situacion).padEnd(36)} vence ${k.vence || "—"}  declaradas ${pad(k.declaradas, 3)}  con serial ${pad(k.con_serial, 3)}  por reemplazo ${pad(k.por_reemplazo, 3)}  sin serial ${pad(k.sin_serial, 3)}  en campo ${pad(k.en_campo, 3)}  en casa ${pad(k.en_casa, 3)}${k.grupo === "reemplazo" ? "  (sustituye, no suma)" : ""}`));
     if (f) {
       console.log("\nDónde ubica la base sus radios:");
       Object.keys(UBICACION).forEach((u) => { if (f[u]) console.log(`  ${pad(f[u], 4)}  ${UBICACION[u]}`); });
@@ -245,12 +97,17 @@ const unidades = (c) => (c.equipos || []).reduce((s, e) => s + Math.max(0, Numbe
     console.log();
   } else {
     console.log("\n=== RADIOS EN CLIENTES · censo por serial y huecos de contrato ===\n");
-    console.log("CONTRATOS VIVOS (activo / aprobado)        contratos  declaradas  con serial  sin serial");
-    const lin = (et, t, sinHueco) => console.log(
-      `  ${et.padEnd(40)} ${pad(t.n, 8)} ${pad(t.decl, 11)} ${pad(t.ser, 11)} ${pad(sinHueco ? "—" : t.decl - t.ser, 11)}`);
-    lin("al día", tot.al_dia);
-    lin("vencidos sin renovar (siguen operando)", tot.vencido_sin_renovar);
-    lin("renovados (los cuenta el contrato nuevo)", tot.renovado, true);
+    // "Sin serial" de un reemplazo es un hueco de la flota del contrato que
+    // sustituye: por eso sus declaradas no suman y sus huecos sí.
+    const flota = tot.al_dia.decl + tot.vencido_sin_renovar.decl;
+    console.log("CONTRATOS VIVOS (activo / aprobado)          contratos  declaradas  sin serial");
+    const lin = (et, t, suma) => console.log(
+      `  ${et.padEnd(42)} ${pad(t.n, 8)} ${pad(suma ? t.decl : `(${t.decl})`, 11)} ${pad(t.sin, 11)}`);
+    lin("al día", tot.al_dia, true);
+    lin("vencidos sin renovar (siguen operando)", tot.vencido_sin_renovar, true);
+    lin("reemplazos (sustituyen, no suman flota)", tot.reemplazo, false);
+    lin("renovados (los cuenta el contrato nuevo)", tot.renovado, false);
+    console.log(`  ${"FLOTA DECLARADA".padEnd(42)} ${pad("", 8)} ${pad(flota, 11)} ${pad(totF, 11)}   → con serial ${flota - totF} (${pct(flota - totF, flota)}%)`);
 
     console.log(`\nUNIDADES DECLARADAS SIN SERIAL                  : ${totF}`);
     console.log(`  · con candidato ya en el pool del cliente     : ${totP} (${pct(totP, totF)}%)  → pareo de escritorio`);
@@ -266,10 +123,10 @@ const unidades = (c) => (c.equipos || []).reduce((s, e) => s + Math.max(0, Numbe
 
     const venc = [...contratos.values()].filter((k) => k.situacion === "vencido_sin_renovar")
       .sort((a, b) => (b.dias_vencido || 0) - (a.dias_vencido || 0));
-    console.log(`\n── Contratos VENCIDOS SIN RENOVAR: ${venc.length} · ${tot.vencido_sin_renovar.decl} unidades declaradas ──`);
+    console.log(`\n── Contratos VENCIDOS SIN RENOVAR: ${venc.length} · ${venc.reduce((s, k) => s + (k.grupo === "reemplazo" ? 0 : k.declaradas), 0)} unidades declaradas ──`);
     console.log("   (siguen activos: revisar contra QuickBooks si se siguen cobrando)");
     venc.forEach((k) => console.log(
-      `  ${k.contrato.padEnd(18)} venció ${k.vence} (${pad(k.dias_vencido, 3)} d)  declaradas ${pad(k.declaradas, 3)}  con serial ${pad(k.con_serial, 3)}  en campo ${pad(k.en_campo, 3)}  ${k.cliente}`));
+      `  ${k.contrato.padEnd(18)} venció ${k.vence} (${pad(k.dias_vencido, 3)} d)  declaradas ${pad(k.declaradas, 3)}  sin serial ${pad(k.sin_serial, 3)}  en campo ${pad(k.en_campo, 3)}  ${k.cliente}${k.grupo === "reemplazo" ? "  (reemplazo)" : ""}`));
 
     const cerr = [...contratos.values()].filter((k) => !["al_dia", "vencido_sin_renovar", "renovado"].includes(k.situacion));
     if (cerr.length) {
@@ -278,7 +135,7 @@ const unidades = (c) => (c.equipos || []).reduce((s, e) => s + Math.max(0, Numbe
         `  ${k.contrato.padEnd(18)} ${(SITUACION[k.situacion] || k.situacion).padEnd(8)} en campo ${pad(k.en_campo, 3)}  ${k.cliente}`));
     }
 
-    const sinPapel = filas.filter((f) => f.campo_sin_contrato > 0 && f.c_al_dia + f.c_vencidos + f.c_renovados === 0)
+    const sinPapel = filas.filter((f) => f.campo_sin_contrato > 0 && f.c_al_dia + f.c_vencidos + f.c_renovados + f.c_reemplazos === 0)
       .sort((a, b) => b.campo_sin_contrato - a.campo_sin_contrato);
     console.log(`\n── Clientes con radios NUESTROS en campo y NINGÚN contrato vivo: ${sinPapel.length} · ${sinPapel.reduce((s, f) => s + f.campo_sin_contrato, 0)} radios ──`);
     (TODOS ? sinPapel : sinPapel.slice(0, 15)).forEach((f) => console.log(
@@ -316,6 +173,7 @@ const unidades = (c) => (c.equipos || []).reduce((s, e) => s + Math.max(0, Numbe
       { header: "Cliente activo", key: "activo_txt", width: 14 },
       { header: "Contratos al día", key: "c_al_dia", width: 12 },
       { header: "Contratos vencidos sin renovar", key: "c_vencidos", width: 16 },
+      { header: "Contratos de reemplazo (no suman flota)", key: "c_reemplazos", width: 16 },
       { header: "Unidades declaradas", key: "declaradas", width: 12 },
       { header: "Con serial", key: "con_serial", width: 11 },
       { header: "Sin serial", key: "falta", width: 11 },
@@ -335,9 +193,11 @@ const unidades = (c) => (c.equipos || []).reduce((s, e) => s + Math.max(0, Numbe
       { header: "Días vencido", key: "dias_vencido", width: 12 },
       { header: "Unidades declaradas", key: "declaradas", width: 12 },
       { header: "Con serial", key: "con_serial", width: 11 },
+      { header: "Cubiertas por un reemplazo", key: "por_reemplazo", width: 14 },
       { header: "Sin serial", key: "sin_serial", width: 11 },
       { header: "Radios en campo", key: "en_campo", width: 12 },
       { header: "Radios en casa", key: "en_casa", width: 12 },
+      { header: "Nota", key: "nota", width: 60 },
     ], [...contratos.values()].map((k) => ({ ...k, situacion_txt: SITUACION[k.situacion] || k.situacion }))
       .sort((a, b) => es(a.cliente, b.cliente) || es(a.contrato, b.contrato)));
 

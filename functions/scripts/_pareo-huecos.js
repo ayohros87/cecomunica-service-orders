@@ -23,6 +23,10 @@
  *      cliente y se sigue cobrando. Es justo el que más importa ubicar.
  *   3. Contaba dos veces la flota de un contrato renovado: el viejo queda vivo
  *      detrás de `renovado_por_ids` y el nuevo declara los mismos radios.
+ *   4. (2026-12-04) Contaba dos veces lo REEMPLAZADO: el REEMP declara los
+ *      radios que entran y el contrato original sigue declarando los que
+ *      salieron (el reemplazo no toca el contrato firmado). Ver
+ *      repartirReemplazos.
  */
 "use strict";
 
@@ -251,6 +255,88 @@ function cubrir(vigentes, pool, serSnap) {
   return { cupo, avisos };
 }
 
+const unidadesDe = (c) => ((c && c.equipos) || []).reduce((s, e) => s + Math.max(0, Number(e.cantidad || 0)), 0);
+
+/**
+ * Un REEMP no agrega radios a la flota del cliente: SUSTITUYE unidades de otro
+ * contrato suyo. El contrato original no se toca (sigue declarando lo que
+ * firmó), así que sumar los dos duplica cada radio reemplazado — y cuando el
+ * radio saliente vuelve a bodega y se reasigna, el original queda con un hueco
+ * que no existe. ASAMBLEA: REEMP20260518-02 cambió los 60 radios y
+ * ALQ20260309-04 aparecía con 58 sin serial.
+ *
+ * La cuenta se hace por CLIENTE: la flota es lo que declaran sus contratos que
+ * no son REEMP (los "receptores"), y lo que traen los REEMP llena sus faltantes.
+ *   · radio del REEMP con serial         → cubre una unidad del receptor
+ *   · radio del REEMP todavía sin serial → el hueco es UNO solo y se anota en
+ *     el renglón del REEMP (ahí es donde hay que parear la huérfana), no dos
+ * Primero se llenan los orígenes amarrados (`contrato_origen_ids`, siguiendo
+ * la renovación si el origen fue relevado); lo que sobre va a cualquier otro
+ * contrato del mismo cliente — 39 de los 61 REEMP vivos no registran origen.
+ * Un REEMP de un cliente sin otro contrato vivo (el original es de papel) se
+ * queda como está: es lo único que declara esa flota.
+ *
+ * @param {Array} vigentes — de contratosVigentes
+ * @param {Map<string,number>} cupo — de cubrir()
+ * @returns {{cubiertas:Map<string,number>, huecosReemp:Map<string,number>}}
+ *   cubiertas: receptor → unidades que le cubren los reemplazos
+ *   huecosReemp: REEMP absorbido → huecos que quedan anotados en él
+ */
+function repartirReemplazos(vigentes, cupo) {
+  const { origenIdsDe } = require("../src/lib/linaje");
+  const porId = new Map(vigentes.map((c) => [c.id, c]));
+  const esReemp = (c) => codigoTipo(c) === "REEMP";
+  const receptores = new Map();
+  const falta = new Map();
+  for (const c of vigentes) {
+    if (esReemp(c) || c.situacion === "renovado" || !c.cliente_id) continue;
+    if (!receptores.has(c.cliente_id)) receptores.set(c.cliente_id, []);
+    receptores.get(c.cliente_id).push(c);
+    falta.set(c.id, Math.max(0, unidadesDe(c) - (cupo.get(c.id) || 0)));
+  }
+  // El origen puede haber sido renovado: el receptor es quien lo releva hoy.
+  const relevo = (id, prof) => {
+    const c = porId.get(id);
+    if (!c || prof > 5) return null;
+    if (c.situacion !== "renovado") return esReemp(c) ? null : c;
+    for (const rid of (c.renovado_por_ids || [])) { const r = relevo(rid, prof + 1); if (r) return r; }
+    return null;
+  };
+  const cubiertas = new Map();
+  const huecosReemp = new Map();
+  const estado = [];
+  for (const r of vigentes) {
+    if (!esReemp(r) || r.situacion === "renovado" || !r.cliente_id) continue;
+    if (!(receptores.get(r.cliente_id) || []).length) continue;     // se queda solo
+    const d = unidadesDe(r), n = Math.min(cupo.get(r.id) || 0, d);
+    huecosReemp.set(r.id, 0);
+    estado.push({
+      r, conSerial: n, sinSerial: d - n,
+      origenes: origenIdsDe(r).map((id) => relevo(id, 0)).filter((o) => o && o.cliente_id === r.cliente_id),
+    });
+  }
+  const dar = (o, n) => {
+    const k = Math.min(n, falta.get(o.id) || 0);
+    if (k > 0) { falta.set(o.id, falta.get(o.id) - k); cubiertas.set(o.id, (cubiertas.get(o.id) || 0) + k); }
+    return k;
+  };
+  // El orden importa: todo lo que tiene serial antes que lo que no, y los
+  // orígenes amarrados antes que el resto de contratos del cliente.
+  for (const fase of ["conSerial", "sinSerial"]) {
+    for (const soloOrigenes of [true, false]) {
+      for (const e of estado) {
+        for (const o of (soloOrigenes ? e.origenes : receptores.get(e.r.cliente_id))) {
+          if (e[fase] <= 0) break;
+          const k = dar(o, e[fase]);
+          e[fase] -= k;
+          if (fase === "sinSerial" && k) huecosReemp.set(e.r.id, huecosReemp.get(e.r.id) + k);
+        }
+      }
+    }
+  }
+  return { cubiertas, huecosReemp };
+}
+
 /**
  * Los huecos: por cada contrato, las líneas de `equipos[]` que su cupo de
  * unidades con serial no alcanza a cubrir. El cupo se consume por CONTRATO, no
@@ -260,12 +346,17 @@ function cubrir(vigentes, pool, serSnap) {
  * Un contrato RENOVADO no genera hueco: sus radios los declara la renovación,
  * y contarlos en los dos duplicaba la flota (IPD: 62 + 62; Asamblea: 60 + 60).
  * @param {Map<string,number>} cupo — de cubrir()
+ * @param {Object} [reparto] — de repartirReemplazos(); sin él cada contrato
+ *   responde solo por lo suyo y los REEMP duplican.
  */
-function huecosPorCliente(vigentes, cupo, nombre) {
+function huecosPorCliente(vigentes, cupo, nombre, reparto) {
+  const rep = reparto || { cubiertas: new Map(), huecosReemp: new Map() };
   const huecos = new Map();
   for (const c of vigentes) {
     if (c.situacion === "renovado") continue;
-    let resto = cupo.get(c.id) || 0;
+    let resto = rep.huecosReemp.has(c.id)
+      ? unidadesDe(c) - rep.huecosReemp.get(c.id)
+      : (cupo.get(c.id) || 0) + (rep.cubiertas.get(c.id) || 0);
     for (const e of (c.equipos || [])) {
       let n = Number(e.cantidad || 0);
       if (n <= 0) continue;
@@ -319,5 +410,5 @@ function parear(items, disponibles) {
 module.exports = {
   ESTADOS_CON_CLIENTE, ESTADOS_FUERA_DEL_CONTRATO, key, casan,
   todosLosContratos, situacionContrato, contratosVigentes,
-  leerPool, cubrir, huecosPorCliente, parear,
+  unidadesDe, leerPool, cubrir, repartirReemplazos, huecosPorCliente, parear,
 };

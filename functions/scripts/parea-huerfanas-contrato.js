@@ -68,7 +68,7 @@ const AUTOR = "script:parea-huerfanas-contrato";
   // solo la ficha en_cliente, un contrato con sus radios en el taller parecía
   // vacío y este script le ofrecía huérfanas para unidades que ya tenía.
   const { cupo } = P.cubrir(vigentes, pool, sSnap);
-  const huecos = P.huecosPorCliente(vigentes, cupo, nombre);
+  const huecos = P.huecosPorCliente(vigentes, cupo, nombre, P.repartirReemplazos(vigentes, cupo));
 
   console.log(`\n=== parea-huerfanas-contrato ${dryRun ? "(DRY-RUN)" : "(WRITE)"} ===`);
 
