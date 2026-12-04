@@ -20,7 +20,9 @@
  *   facturas del mes (así factura contabilidad el alquiler: un grupo por
  *   modelo, cantidad = radios). Si el cliente tiene facturas RECURRENTES ese
  *   mes, cuenta solo esas: las sueltas son prorrateos de radios que entraron a
- *   mitad de mes y duplicarían. Es una cuenta de UNIDADES, sin montos.
+ *   mitad de mes y duplicarían. La misma factura repetida en el mes (dos meses
+ *   de servicio emitidos seguidos, o la factura y su prorrateo) cuenta UNA
+ *   vez. Es una cuenta de UNIDADES, sin montos.
  *
  * CÓMO CASA CLIENTE ↔ CUENTA DE QUICKBOOKS
  *   1) `clientes.qbo_customer_id`  2) nombre igual  3) nombre parecido, solo si
@@ -38,6 +40,8 @@
  *   node scripts/cruza-censo-quickbooks.js --mes 2026-11
  *   node scripts/cruza-censo-quickbooks.js --todos          # listas completas
  *   node scripts/cruza-censo-quickbooks.js --excel <ruta>
+ *   node scripts/cruza-censo-quickbooks.js --por-vendedor <carpeta>
+ *       # un Excel por vendedor con SOLO sus cuentas pendientes de contrato
  */
 const path = require("path");
 const fs = require("fs");
@@ -64,6 +68,7 @@ const args = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? (args[i + 1] || true) : null; };
 const TODOS = args.includes("--todos");
 const EXCEL = flag("--excel");
+const POR_VENDEDOR = flag("--por-vendedor");
 const AHORA = new Date();
 const mesDe = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 const sumaMes = (m, k) => { const [y, mm] = m.split("-").map(Number); return mesDe(new Date(y, mm - 1 + k, 1)); };
@@ -122,34 +127,51 @@ async function todoQbo(entidad, where) {
   // ── Unidades de mensualidad por cuenta y mes ──
   const porCuenta = new Map();
   for (const f of facturas) {
-    let u = 0;
+    const porModelo = new Map();
     const citados = new Set();
     const leer = (t) => { for (const m of String(t || "").toUpperCase().match(RE_CONTRATO) || []) citados.add(m); };
+    const cuenta1 = (nombre, q) => { if (esMensualidad(nombre)) porModelo.set(nombre, (porModelo.get(nombre) || 0) + Number(q || 0)); };
     for (const l of f.Line || []) {
       leer(l.Description);
       if (l.DetailType === "GroupLineDetail") {
         const g = l.GroupLineDetail || {};
-        if (esMensualidad((g.GroupItemRef || {}).name)) u += Number(g.Quantity || 0);
+        cuenta1((g.GroupItemRef || {}).name, g.Quantity);
         for (const il of g.Line || []) leer(il.Description);
       } else if (l.DetailType === "SalesItemLineDetail") {
         const d = l.SalesItemLineDetail || {};
-        if (esMensualidad((d.ItemRef || {}).name)) u += Number(d.Qty || 0);
+        cuenta1((d.ItemRef || {}).name, d.Qty);
       }
     }
     leer(f.PrivateNote); leer((f.CustomerMemo || {}).value);
+    const u = [...porModelo.values()].reduce((a, b) => a + b, 0);
     if (!u) continue;
     const id = String((f.CustomerRef || {}).value || "");
     if (!porCuenta.has(id)) porCuenta.set(id, { meses: new Map(), citados: new Set(), ultima: "" });
     const pc = porCuenta.get(id);
     const m = f.TxnDate.slice(0, 7);
-    if (!pc.meses.has(m)) pc.meses.set(m, { rec: 0, suelta: 0, n: 0 });
+    if (!pc.meses.has(m)) pc.meses.set(m, { rec: new Map(), suelta: new Map(), n: 0 });
     const pm = pc.meses.get(m);
-    if (f.RecurDataRef) pm.rec += u; else pm.suelta += u;
+    // La MISMA factura repetida en el mes cuenta una vez. A las cuentas de
+    // gobierno se les emite noviembre el 24 y diciembre el 25 con la misma
+    // plantilla; a otras, varias mensualidades atrasadas el mismo día, o la
+    // primera factura y su prorrateo. Son los mismos radios, no el doble.
+    // "La misma" = misma plantilla recurrente, o suelta con los mismos modelos
+    // y cantidades. Dos plantillas distintas (dos sucursales) sí suman.
+    const firma = [...porModelo].sort().map(([k, v]) => `${k}x${v}`).join("|");
+    const rec = f.RecurDataRef ? String(f.RecurDataRef.value || "rec") : "";
+    const donde = rec ? pm.rec : pm.suelta;
+    const llave = rec ? `${rec}#${firma}` : firma;
+    donde.set(llave, Math.max(donde.get(llave) || 0, u));
     pm.n++;
     for (const x of citados) pc.citados.add(x);
     if (f.TxnDate > pc.ultima) pc.ultima = f.TxnDate;
   }
-  const unidadesMes = (pc, m) => { const pm = pc.meses.get(m); return pm ? Math.round(pm.rec > 0 ? pm.rec : pm.suelta) : 0; };
+  const unidadesMes = (pc, m) => {
+    const pm = pc.meses.get(m);
+    if (!pm) return 0;
+    const total = (mapa) => [...mapa.values()].reduce((a, b) => a + b, 0);
+    return Math.round(pm.rec.size ? total(pm.rec) : total(pm.suelta));
+  };
 
   // ── Casar cuentas de QuickBooks con clientes de la app ──
   const clientesApp = [];
@@ -317,18 +339,21 @@ async function todoQbo(entidad, where) {
   mas(sinFact);
   console.log();
 
+  const hojaEn = (wb, titulo, columnas, datos) => {
+    const ws = wb.addWorksheet(titulo);
+    ws.columns = columnas;
+    ws.getRow(1).font = { bold: true };
+    ws.getRow(1).alignment = { wrapText: true, vertical: "top" };
+    ws.views = [{ state: "frozen", ySplit: 1 }];
+    datos.forEach((d) => ws.addRow(d));
+    ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columnas.length } };
+    return ws;
+  };
+
   if (EXCEL) {
     const ExcelJS = require("exceljs");
     const wb = new ExcelJS.Workbook();
-    const hoja = (titulo, columnas, datos) => {
-      const ws = wb.addWorksheet(titulo);
-      ws.columns = columnas;
-      ws.getRow(1).font = { bold: true };
-      ws.getRow(1).alignment = { wrapText: true, vertical: "top" };
-      ws.views = [{ state: "frozen", ySplit: 1 }];
-      datos.forEach((d) => ws.addRow(d));
-      ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columnas.length } };
-    };
+    const hoja = (titulo, columnas, datos) => hojaEn(wb, titulo, columnas, datos);
     const caso = (f) => (f.fact_mes > 0 && f.declaradas === 0 ? "Se factura sin contrato vivo"
       : f.fact_mes === 0 && f.fact_actual === 0 && f.declaradas > 0 ? "Contrato vivo sin mensualidad"
         : f.dif > 0 ? "Se factura más de lo declarado"
@@ -384,6 +409,116 @@ async function todoQbo(entidad, where) {
 
     await wb.xlsx.writeFile(String(EXCEL));
     console.log(`Excel escrito: ${EXCEL}\n`);
+  }
+
+  // ── Un Excel por vendedor: SOLO sus cuentas y SOLO lo que le toca mover ──
+  // El cruce completo es de administración y contabilidad. Al vendedor le va
+  // el papel de su cartera: contrato vencido, radios facturados sin contrato,
+  // contrato que declara menos de lo que se factura, contrato cerrado con
+  // radios afuera. Lo que se factura de MENOS o no se factura no sale aquí:
+  // eso lo resuelve administración. Unidades y fechas, sin montos.
+  if (POR_VENDEDOR) {
+    const ExcelJS = require("exceljs");
+    const carpeta = String(POR_VENDEDOR);
+    fs.mkdirSync(carpeta, { recursive: true });
+    const uSnap = await db.collection("usuarios").get();
+    const usuario = new Map();
+    uSnap.forEach((d) => usuario.set(d.id, d.data()));
+
+    const pendiente = (f) => {
+      const que = [];
+      let orden = 9;
+      const pon = (n, t) => { que.push(t); orden = Math.min(orden, n); };
+      if (f.c_vencidos > 0) pon(1, "Renovar o cerrar el contrato vencido");
+      if (f.fact_mes > 0 && f.declaradas === 0) pon(2, "Hacer el contrato: se le facturan radios y no tiene contrato vigente en el sistema");
+      else if (f.fact_mes > 0 && f.dif > 0) pon(3, "Actualizar el contrato: se le facturan más radios de los que declara");
+      if (f.campo_cerrado > 0) pon(4, "Contrato cerrado con radios todavía en el cliente: recoger o contratar");
+      if (!que.length && f.declaradas === 0 && !f.fact_mes && !f.fact_actual && f.campo_sin_contrato > 0) {
+        pon(5, "Confirmar: el sistema ubica radios nuestros con el cliente, sin contrato ni mensualidad");
+      }
+      return que.length ? { que: que.join(" · "), orden } : null;
+    };
+    const contratosDe = new Map();
+    for (const k of C.contratos.values()) {
+      if (!contratosDe.has(k.cliente_id)) contratosDe.set(k.cliente_id, []);
+      contratosDe.get(k.cliente_id).push(k);
+    }
+    const SIT = { al_dia: "Al día", vencido_sin_renovar: "VENCIDO SIN RENOVAR", reemplazo: "Reemplazo (no suma radios)", renovado: "Renovado (lo releva otro contrato)", cerrado: "Cerrado", anulado: "Anulado" };
+
+    const porVendedor = new Map();   // uid | "" → filas
+    for (const f of L) {
+      const p = pendiente(f);
+      if (!p) continue;
+      const k = C.clientes.get(f.cliente_id) || {};
+      const uid = k.vendedor_asignado && usuario.has(k.vendedor_asignado) ? k.vendedor_asignado : "";
+      const venc = (contratosDe.get(f.cliente_id) || []).filter((c) => c.grupo === "vencido_sin_renovar")
+        .map((c) => `${c.contrato} (venció ${c.vence})`).join(", ");
+      const porNombre = /parecido|aproximado/.test(f.como_txt);
+      if (!porVendedor.has(uid)) porVendedor.set(uid, []);
+      porVendedor.get(uid).push({
+        ...f, ...p, vencidos_txt: venc, sin_papel: Math.max(0, f.dif),
+        ojo: porNombre ? `La cuenta de QuickBooks se casó por nombre (${f.cuentas_txt}): confirmar que es este cliente` : "",
+      });
+    }
+
+    const slug = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    console.log(`── Un Excel por vendedor (${MES}) → ${carpeta} ──`);
+    console.log("   cuentas  vencido  sin contrato  declara menos  cerrado c/radios  confirmar  vendedor");
+    const orden = [...porVendedor.entries()].sort((a, b) => b[1].length - a[1].length);
+    for (const [uid, pend] of orden) {
+      const u = usuario.get(uid);
+      const nombre = u ? String(u.nombre || u.email || uid).replace(/\s+/g, " ").trim() : "Sin vendedor asignado";
+      pend.sort((a, b) => a.orden - b.orden || Math.max(b.fact_mes, b.declaradas, b.en_campo_nuestros) - Math.max(a.fact_mes, a.declaradas, a.en_campo_nuestros));
+      const wb = new ExcelJS.Workbook();
+      const ws = hojaEn(wb, "Pendientes", [
+        { header: "Cliente", key: "cliente", width: 46 },
+        { header: "Qué hay que hacer", key: "que", width: 62 },
+        { header: `Radios que se le facturan al mes (${MES})`, key: "fact_mes", width: 14 },
+        { header: "Radios que declaran sus contratos vigentes", key: "declaradas", width: 14 },
+        { header: "Radios facturados sin contrato que los respalde", key: "sin_papel", width: 15 },
+        { header: "Contratos vencidos sin renovar", key: "vencidos_txt", width: 44 },
+        { header: "Radios nuestros que el sistema ubica con el cliente", key: "en_campo_nuestros", width: 15 },
+        { header: "Radios del contrato sin serial registrado", key: "falta", width: 14 },
+        { header: "Ojo", key: "ojo", width: 60 },
+      ], pend);
+      ws.getColumn("que").alignment = { wrapText: true, vertical: "top" };
+      ws.getColumn("ojo").alignment = { wrapText: true, vertical: "top" };
+
+      const ids = new Set(pend.map((f) => f.cliente_id));
+      const ks = [...C.contratos.values()].filter((k) => ids.has(k.cliente_id))
+        .map((k) => ({ ...k, situacion_txt: SIT[k.grupo] || k.grupo }))
+        .sort((a, b) => String(a.cliente).localeCompare(String(b.cliente), "es") || String(a.vence).localeCompare(String(b.vence)));
+      hojaEn(wb, "Contratos", [
+        { header: "Cliente", key: "cliente", width: 46 },
+        { header: "Contrato", key: "contrato", width: 20 },
+        { header: "Situación", key: "situacion_txt", width: 30 },
+        { header: "Vence / venció", key: "vence", width: 13 },
+        { header: "Días vencido", key: "dias_vencido", width: 10 },
+        { header: "Radios que declara", key: "declaradas", width: 11 },
+        { header: "Sin serial registrado", key: "sin_serial", width: 11 },
+        { header: "Radios del contrato que el sistema ubica en el cliente", key: "en_campo", width: 16 },
+      ], ks);
+
+      const lee = wb.addWorksheet("Léeme");
+      lee.getColumn(1).width = 120;
+      lee.getColumn(1).alignment = { wrapText: true, vertical: "top" };
+      [
+        u ? `Cuentas de la cartera de ${nombre} con el contrato pendiente · corte del ${AHORA.toISOString().slice(0, 10)}`
+          : `Cuentas SIN vendedor asignado con el contrato pendiente · corte del ${AHORA.toISOString().slice(0, 10)}`,
+        "",
+        "Qué es: las cuentas donde lo que se le factura al cliente cada mes no cuadra con sus contratos en el sistema, o donde el contrato venció y nadie lo renovó.",
+        `Radios que se le facturan al mes: los que salen en las facturas de mensualidad de ${MES}.`,
+        "Radios que declaran sus contratos vigentes: la suma de sus contratos vivos en el sistema, estén al día o vencidos sin renovar.",
+        "La columna \"Qué hay que hacer\" dice el paso de cada cuenta. La hoja Contratos trae los contratos de esas cuentas con su fecha de vencimiento.",
+        "Si un dato no cuadra con lo que sabes del cliente (ya devolvió radios, renovó en papel, la cuenta de QuickBooks no es de este cliente), avisa a administración para corregirlo en el sistema.",
+      ].forEach((t, i) => { lee.addRow([t]); if (i === 0) lee.getRow(1).font = { bold: true }; });
+
+      const ruta = path.join(carpeta, `contratos-pendientes-${u ? slug(nombre) : "sin-vendedor"}-${MES}.xlsx`);
+      await wb.xlsx.writeFile(ruta);
+      const n = (o) => pad(pend.filter((f) => f.orden === o).length, 8);
+      console.log(`  ${pad(pend.length, 7)} ${n(1)} ${pad(pend.filter((f) => f.orden === 2).length, 13)} ${pad(pend.filter((f) => f.orden === 3).length, 14)} ${pad(pend.filter((f) => f.orden === 4).length, 17)} ${pad(pend.filter((f) => f.orden === 5).length, 10)}  ${nombre}${u && u.activo === false ? " (usuario desactivado)" : ""} → ${path.basename(ruta)}`);
+    }
+    console.log();
   }
   process.exit(0);
 })().catch((e) => { console.error("FALLÓ:", e.message || e); process.exit(1); });
