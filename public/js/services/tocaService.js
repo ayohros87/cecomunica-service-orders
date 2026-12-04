@@ -1,6 +1,6 @@
 // @ts-nocheck
-// Lo que le toca a quien entró, en Caja menuda y en Solicitudes de pago
-// (2026-12-03). Antes la única señal era el correo: el contador del menú solo
+// Lo que le toca a quien entró, en Caja menuda, en Solicitudes de pago
+// (2026-12-03) y en Compras (2026-12-04). Antes la única señal era el correo: el contador del menú solo
 // salía estando ya dentro de Caja menuda, y el inicio no decía nada.
 //
 // Un solo conteo para los dos sitios donde se ve:
@@ -16,6 +16,8 @@
 //          contabilidad, lo que hay que pagar o entregar, pedirle solicitud
 //          de pago (ACH) o cerrar. Administración también custodia el fondo,
 //          pero pagar es trabajo de contabilidad: a ella no se le suma.
+//   compras Compras.meToca: las órdenes que esperan mi aprobación, y las
+//          mías que siguen en borrador o ya aprobadas sin mandar al proveedor.
 //
 // Caché de 5 minutos por pestaña (sessionStorage): navegar entre páginas no
 // vuelve a consultar. Las dos pantallas llaman refrescar() cuando algo cambia,
@@ -23,7 +25,7 @@
 // que otra persona acaba de enviar tiene que salir al entrar).
 window.TocaService = (() => {
   const TTL_MS = 5 * 60 * 1000;
-  const clave = (uid) => `ccToca:v1:${uid}`;
+  const clave = (uid) => `ccToca:v2:${uid}`;
   const db = () => firebase.firestore();
 
   const _cargas = {};
@@ -34,9 +36,10 @@ window.TocaService = (() => {
   }));
   // En las páginas de caja y de pagos el dominio ya viene en su paquete; en
   // las demás se trae aquí (dos archivos chicos, sin dependencias).
-  async function _dominios(caja, pagos) {
+  async function _dominios(caja, pagos, compras) {
     if (caja && !window.CajaMenuda) await _script('/js/domain/cajaMenuda.js?v=toca1');
-    if (pagos && !window.SolicitudesPago) await _script('/js/domain/solicitudesPago.js?v=toca1');
+    if (pagos && !window.SolicitudesPago) await _script('/js/domain/solicitudesPago.js?v=toca2');
+    if (compras && !window.Compras) await _script('/js/domain/compras.js?v=toca2');
   }
 
   function _leer(uid) {
@@ -81,14 +84,25 @@ window.TocaService = (() => {
     return deSnap(abiertas).filter(s => C.meToca(s, yo, cfg)).length;
   }
 
+  async function _compras(yo) {
+    const C = window.Compras;
+    const [cfgSnap, vivas] = await Promise.all([
+      db().collection('empresa').doc('compras').get(),
+      db().collection('compras').where('estado', 'in', ['borrador', 'aprobacion', 'aprobada']).get(),
+    ]);
+    const cfg = C.config(cfgSnap.exists ? cfgSnap.data() : {});
+    return deSnap(vivas).filter(o => C.meToca(o, yo, cfg)).length;
+  }
+
   function _insignias(t) {
     if (!t || !window.Layout?.setRailBadge) return;
     Layout.setRailBadge('caja', t.caja);
     Layout.setRailBadge('pagos', t.pagos);
+    Layout.setRailBadge('compras', t.compras || 0);
   }
 
   let _enCurso = null;
-  // → { caja, pagos, caja_aprobar, caja_conta } (null si no hay sesión).
+  // → { caja, pagos, compras, caja_aprobar, caja_conta } (null si no hay sesión).
   // Un módulo que el rol no tiene vale 0. `fresco` salta la caché.
   async function contar({ fresco = false } = {}) {
     if (typeof firebase === 'undefined' || !window.Sesion || !window.MODULOS) return null;
@@ -100,13 +114,14 @@ window.TocaService = (() => {
       const p = await Sesion.miPerfil(user);
       const yo = { uid: user.uid, rol: p.rol || '' };
       const mods = MODULOS.deRol(yo.rol);
-      const conCaja = mods.includes('caja'), conPagos = mods.includes('pagos');
-      const out = { caja: 0, pagos: 0, caja_aprobar: 0, caja_conta: 0 };
-      if (conCaja || conPagos) {
-        await _dominios(conCaja, conPagos);
-        const [c, n] = await Promise.all([conCaja ? _caja(yo) : null, conPagos ? _pagos(yo) : 0]);
+      const conCaja = mods.includes('caja'), conPagos = mods.includes('pagos'), conCompras = mods.includes('compras');
+      const out = { caja: 0, pagos: 0, compras: 0, caja_aprobar: 0, caja_conta: 0 };
+      if (conCaja || conPagos || conCompras) {
+        await _dominios(conCaja, conPagos, conCompras);
+        const [c, n, k] = await Promise.all([conCaja ? _caja(yo) : null, conPagos ? _pagos(yo) : 0, conCompras ? _compras(yo) : 0]);
         if (c) { out.caja_aprobar = c.aprobar; out.caja_conta = c.conta; out.caja = c.aprobar + c.conta; }
         out.pagos = n;
+        out.compras = k;
       }
       _guardar(user.uid, out);
       _insignias(out); // un conteo nuevo corrige el contador del menú, lo pida quien lo pida

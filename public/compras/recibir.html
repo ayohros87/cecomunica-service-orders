@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link rel="preconnect" href="https://www.gstatic.com">
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="dns-prefetch" href="https://securetoken.googleapis.com">
+  <link rel="preload" href="/brand/fonts/ibm-plex-sans-400-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/brand/fonts/barlow-700-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/svg+xml" href="/brand/cecomunica-monogram.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0B2A47">
+  <meta charset="UTF-8">
+  <title>Compras por recibir - Cecomunica</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="../css/ceco-ui.css">
+  <link rel="stylesheet" href="../css/ceco-rail.css">
+  <link rel="stylesheet" href="../css/ws-tabs.css">
+  <link rel="stylesheet" href="../css/bandeja.css">
+  <link rel="stylesheet" href="../css/caja.css">
+  <link rel="stylesheet" href="../css/pagos.css">
+  <link rel="stylesheet" href="../css/compras.css">
+  <!-- Síncronos a propósito: la barra del espacio se pinta en el parse. -->
+  <script src="../js/ui/workspace-tabs.js"></script>
+  <script src="../js/ui/almacen-nav.js"></script>
+
+  <script src="../js/core/modulos.js"></script>
+  <script src="../js/core/layout.js"></script>
+  <script src="../js/core/roles.js"></script>
+  <script src="../js/core/formatting.js"></script>
+  <script type="module" src="/js/entry/compras-recibir.js"></script>
+</head>
+<body>
+  <div class="cc-app">
+  <div id="rail-mount"></div>
+  <div class="cc-work">
+
+  <div id="topbar-mount"></div>
+  <script>
+    Layout.renderTopbar({
+      title: '<i data-lucide="truck"></i> Compras por recibir',
+      showHome: true, homeHref: '../index.html', showLogout: true
+    });
+  </script>
+
+  <!-- Almacén · Compras (2026-12-04): lo que ya se le pidió al proveedor y
+       bodega tiene que contar cuando llegue. SIN precios: esta página lee
+       compras_recepcion, el espejo que arma el servidor (Zuleika, 2026-12-03:
+       bodega cuenta contra cantidades y firma). -->
+  <div class="app-wrap app-wrap--full">
+    <div id="wsTabs-mount"></div>
+    <script>AlmacenNav.render('compras');</script>
+
+    <div class="ocb-wrap">
+      <p class="ocb-intro">Lo que ya se le pidió al proveedor. Cuando llegue, <b>cuéntalo contra la factura</b> y anota cuánto llegó de cada renglón; si algo no cuadra, ponlo como diferencia. Administración y contabilidad reciben el aviso.</p>
+      <div id="ocbLista"><div class="cm-vacio">Cargando…</div></div>
+      <h2 class="ocb-t" id="ocbHechasT" hidden>Lo último que llegó completo</h2>
+      <div id="ocbHechas"></div>
+    </div>
+  </div>
+
+  </div> <!-- /cc-work -->
+  </div> <!-- /cc-app -->
+  <script>document.addEventListener('DOMContentLoaded', () => Layout.initRail('almacen'));</script>
+</body>
+</html>

@@ -87,6 +87,7 @@ span.sp-check { cursor: default; width: 14px; }
 .sp-urgente small { display: block; font-size: 12.5px; color: var(--fg-3, #6b7280); }
 /* ACH / Cheque: aquí es una sola palabra, no la tarjeta de dos líneas de caja. */
 .sp-seg .cm-seg-btn { min-height: 0; padding: 9px 12px; text-align: center; }
+.sp-seg3 { grid-template-columns: repeat(3, 1fr); }
 /* Registrar varios pagos de una vez: una fila por solicitud. */
 .sp-pagos { display: flex; flex-direction: column; gap: 6px; }
 .sp-pago { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 10px; align-items: center; }

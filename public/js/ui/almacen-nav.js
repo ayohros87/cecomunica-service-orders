@@ -27,6 +27,9 @@ window.AlmacenNav = {
     // UX 2026-09-28, P2 #14: una sola casa); equipos.html ahora redirige aquí.
     { id: 'serial',      label: 'Avanzado',      icon: 'sliders-horizontal', href: '/almacen/index.html?tab=serial' },
     { id: 'piezas',      label: 'Piezas',        icon: 'puzzle',       href: '/inventario/piezas.html' },
+    // Lo que ya se le pidió al proveedor y bodega cuenta al llegar, SIN
+    // precios (órdenes de compra, 2026-12-04).
+    { id: 'compras',     label: 'Compras',       icon: 'truck',        href: '/compras/recibir.html' },
     // Radios que control de calidad declaró inservibles. Vive aquí porque
     // quien tiene que consultarlo antes de recibir un equipo es bodega.
     { id: 'descartados', label: 'Descartados',   icon: 'ban',          href: '/inventario/descartados.html' },

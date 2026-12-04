@@ -95,7 +95,7 @@ test("S4 — el formulario", () => {
   assert.deepEqual(S.validar(base), []);
   assert.match(S.validar({ ...base, beneficiario: "" })[0], /a quién se le paga/);
   assert.match(S.validar({ ...base, monto: "", facturas: [] })[0], /monto/);
-  assert.match(S.validar({ ...base, mediante: "efectivo" })[0], /ACH o con cheque/);
+  assert.match(S.validar({ ...base, mediante: "efectivo" })[0], /ACH, con cheque o por transferencia/);
   assert.match(S.validar({ ...base, concepto: "x" })[0], /concepto/);
   assert.match(S.validar({ ...base, mes: "2026-13" })[0], /mes/);
   // Las facturas tienen que sumar lo que se pide pagar, al centavo.

@@ -1701,6 +1701,46 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ── Compras: órdenes de compra a proveedores (2026-12-04) ────────────
+    // compras/{id}: la orden con sus precios — solo administración y
+    // contabilidad. El navegador NO escribe: cada paso (preparar, enviar a
+    // aprobación, aprobar, devolver, "enviada al proveedor", recibir, cerrar,
+    // anular) entra por la callable compras; el pago, por solicitudesPago.
+    // Quién aprueba y hasta qué monto: empresa/compras (lo fija
+    // administración).
+    match /compras/{docId} {
+      allow get, list: if isSignedIn() && userRole() in ["administrador", "contabilidad"];
+      allow write: if false;
+    }
+    // compras_recepcion/{id}: el espejo SIN precios de la orden que ya se le
+    // mandó al proveedor (renglones, cantidades pedidas y recibidas). Es lo
+    // que ve bodega para contar lo que llega (Zuleika, 2026-12-03: bodega no
+    // ve costos). Lo escribe solo el servidor. Lo lee quien tiene el espacio
+    // Almacén (bodega, gerencia) y quienes llevan las compras.
+    match /compras_recepcion/{docId} {
+      allow get, list: if isSignedIn() && userRole() in ["administrador", "contabilidad", "inventario", "gerente"];
+      allow write: if false;
+    }
+    // proveedores/{id}: el maestro (datos de contacto y condiciones con que
+    // nace cada orden). Lo llevan administración y contabilidad. No se borra:
+    // se desactiva (`activo: false`).
+    match /proveedores/{docId} {
+      function provOk(d) {
+        return d.keys().hasOnly(["nombre", "tipo", "moneda", "direccion", "atencion", "email", "telefono",
+                 "cuenta", "pago", "precios", "flete", "parciales", "enviar_a", "itbms_pct", "formato_propio",
+                 "notas", "activo", "created_at", "created_by", "updated_at", "updated_by"])
+          && d.nombre is string && d.nombre.size() >= 2 && d.nombre.size() <= 120
+          && d.tipo in ["internacional", "local"]
+          && d.moneda in ["USD", "EUR"]
+          && d.activo is bool
+          && d.updated_by == request.auth.uid;
+      }
+      allow get, list: if isSignedIn() && userRole() in ["administrador", "contabilidad"];
+      allow create, update: if isSignedIn() && userRole() in ["administrador", "contabilidad"]
+        && provOk(request.resource.data);
+      allow delete: if false;
+    }
+
     // empresa/config guarda parámetros sensibles: umbrales de auto-envío de
     // cotizaciones (descuento_max_pct, total_max), seriales_editores_extra
     // (allowlist que salta el candado de seriales) e itbms_rate (tasa fiscal).

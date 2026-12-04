@@ -45,7 +45,9 @@
 
   // Información financiera: solo administración y contabilidad.
   const ROLES = ["administrador", "contabilidad"];
-  const MEDIANTE = { ach: "ACH", cheque: "CHEQUE" };
+  // "transferencia" (2026-12-04): el pago a un proveedor de fuera (las órdenes
+  // de compra internacionales dicen "PAYMENT: W/T").
+  const MEDIANTE = { ach: "ACH", cheque: "CHEQUE", transferencia: "TRANSFERENCIA" };
   const ESTADOS = {
     borrador: { label: "Borrador", tono: "neutro" },
     revision: { label: "Por revisar", tono: "aviso" },
@@ -159,7 +161,7 @@
     if (texto(d.beneficiario, 120).length < 3) e.push("Escribe a quién se le paga.");
     if (!(monto > 0)) e.push("Escribe el monto.");
     else if (monto > MONTO_MAXIMO) e.push("El monto es demasiado grande.");
-    if (!MEDIANTE[d.mediante]) e.push("Elige si se paga por ACH o con cheque.");
+    if (!MEDIANTE[d.mediante]) e.push("Elige si se paga por ACH, con cheque o por transferencia.");
     if (texto(d.concepto, 300).length < 3) e.push("Escribe el concepto del pago.");
     if (d.mes && !/^\d{4}-(0[1-9]|1[0-2])$/.test(String(d.mes))) e.push("El mes que se paga no es válido.");
     const facturas = Array.isArray(d.facturas) ? d.facturas : [];
@@ -238,6 +240,62 @@
         categoria: it.categoria || "", concepto: it.concepto || "", aprobo: it.aprobo || "", monto: num(it.monto) || 0 })),
       consta: [{ que: `Reposición ${r.numero || ""} preparada`, por: r.created_by_nombre || "", fecha: r.fecha || "" }],
     };
+  }
+
+  // ── Lo que nace de Compras ─────────────────────────────────────────────
+  // Zuleika, 2026-12-03: "que Contabilidad seleccione una o varias órdenes
+  // de compra para gestionar una sola solicitud de pago, así como registrar
+  // abonos parciales o pagos totales". `ocs` = las órdenes (con id);
+  // `aplicacion` = [{ id, monto, factura }], cuánto se le paga a cada una, en
+  // la moneda de la orden. Si la orden no es en dólares, `monto` es lo que
+  // sale del banco en B/. y las órdenes van en el concepto.
+  function desdeCompras(ocs, aplicacion, { mediante = "", monto = null, concepto = "" } = {}) {
+    const porId = new Map((ocs || []).map((o) => [o.id, o]));
+    const dia = (t) => fechaPanama(msDe(t));
+    const filas = (aplicacion || []).map((a) => ({ oc: porId.get(a.id) || {}, monto: num(a.monto) || 0, factura: texto(a.factura, 40) }));
+    const primera = (filas[0] && filas[0].oc) || {};
+    const enDolares = (primera.moneda || "USD") === "USD";
+    const simbolo = enDolares ? "$" : (primera.moneda === "EUR" ? "€" : `${primera.moneda} `);
+    const plata = (n) => `${simbolo}${(Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const queEs = (f) => {
+      const total = Number(f.oc.total) || 0;
+      const antes = Number(f.oc.pagado) || 0;
+      if (centavos(f.monto) >= centavos(total)) return "pago total";
+      return centavos(antes + f.monto) >= centavos(total) ? `saldo (total de la orden ${plata(total)})` : `abono (total de la orden ${plata(total)})`;
+    };
+    const suma = filas.reduce((n, f) => n + centavos(f.monto), 0) / 100;
+    const numeros = filas.map((f) => `OC ${f.oc.numero || ""}`).join(", ");
+    const proveedor = (primera.proveedor && primera.proveedor.nombre) || "";
+    const adjuntos = [];
+    for (const f of filas) {
+      for (const a of (Array.isArray(f.oc.adjuntos) ? f.oc.adjuntos : [])) {
+        if (adjuntos.length < MAX_ADJUNTOS && a && a.path && !adjuntos.some((x) => x.path === a.path)) {
+          adjuntos.push({ path: String(a.path).slice(0, 300), tipo: texto(a.tipo, 60), nombre: texto(a.nombre, 80) });
+        }
+      }
+    }
+    return {
+      beneficiario: texto(proveedor, 120),
+      monto: enDolares ? suma : num(monto),
+      mediante,
+      concepto: texto(concepto, 300) || texto(enDolares
+        ? `Compra: ${numeros}`
+        : `Compra: ${filas.map((f) => `OC ${f.oc.numero || ""} ${plata(f.monto)} (${queEs(f)})`).join(", ")}`, 300),
+      mes: "",
+      solicitado_por: "",
+      facturas: enDolares ? filas.map((f) => ({ numero: f.factura, monto: f.monto,
+        descripcion: texto(`Orden de compra ${f.oc.numero || ""}: ${queEs(f)}`, 200) })) : [],
+      adjuntos,
+      consta: filas.filter((f) => f.oc.aprobacion).map((f) => ({ que: `Orden de compra ${f.oc.numero || ""} aprobada`,
+        por: f.oc.aprobacion.por_nombre || "", fecha: dia(f.oc.aprobacion.at) })),
+    };
+  }
+
+  // De dónde viene la solicitud, en palabras.
+  function origenTxt(origen) {
+    if (!origen) return "";
+    if (origen.tipo === "compras") return `Compras · ${origen.numero || ""}`;
+    return `Caja menuda · ${origen.numero || ""}`;
   }
 
   // ── El monto en letras ─────────────────────────────────────────────────
@@ -360,7 +418,7 @@
   const API = {
     CONFIG_DEFECTO, ROLES, MEDIANTE, ESTADOS, ABIERTAS, MAX_FACTURAS, MAX_ADJUNTOS, MAX_LOTE, MONTO_MAXIMO,
     num, dinero, fechaPanama, numero, numeroLote, config, configLista, puedePreparar, voboDe,
-    acciones, meToca, esperaA, validar, contenido, desdeGasto, desdeReposicion,
+    acciones, meToca, esperaA, validar, contenido, desdeGasto, desdeReposicion, desdeCompras, origenTxt,
     enLetras, fechaLarga, hoja, aviso,
   };
 

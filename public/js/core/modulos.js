@@ -41,7 +41,10 @@ window.MODULOS = (() => {
     // a los demás roles de este mapa.
     // "pagos" (solicitudes de pago, 2026-11-27): información financiera, solo
     // administración y contabilidad (así lo exigen también las reglas).
-    administrador: ["ordenes", "poc", "almacen", "inventario", "equipos", "pendientes", "facturacion", "caja", "pagos", "vendedores", "centro", "contratos", "cotizaciones", "piezas", "firma"],
+    // "compras" (órdenes de compra a proveedores, 2026-12-04): precios de
+    // compra, solo administración y contabilidad. Bodega recibe la mercancía
+    // en Almacén · Compras (compras/recibir.html), sin precios.
+    administrador: ["ordenes", "poc", "almacen", "inventario", "equipos", "pendientes", "facturacion", "caja", "pagos", "compras", "vendedores", "centro", "contratos", "cotizaciones", "piezas", "firma"],
     gerente:       ["ordenes", "poc", "almacen", "inventario", "equipos", "centro", "contratos", "cotizaciones", "firma"],
     // inventario perdió "centro" el 2026-09-03: bodega asigna los seriales de
     // las gestiones desde Almacén · Asignar, ya no desde la ficha del cliente.
@@ -49,7 +52,7 @@ window.MODULOS = (() => {
     // contratos: archivo de CONSULTA (Alberto 2026-09-28). centro (D17, Alberto
     // 2026-10-01): contabilidad ve Finanzas, Centro de gestión y Clientes — el
     // Centro ES la entrada a clientes; ahí entra de consulta (sin gestiones).
-    contabilidad:  ["facturacion", "caja", "pagos", "contratos", "centro", "firma"],
+    contabilidad:  ["facturacion", "caja", "pagos", "compras", "contratos", "centro", "firma"],
     vista:         ["ordenes", "poc", "firma"],
     tecnico:       ["ordenes", "poc", "firma"],
     // "no-devueltos" (2026-10-15): la jefa de taller cotiza la reposición de
@@ -121,6 +124,9 @@ window.MODULOS = (() => {
       { id: 'pagos', label: 'Solicitudes de pago', icon: 'file-check', href: '/pagos/index.html',
         subtitulo: 'Revisar, aprobar y pagar', beta: 'solicitudes_pago',
         keywords: 'solicitud solicitudes pago pagos proveedor ach cheque aprobar revisar vobo visto bueno lote factura' },
+      { id: 'compras', label: 'Compras', icon: 'shopping-cart', href: '/compras/index.html',
+        subtitulo: 'Órdenes de compra a proveedores', beta: 'compras',
+        keywords: 'compras orden de compra proveedor proveedores oc pedido importacion epcom hytera sepura recibir mercancia abono saldo' },
     ]},
   ];
 

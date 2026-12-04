@@ -5,6 +5,7 @@ const { db } = require("../lib/admin");
 const { escapeHtml } = require("../domain/emailRenderer");
 const { APP_BASE_URL } = require("../lib/inventario");
 const S = require("../domain/solicitudesPago");
+const Co = require("../domain/compras");
 
 /**
  * solicitudesPago — todo lo que le pasa a una solicitud de pago.
@@ -20,6 +21,9 @@ const S = require("../domain/solicitudesPago");
  *       crea (SP-0001) o corrige un borrador. `origen` = { tipo, id } la saca
  *       de caja menuda: "caja_gasto" (reembolso por ACH ya con el visto bueno
  *       del jefe) o "caja_reposicion" (el cheque que repone el fondo).
+ *       `origen` = { tipo: "compras", aplicacion: [{ id, monto, factura? }],
+ *       mediante, monto?, concepto? } la saca de una o varias órdenes de
+ *       compra del mismo proveedor: pago total o abono de cada una.
  *   { accion: "enviar",   ids, urgente? }             contabilidad → revisión
  *   { accion: "revisar",  ids }                       quien revisa → aprobación
  *   { accion: "aprobar",  ids }                       quien aprueba → Vo.Bo. (papel) o pago
@@ -90,8 +94,87 @@ async function avisar(paso, sps, ctx, uids) {
   }
 }
 
+// ── guardar desde Compras: una solicitud para una o varias órdenes ───────
+// Cada orden queda con su renglón en `pagos` ("en_solicitud"); al pagarse la
+// solicitud pasa a "pagado" y suma a `pagado` (así se ve el saldo de la orden).
+async function guardarDeCompras(yo, d) {
+  const o = d.origen || {};
+  const ap = (Array.isArray(o.aplicacion) ? o.aplicacion : [])
+    .map((a) => ({ id: a && a.id, monto: S.num(a && a.monto), factura: texto(a && a.factura, 40) }));
+  if (!ap.length || ap.length > 10 || ap.some((a) => !idOk(a.id) || !(a.monto > 0)) || new Set(ap.map((a) => a.id)).size !== ap.length) {
+    throw new HttpsError("invalid-argument", "Elige las órdenes de compra y cuánto se le paga a cada una.");
+  }
+  if (!S.MEDIANTE[o.mediante]) throw new HttpsError("invalid-argument", "Elige cómo se paga.");
+  const centavos = (v) => Math.round((Number(v) || 0) * 100);
+
+  return db.runTransaction(async (tx) => {
+    const ahora = Timestamp.now();
+    const firma = { por_uid: yo.uid, por_nombre: yo.nombre, at: ahora };
+    const snaps = await tx.getAll(...ap.map((a) => db.collection("compras").doc(a.id)));
+    const ocs = snaps.map((s) => (s.exists ? { id: s.id, ...s.data() } : null));
+    if (ocs.some((x) => !x)) throw new HttpsError("not-found", "Una de las órdenes de compra ya no existe. Recarga la lista.");
+    const proveedor = (ocs[0].proveedor && ocs[0].proveedor.nombre) || "";
+    const moneda = ocs[0].moneda || "USD";
+    ocs.forEach((oc, i) => {
+      if (!Co.acciones(oc, yo, {}).includes("pagar")) {
+        throw new HttpsError("failed-precondition", `La orden ${oc.numero || ""} no tiene saldo por solicitar, o todavía no se le ha enviado al proveedor.`);
+      }
+      if (((oc.proveedor && oc.proveedor.nombre) || "") !== proveedor || (oc.moneda || "USD") !== moneda) {
+        throw new HttpsError("failed-precondition", "Una solicitud de pago es para un solo proveedor y una sola moneda.");
+      }
+      if (centavos(ap[i].monto) > centavos(Co.porSolicitarDe(oc))) {
+        throw new HttpsError("failed-precondition", `A la orden ${oc.numero || ""} solo le quedan ${Co.dinero(Co.porSolicitarDe(oc), oc.moneda)} por solicitar.`);
+      }
+    });
+    const datos = S.desdeCompras(ocs, ap, { mediante: o.mediante, monto: o.monto, concepto: o.concepto });
+    if (moneda !== "USD" && !(datos.monto > 0)) {
+      throw new HttpsError("invalid-argument", "La orden no es en dólares: escribe cuánto sale del banco en B/.");
+    }
+    const errores = S.validar(datos);
+    if (errores.length) throw new HttpsError("invalid-argument", errores[0]);
+
+    const cRef = db.collection("contadores").doc("solicitudes_pago");
+    const c = await tx.get(cRef);
+    const n = (c.exists ? Number(c.data().ultimo) || 0 : 0) + 1;
+    const numero = S.numero(n);
+    const ref = col().doc();
+    const ordenes = ocs.map((oc) => `OC ${oc.numero || ""}`).join(", ");
+    tx.set(cRef, { ultimo: n, updated_at: FieldValue.serverTimestamp() }, { merge: true });
+    tx.set(ref, {
+      numero,
+      estado: "borrador",
+      urgente: false,
+      ...datos,
+      origen: { tipo: "compras", numero: ordenes,
+        aplicacion: ap.map((a, i) => ({ id: a.id, numero: ocs[i].numero || "", monto: a.monto, moneda })) },
+      preparado: firma,
+      historial: [{ ...firma, accion: "preparada", nota: `de ${ordenes}` }],
+      created_at: FieldValue.serverTimestamp(),
+      updated_at: FieldValue.serverTimestamp(),
+    });
+    ocs.forEach((oc, i) => {
+      tx.update(db.collection("compras").doc(oc.id), {
+        pagos: [...(Array.isArray(oc.pagos) ? oc.pagos : []),
+          { sp_id: ref.id, sp_numero: numero, monto: ap[i].monto, estado: "en_solicitud", por_nombre: yo.nombre, at: ahora }],
+        historial: FieldValue.arrayUnion({ ...firma, accion: "solicitud de pago", nota: `${numero} · ${Co.dinero(ap[i].monto, oc.moneda)}` }),
+        updated_at: FieldValue.serverTimestamp(),
+      });
+    });
+    return { id: ref.id, numero };
+  });
+}
+
+// Las órdenes de compra de una solicitud (dentro de la transacción).
+async function comprasDe(tx, sp) {
+  const ap = sp.origen && sp.origen.tipo === "compras" && Array.isArray(sp.origen.aplicacion) ? sp.origen.aplicacion.filter((a) => idOk(a.id)) : [];
+  if (!ap.length) return [];
+  const snaps = await tx.getAll(...ap.map((a) => db.collection("compras").doc(a.id)));
+  return snaps.filter((s) => s.exists).map((s) => ({ id: s.id, ...s.data() }));
+}
+
 // ── guardar: crear o corregir un borrador ────────────────────────────────
 async function guardar(yo, d) {
+  if (!d.id && d.origen && d.origen.tipo === "compras") return guardarDeCompras(yo, d);
   const origen = d.origen && ["caja_gasto", "caja_reposicion"].includes(d.origen.tipo) && idOk(d.origen.id)
     ? { tipo: d.origen.tipo, id: d.origen.id } : null;
   if (d.id != null && !idOk(d.id)) throw new HttpsError("invalid-argument", "Solicitud inválida.");
@@ -272,9 +355,23 @@ async function pagar(yo, d, cfg) {
     if (!S.acciones(sp, yo, cfg).includes("pagar")) throw new HttpsError("failed-precondition", `${sp.numero || "La solicitud"} todavía no está para pagar.`);
     const gRef = sp.origen && sp.origen.tipo === "caja_gasto" ? db.collection("caja_menuda").doc(sp.origen.id) : null;
     const g = gRef ? await tx.get(gRef) : null;
+    const ocs = await comprasDe(tx, sp);
     const ahora = Timestamp.now();
     const firma = { por_uid: yo.uid, por_nombre: yo.nombre, at: ahora };
     const nota = `${S.MEDIANTE[sp.mediante] || ""} ${referencia}`.trim();
+    // Cada orden de compra anota su pago y baja su saldo.
+    for (const oc of ocs) {
+      const pagos = (Array.isArray(oc.pagos) ? oc.pagos : []).map((p) => (p && p.sp_id === sp.id
+        ? { ...p, estado: "pagado", fecha, referencia, metodo: sp.mediante } : p));
+      const pagado = pagos.filter((p) => p && p.estado === "pagado").reduce((n, p) => n + Math.round((Number(p.monto) || 0) * 100), 0) / 100;
+      const mio = pagos.find((p) => p && p.sp_id === sp.id);
+      tx.update(db.collection("compras").doc(oc.id), {
+        pagos, pagado,
+        saldada: Math.round(pagado * 100) >= Math.round(Co.totalDe(oc) * 100),
+        historial: FieldValue.arrayUnion({ ...firma, accion: "pago registrado", nota: `${sp.numero} · ${mio ? Co.dinero(mio.monto, oc.moneda) : ""} · ${nota}` }),
+        updated_at: FieldValue.serverTimestamp(),
+      });
+    }
     tx.update(ref, {
       estado: "pagada",
       pago: { ...firma, fecha, metodo: sp.mediante, referencia, comprobante: cp },
@@ -303,7 +400,16 @@ async function anular(yo, d, cfg) {
     if (!s.exists) throw new HttpsError("not-found", "Esa solicitud ya no existe.");
     const sp = { id: s.id, ...s.data() };
     if (!S.acciones(sp, yo, cfg).includes("anular")) throw new HttpsError("failed-precondition", "Solo se anula un borrador. Si ya se envió, que la devuelvan primero.");
+    const ocs = await comprasDe(tx, sp);
     const firma = { por_uid: yo.uid, por_nombre: yo.nombre, at: Timestamp.now() };
+    // Las órdenes de compra recuperan ese monto para otra solicitud.
+    for (const oc of ocs) {
+      tx.update(db.collection("compras").doc(oc.id), {
+        pagos: (Array.isArray(oc.pagos) ? oc.pagos : []).filter((p) => !(p && p.sp_id === sp.id)),
+        historial: FieldValue.arrayUnion({ ...firma, accion: "solicitud de pago anulada", nota: sp.numero || "" }),
+        updated_at: FieldValue.serverTimestamp(),
+      });
+    }
     tx.update(ref, {
       estado: "anulada",
       anulacion: { ...firma, motivo },

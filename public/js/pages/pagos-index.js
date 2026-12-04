@@ -59,6 +59,9 @@
   };
   const inicioDelMes = () => { const [y, m] = mes.split('-').map(Number); return new Date(y, m - 1, 1); };
   const suma = (lista) => lista.reduce((n, s) => n + Math.round((Number(s.monto) || 0) * 100), 0) / 100;
+  // Cómo se dice cada medio en la pantalla, y qué número lo respalda.
+  const MED_TXT = { ach: 'ACH', cheque: 'Cheque', transferencia: 'Transferencia' };
+  const REF_TXT = { ach: 'Número de transacción del banco', cheque: 'Número del cheque', transferencia: 'Número de la transferencia' };
   const chip = (s) => { const e = C().ESTADOS[s.estado] || { label: s.estado, tono: 'neutro' }; return `<span class="bj-chip bj-chip--${e.tono}">${esc(e.label)}</span>`; };
   const fallo = (e) => { console.error('[pagos]', e); Toast.show(e?.message || 'No se pudo guardar.', 'bad'); };
   const iconos = (root) => { if (window.lucide?.createIcons) lucide.createIcons({ nodes: [root] }); };
@@ -299,7 +302,7 @@
     }
     const facturas = (s.facturas || []).length ? `<table class="sp-tabla"><thead><tr><th>Factura</th><th>Descripción</th><th class="num">Monto</th></tr></thead><tbody>
       ${s.facturas.map(x => `<tr><td>${esc(x.numero || '—')}</td><td>${esc(x.descripcion || '')}</td><td class="num">${d(x.monto)}</td></tr>`).join('')}</tbody></table>` : '';
-    const origen = s.origen ? `Caja menuda · ${esc(s.origen.numero || '')}` : '';
+    const origen = esc(C().origenTxt(s.origen));
     const hist = (s.historial || []).map(h =>
       `<li><b>${esc(h.accion || '')}</b> · ${esc(h.por_nombre || '')} <span>${fHora(h.at)}</span>${h.nota ? `<em>${esc(h.nota)}</em>` : ''}</li>`).join('');
     return `<div class="cm-det" data-sp-det="${esc(s.id)}">
@@ -354,7 +357,7 @@
       ? { beneficiario: previo.beneficiario || '', monto: previo.monto, mediante: previo.mediante, concepto: previo.concepto || '', mes: previo.mes || '',
           solicitado_por: previo.solicitado_por || '', facturas: (previo.facturas || []).map(x => ({ ...x })), adjuntos: [...(previo.adjuntos || [])] }
       : { beneficiario: '', monto: '', mediante: semilla?.mediante || 'ach', concepto: '', mes: semilla?.mes || '', solicitado_por: '', facturas: [], adjuntos: [] };
-    const fijo = !!previo?.origen; // nació de caja menuda: el monto y el concepto son los del gasto
+    const fijo = !!previo?.origen; // nació de caja menuda o de una orden de compra: el monto y el concepto vienen de allá
     const dis = fijo ? ' disabled' : '';
     const filaFactura = (x = {}) => `<div class="sp-fac">
         <input type="text" class="form-input" data-fac="numero" placeholder="N.º de factura" maxlength="40" value="${esc(x.numero || '')}"${dis}>
@@ -362,11 +365,13 @@
         <input type="text" inputmode="decimal" class="form-input" data-fac="monto" placeholder="0.00" value="${x.monto != null && x.monto !== '' ? esc(x.monto) : ''}"${dis}>
         ${fijo ? '' : '<button type="button" class="sp-fac-x" data-fac-quitar aria-label="Quitar factura">×</button>'}</div>`;
     const html = `<div class="cm-form">
-      ${fijo ? `<p class="cm-aviso cm-aviso--info">Viene de caja menuda (${esc(previo.origen.numero || '')}): el monto y el concepto son los del gasto. Aquí completas el mes y los adjuntos.</p>` : ''}
+      ${fijo ? `<p class="cm-aviso cm-aviso--info">${previo.origen.tipo === 'compras'
+        ? `Viene de Compras (${esc(previo.origen.numero || '')}): el proveedor, el monto y el concepto son los de la orden. Para cambiarlos, anula esta solicitud y pídela de nuevo desde la orden. Aquí completas el mes y los adjuntos.`
+        : `Viene de caja menuda (${esc(previo.origen.numero || '')}): el monto y el concepto son los del gasto. Aquí completas el mes y los adjuntos.`}</p>` : ''}
       <label class="cm-campo"><span>Páguese a la orden de</span>
         <input type="text" id="spBenef" class="form-input" maxlength="120" placeholder="Proveedor o persona" value="${esc(f.beneficiario)}"${dis}></label>
-      <div class="cm-seg sp-seg" role="radiogroup" aria-label="Mediante">
-        ${Object.entries(C().MEDIANTE).map(([k, v]) => `<button type="button" class="cm-seg-btn${f.mediante === k ? ' is-on' : ''}" data-sp-med="${k}"${dis}><b>${esc(v === 'CHEQUE' ? 'Cheque' : v)}</b></button>`).join('')}
+      <div class="cm-seg sp-seg sp-seg3" role="radiogroup" aria-label="Mediante">
+        ${Object.entries(C().MEDIANTE).map(([k, v]) => `<button type="button" class="cm-seg-btn${f.mediante === k ? ' is-on' : ''}" data-sp-med="${k}"${dis}><b>${esc(MED_TXT[k] || v)}</b></button>`).join('')}
       </div>
       <label class="cm-campo"><span>En concepto de</span>
         <input type="text" id="spConcepto" class="form-input" maxlength="300" placeholder="Ej.: alquiler de oficina 5A, noviembre" value="${esc(f.concepto)}"${dis}></label>
@@ -466,14 +471,13 @@
   // ── Registrar el pago ───────────────────────────────────────────────────
   async function hojaPagar(s) {
     let cp = null, subiendo = false;
-    const cheque = s.mediante === 'cheque';
     const res = await Modal.sheet({
       title: `Registrar el pago de ${s.numero || ''}`, icon: 'banknote', size: 'sm',
       html: `<div class="cm-form">
-        <p class="cm-aviso cm-aviso--info">${esc(s.beneficiario || '')} · <b>${d(s.monto)}</b> por ${esc(cheque ? 'cheque' : 'ACH')}.</p>
+        <p class="cm-aviso cm-aviso--info">${esc(s.beneficiario || '')} · <b>${d(s.monto)}</b> por ${esc(MED_TXT[s.mediante] === 'ACH' ? 'ACH' : String(MED_TXT[s.mediante] || 'ACH').toLowerCase())}.</p>
         <label class="cm-campo"><span>Fecha del pago</span>
           <input type="date" id="spPagoFecha" class="form-input" max="${FMT.hoyISOPanama()}" value="${FMT.hoyISOPanama()}"></label>
-        <label class="cm-campo"><span>${cheque ? 'Número del cheque' : 'Número de transacción del banco'}</span>
+        <label class="cm-campo"><span>${esc(REF_TXT[s.mediante] || REF_TXT.ach)}</span>
           <input type="text" id="spPagoRef" class="form-input" maxlength="60" autocomplete="off"></label>
         <div class="cm-campo"><span>Comprobante <em>(opcional)</em></span>
           <div class="cm-fotos-lista" id="spPagoCp"></div>
@@ -497,7 +501,7 @@
         if (action !== 'ok') return action;
         if (subiendo) { Toast.show('Espera a que termine de subir el comprobante.', 'warn'); return false; }
         const referencia = root.querySelector('#spPagoRef').value.trim();
-        if (!referencia) { Toast.show(cheque ? 'Escribe el número del cheque.' : 'Escribe el número de transacción del banco.', 'warn'); return false; }
+        if (!referencia) { Toast.show(`Falta: ${(REF_TXT[s.mediante] || REF_TXT.ach).toLowerCase()}.`, 'warn'); return false; }
         const btn = root.querySelector('[data-sheet-action="ok"]');
         btn.disabled = true;
         try { return await S().llamar('pagar', { id: s.id, fecha: root.querySelector('#spPagoFecha').value, referencia, comprobante: cp }); }

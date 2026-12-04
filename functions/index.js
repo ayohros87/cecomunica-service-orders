@@ -97,6 +97,7 @@ exports.recordatorioOperativo         = require("./src/triggers/scheduled/record
 exports.manageUser                    = require("./src/callable/manageUser");
 exports.cajaMenudaReponer             = require("./src/callable/cajaMenudaReponer");
 exports.solicitudesPago               = require("./src/callable/solicitudesPago");
+exports.compras                       = require("./src/callable/compras");
 exports.rebuildContractCache          = require("./src/callable/rebuildContractCache");
 exports.runBackfill                   = require("./src/callable/runBackfill");
 exports.previewEmail                  = require("./src/callable/previewEmail");

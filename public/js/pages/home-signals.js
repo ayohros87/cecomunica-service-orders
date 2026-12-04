@@ -437,6 +437,15 @@ window.HomeSignals = (() => {
       nuevo: { hasta: '2026-12-31', nota: 'Los gastos de caja menuda que esperan por ti.' },
       count: () => Layout.toca().then(T => T.contar({ fresco: true })).then(t => (t ? t.caja : 0)),
     },
+    // Órdenes de compra que esperan por ti (2026-12-04): por aprobar, o
+    // tuyas en borrador o aprobadas sin mandar al proveedor.
+    CMP: {
+      modulo: 'compras', icon: 'shopping-cart', moreIsBad: true,
+      label: 'Compras que te tocan', sub: 'órdenes de compra',
+      href: 'compras/index.html',
+      nuevo: { hasta: '2027-01-31', nota: 'Las órdenes de compra a proveedores que esperan por ti.' },
+      count: () => Layout.toca().then(T => T.contar({ fresco: true })).then(t => (t ? t.compras || 0 : 0)),
+    },
   };
 
   // Rol efectivo → señales (hasta 8; la rejilla se ajusta con data-n, ver
@@ -470,7 +479,7 @@ window.HomeSignals = (() => {
     // (SEGUIMIENTO, abajo): se ven, no compiten.
     // PAG y CAJ (2026-12-03): lo que espera su aprobación en solicitudes de
     // pago y en caja menuda, junto a las otras cosas que aprueba.
-    administrador:     ['APR', 'SAP', 'PAG', 'CAJ', 'FAV', 'COM', 'OPC', 'S1', 'EST', 'S4Q', 'LPC', 'S7', 'FIRV', 'REGV', 'REGG'],
+    administrador:     ['APR', 'SAP', 'PAG', 'CMP', 'CAJ', 'FAV', 'COM', 'OPC', 'S1', 'EST', 'S4Q', 'LPC', 'S7', 'FIRV', 'REGV', 'REGG'],
     // gerencia también aprueba gestiones (misma regla que el Centro): la señal
     // unificada le trae las dos colas, antes solo veía contratos.
     // S1 (por asignar) solo para quien PUEDE asignar técnico ('asignar-tecnico'
@@ -503,7 +512,7 @@ window.HomeSignals = (() => {
     vista:             ['S1', 'S3', 'S4'],
     // Contabilidad (D17, 2026-10-01): sus dos colas de Finanzas en vez de un
     // home vacío. El gate de módulo ('facturacion') ya es suyo.
-    contabilidad:      ['PAG', 'CAJ', 'FAV', 'COM'],
+    contabilidad:      ['PAG', 'CMP', 'CAJ', 'FAV', 'COM'],
   };
 
   // Por rol: señales que se quitan (en vez de ir a "Al día") cuando están
@@ -533,7 +542,7 @@ window.HomeSignals = (() => {
   const AUTO_ABRIR = { tecnico: 'S5', tecnico_operativo: 'S5' };
   const GRUPOS = {
     administrador: [
-      { t: 'Aprobar', ids: ['APR', 'SAP', 'PAG', 'CAJ'] },
+      { t: 'Aprobar', ids: ['APR', 'SAP', 'PAG', 'CMP', 'CAJ'] },
       { t: 'Facturación', ids: ['FAV', 'COM'] },
       { t: 'Mis cosas', ids: ['S7', 'FIRV', 'REGV'] },
     ],
@@ -554,7 +563,7 @@ window.HomeSignals = (() => {
     S9: 'Sin stock', LPC: 'Lotes PoC',
     S13: 'Por inspeccionar', S14: 'Por clasificar', S15: 'Seriales por asignar',
     ADB: 'Apartados', REGV: 'Por regularizar', REGG: 'Por regularizar',
-    FAV: 'Sin facturar', COM: 'Comisiones', PAG: 'Pagos', CAJ: 'Caja menuda',
+    FAV: 'Sin facturar', COM: 'Comisiones', PAG: 'Pagos', CAJ: 'Caja menuda', CMP: 'Compras',
   };
   const _esMovil = () => !!window.matchMedia?.(MOVIL).matches;
 

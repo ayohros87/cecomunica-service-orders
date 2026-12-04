@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link rel="preconnect" href="https://www.gstatic.com">
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="dns-prefetch" href="https://securetoken.googleapis.com">
+  <link rel="preload" href="/brand/fonts/ibm-plex-sans-400-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/brand/fonts/barlow-700-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/svg+xml" href="/brand/cecomunica-monogram.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0B2A47">
+  <meta charset="UTF-8">
+  <title>Compras - Cecomunica</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="../css/ceco-ui.css">
+  <link rel="stylesheet" href="../css/ceco-rail.css">
+  <link rel="stylesheet" href="../css/bandeja.css">
+  <link rel="stylesheet" href="../css/caja.css">
+  <link rel="stylesheet" href="../css/pagos.css">
+  <link rel="stylesheet" href="../css/compras.css">
+
+  <script src="../js/core/modulos.js"></script>
+  <script src="../js/ui/beta.js"></script>
+  <script src="../js/core/layout.js"></script>
+  <script src="../js/core/roles.js"></script>
+  <script src="../js/core/formatting.js"></script>
+  <script type="module" src="/js/entry/compras-index.js"></script>
+</head>
+<body class="sp-pag oc-pag">
+  <div class="cc-app">
+  <div id="rail-mount"></div>
+  <div class="cc-work">
+
+<div id="topbar-mount"></div>
+<script>
+  Layout.renderTopbarFor('index', {
+    title: '<i data-lucide="shopping-cart"></i> Compras' + (window.Beta ? Beta.chip('compras') : ''),
+    actions: [{ id: 'ocNueva', cls: 'btn-accent btn-sm sp-nueva-top', label: '<i data-lucide="plus"></i> Nueva orden' }],
+    menu: [
+      { id: 'ocProveedores', label: '<i data-lucide="building-2"></i> Proveedores' },
+      { id: 'ocExcel', label: '<i data-lucide="file-spreadsheet"></i> Excel de compras' },
+      { id: 'ocConfig', label: '<i data-lucide="settings-2"></i> Quién aprueba' },
+    ],
+  });
+</script>
+
+<!-- Compras: órdenes de compra a proveedores (2026-12-04). La misma armazón
+     de Solicitudes de pago: filtros por paso, la lista a la izquierda y la
+     orden completa a la derecha (en el teléfono, en una hoja). Aquí se ven
+     los precios: solo administración y contabilidad. Bodega recibe en
+     compras/recibir.html, sin precios. -->
+<div class="app-wrap app-wrap--full sp-wrap">
+  <p class="cm-aviso sp-aviso" id="ocAviso" hidden></p>
+  <div class="bj-barra">
+    <div class="bj-filtros" id="ocFiltros" role="tablist" aria-label="Filtrar"></div>
+    <span class="push"></span>
+    <span class="cc-mes-grupo" id="ocMesGrupo" hidden>
+      <input type="month" id="ocMesVer" class="form-input cc-mes" title="Mes de las terminadas" aria-label="Mes">
+    </span>
+    <button type="button" class="btn btn-accent btn-sm sp-nueva-movil" id="ocNuevaM"><i data-lucide="plus"></i> Nueva orden</button>
+  </div>
+  <div class="sp-dos">
+    <div id="ocLista"><div class="cm-vacio">Cargando…</div></div>
+    <aside class="sp-detalle" id="ocDetalle"><div class="sp-detalle-vacio">Elige una orden para verla completa.</div></aside>
+  </div>
+</div>
+<div class="sp-barra" id="ocBarra" hidden></div>
+
+  </div> <!-- /cc-work -->
+  </div> <!-- /cc-app -->
+  <script>document.addEventListener('DOMContentLoaded', () => Layout.initRail('compras'));</script>
+</body>
+</html>

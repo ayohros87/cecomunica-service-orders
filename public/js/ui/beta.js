@@ -27,6 +27,10 @@
         hasta: '2027-01-31',
         nota: 'Módulo nuevo, en prueba (beta hasta el 31 de enero): si algo no cuadra, avísale a Alberto.',
       },
+      compras: {
+        hasta: '2027-01-31',
+        nota: 'Módulo nuevo, en prueba (beta hasta el 31 de enero): si algo no cuadra, avísale a Alberto.',
+      },
     },
 
     activa(clave, hoy = new Date()) {

@@ -482,7 +482,7 @@ await visor.close();
 // El inicio: las dos tarjetas en prueba llevan el chip, y ninguna otra.
 await che.ir('/index.html', { esperar: 2500 });
 const chips = await che.page.$$eval('#gridModulos .mcard', cs => cs.filter(c => c.querySelector('.beta-chip')).map(c => c.dataset.mod).join('|'));
-ok(chips === 'caja|pagos', `en el inicio el chip Beta sale en Caja menuda y Solicitudes de pago (${chips})`);
+ok(chips === 'caja|pagos|compras', `en el inicio el chip Beta sale en Caja menuda, Solicitudes de pago y Compras (${chips})`);
 await che.captura('10-inicio-beta');
 
 const errs = [che, albE, zul, alb, mar].flatMap(s => s.errores).filter(e => !/favicon/.test(e));
