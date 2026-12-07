@@ -98,6 +98,9 @@ exports.manageUser                    = require("./src/callable/manageUser");
 exports.cajaMenudaReponer             = require("./src/callable/cajaMenudaReponer");
 exports.solicitudesPago               = require("./src/callable/solicitudesPago");
 exports.compras                       = require("./src/callable/compras");
+// Lunes a viernes 8:00: a cada quien, lo que espera su revisión o aprobación
+// desde el día anterior en Solicitudes de pago, Compras y Caja menuda.
+exports.recordatorioAprobaciones      = require("./src/triggers/scheduled/recordatorioAprobaciones");
 exports.rebuildContractCache          = require("./src/callable/rebuildContractCache");
 exports.runBackfill                   = require("./src/callable/runBackfill");
 exports.previewEmail                  = require("./src/callable/previewEmail");
