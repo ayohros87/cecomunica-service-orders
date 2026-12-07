@@ -4,9 +4,10 @@
  *   1) empresa/compras: quién aprueba. La regla es de Zuleika (correo del
  *      2026-12-03): "Solo el Gerente General puede aprobar cualquier monto de
  *      las compras. la gerente administrativa solo aprueba compras hasta el
- *      monto de 500". Las que prepara la propia gerente administrativa suben
- *      al gerente general (menor_aprueba_propias: false) hasta que se decida
- *      otra cosa; se cambia en Compras → Más → Quién aprueba.
+ *      monto de 500". Las que prepara la propia gerente administrativa las
+ *      aprueba ella si están en su tope (menor_aprueba_propias: true;
+ *      Alberto, 2026-12-07: "si esta en su tope ella misma la puede enviar").
+ *      Se cambia en Compras → Más → Quién aprueba.
  *   2) proveedores: los cinco que nombró, con las condiciones que traen sus
  *      órdenes de muestra (EPCOM, Sepura, Multitek, Hytera). De United Radio
  *      solo se sabe el nombre.
@@ -65,11 +66,11 @@ const PROVEEDORES = [
   }
   const ref = db.doc("empresa/compras");
   const actual = (await ref.get()).data() || {};
-  const cfg = C.config({ aprobador_uid: gg[0].uid, aprobador_menor_uid: ga[0].uid, tope_menor: 500, menor_aprueba_propias: false });
+  const cfg = C.config({ aprobador_uid: gg[0].uid, aprobador_menor_uid: ga[0].uid, tope_menor: 500, menor_aprueba_propias: true });
   if (actual.aprobador_uid) {
     console.log("empresa/compras ya tiene aprobador; no se toca:", JSON.stringify(C.config(actual)));
   } else {
-    console.log(`empresa/compras ← cualquier monto: ${gg[0].nombre}; hasta $${cfg.tope_menor}: ${ga[0].nombre}; las propias de ella: suben`);
+    console.log(`empresa/compras ← cualquier monto: ${gg[0].nombre}; hasta $${cfg.tope_menor}: ${ga[0].nombre}, también las que ella prepara`);
     if (WRITE) await ref.set({ ...cfg, updated_at: TS(), updated_by: "siembra-compras" }, { merge: true });
   }
 
