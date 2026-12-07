@@ -283,7 +283,7 @@
       document.getElementById('fCedula').value = s.representante?.cedula || '';
       document.getElementById('fDocTipo').value = s.representante?.doc_tipo === 'pasaporte' ? 'pasaporte' : 'cedula';
       document.getElementById('fAceptaTxt').textContent = s.declaracion
-        || `Declaro que he leído el contrato ${s.contrato_id || ''} y acepto sus términos y condiciones en nombre de ${s.cliente_nombre || 'la empresa'}.`;
+        || `Declaro que he leído el contrato ${s.contrato_id || ''} y acepto sus términos y condiciones en nombre de ${(s.cliente_nombre || 'la empresa').replace(/\.\s*$/, '')}.`;
       this.pintarDocumento(s);
       // Candado de lectura (2026-08-31): la aceptación se habilita solo
       // después de ABRIR el documento completo — nadie firma lo que no vio.

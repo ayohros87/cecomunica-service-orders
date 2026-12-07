@@ -82,7 +82,7 @@ Object.assign(window.Centro, {
               clausulas_html: ContratoV2Texto.clausulasHtml,
             } : {}),
           },
-          declaracion: `Declaro que he leído el contrato ${c.contrato_id || c.id} COMPLETO en esta página (secciones 1–4 y cláusulas 5–18) y acepto sus términos y condiciones en nombre de ${c.cliente_nombre || this.cliente.nombre || 'la empresa'}.`,
+          declaracion: `Declaro que he leído el contrato ${c.contrato_id || c.id} COMPLETO en esta página (secciones 1–4 y cláusulas 5–18) y acepto sus términos y condiciones en nombre de ${(c.cliente_nombre || this.cliente.nombre || 'la empresa').replace(/\.\s*$/, '')}.`,
           resumen: {
             tipo_contrato: c.tipo_contrato || '', duracion: this._durTxt(c),
             equipos: (c.equipos || []).map(l => ({ modelo: l.modelo || '', cantidad: Number(l.cantidad || 0), precio: Number(l.precio || 0), ...(l.modalidad ? { modalidad: l.modalidad } : {}) })),
@@ -543,10 +543,10 @@ Object.assign(window.Centro, {
             ? `Declaro que acepto ${[
                 (a.cargos || []).length ? `los cargos del anexo ${gid} (${(a.cargos || []).map(c => `${c.concepto} $${Number(c.monto || 0).toFixed(2)}${c.recurrente ? '/mes' : ''} × ${c.cantidad}`).join('; ')})` : '',
                 (a.ajustes_precio || []).length ? `el ajuste de tarifa de ${a.ajustes_precio.length} línea(s): ${a.ajustes_precio.map(x => `${x.modelo} de $${Number(x.precio_anterior).toFixed(2)} a $${Number(x.precio_nuevo).toFixed(2)}/mes`).join('; ')}` : '',
-              ].filter(Boolean).join(' y ')} al contrato ${a.contrato_id || ''} en nombre de ${g.cliente_nombre || 'la empresa'}.`
+              ].filter(Boolean).join(' y ')} al contrato ${a.contrato_id || ''} en nombre de ${(g.cliente_nombre || 'la empresa').replace(/\.\s*$/, '')}.`
             : a.es_regularizacion
             ? `Declaro que los equipos del anexo ${gid} (${(a.regulariza_seriales || []).map(s => s.serial).join(', ')}) están en poder de ${g.cliente_nombre || 'la empresa'} y acepto su incorporación al contrato ${a.contrato_id || ''} con las tarifas indicadas.`
-            : `Declaro que he leído el anexo de aumento ${gid} al contrato ${a.contrato_id || ''} y acepto sus términos y condiciones en nombre de ${g.cliente_nombre || 'la empresa'}.`,
+            : `Declaro que he leído el anexo de aumento ${gid} al contrato ${a.contrato_id || ''} y acepto sus términos y condiciones en nombre de ${(g.cliente_nombre || 'la empresa').replace(/\.\s*$/, '')}.`,
           representante: {
             nombre: this.cliente.representante || '',
             cedula: this.cliente.representante_cedula || '',

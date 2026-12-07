@@ -136,6 +136,21 @@ test("/firmar/ arma el documento con el módulo compartido y pide el correo del 
   assert.match(html, /\{ email: correo\.slice\(0, 120\) \}/, "el correo del firmante no viaja con la firma");
 });
 
+// 2026-12-07, primera firma real con la copia en PDF: la declaración salió
+// «…en nombre de C COMUNICA, S.A..». La declaración queda congelada en la
+// solicitud y se imprime en la constancia: se arregla donde se redacta.
+test("la declaración que acepta el firmante no termina en '..' si el cliente es 'X, S.A.'", () => {
+  const sinPunto = ".replace(/\\.\\s*$/, '')}.`";
+  const centro = leer("public", "js", "pages", "centro-firma.js");
+  assert.equal(centro.split("en nombre de ${").length - 1, 3, "cambió cuántas declaraciones redacta el Centro: revisa esta prueba");
+  assert.equal(centro.split(sinPunto).length - 1, 3, "una declaración del Centro pega el punto final a un nombre que ya lo trae");
+  const pagina = leer("public", "firmar", "index.html");
+  assert.equal(pagina.split("en nombre de ${").length - 1, 1);
+  assert.equal(pagina.split(sinPunto).length - 1, 1, "la declaración de respaldo de /firmar/ pega el punto final a un nombre que ya lo trae");
+  assert.equal("C COMUNICA, S.A.".replace(/\.\s*$/, "") + ".", "C COMUNICA, S.A.");
+  assert.equal("ACME".replace(/\.\s*$/, "") + ".", "ACME.");
+});
+
 test("anexo: un cliente cuyo nombre termina en punto no deja '..' en el documento", () => {
   assert.match(backend.cuerpoHtml(anexo({ cliente_nombre: "ACME, S.A." })), /<b>ACME, S\.A\.<\/b> INTRO/);
   assert.match(backend.cuerpoHtml(anexo({ cliente_nombre: "ACME" })), /<b>ACME<\/b>\. INTRO/);
