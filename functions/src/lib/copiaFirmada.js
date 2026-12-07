@@ -12,7 +12,9 @@
 //   2. Arma el PDF desde el texto CONGELADO de la solicitud y lo guarda en
 //      Storage (`firmas_constancia/{sid}/…` — sin regla = nadie lo lee desde
 //      el navegador; se adjunta por URL firmada).
-//   3. Encola el correo a quien firmó y al correo de la ficha.
+//   3. Encola el correo a quien firmó y al correo de la ficha, con ventas en
+//      copia OCULTA (2026-12-07): la casa se queda con el mismo correo y el
+//      mismo PDF que recibió el cliente, sin que el cliente vea el buzón.
 //   4. Deja en `copia_cliente` cómo terminó. La solicitud se lee SIN sesión
 //      (enlace portador): ahí NO se guardan las direcciones, solo cuántas.
 //
@@ -30,7 +32,7 @@ const URL_DIAS = 7;
 const INLINE_MAX_BYTES = 500 * 1024;
 
 async function enviarCopia(sid, deps) {
-  const { db, bucket, htmlAPdf, encolarCorreo, registrarEvento, ahora, appBaseUrl, logger } = deps;
+  const { db, bucket, htmlAPdf, encolarCorreo, registrarEvento, copiaOculta, ahora, appBaseUrl, logger } = deps;
   const ref = db.collection("firma_solicitudes").doc(sid);
 
   // 1 · Reserva.
@@ -107,8 +109,20 @@ async function enviarCopia(sid, deps) {
       logger.info("[copiaFirmada] nadie a quien enviar la copia", { sid, cliente: s.cliente_id || null });
     } else {
       const m = C.correoCopia(s, { sid, appBaseUrl, conPdf: !!adjunto, cliente, hash: s.hash });
+      // Copia oculta a la casa. Si el buzón no se puede leer, la copia del
+      // cliente sale igual: lo que no puede faltar es SU correo.
+      let oculta = [];
+      if (copiaOculta) {
+        try {
+          const yaVan = new Set(para.map((e) => e.toLowerCase()));
+          oculta = [...new Set(String((await copiaOculta()) || "").split(/[,;]/)
+            .map((e) => e.trim().toLowerCase()).filter(C.correoValido))]
+            .filter((e) => !yaVan.has(e));
+        } catch (e) { logger.warn("[copiaFirmada] copia oculta no resuelta", { sid, message: e.message }); }
+      }
       fin.mail_id = await encolarCorreo({
         to: para.join(","), cc: null,
+        ...(oculta.length ? { bcc: oculta.join(",") } : {}),
         subject: m.subject, preheader: m.preheader, bodyContent: m.bodyContent,
         ctaUrl: m.ctaUrl, ctaLabel: m.ctaLabel,
         ...(adjunto ? { attachments: [adjunto] } : {}),

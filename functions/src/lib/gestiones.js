@@ -121,10 +121,13 @@ async function aprobacionesTo() {
 // `attachments` (2026-11-30, copia firmada del cliente): formato de nodemailer.
 // lib/mail.sanitizeAttachments solo deja pasar `content` en línea o un `path`
 // https de Firebase Storage.
-async function encolarCorreo({ to, cc, subject, preheader, bodyContent, ctaUrl, ctaLabel, meta, attachments }) {
+// `bcc` (2026-12-07): copia oculta — ventas recibe lo mismo que el cliente sin
+// que el cliente vea el buzón interno.
+async function encolarCorreo({ to, cc, bcc, subject, preheader, bodyContent, ctaUrl, ctaLabel, meta, attachments }) {
   const ref = await db.collection("mail_queue").add({
     to,
     cc: cc || null,
+    ...(bcc ? { bcc } : {}),
     subject, preheader, bodyContent,
     ctaUrl, ctaLabel,
     ...(Array.isArray(attachments) && attachments.length ? { attachments } : {}),

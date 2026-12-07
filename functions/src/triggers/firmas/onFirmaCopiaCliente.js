@@ -30,6 +30,7 @@ module.exports = onDocumentUpdated(
       htmlAPdf,
       encolarCorreo: G.encolarCorreo,
       registrarEvento: G.registrarEvento,
+      copiaOculta: G.aprobacionesTo, // ventas, en CCO
       ahora: () => admin.firestore.Timestamp.now(),
       appBaseUrl: APP_BASE_URL,
       logger,

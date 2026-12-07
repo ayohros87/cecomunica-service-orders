@@ -213,7 +213,7 @@ async function avisoCopiaHtml(sid, s) {
     const para = destinatariosCopia(cli?.exists ? cli.data() : null, s.firma);
     if (para.length) {
       return `<p style="margin:10px 0 0;font:13px/1.5 Arial,sans-serif;color:#374151;">La copia firmada, con el PDF
-        adjunto, le llega al cliente a: <b>${para.map(G.escapeHtml).join(", ")}</b>.</p>`;
+        adjunto, le llega al cliente a: <b>${para.map(G.escapeHtml).join(", ")}</b>. Ventas recibe ese mismo correo en copia oculta.</p>`;
     }
     return `<p style="margin:10px 0 0;font:13px/1.5 Arial,sans-serif;color:#92400e;"><b>El cliente no recibió su copia:</b>
       la ficha no tiene correo y quien firmó no dejó uno. Hazle llegar este enlace, que es su copia:

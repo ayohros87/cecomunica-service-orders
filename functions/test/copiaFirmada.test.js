@@ -224,3 +224,42 @@ test("el PDF del contrato lleva su verificación pública; el del anexo no inven
   assert.equal((await enviarCopia("S1", s.deps)).con_pdf, true);
   assert.doesNotMatch(html, /Verificación del contrato/);
 });
+
+// Copia oculta a ventas (2026-12-07): la casa se queda con el mismo correo y
+// el mismo PDF que recibió el cliente.
+test("ventas va en copia OCULTA: ni en 'para' ni en 'cc', y el enlace portador no la publica", async () => {
+  const m = mundo();
+  m.deps.copiaOculta = async () => "Ventas@cecomunica.com";
+  await enviarCopia("S1", m.deps);
+  const mail = m.mails[0];
+  assert.equal(mail.bcc, "ventas@cecomunica.com");
+  assert.equal(mail.to, "ana@acme.com,legal@acme.com", "el cliente no ve el buzón interno");
+  assert.equal(mail.cc, null);
+  assert.equal(mail.attachments.length, 1, "a ventas le llega con el mismo PDF");
+  assert.doesNotMatch(JSON.stringify(m.sol().copia_cliente), /ventas@/);
+});
+
+test("copia oculta: sin buzón, con un buzón que ya va en 'para' o si no se puede leer, el cliente recibe igual", async () => {
+  const sin = mundo();
+  await enviarCopia("S1", sin.deps);
+  assert.equal("bcc" in sin.mails[0], false, "sin dep no se manda un bcc vacío a la cola");
+
+  const repetido = mundo();
+  repetido.deps.copiaOculta = async () => "legal@acme.com, ventas@cecomunica.com; no-es-correo";
+  await enviarCopia("S1", repetido.deps);
+  assert.equal(repetido.mails[0].bcc, "ventas@cecomunica.com", "quien ya va en 'para' no se repite; lo inválido se descarta");
+
+  const caido = mundo();
+  caido.deps.copiaOculta = async () => { throw new Error("config ilegible"); };
+  const r = await enviarCopia("S1", caido.deps);
+  assert.equal(r.estado, "enviada");
+  assert.equal("bcc" in caido.mails[0], false);
+});
+
+test("copia oculta: si el cliente no tiene a dónde recibirla, a ventas no le sale un correo huérfano", async () => {
+  const m = mundo({ sol: solicitud({ firma: { nombre: "Ana", cedula: "8-1-1" } }), cliente: {} });
+  m.deps.copiaOculta = async () => "ventas@cecomunica.com";
+  const r = await enviarCopia("S1", m.deps);
+  assert.equal(r.estado, "sin_correo");
+  assert.equal(m.mails.length, 0);
+});
