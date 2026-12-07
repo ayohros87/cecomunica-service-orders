@@ -1880,21 +1880,39 @@ document.getElementById("addCliente").onclick = async () => {
 // pestaña de impresión se abre DENTRO del clic del botón (onAction corre en
 // el handler del click), para que el navegador no la bloquee como popup.
 // Resuelve siempre: el guardado ya terminó y la página sigue a la Base PoC.
+//
+// "Pedir a plataforma" (2026-12-07): el paso que seguía era copiar la tabla a
+// un correo para quien crea los IDs en el servidor. Ahora es un botón de esta
+// misma hoja; la hoja se queda abierta después de pedir, para imprimir.
 async function ofrecerImpresionDelLote(ids, n) {
   if (!ids.length || typeof window.Modal?.sheet !== 'function') return;
   const esc = s => (window.FMT?.esc ? FMT.esc(s) : String(s));
   const cliente = document.getElementById('cliente')?.selectedOptions?.[0]?.textContent || '';
+  const puedePedir = !!(window.PlataformaUI && window.PlataformaService && window.SolicitudPlataforma);
   try {
     await Modal.sheet({
-      title: 'Lote guardado', icon: 'check-circle', size: 'sm', closable: false,
+      title: 'Lote guardado', icon: 'check-circle', size: 'md', closable: false,
       html: `<p style="margin:0;font-size:14.5px;line-height:1.5;">` +
         `<strong>${n}</strong> equipo(s) de <strong>${esc(cliente)}</strong> ya están en la Base PoC. ` +
-        `¿Imprimes la hoja de programación ahora?</p>`,
+        `${puedePedir ? 'Pídele a plataforma que cree los IDs y, si quieres, imprime la hoja de programación.' : '¿Imprimes la hoja de programación ahora?'}</p>`,
       buttons: [
         { action: 'lista', label: 'Ir a la Base PoC' },
-        { action: 'imprimir', label: 'Imprimir la hoja', icon: 'printer', primary: true },
+        { action: 'imprimir', label: 'Imprimir la hoja', icon: 'printer', primary: !puedePedir },
+        ...(puedePedir ? [{ action: 'pedir', label: 'Pedir a plataforma', icon: 'send', primary: true }] : []),
       ],
-      onAction: (action) => {
+      onAction: async (action, root) => {
+        if (action === 'pedir') {
+          const btn = root.querySelector('[data-sheet-action="pedir"]');
+          try {
+            const radios = (await Promise.all(ids.map(id => PocService.getPocDevice(id)))).filter(d => d && d.deleted !== true);
+            const r = await PlataformaUI.pedir(radios);
+            if (r && btn) { btn.disabled = true; btn.textContent = `Pedido: ${r.numero}`; }
+          } catch (e) {
+            console.error('[nuevo-batch] pedir a plataforma:', e);
+            Toast.show('No se pudo abrir la solicitud. Pídela desde la Base PoC.', 'bad');
+          }
+          return false;   // la hoja sigue abierta: falta imprimir o ir a la lista
+        }
         if (action !== 'imprimir') return action;
         window.open(`imprimir-equipos.html?ids=${encodeURIComponent(JSON.stringify(ids))}`, '_blank');
         if (window.Uso) Uso.accion('poc.imprimir-lote');

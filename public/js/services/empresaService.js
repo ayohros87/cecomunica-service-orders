@@ -26,6 +26,7 @@ const EMPRESA_CONFIG_DEFAULTS = Object.freeze({
   seriales_editores_extra:   [],   // emails habilitados a EDITAR seriales ya "asignados" (además de admin). [] = solo administradores
   comisiones_pagos_extra:    [],   // emails habilitados a REGISTRAR el primer pago de una comisión (Cobros), sin cerrar períodos. [] = solo admin/contabilidad
   poc_claves_lectores:       [],   // emails habilitados a VER (copiar) la clave PoC de un cliente, además de administración: quien crea los usuarios en WalkieFleet y los técnicos que programan. [] = solo administradores. Generar y rotar es siempre de administración
+  plataforma_responsables:   [],   // emails de quien ATIENDE la plataforma PoC (crea los IDs y los grupos en el servidor): reciben las solicitudes a plataforma y las marcan procesadas. [] = administración
   qc_revisores_extra:        [],   // emails habilitados a FIRMAR el control de calidad (además de admin/jefe_taller). [] = solo esos dos. Sin suplentes, la cola de entregas se detiene si falta el jefe de taller
   cotizacion_descuento_max_pct: 20, // descuento % máximo que un vendedor puede enviar sin aprobación (== CotizacionTotales.POLICY_DEFAULT)
   cotizacion_total_max:     15000, // total máximo (USD) que un vendedor puede enviar sin aprobación

@@ -754,6 +754,9 @@ function renderEquiposTabla(ordenId, equipos, filaDetalle) {
   decorarEstadoPoolEnTabla(ordenId, equipos, filaDetalle)
     .then(() => decorarCondicionesEnTabla(ordenId, equipos, filaDetalle))
     .catch(() => {});
+  // Hoja de programación (órdenes de PROGRAMACIÓN): lo pedido a plataforma
+  // para estos seriales, con "Coincide / No coincide" (2026-12-07).
+  if (window.OrdenPlataforma) OrdenPlataforma.pintar(ordenId, equipos, filaDetalle);
 }
 
 /* ── Proponer el reemplazo de UN radio (2026-09-09) ────────────────────────
@@ -2127,6 +2130,8 @@ function _crearFilaDetalle(ordenId, ordenData, equiposNormalizados) {
         </div>
 
         ${_buildTimelineHTML(ordenData)}
+
+        ${window.OrdenPlataforma ? OrdenPlataforma.hueco(ordenId, ordenData) : ''}
 
         <!-- Buscador de serial DENTRO de la orden (petición de recepción,
              2026-08-25): en órdenes con decenas de radios —y más aún cuando

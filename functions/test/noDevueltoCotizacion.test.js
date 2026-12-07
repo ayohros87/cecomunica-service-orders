@@ -137,7 +137,7 @@ test("P · rules: la jefa de taller solo escribe cotizacion_pedida sobre un reng
 
 test("P · pantalla: la bandeja está en el rail de la jefa de taller y trae el botón de cotizar", () => {
   const mod = leer("public", "js", "core", "modulos.js");
-  assert.match(mod, /jefe_taller:\s*\["ordenes", "poc", "cotizaciones", "no-devueltos", "firma"\]/);
+  assert.match(mod, /jefe_taller:\s*\["ordenes", "poc", "plataforma", "cotizaciones", "no-devueltos", "firma"\]/);
   assert.match(mod, /id: 'no-devueltos', label: 'Equipos no devueltos'.*href: '\/inventario\/no-devueltos\.html'/);
   for (const rol of ["administrador", "recepcion", "inventario", "vendedor", "tecnico"]) {
     const m = mod.match(new RegExp(`${rol}:\\s*\\[([^\\]]*)\\]`));

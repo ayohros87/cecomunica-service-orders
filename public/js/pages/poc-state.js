@@ -282,6 +282,7 @@ window.PocState = {
       document.getElementById('btnDarDeBaja')?.remove();    // dar de baja escribe en las fichas
       document.getElementById('btnReconectar')?.remove();   // reconectar también
       document.getElementById('btnAgregarGrupos')?.remove();
+      document.getElementById('btnPedirPlataforma')?.remove(); // pide Recepción; los demás le dan seguimiento en Plataforma PoC
       document.querySelector('.check-all')?.setAttribute('disabled', 'disabled');
       document.querySelector('.check-activos')?.setAttribute('disabled', 'disabled');
       document.getElementById('pocContratosWrap')?.remove(); // selección masiva por contrato: mismo criterio que el check-all

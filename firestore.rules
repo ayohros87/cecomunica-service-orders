@@ -1907,6 +1907,18 @@ service cloud.firestore {
     match /integraciones_qbo_oauth_states/{docId} { allow read, write: if false; }
     match /qbo_webhook_events/{docId}             { allow read, write: if false; }
 
+    // ── Solicitudes a plataforma (2026-12-07) ────────────────────────────
+    // Lo que Recepción le pide a quien administra la plataforma PoC (crear
+    // IDs, grupos), su respuesta y la verificación del taller. La lee todo el
+    // personal (es la hoja de programación del técnico y no trae precios). El
+    // navegador NO escribe: cada paso entra por la callable
+    // solicitudesPlataforma, que decide quién puede y avisa a quien le toca.
+    // Quién atiende la plataforma: empresa/config.plataforma_responsables.
+    match /solicitudes_plataforma/{docId} {
+      allow get, list: if isSignedIn();
+      allow write: if false;
+    }
+
     // ── Bóveda de claves PoC — SOLO Cloud Functions (admin SDK) ────────────
     // `poc_credenciales/{cliente}` y su subcolección `versiones` guardan la
     // clave de WalkieFleet de cada cliente, cifrada. NADIE la lee ni la

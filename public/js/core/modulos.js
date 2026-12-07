@@ -44,8 +44,14 @@ window.MODULOS = (() => {
     // "compras" (órdenes de compra a proveedores, 2026-12-04): precios de
     // compra, solo administración y contabilidad. Bodega recibe la mercancía
     // en Almacén · Compras (compras/recibir.html), sin precios.
-    administrador: ["ordenes", "poc", "almacen", "inventario", "equipos", "pendientes", "facturacion", "caja", "pagos", "compras", "vendedores", "centro", "contratos", "cotizaciones", "piezas", "firma"],
-    gerente:       ["ordenes", "poc", "almacen", "inventario", "equipos", "centro", "contratos", "cotizaciones", "firma"],
+    // "plataforma" (solicitudes a plataforma, 2026-12-07): lo que Recepción le
+    // pide a quien administra la plataforma PoC (crear IDs, grupos) y lo que el
+    // taller verifica con el radio en mano. La ven los que intervienen:
+    // Recepción (pide y da seguimiento), el taller (verifica) y quien atiende
+    // la plataforma, que hoy tiene rol recepción y se identifica por correo
+    // (empresa/config.plataforma_responsables).
+    administrador: ["ordenes", "poc", "plataforma", "almacen", "inventario", "equipos", "pendientes", "facturacion", "caja", "pagos", "compras", "vendedores", "centro", "contratos", "cotizaciones", "piezas", "firma"],
+    gerente:       ["ordenes", "poc", "plataforma", "almacen", "inventario", "equipos", "centro", "contratos", "cotizaciones", "firma"],
     // inventario perdió "centro" el 2026-09-03: bodega asigna los seriales de
     // las gestiones desde Almacén · Asignar, ya no desde la ficha del cliente.
     inventario:    ["almacen", "inventario", "equipos", "pendientes", "piezas", "firma"],
@@ -53,19 +59,19 @@ window.MODULOS = (() => {
     // 2026-10-01): contabilidad ve Finanzas, Centro de gestión y Clientes — el
     // Centro ES la entrada a clientes; ahí entra de consulta (sin gestiones).
     contabilidad:  ["facturacion", "caja", "pagos", "compras", "contratos", "centro", "firma"],
-    vista:         ["ordenes", "poc", "firma"],
-    tecnico:       ["ordenes", "poc", "firma"],
+    vista:         ["ordenes", "poc", "plataforma", "firma"],
+    tecnico:       ["ordenes", "poc", "plataforma", "firma"],
     // "no-devueltos" (2026-10-15): la jefa de taller cotiza la reposición de
     // los equipos que el cliente no devolvió; los demás llegan por Almacén.
-    jefe_taller:   ["ordenes", "poc", "cotizaciones", "no-devueltos", "firma"],
+    jefe_taller:   ["ordenes", "poc", "plataforma", "cotizaciones", "no-devueltos", "firma"],
     // "facturacion_bandeja" (2026-09-04): la cola de Recepción para facturar a
     // mano en QuickBooks. Es un módulo APARTE del espacio Finanzas a propósito:
     // la información financiera de la empresa (tarifas, costos, QuickBooks,
     // panorama) es solo admin/contabilidad (need-to-know, Alberto 2026-09-04).
     // Recepción ve la bandeja y nada más del espacio.
-    recepcion:     ["ordenes", "poc", "vendedores", "centro", "contratos", "facturacion_bandeja", "firma"],
+    recepcion:     ["ordenes", "poc", "plataforma", "vendedores", "centro", "contratos", "facturacion_bandeja", "firma"],
     vendedor:      ["ordenes", "vendedores", "centro", "contratos", "cotizaciones", "firma"],
-    tecnico_operativo: ["ordenes", "firma"]
+    tecnico_operativo: ["ordenes", "plataforma", "firma"]
   };
 
   // Catálogo de módulos navegables (auditoría A9): fuente ÚNICA de id, label,
@@ -84,6 +90,9 @@ window.MODULOS = (() => {
       { id: 'poc',         label: 'Base PoC',          icon: 'radio-tower', href: '/POC/index.html',
         subtitulo: 'Radios, SIM, IP, grupos y notas', tecla: 'P',
         keywords: 'poc base datos radios sim ip gps grupos' },
+      { id: 'plataforma',  label: 'Plataforma PoC',    icon: 'network',     href: '/POC/plataforma.html',
+        subtitulo: 'IDs por crear y lo que falta verificar',
+        keywords: 'plataforma poc ids crear id unit grupos servidor walkiefleet programacion verificar procesado solicitud' },
       { id: 'vendedores',  label: 'Preparar lote (Ventas)', icon: 'briefcase', href: '/POC/vendedores-batch.html',
         subtitulo: 'Prepara el archivo que recepción carga', tecla: 'V',
         keywords: 'vendedores ventas preparar lote batch registro equipos radios' },

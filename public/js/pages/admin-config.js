@@ -118,6 +118,10 @@
       type: 'user-picker', emptyHint: 'solo administradores',
       hint: 'Usuarios que pueden COPIAR la clave PoC de un cliente (la contraseña con la que sus radios entran a WalkieFleet) aunque no sean administradores: quien crea los usuarios en el servidor y los técnicos que programan los radios. La abren con la llave en Base PoC o desde el menú de la orden. No pueden generarla ni rotarla, ven solo la vigente y la inmediata anterior, y cada consulta queda en Auditoría (máximo 30 por hora). Vacío = solo administradores.' },
 
+    { key: 'plataforma_responsables', section: 'operacion', label: 'Atiende la plataforma PoC (crea los IDs y los grupos)',
+      type: 'user-picker', emptyHint: 'administración',
+      hint: 'Quien crea los IDs y los grupos en el servidor PoC. Recibe las solicitudes que Recepción hace desde la Base PoC (botón "Pedir a plataforma") y las marca como procesadas en Base PoC · Plataforma; el taller confirma después, con el radio en mano, que coincide. Vacío = las solicitudes le llegan a administración.' },
+
     { key: 'comisiones_pagos_extra', section: 'operacion', label: 'Registrar pagos de clientes en Comisiones (además de admin y contabilidad)',
       type: 'user-picker', emptyHint: 'solo administradores y contabilidad',
       hint: 'Usuarios que pueden confirmar (o deshacer) el primer pago de un cliente en Finanzas · Comisiones — normalmente Cobros, que es quien ve el estado de cuenta. NO pueden cerrar períodos ni liberar comisiones, y no ven el CSV ni los totales por vendedor. Entran desde su bandeja de Facturación pendiente, botón "Pagos de clientes". Vacío = solo administradores y contabilidad.' },

@@ -109,6 +109,10 @@ exports.getClienteDocUrl              = require("./src/callable/getClienteDocUrl
 // Bóveda de claves PoC por cliente (2026-12-07): cifradas, con historial de
 // versiones y auditoría de cada consulta. Necesita el secreto POC_CLAVES_KEY.
 exports.clavePoc                      = require("./src/callable/clavePoc");
+// Solicitudes a plataforma (2026-12-07): lo que Recepción le pedía por correo a
+// quien administra la plataforma PoC (crear IDs, grupos), con estado y con la
+// verificación del taller. Un aviso corto a quien le toca.
+exports.solicitudesPlataforma          = require("./src/callable/solicitudesPlataforma");
 // Expediente legal: el cliente sube sus documentos desde un enlace (2026-11-25).
 exports.documentosClientePublico      = require("./src/callable/documentosClientePublico");
 exports.onClienteDocumentoWrite       = require("./src/triggers/clientes/onClienteDocumentoWrite");

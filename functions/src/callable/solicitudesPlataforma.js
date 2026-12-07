@@ -1,0 +1,304 @@
+// solicitudesPlataforma — todo lo que le pasa a una solicitud a plataforma
+// (2026-12-07).
+//
+// Lo que Recepción le pedía por correo a quien administra la plataforma PoC
+// ("CLIENTE // CREAR IDS // gestión"), su "PROCESADO", el reenvío al taller y
+// el "no coincide" del técnico son ahora UNA solicitud con estado. El
+// navegador no escribe en solicitudes_plataforma (firestore.rules): cada paso
+// entra por aquí, que además manda UN aviso corto a quien le toca.
+//
+//   { accion: "pedir",      tipo, device_ids, nota? }      → { id, numero }
+//       Recepción o administración. Los equipos se leen de poc_devices AQUÍ
+//       (no se confía en lo que mande el navegador) y quedan como foto.
+//   { accion: "procesar",   id, correccion? }   plataforma: ya está hecho
+//       correccion = { nota, renombres: [{ de, a }] }: el nombre correcto de
+//       un grupo cambia la foto, los radios en la Base PoC y el catálogo.
+//   { accion: "no_procede", id, motivo }        plataforma
+//   { accion: "verificar",  id, nota? }         taller, con el radio en mano
+//   { accion: "devolver",   id, diferencias }   taller o Recepción: no coincide
+//   { accion: "cancelar",   id, motivo? }       quien pide, antes de procesada
+//
+// Quién atiende la plataforma: los correos de
+// empresa/config.plataforma_responsables (y administración). Qué puede hacer
+// cada quien lo decide domain/solicitudPlataforma.js: la misma función que
+// usa la pantalla.
+"use strict";
+
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const logger = require("firebase-functions/logger");
+const { FieldValue, Timestamp } = require("firebase-admin/firestore");
+const { db } = require("../lib/admin");
+const { escapeHtml } = require("../domain/emailRenderer");
+const { APP_BASE_URL } = require("../lib/inventario");
+const P = require("../domain/solicitudPlataforma");
+
+const COL = "solicitudes_plataforma";
+const col = () => db.collection(COL);
+const idOk = (x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(x);
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_FILAS_CORREO = 40;
+
+// ── a quién se le avisa ────────────────────────────────────────────────────
+async function correosDeRol(roles) {
+  const out = [];
+  try {
+    const snap = await db.collection("usuarios").where("rol", "in", roles).get();
+    snap.forEach((d) => {
+      const u = d.data() || {};
+      const e = P.correo(u.email);
+      if (u.activo !== false && EMAIL_RE.test(e)) out.push(e);
+    });
+  } catch (e) {
+    logger.warn("[solicitudesPlataforma] usuarios por rol no leídos", { roles, message: e.message });
+  }
+  return out;
+}
+
+async function correosDe(papel, s, cfg) {
+  if (papel === "plataforma") {
+    const r = P.responsables(cfg);
+    // Sin nadie configurado no se pierde el aviso: va a administración.
+    return r.length ? r : correosDeRol(["administrador"]);
+  }
+  if (papel === "taller") {
+    const { tallerEmailTo } = require("../lib/mailRecipients");
+    const jefe = String((await tallerEmailTo()) || "").split(",").map(P.correo).filter((e) => EMAIL_RE.test(e));
+    return [...jefe, ...(await correosDeRol(["tecnico"]))];
+  }
+  if (papel === "pidio") {
+    const uid = s.pedida && s.pedida.por_uid;
+    if (uid) {
+      const u = await db.collection("usuarios").doc(String(uid)).get();
+      const e = u.exists && u.data().activo !== false ? P.correo(u.data().email) : "";
+      if (EMAIL_RE.test(e)) return [e];
+    }
+    const { recepcionEmails } = require("../lib/mailRecipients");
+    return recepcionEmails();
+  }
+  return [];
+}
+
+function tablaEquipos(s) {
+  const td = "padding:4px 10px 4px 0;vertical-align:top;border-bottom:1px solid #e5e7eb;";
+  const th = `${td}color:#6b7280;font-weight:normal;text-align:left;white-space:nowrap;`;
+  const eq = (s.equipos || []).slice(0, MAX_FILAS_CORREO);
+  const resto = (s.equipos || []).length - eq.length;
+  const mismos = P.gruposIguales(s);
+  const filas = eq.map((e) => `<tr>
+      <td style="${td}white-space:nowrap;">${escapeHtml(e.serial)}</td>
+      <td style="${td}white-space:nowrap;"><b>${escapeHtml(e.unit_id)}</b></td>
+      <td style="${td}">${escapeHtml(e.radio_name)}</td>
+      <td style="${td}">${escapeHtml(e.modelo)}</td>
+      <td style="${td}">${e.gps ? "Sí" : "No"}</td>
+      ${mismos ? "" : `<td style="${td}">${escapeHtml((e.grupos || []).join(", "))}</td>`}
+    </tr>`).join("");
+  const grupos = P.gruposDe(s);
+  return `
+    <table role="presentation" style="border-collapse:collapse;font:13px Arial,sans-serif;margin:8px 0 4px;">
+      <tr><th style="${th}">Serial</th><th style="${th}">Unit ID</th><th style="${th}">Nombre</th><th style="${th}">Modelo</th><th style="${th}">GPS</th>${mismos ? "" : `<th style="${th}">Grupos</th>`}</tr>
+      ${filas}
+    </table>
+    ${resto > 0 ? `<p style="margin:4px 0 8px;font:13px Arial,sans-serif;color:#6b7280;">… y ${resto} más: la lista completa está en el app.</p>` : ""}
+    ${mismos && grupos.length ? `<p style="margin:8px 0;font:13px/1.5 Arial,sans-serif;"><b>Grupos (${grupos.length}), los mismos en todos los radios:</b><br>${escapeHtml(grupos.join(", "))}</p>` : ""}`;
+}
+
+// UN correo corto por paso. Que falle no deshace el paso.
+async function avisar(paso, s, actor, cfg) {
+  try {
+    const av = P.aviso(paso, s, actor.nombre);
+    if (!av) return;
+    const yo = P.correo(actor.email);
+    const junta = async (papeles) => {
+      const todos = [];
+      for (const p of papeles) todos.push(...(await correosDe(p, s, cfg)));
+      return [...new Set(todos)].filter((e) => e && e !== yo);
+    };
+    const to = await junta(av.para);
+    const cc = (await junta(av.cc)).filter((e) => !to.includes(e));
+    if (!to.length && cc.length) to.push(...cc.splice(0));
+    if (!to.length) {
+      logger.warn("[solicitudesPlataforma] aviso sin destinatarios", { paso, id: s.id });
+      return;
+    }
+    const url = `${APP_BASE_URL}${av.cta.path}`;
+    const lineas = av.lineas.filter(Boolean);
+    const bodyContent = `
+      <p style="margin:0 0 12px;font:14px/1.5 Arial,sans-serif;">${escapeHtml(av.intro)}</p>
+      ${lineas.map((l) => `<p style="margin:0 0 6px;font:14px/1.5 Arial,sans-serif;">${escapeHtml(l)}</p>`).join("")}
+      ${av.tabla ? tablaEquipos(s) : ""}`;
+    await db.collection("mail_queue").add({
+      to: to.join(","),
+      cc: cc.length ? cc.join(",") : null,
+      subject: av.asunto,
+      preheader: av.intro,
+      bodyContent,
+      ctaUrl: url,
+      ctaLabel: av.cta.label,
+      text: [av.intro, "", ...lineas, "", `${av.cta.label}: ${url}`].join("\n"),
+      meta: { created_at: FieldValue.serverTimestamp(), source: "solicitudes_plataforma", aviso: paso, id: s.id },
+      status: "queued",
+    });
+  } catch (e) {
+    logger.error("[solicitudesPlataforma] no se pudo avisar", { paso, id: s && s.id, message: e.message });
+  }
+}
+
+// ── pedir ──────────────────────────────────────────────────────────────────
+async function pedir(actor, d) {
+  if (!P.puedePedir(actor)) throw new HttpsError("permission-denied", "Las solicitudes a plataforma las pide Recepción.");
+  const ids = Array.isArray(d.device_ids) ? [...new Set(d.device_ids.filter(idOk))] : [];
+  if (!ids.length) throw new HttpsError("invalid-argument", "Marca al menos un radio de la Base PoC.");
+  if (ids.length > P.MAX_EQUIPOS) throw new HttpsError("invalid-argument", `Una solicitud lleva hasta ${P.MAX_EQUIPOS} radios: divídela en dos.`);
+
+  return db.runTransaction(async (tx) => {
+    const snaps = await tx.getAll(...ids.map((id) => db.collection("poc_devices").doc(id)));
+    if (snaps.some((s) => !s.exists)) throw new HttpsError("not-found", "Uno de los radios ya no está en la Base PoC. Recarga la lista.");
+    const devices = snaps.map((s) => ({ id: s.id, ...s.data() }));
+    const { errores, doc } = P.armar({ tipo: d.tipo, nota: d.nota }, devices);
+    if (errores.length) throw new HttpsError("invalid-argument", errores[0]);
+    // Las fichas viejas traen solo el id del cliente: el nombre sale de su ficha.
+    if (!doc.cliente_nombre && idOk(doc.cliente_id)) {
+      const cl = await tx.get(db.collection("clientes").doc(doc.cliente_id));
+      if (cl.exists) doc.cliente_nombre = P.texto(cl.data().nombre, 160);
+    }
+
+    // Lo que plataforma todavía no ha atendido no se pide dos veces.
+    const abiertas = await tx.get(col().where("abierta", "==", true));
+    const pedidos = new Set(ids);
+    for (const a of abiertas.docs) {
+      const s = a.data();
+      if (!P.DE_PLATAFORMA.includes(s.estado)) continue;
+      const choca = (s.equipos || []).find((e) => pedidos.has(e.device_id));
+      if (choca) {
+        throw new HttpsError("already-exists", `El radio ${choca.serial || choca.unit_id} ya está pedido en ${s.numero}, que plataforma todavía no ha procesado. Si cambió algo, cancela esa y vuelve a pedir.`);
+      }
+    }
+
+    const cRef = db.collection("contadores").doc(COL);
+    const c = await tx.get(cRef);
+    const n = (c.exists ? Number(c.data().ultimo) || 0 : 0) + 1;
+    const numero = P.numero(n);
+    const ahora = Timestamp.now();
+    const firma = { por_uid: actor.uid, por_nombre: actor.nombre, at: ahora };
+    const ref = col().doc();
+    const nuevo = {
+      ...doc,
+      numero,
+      estado: "pendiente",
+      abierta: true,
+      vueltas: 0,
+      pedida: firma,
+      esperando_desde: ahora,
+      historial: [{ ...firma, accion: "pedida", ...(doc.nota ? { nota: doc.nota } : {}) }],
+      created_at: FieldValue.serverTimestamp(),
+      updated_at: FieldValue.serverTimestamp(),
+    };
+    tx.set(cRef, { ultimo: n, updated_at: FieldValue.serverTimestamp() }, { merge: true });
+    tx.set(ref, nuevo);
+    return { ...nuevo, id: ref.id };
+  });
+}
+
+// ── los demás pasos ────────────────────────────────────────────────────────
+async function mover(actor, accion, d, cfg) {
+  if (!idOk(d.id)) throw new HttpsError("invalid-argument", "Solicitud inválida.");
+  const ref = col().doc(d.id);
+
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError("not-found", "Esa solicitud ya no existe.");
+    const s = { id: snap.id, ...snap.data() };
+    let m;
+    try {
+      m = P.mover(s, accion, d, actor, cfg);
+    } catch (e) {
+      throw new HttpsError("failed-precondition", e.message);
+    }
+    const ahora = Timestamp.now();
+    const firma = { por_uid: actor.uid, por_nombre: actor.nombre, at: ahora };
+    const cambio = {
+      ...m.campos,
+      estado: m.estado,
+      abierta: P.ABIERTAS.includes(m.estado),
+      [m.firmar]: firma,
+      esperando_desde: ahora,
+      updated_at: FieldValue.serverTimestamp(),
+    };
+
+    // El nombre correcto de un grupo: la foto, los radios de la solicitud en
+    // la Base PoC y el catálogo del cliente. (Todas las lecturas van antes de
+    // la primera escritura.)
+    const escrituras = [];
+    const renombres = m.campos.correccion && m.campos.correccion.renombres;
+    if (m.equipos && renombres && renombres.length) {
+      cambio.equipos = m.equipos;
+      const devIds = (s.equipos || []).map((e) => e.device_id).filter(idOk);
+      const devs = devIds.length ? await tx.getAll(...devIds.map((id) => db.collection("poc_devices").doc(id))) : [];
+      for (const dv of devs) {
+        if (!dv.exists || dv.data().deleted === true) continue;
+        const r = P.renombrar(dv.data().grupos, renombres);
+        if (r.cambio) escrituras.push([dv.ref, { grupos: r.grupos, updated_at: FieldValue.serverTimestamp(), updated_by: actor.uid }]);
+      }
+      if (idOk(s.cliente_id)) {
+        const cl = await tx.get(db.collection("clientes").doc(s.cliente_id));
+        if (cl.exists && Array.isArray(cl.data().poc_grupos)) {
+          const r = P.renombrar(cl.data().poc_grupos, renombres);
+          if (r.cambio) {
+            const orden = [...r.grupos].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+            escrituras.push([cl.ref, { poc_grupos: orden, updated_at: FieldValue.serverTimestamp(), updated_by: actor.uid }]);
+          }
+        }
+      }
+    }
+
+    const paso = { ...firma, accion: m.historial.accion, ...(m.historial.nota ? { nota: m.historial.nota } : {}) };
+    tx.update(ref, { ...cambio, historial: FieldValue.arrayUnion(paso) });
+    for (const [r, datos] of escrituras) tx.update(r, datos);
+    return { ...s, ...cambio };
+  });
+}
+
+const PASO_AVISO = { procesar: "procesada", no_procede: "no_procede", devolver: "devuelta", cancelar: "cancelada" };
+
+// El núcleo, sin onCall: lo prueba functions/test-emulator/solicitudes-plataforma.js.
+//   actor = { uid, email, rol, nombre }
+async function ejecutar({ actor, accion, datos }) {
+  const d = datos || {};
+  if (!actor || !actor.uid) throw new HttpsError("unauthenticated", "Inicia sesión.");
+  const cSnap = await db.collection("empresa").doc("config").get();
+  const cfg = cSnap.exists ? cSnap.data() : {};
+  const yo = { uid: actor.uid, email: P.correo(actor.email), rol: actor.rol || "", nombre: actor.nombre || actor.email || "" };
+
+  if (accion === "pedir") {
+    const s = await pedir(yo, d);
+    await avisar("pedida", s, yo, cfg);
+    logger.info("[solicitudesPlataforma]", { accion, id: s.id, numero: s.numero, n: s.n_equipos, por: yo.uid });
+    return { id: s.id, numero: s.numero };
+  }
+  if (["procesar", "no_procede", "verificar", "devolver", "cancelar"].includes(accion)) {
+    const s = await mover(yo, accion, d, cfg);
+    if (PASO_AVISO[accion]) await avisar(PASO_AVISO[accion], s, yo, cfg);
+    logger.info("[solicitudesPlataforma]", { accion, id: s.id, numero: s.numero, estado: s.estado, por: yo.uid });
+    return { id: s.id, numero: s.numero, estado: s.estado };
+  }
+  throw new HttpsError("invalid-argument", "Acción desconocida.");
+}
+
+module.exports = onCall(
+  { region: "us-central1", memory: "256MiB", timeoutSeconds: 60 },
+  async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión.");
+    const uSnap = await db.collection("usuarios").doc(uid).get();
+    const u = uSnap.exists ? uSnap.data() : null;
+    if (!u || u.activo === false) throw new HttpsError("permission-denied", "Tu usuario no está activo.");
+    const { accion, ...datos } = request.data || {};
+    return ejecutar({
+      // El correo sale del token (lo firma Firebase Auth), no del documento.
+      actor: { uid, email: request.auth.token?.email || "", rol: u.rol || "", nombre: u.nombre || u.email || "" },
+      accion: String(accion || ""),
+      datos,
+    });
+  },
+);
+module.exports.ejecutar = ejecutar;

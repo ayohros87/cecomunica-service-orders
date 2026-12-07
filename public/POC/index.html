@@ -30,6 +30,7 @@
   <!-- Rediseño Command Center F4: rail lateral (híbrido). PLAN_REDISENO_COMMAND_CENTER.md -->
   <link rel="stylesheet" href="../css/ceco-rail.css?v=c83fa1b2">
   <link rel="stylesheet" href="../css/poc-index.css?v=c82d2ac5">
+  <link rel="stylesheet" href="../css/plataforma.css">
 
           <script src="../js/core/modulos.js?v=9700916f"></script>
   <script src="../js/core/layout.js?v=b5bb4629"></script>
@@ -75,6 +76,7 @@
         <button id="btnSimPool" class="btn btn-secondary btn-sm" title="Asigna SIMs disponibles del pool a los equipos seleccionados" onclick="PocSimPool.abrir()"><i data-lucide="credit-card"></i> Asignar del pool</button>
         <button id="btnImprimir" class="btn btn-secondary btn-sm" onclick="PocList.irAImpresion()"><i data-lucide="printer"></i> Imprimir</button>
         <button id="btnCopiarSeriales" class="btn btn-secondary btn-sm" title="Copia los seriales de los equipos seleccionados (uno por línea)" onclick="PocList.copiarSerialesSeleccionados()"><i data-lucide="clipboard"></i> Copiar seriales</button>
+        <button id="btnPedirPlataforma" class="btn btn-secondary btn-sm" title="Le pide a plataforma crear los IDs (o un cambio) de los radios seleccionados. Reemplaza el correo &quot;CREAR IDS&quot;"><i data-lucide="send"></i> Pedir a plataforma</button>
         <button id="btnEditarMasivo" class="btn btn-secondary btn-sm" title="Máximo 25 equipos por edición masiva" onclick="PocBulk.activar()"><i data-lucide="pencil"></i> Editar en masa</button>
         <button id="btnGuardarMasivo" class="btn btn-primary btn-sm" onclick="PocBulk.guardar()" style="display:none;"><i data-lucide="save"></i> Guardar</button>
         <button id="btnCancelarMasivo" class="btn btn-ghost btn-sm" onclick="PocBulk.cancelar()" style="display:none;"><i data-lucide="x"></i> Cancelar</button>

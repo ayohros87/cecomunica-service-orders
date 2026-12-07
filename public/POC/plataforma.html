@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link rel="preconnect" href="https://www.gstatic.com">
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="dns-prefetch" href="https://securetoken.googleapis.com">
+  <link rel="preload" href="/brand/fonts/ibm-plex-sans-400-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/brand/fonts/barlow-700-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/svg+xml" href="/brand/cecomunica-monogram.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0B2A47">
+  <meta charset="UTF-8">
+  <title>Plataforma PoC - Cecomunica</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="../css/ceco-ui.css">
+  <link rel="stylesheet" href="../css/ceco-rail.css">
+  <link rel="stylesheet" href="../css/bandeja.css">
+  <link rel="stylesheet" href="../css/plataforma.css">
+
+  <script src="../js/core/modulos.js"></script>
+  <script src="../js/core/layout.js"></script>
+  <script src="../js/core/roles.js"></script>
+  <script src="../js/core/formatting.js"></script>
+  <script type="module" src="/js/entry/POC-plataforma.js"></script>
+</head>
+<body class="pl-pag">
+  <div class="cc-app">
+  <div id="rail-mount"></div>
+  <div class="cc-work">
+
+<div id="topbar-mount"></div>
+<script>
+  Layout.renderTopbarFor('index', {
+    title: '<i data-lucide="network"></i> Plataforma PoC',
+    actions: [{ id: 'plIrBase', cls: 'btn-ghost btn-sm', label: '<i data-lucide="radio-tower"></i> Base PoC', href: 'index.html' }],
+  });
+</script>
+
+<!-- Solicitudes a plataforma (2026-12-07). Lo que Recepción le pedía por
+     correo a quien administra la plataforma PoC ("CLIENTE // CREAR IDS"), su
+     "PROCESADO" y el "no coincide" del taller, en una sola lista con estado.
+     Se pide desde la Base PoC (botón "Pedir a plataforma"); aquí se atiende
+     y se le da seguimiento. Una columna: sirve igual en la PC del taller y
+     en el teléfono. -->
+<div class="app-wrap pl-wrap">
+  <p class="pl-aviso" id="plAviso" hidden></p>
+  <div class="bj-barra">
+    <div class="bj-filtros" id="plFiltros" role="tablist" aria-label="Filtrar"></div>
+    <span class="push"></span>
+    <input type="search" id="plBuscar" class="form-input" placeholder="Cliente, serial, Unit ID, PL-…" aria-label="Buscar">
+  </div>
+  <div id="plLista"><div class="pl-vacio">Cargando…</div></div>
+</div>
+
+  </div> <!-- /cc-work -->
+  </div> <!-- /cc-app -->
+  <script>document.addEventListener('DOMContentLoaded', () => Layout.initRail('plataforma'));</script>
+</body>
+</html>

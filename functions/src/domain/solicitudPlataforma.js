@@ -1,0 +1,438 @@
+// @ts-nocheck
+/* global window */
+// Solicitudes a plataforma — la lógica, sin Firestore ni pantalla.
+//
+// Qué resuelve (Alberto, 2026-12-07): lo que Recepción le pedía por correo a
+// quien administra la plataforma PoC ("CLIENTE // CREAR IDS // gestión", con
+// la tabla copiada de la Base PoC), la respuesta "PROCESADO", el reenvío de
+// la programación al taller y el "no coincide" del técnico, que volvía por
+// tres buzones. Ahora es UNA solicitud con estado:
+//
+//   pendiente ──procesar──▶ procesada ──verificar──▶ verificada
+//       ▲                       │
+//       └──────devuelta ◀──devolver (Taller, radio en mano: "no coincide")
+//   pendiente | devuelta ──no_procede──▶ no_procede
+//   pendiente | devuelta ──cancelar────▶ cancelada   (quien la pidió)
+//
+// Quién hace qué:
+//   · pide          Recepción y administración (desde la Base PoC)
+//   · procesa       quien atiende la plataforma: los correos de
+//                   empresa/config.plataforma_responsables, y administración
+//   · verifica      el taller (técnicos y jefe de taller), con el radio en mano
+//   · devuelve      el taller o Recepción, diciendo qué no coincide
+//
+// Los equipos se guardan como FOTO de la Base PoC al pedir (serial, Unit ID,
+// nombre, modelo, servidor, GPS, grupos): es la hoja de programación que el
+// técnico ve en su orden. Si plataforma corrige el nombre de un grupo, la
+// corrección cambia la foto y la Base PoC a la vez.
+//
+// El navegador no escribe solicitudes_plataforma: cada paso entra por la
+// callable solicitudesPlataforma, que usa ESTAS funciones (copia idéntica en
+// functions/src/domain/; un test exige que no diverjan).
+(function () {
+  "use strict";
+
+  const ESTADOS = {
+    pendiente:  { label: "Pendiente de plataforma",     tono: "aviso" },
+    devuelta:   { label: "Devuelta: no coincide",       tono: "alerta" },
+    procesada:  { label: "Procesada · falta verificar", tono: "info" },
+    verificada: { label: "Verificada",                  tono: "listo" },
+    no_procede: { label: "No procede",                  tono: "neutro" },
+    cancelada:  { label: "Cancelada",                   tono: "neutro" },
+  };
+  const ABIERTAS = ["pendiente", "devuelta", "procesada"];
+  const DE_PLATAFORMA = ["pendiente", "devuelta"];
+
+  const TIPOS = {
+    crear:  { label: "Crear IDs" },
+    cambio: { label: "Cambio en plataforma" },
+  };
+
+  const ROLES_PIDE = ["administrador", "recepcion"];
+  const ROLES_TALLER = ["tecnico", "tecnico_operativo", "jefe_taller"];
+
+  const MAX_EQUIPOS = 200;
+  const MAX_GRUPOS = 80;
+  const MAX_RENOMBRES = 20;
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  // ── texto ───────────────────────────────────────────────────────────────
+  const texto = (s, max) => String(s == null ? "" : s).trim().replace(/\s+/g, " ").slice(0, max || 500);
+  const correo = (s) => String(s == null ? "" : s).trim().toLowerCase();
+  // La misma regla que js/core/serial.js (Serial.norm).
+  const serialNorm = (s) => String(s == null ? "" : s).trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  // Para comparar nombres de grupo: sin mayúsculas, sin acentos, sin espacios dobles.
+  const clave = (s) => texto(s, 120).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+  function lista(v, max, largo) {
+    const arr = Array.isArray(v) ? v : (typeof v === "string" ? v.split(/[,;\n]/) : []);
+    const vistos = new Set();
+    const out = [];
+    for (const x of arr) {
+      const t = texto(x, largo || 60);
+      const k = clave(t);
+      if (!t || vistos.has(k)) continue;
+      vistos.add(k);
+      out.push(t);
+      if (out.length >= (max || MAX_GRUPOS)) break;
+    }
+    return out;
+  }
+  const grupos = (v) => lista(v, MAX_GRUPOS, 60);
+
+  // ── quién ───────────────────────────────────────────────────────────────
+  // Los correos que atienden la plataforma. Una lista mal guardada (un texto
+  // en vez de un arreglo) no habilita a nadie.
+  function responsables(config) {
+    const l = config && Array.isArray(config.plataforma_responsables) ? config.plataforma_responsables : [];
+    return [...new Set(l.map(correo).filter((e) => EMAIL_RE.test(e)))];
+  }
+  const esResponsable = (yo, config) => !!yo && !!correo(yo.email) && responsables(config).includes(correo(yo.email));
+  const esPlataforma = (yo, config) => !!yo && (yo.rol === "administrador" || esResponsable(yo, config));
+  const esTaller = (yo) => !!yo && ROLES_TALLER.includes(yo.rol);
+  const puedePedir = (yo) => !!yo && ROLES_PIDE.includes(yo.rol);
+
+  // ── la foto del equipo ──────────────────────────────────────────────────
+  const gpsDe = (v) => v === true || /^(s[ií]|true|1|activo)$/i.test(String(v == null ? "" : v).trim());
+
+  function equipo(d) {
+    d = d || {};
+    return {
+      device_id: texto(d.device_id || d.id, 64),
+      serial: texto(d.serial, 40),
+      unit_id: texto(d.unit_id, 24),
+      radio_name: texto(d.radio_name, 60),
+      modelo: texto(d.modelo_label || d.modelo, 60),
+      ip: texto(d.ip, 80),
+      gps: gpsDe(d.gps),
+      grupos: grupos(d.grupos),
+    };
+  }
+
+  // Arma la solicitud a partir de los registros de la Base PoC.
+  //   datos    { tipo, nota }
+  //   devices  [{ id, cliente_id, cliente_nombre, serial, unit_id, … }]
+  // Devuelve { errores: [..], doc } — doc solo sirve si no hay errores.
+  function armar(datos, devices) {
+    const d = datos || {};
+    const errores = [];
+    const tipo = TIPOS[d.tipo] ? d.tipo : "";
+    if (!tipo) errores.push("Di qué se le pide a plataforma.");
+    const vivos = (Array.isArray(devices) ? devices : []).filter(Boolean);
+    if (!vivos.length) errores.push("Marca al menos un radio de la Base PoC.");
+    if (vivos.length > MAX_EQUIPOS) errores.push(`Una solicitud lleva hasta ${MAX_EQUIPOS} radios: divídela en dos.`);
+    if (vivos.some((x) => x.deleted === true)) errores.push("Uno de los radios marcados está dado de baja en la Base PoC.");
+
+    const cid = (x) => texto(x.cliente_id, 64) || `nombre:${clave(x.cliente_nombre || x.cliente)}`;
+    const clientes = new Set(vivos.map(cid));
+    if (clientes.size > 1) errores.push("Una solicitud es de un solo cliente: marca radios del mismo cliente.");
+
+    const equipos = vivos.slice(0, MAX_EQUIPOS).map(equipo);
+    const ids = new Set(equipos.map((e) => e.device_id));
+    if (ids.size !== equipos.length) errores.push("Hay un radio repetido en la selección.");
+    if (tipo === "crear") {
+      const sinId = equipos.filter((e) => !e.unit_id);
+      if (sinId.length) errores.push(`${plural(sinId.length, "radio no tiene", "radios no tienen")} Unit ID en la Base PoC (${sinId.slice(0, 3).map((e) => e.serial || "sin serial").join(", ")}${sinId.length > 3 ? "…" : ""}): ponlo antes de pedir.`);
+    }
+    const nota = texto(d.nota, 600);
+    if (tipo === "cambio" && !nota) errores.push("Escribe qué hay que cambiar en plataforma.");
+
+    const p = vivos[0] || {};
+    const unico = (campo) => {
+      const s = new Set(vivos.map((x) => texto(x[campo], 80)).filter(Boolean));
+      return s.size === 1 ? [...s][0] : "";
+    };
+    const doc = {
+      tipo,
+      cliente_id: texto(p.cliente_id, 64),
+      cliente_nombre: texto(p.cliente_nombre || p.cliente, 160),
+      gestion_id: unico("gestion_id"),
+      contrato_id: unico("contrato_id"),
+      contrato_doc_id: unico("contrato_doc_id"),
+      nota,
+      equipos,
+      n_equipos: equipos.length,
+      device_ids: equipos.map((e) => e.device_id),
+      seriales_norm: [...new Set(equipos.map((e) => serialNorm(e.serial)).filter(Boolean))],
+    };
+    return { errores, doc };
+  }
+
+  // ── lectura de una solicitud ────────────────────────────────────────────
+  const numero = (n) => `PL-${String(Math.max(0, Number(n) || 0)).padStart(4, "0")}`;
+  const nEquipos = (s) => (s && Array.isArray(s.equipos) ? s.equipos.length : 0);
+
+  // "Crear 9 IDs" · "Cambio en 3 radios"
+  function titulo(s) {
+    const n = nEquipos(s);
+    if (s && s.tipo === "cambio") return `Cambio en ${plural(n, "radio", "radios")}`;
+    return `Crear ${plural(n, "ID", "IDs")}`;
+  }
+
+  // Todos los grupos que aparecen en la solicitud, sin repetir, en orden.
+  function gruposDe(s) {
+    const todos = [];
+    for (const e of (s && s.equipos) || []) for (const g of e.grupos || []) todos.push(g);
+    return lista(todos, 500, 60);
+  }
+
+  // ¿Todos los radios llevan los mismos grupos? (Es lo normal en un lote.)
+  function gruposIguales(s) {
+    const eq = (s && s.equipos) || [];
+    if (eq.length < 2) return true;
+    const firma = (e) => (e.grupos || []).map(clave).sort().join("|");
+    const f0 = firma(eq[0]);
+    return eq.every((e) => firma(e) === f0);
+  }
+
+  const servidores = (s) => [...new Set(((s && s.equipos) || []).map((e) => e.ip).filter(Boolean))];
+  const modelos = (s) => [...new Set(((s && s.equipos) || []).map((e) => e.modelo).filter(Boolean))];
+
+  // "9 radios · HYT-P50 · 22 grupos · main.cecomunica.net"
+  function resumen(s) {
+    const n = nEquipos(s);
+    const g = gruposDe(s).length;
+    const m = modelos(s);
+    return [plural(n, "radio", "radios"), m.length === 1 ? m[0] : (m.length ? plural(m.length, "modelo", "modelos") : ""),
+      g ? plural(g, "grupo", "grupos") : "sin grupos", servidores(s).join(" y ")].filter(Boolean).join(" · ");
+  }
+
+  // A quién espera.
+  function esperaA(s) {
+    if (!s) return "";
+    if (s.estado === "pendiente") return "Espera a plataforma";
+    if (s.estado === "devuelta") return "Espera a plataforma: Taller dice que no coincide";
+    if (s.estado === "procesada") return "Espera a Taller: programar y verificar";
+    return "";
+  }
+
+  // Qué le dice la hoja de programación al técnico, según el estado.
+  function paraTaller(s) {
+    if (!s) return { tono: "neutro", texto: "" };
+    const n = s.numero || "";
+    if (s.estado === "pendiente") return { tono: "aviso", texto: `Plataforma todavía no ha procesado la solicitud ${n}. Puedes programar, pero el radio no va a entrar hasta que la procese.` };
+    if (s.estado === "devuelta") return { tono: "alerta", texto: `Devuelta a plataforma (${n}): se espera la corrección.` };
+    if (s.estado === "procesada") return { tono: "info", texto: `Plataforma ya procesó la solicitud ${n}. Programa y confirma, con el radio en mano, que coincide.` };
+    if (s.estado === "verificada") return { tono: "listo", texto: `Verificada${s.verificada && s.verificada.por_nombre ? ` por ${s.verificada.por_nombre}` : ""} (${n}).` };
+    if (s.estado === "no_procede") return { tono: "neutro", texto: `Plataforma respondió que no procede (${n})${s.no_procede_motivo ? `: ${s.no_procede_motivo}` : "."}` };
+    return { tono: "neutro", texto: `Solicitud ${n} cancelada.` };
+  }
+
+  // ── qué puede hacer cada quien ──────────────────────────────────────────
+  function acciones(s, yo, config) {
+    const out = [];
+    if (!s || !yo || !ESTADOS[s.estado]) return out;
+    const admin = yo.rol === "administrador";
+    if (DE_PLATAFORMA.includes(s.estado)) {
+      if (esPlataforma(yo, config)) out.push("procesar", "no_procede");
+      if (puedePedir(yo)) out.push("cancelar");
+    } else if (s.estado === "procesada") {
+      if (esTaller(yo) || admin) out.push("verificar");
+      if (esTaller(yo) || puedePedir(yo)) out.push("devolver");
+    }
+    return out;
+  }
+
+  // ¿Le toca a esta persona? (Administración puede procesar, pero solo "le
+  // toca" cuando nadie atiende la plataforma: si no, su lista sería la de otro.)
+  function meToca(s, yo, config) {
+    if (!s || !yo) return false;
+    if (DE_PLATAFORMA.includes(s.estado)) {
+      if (esResponsable(yo, config)) return true;
+      return yo.rol === "administrador" && !responsables(config).length;
+    }
+    if (s.estado === "procesada") return esTaller(yo);
+    return false;
+  }
+
+  // ── lo que escribe quien responde ───────────────────────────────────────
+  // Corrección de plataforma al procesar: "el grupo se llama GENERAL PD".
+  //   { nota, renombres: [{ de, a }] }  →  limpio, o null si viene vacío.
+  function correccion(c) {
+    const x = c || {};
+    const nota = texto(x.nota, 600);
+    const vistos = new Set();
+    const renombres = [];
+    for (const r of Array.isArray(x.renombres) ? x.renombres : []) {
+      const de = texto(r && r.de, 60);
+      const a = texto(r && r.a, 60);
+      if (!de || !a || de === a || vistos.has(clave(de))) continue;
+      vistos.add(clave(de));
+      renombres.push({ de, a });
+      if (renombres.length >= MAX_RENOMBRES) break;
+    }
+    return nota || renombres.length ? { nota, renombres } : null;
+  }
+
+  // Aplica los renombres a una lista de grupos (si ya tenía el nombre nuevo,
+  // no lo duplica). Devuelve { grupos, cambio }.
+  function renombrar(lista0, renombres) {
+    const mapa = new Map((renombres || []).map((r) => [clave(r.de), r.a]));
+    let cambio = false;
+    const nuevos = (Array.isArray(lista0) ? lista0 : []).map((g) => {
+      const a = mapa.get(clave(g));
+      if (a === undefined || a === g) return g;
+      cambio = true;
+      return a;
+    });
+    return { grupos: grupos(nuevos), cambio };
+  }
+
+  // Lo que el taller encontró distinto, con el radio en mano.
+  //   { seriales: [] (vacío = todos), faltan: [], sobran: [], nota }
+  // Devuelve { errores, dif }.
+  function diferencias(d, s) {
+    const x = d || {};
+    const deLaSol = new Map(((s && s.equipos) || []).map((e) => [serialNorm(e.serial), e.serial]));
+    const seriales = [...new Set((Array.isArray(x.seriales) ? x.seriales : []).map(serialNorm).filter((n) => deLaSol.has(n)))]
+      .map((n) => deLaSol.get(n));
+    const dif = {
+      seriales: seriales.length === deLaSol.size ? [] : seriales,
+      faltan: grupos(x.faltan),
+      sobran: grupos(x.sobran),
+      nota: texto(x.nota, 600),
+    };
+    const errores = [];
+    if (!dif.faltan.length && !dif.sobran.length && !dif.nota) errores.push("Di qué no coincide: los grupos que faltan, los que sobran, o escríbelo.");
+    return { errores, dif };
+  }
+
+  // "Faltan 14: A, B… · Sobran 2: X, Y · En: 2 radios · nota"
+  function textoDiferencias(dif) {
+    if (!dif) return "";
+    const partes = [];
+    if ((dif.faltan || []).length) partes.push(`${dif.faltan.length === 1 ? "Falta" : `Faltan ${dif.faltan.length}`}: ${dif.faltan.join(", ")}`);
+    if ((dif.sobran || []).length) partes.push(`${dif.sobran.length === 1 ? "Sobra" : `Sobran ${dif.sobran.length}`}: ${dif.sobran.join(", ")}`);
+    if ((dif.seriales || []).length) partes.push(`En ${plural(dif.seriales.length, "radio", "radios")}: ${dif.seriales.join(", ")}`);
+    if (dif.nota) partes.push(dif.nota);
+    return partes.join(" · ");
+  }
+
+  function textoCorreccion(c) {
+    if (!c) return "";
+    const partes = (c.renombres || []).map((r) => `El grupo "${r.de}" se llama "${r.a}"`);
+    if (c.nota) partes.push(c.nota);
+    return partes.join(" · ");
+  }
+
+  // ── el paso ─────────────────────────────────────────────────────────────
+  // Decide el cambio, sin fechas ni base de datos. Lanza Error (con el texto
+  // para la persona) si no se puede.
+  //   → { estado, historial: { accion, nota }, equipos?, campos }
+  // `campos`: lo demás que cambia en el documento (el servidor le pone la
+  // firma y la hora a los que valen `true` en `firmar`).
+  function mover(s, accion, datos, yo, config) {
+    if (!s) throw new Error("Esa solicitud ya no existe.");
+    if (!acciones(s, yo, config).includes(accion)) {
+      throw new Error(ABIERTAS.includes(s.estado)
+        ? "Ese paso no te toca a ti, o la solicitud ya cambió. Recarga la lista."
+        : "Esa solicitud ya está cerrada.");
+    }
+    const d = datos || {};
+    if (accion === "procesar") {
+      const c = correccion(d.correccion);
+      const r = { estado: "procesada", firmar: "procesada", historial: { accion: "procesada", nota: textoCorreccion(c) }, campos: { correccion: c } };
+      if (c && c.renombres.length) {
+        r.equipos = (s.equipos || []).map((e) => ({ ...e, grupos: renombrar(e.grupos, c.renombres).grupos }));
+      }
+      return r;
+    }
+    if (accion === "no_procede") {
+      const motivo = texto(d.motivo, 400);
+      if (!motivo) throw new Error("Escribe por qué no procede: es lo que lee quien la pidió.");
+      return { estado: "no_procede", firmar: "cerrada", historial: { accion: "no procede", nota: motivo }, campos: { no_procede_motivo: motivo } };
+    }
+    if (accion === "verificar") {
+      const nota = texto(d.nota, 400);
+      return { estado: "verificada", firmar: "verificada", historial: { accion: "verificada", nota }, campos: {} };
+    }
+    if (accion === "devolver") {
+      const { errores, dif } = diferencias(d.diferencias, s);
+      if (errores.length) throw new Error(errores[0]);
+      return { estado: "devuelta", firmar: "devuelta", historial: { accion: "devuelta: no coincide", nota: textoDiferencias(dif) },
+        campos: { diferencias: dif, vueltas: (Number(s.vueltas) || 0) + 1 } };
+    }
+    if (accion === "cancelar") {
+      const motivo = texto(d.motivo, 400);
+      return { estado: "cancelada", firmar: "cerrada", historial: { accion: "cancelada", nota: motivo }, campos: {} };
+    }
+    throw new Error("Acción desconocida.");
+  }
+
+  // ── la hoja de programación de una orden ────────────────────────────────
+  // De varias solicitudes, la que manda para cada serial: la más reciente que
+  // no esté cancelada. Devuelve Map(serial_norm → { sol, equipo }).
+  function hojaPorSerial(sols) {
+    const ms = (t) => (t && typeof t.toMillis === "function" ? t.toMillis() : (t instanceof Date ? t.getTime() : Number(t) || 0));
+    const orden = [...(sols || [])].filter((s) => s && s.estado !== "cancelada")
+      .sort((a, b) => ms(b.created_at) - ms(a.created_at));
+    const mapa = new Map();
+    for (const s of orden) {
+      for (const e of s.equipos || []) {
+        const n = serialNorm(e.serial);
+        if (n && !mapa.has(n)) mapa.set(n, { sol: s, equipo: e });
+      }
+    }
+    return mapa;
+  }
+
+  // ── el correo ───────────────────────────────────────────────────────────
+  // Un aviso corto con el enlace: el trabajo se hace en el app.
+  //   paso: "pedida" | "procesada" | "devuelta" | "no_procede" | "cancelada"
+  //   → { para: [..], cc: [..], asunto, intro, lineas: [..], cta } | null
+  // `para`/`cc` son papeles ("plataforma", "taller", "pidio"): el servidor los
+  // convierte en correos.
+  function aviso(paso, s, quien) {
+    if (!s) return null;
+    const cliente = s.cliente_nombre || "cliente sin nombre";
+    const base = `${s.numero || ""} · ${cliente}`;
+    const ref = [s.gestion_id ? `gestión ${s.gestion_id}` : "", s.contrato_id ? `contrato ${s.contrato_id}` : ""].filter(Boolean).join(" · ");
+    const por = texto(quien, 80) || "Alguien";
+    const cta = { label: "Abrir la solicitud", path: `/POC/plataforma.html?s=${encodeURIComponent(s.id || "")}` };
+    const lineas = [resumen(s)];
+    if (ref) lineas.push(ref);
+
+    if (paso === "pedida") {
+      if (s.nota) lineas.push(`Nota: ${s.nota}`);
+      const t = titulo(s);
+      return { para: ["plataforma"], cc: [], asunto: `${base}: ${t.charAt(0).toLowerCase()}${t.slice(1)}`,
+        intro: `${por} pide ${s.tipo === "cambio" ? "un cambio en plataforma" : `crear ${plural(nEquipos(s), "ID", "IDs")}`} para ${cliente}. Cuando esté, márcala como procesada en el app: eso le avisa a Taller y a Recepción.`,
+        lineas, tabla: true, cta };
+    }
+    if (paso === "procesada") {
+      const c = textoCorreccion(s.correccion);
+      if (c) lineas.push(`Corrección de plataforma: ${c}`);
+      return { para: ["taller", "pidio"], cc: [], asunto: `${base}: procesada, ya se puede programar`,
+        intro: `${por} ya procesó la solicitud en plataforma. Taller: la hoja de programación está en la orden; con el radio en mano, confirma que coincide.`,
+        lineas, tabla: false, cta };
+    }
+    if (paso === "devuelta") {
+      lineas.push(textoDiferencias(s.diferencias));
+      return { para: ["plataforma"], cc: ["pidio"], asunto: `${base}: no coincide con el radio`,
+        intro: `${por} revisó con el radio en mano y no coincide con lo pedido. Corrige en plataforma y vuelve a marcarla como procesada.`,
+        lineas, tabla: false, cta };
+    }
+    if (paso === "no_procede") {
+      if (s.no_procede_motivo) lineas.push(`Motivo: ${s.no_procede_motivo}`);
+      return { para: ["pidio"], cc: [], asunto: `${base}: plataforma dice que no procede`,
+        intro: `${por} respondió que la solicitud no procede.`, lineas, tabla: false, cta };
+    }
+    if (paso === "cancelada") {
+      return { para: ["plataforma"], cc: [], asunto: `${base}: cancelada, ya no hay que hacerla`,
+        intro: `${por} canceló la solicitud. No hay que hacer nada en plataforma.`, lineas, tabla: false, cta };
+    }
+    return null;
+  }
+
+  const API = {
+    ESTADOS, ABIERTAS, DE_PLATAFORMA, TIPOS, ROLES_PIDE, ROLES_TALLER, MAX_EQUIPOS,
+    texto, correo, serialNorm, clave, plural, grupos,
+    responsables, esResponsable, esPlataforma, esTaller, puedePedir,
+    equipo, armar, numero, titulo, resumen, gruposDe, gruposIguales, servidores, modelos, esperaA, paraTaller,
+    acciones, meToca, correccion, renombrar, diferencias, textoDiferencias, textoCorreccion, mover,
+    hojaPorSerial, aviso,
+  };
+  if (typeof window !== "undefined") window.SolicitudPlataforma = API;
+  if (typeof module !== "undefined" && module.exports) module.exports = API;
+})();

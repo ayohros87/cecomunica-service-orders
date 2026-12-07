@@ -20,4 +20,8 @@ import '/js/ui/modal.js';
 import '/js/ui/beta.js';
 import '/js/vendor/lucide.min.js';
 import '/js/core/icons.js';
+// "Pedir a plataforma" al terminar de guardar el lote (2026-12-07).
+import '/js/domain/solicitudPlataforma.js';
+import '/js/services/plataformaService.js';
+import '/js/ui/plataforma-ui.js';
 import '/js/pages/nuevo-batch.js';

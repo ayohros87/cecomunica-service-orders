@@ -33,6 +33,12 @@ import '/js/ui/clave-poc.js'; // "Clave PoC del cliente" en el menú de la orden
 import '/js/domain/ordenInterna.js';
 import '/js/pages/ordenes-state.js';
 import '/js/pages/ordenes-data.js';
+// Hoja de programación de la orden: lo pedido a plataforma para sus seriales,
+// con "Coincide / No coincide" (2026-12-07). Antes de ordenes-render, que la pinta.
+import '/js/domain/solicitudPlataforma.js';
+import '/js/services/plataformaService.js';
+import '/js/ui/plataforma-ui.js';
+import '/js/pages/ordenes-plataforma.js';
 import '/js/pages/ordenes-render.js';
 import '/js/pages/ordenes-filters.js';
 import '/js/pages/ordenes-flujo.js';

@@ -120,6 +120,7 @@ window.OrdenesFicha = (() => {
       ${o.observaciones ? `<div class="of-bloque"><h4>Observaciones</h4><p>${esc(o.observaciones)}</p></div>` : ''}
       ${o.nota_tecnica ? `<div class="of-bloque"><h4>Nota técnica</h4><p>${esc(o.nota_tecnica)}</p></div>` : ''}
       ${_visita(o)}
+      ${window.OrdenPlataforma ? OrdenPlataforma.hueco(ordenId, o) : ''}
       ${_equipos(o)}
       ${timeline ? `<div class="of-bloque"><h4>Historial</h4>${timeline}</div>` : ''}
     `;
@@ -145,6 +146,7 @@ window.OrdenesFicha = (() => {
         if (window.APP?.utils?.lucideRefresh) APP.utils.lucideRefresh(root);
         else if (window.lucide?.createIcons) lucide.createIcons();
         if (window.Uso) Uso.accion('ordenes.ficha');
+        if (window.OrdenPlataforma) OrdenPlataforma.pintar(ordenId, o.equipos || [], root);
       },
     });
     p.then(() => { if (_abierta && _abierta.ordenId === ordenId) _abierta = null; });
@@ -160,6 +162,7 @@ window.OrdenesFicha = (() => {
     if (!o || !body) return;
     body.innerHTML = _html(_abierta.ordenId, o);
     if (window.APP?.utils?.lucideRefresh) APP.utils.lucideRefresh(body);
+    if (window.OrdenPlataforma) OrdenPlataforma.pintar(_abierta.ordenId, o.equipos || [], body);
   }
 
   function cerrar() { if (_abierta) { try { _abierta.api.close(null); } catch { /* nada */ } _abierta = null; } }
