@@ -212,6 +212,9 @@ ok(xLibre && !(await s.toasts()).length, 'copiar no lanza avisos flotantes: la X
 await p.click('.modal-backdrop.is-drawer .modal-close');
 await s.quieto(500);
 ok(await p.$('[data-clave-cuerpo]') == null, 'el cajón cierra');
+// Base PoC trae modales fijos (cerrados) en la página: al cerrar el cajón el
+// scroll quedaba bloqueado (Alberto, 2026-12-07).
+ok(await p.evaluate(() => document.body.style.overflow === ''), 'al cerrar, la lista vuelve a tener scroll');
 const erroresAdmin = s.errores.filter(e => !/404|Failed to load resource/.test(e));
 ok(erroresAdmin.length === 0, `sin errores de consola en Base PoC${erroresAdmin.length ? ': ' + erroresAdmin.join(' | ') : ''}`);
 

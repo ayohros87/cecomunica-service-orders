@@ -185,7 +185,13 @@ window.Modal = {
         overlay.remove();
         _desapilar(overlay);
         _sheetsAbiertas = Math.max(0, _sheetsAbiertas - 1);
-        if (_sheetsAbiertas === 0 && !document.querySelector('.overlay[style*="flex"], .modal-backdrop')) {
+        // El scroll vuelve si no queda NADA abierto. Se miran solo los
+        // diálogos abiertos (`.open` o display:flex): Base PoC trae tres
+        // `.modal-backdrop` fijos y cerrados en la página, y con el selector a
+        // secas cerrar una hoja dejaba la lista sin scroll (cajón de la clave
+        // PoC, 2026-12-07).
+        if (_sheetsAbiertas === 0 && !_pila.length
+            && !document.querySelector('.overlay[style*="flex"], .modal-backdrop.open, .modal-backdrop[style*="flex"]')) {
           document.body.style.overflow = '';
         }
         document.removeEventListener('keydown', kb);
