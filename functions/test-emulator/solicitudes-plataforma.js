@@ -267,6 +267,165 @@ async function reglas() {
   await db.collection("empresa").doc("config").set({ plataforma_responsables: ["Victor@Empresa.com"] });
   ok("sin nadie configurado el aviso va a administración; quien hace el paso no se lo manda a sí mismo");
 
+  // ══ Fase 2: desconectar y reconectar ══════════════════════════════════════
+  // d1 y d2 ya no tienen nada abierto (PL-0001 verificada, PL-0003 no procede).
+  await vaciarCorreos();
+  await db.collection("poc_devices").doc("d1").update({ sim_number: "89507010000000001" });
+  await rechaza(llamar(MARCOS, "pedir", { tipo: "desconectar", device_ids: ["d1"] }), "permission-denied");
+  const b1 = await llamar(BRENDA, "pedir", { tipo: "desconectar", device_ids: ["d1", "d2"], nota: "Falta de pago — factura 11234" });
+  assert.match(b1.numero, /^PL-\d{4}$/);
+  assert.deepEqual([b1.canceladas, b1.ya], [[], []]);
+  s = await sol(b1.id);
+  assert.equal(s.tipo, "desconectar");
+  assert.equal(s.estado, "pendiente");
+  assert.equal(s.nota, "Falta de pago — factura 11234");
+  assert.equal(s.equipos[0].sim, "89507010000000001", "la foto guarda el SIM");
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.equal(q[0].to, "victor@empresa.com");
+  assert.equal(q[0].subject, `${b1.numero} · INSTITUTO PANAMENO DE DEPORTES: desconectar 2 radios`);
+  assert.match(q[0].bodyContent, /Motivo: Falta de pago — factura 11234/);
+  assert.match(q[0].bodyContent, /89507010000000001/);
+  assert.doesNotMatch(q[0].bodyContent, /Grupos/, "para desconectar los grupos no cuentan");
+  ok("dar de baja pide la desconexión: una solicitud con el Unit ID, el nombre y el SIM, y el aviso a plataforma");
+
+  // Pedir lo mismo otra vez no crea nada.
+  await vaciarCorreos();
+  const antes = (await db.collection("solicitudes_plataforma").get()).size;
+  const b1b = await llamar(BRENDA, "pedir", { tipo: "desconectar", device_ids: ["d2", "d1"] });
+  assert.deepEqual([b1b.id, b1b.numero, b1b.ya], [null, null, [b1.numero]]);
+  assert.equal((await db.collection("solicitudes_plataforma").get()).size, antes);
+  assert.equal((await correos()).length, 0);
+
+  // El cliente pagó antes de que plataforma los desconectara: la reconexión
+  // cancela la baja y no pide nada. Los radios quedan como estaban.
+  const rc = await llamar(BRENDA, "pedir", { tipo: "reconectar", device_ids: ["d1", "d2"] });
+  assert.deepEqual([rc.id, rc.canceladas], [null, [b1.numero]]);
+  assert.equal((await db.collection("solicitudes_plataforma").get()).size, antes);
+  s = await sol(b1.id);
+  assert.equal(s.estado, "cancelada");
+  assert.equal(s.abierta, false);
+  assert.match(s.cancelada_motivo, /Se reconectaron en la Base PoC antes de que se atendiera esta desconexión/);
+  assert.equal(s.historial[s.historial.length - 1].accion, "cancelada");
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.equal(q[0].to, "victor@empresa.com");
+  assert.match(q[0].subject, /cancelada, ya no hay que hacerla/);
+  assert.match(q[0].bodyContent, /Si ya los habías desconectado en plataforma, vuelve a conectarlos/);
+  ok("lo ya pedido no se repite; si se reconecta antes de que plataforma atienda la baja, la baja se cancela sola y se le dice por qué");
+
+  // A medias: la baja sigue y la reconexión de uno se pide, dejándolo dicho.
+  await vaciarCorreos();
+  const b2 = await llamar(BRENDA, "pedir", { tipo: "desconectar", device_ids: ["d1", "d2"], nota: "Falta de pago" });
+  const rc2 = await llamar(BRENDA, "pedir", { tipo: "reconectar", device_ids: ["d1"] });
+  assert.ok(rc2.id && rc2.numero !== b2.numero);
+  assert.deepEqual(rc2.canceladas, []);
+  assert.equal((await sol(b2.id)).estado, "pendiente");
+  assert.equal((await sol(rc2.id)).nota, `Ojo: un radio sigue en ${b2.numero}, sin atender.`);
+
+  // Plataforma la marca hecha: no pasa por el taller; se entera quien la pidió.
+  await rechaza(llamar(MARCOS, "procesar", { id: b2.id }), "failed-precondition", /no te toca/);
+  await rechaza(llamar(BRENDA, "procesar", { id: b2.id }), "failed-precondition");
+  await vaciarCorreos();
+  const h = await llamar(VICTOR, "procesar", { id: b2.id, correccion: { nota: "Listo", renombres: [{ de: "GENERAL PD", a: "OTRO" }] } });
+  assert.equal(h.estado, "hecha");
+  s = await sol(b2.id);
+  assert.equal(s.abierta, false, "hecha es un cierre: nadie más tiene que hacer nada");
+  assert.equal(s.procesada.por_uid, "u-victor");
+  assert.deepEqual(s.correccion, { nota: "Listo", renombres: [] });
+  assert.deepEqual((await db.collection("poc_devices").doc("d1").get()).data().grupos, ["GENERAL PD", "LOGISTICA"], "una desconexión no renombra grupos");
+  assert.equal(s.historial[s.historial.length - 1].accion, "desconectados en plataforma");
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.equal(q[0].to, "recepcion@empresa.com");
+  assert.equal(q[0].cc, null);
+  assert.equal(q[0].subject, `${b2.numero} · INSTITUTO PANAMENO DE DEPORTES: desconectados en plataforma`);
+  for (const [quien, accion] of [[MARCOS, "verificar"], [MARCOS, "devolver"], [VICTOR, "procesar"], [BRENDA, "cancelar"]]) {
+    await rechaza(llamar(quien, accion, { id: b2.id, diferencias: { nota: "x" } }), "failed-precondition", /ya está cerrada/);
+  }
+  await llamar(VICTOR, "procesar", { id: rc2.id });
+  assert.equal((await sol(rc2.id)).estado, "hecha");
+  ok("plataforma la marca hecha y queda cerrada: el taller no interviene y el aviso le llega a quien la pidió");
+
+  // ══ Fase 2: el app pide desconectar el radio que sale en un reemplazo ════
+  const PA = require("../src/lib/plataformaAuto");
+  const g = { tipo: "reemplazo", cliente_id: "cli-1", cliente_nombre: "INSTITUTO PANAMENO DE DEPORTES",
+    items: [{ serial_saliente: "24522A-0602", serial_nuevo: "24522A0650" }] };
+  // El serial de la gestión viene con guion; la ficha (d2) lo tiene sin él.
+  await vaciarCorreos();
+  const au = await PA.desconectarSalientes("GR20261207-01", g, "2026120705");
+  assert.ok(au && au.numero, "se pidió la desconexión del saliente");
+  assert.deepEqual(au.seriales, ["24522A-0602"]);
+  s = await sol(au.id);
+  assert.equal(s.tipo, "desconectar");
+  assert.deepEqual(s.device_ids, ["d2"]);
+  assert.equal(s.gestion_id, "GR20261207-01");
+  assert.deepEqual(s.origen, { tipo: "reemplazo", gestion_id: "GR20261207-01", orden_id: "2026120705" });
+  assert.equal(s.pedida.por_uid, null);
+  assert.equal(s.pedida.por_nombre, "El app");
+  assert.match(s.nota, /Sale por el reemplazo GR20261207-01, entregado con la orden 2026120705: 24522A-0602 lo sustituye 24522A0650\./);
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.equal(q[0].to, "victor@empresa.com");
+  assert.match(q[0].subject, /desconectar 1 radio$/);
+  // El trigger corre dos veces: no se pide dos veces (ni después de hecha).
+  assert.equal(await PA.desconectarSalientes("GR20261207-01", g, "2026120705"), null);
+  await vaciarCorreos();
+  await llamar(VICTOR, "procesar", { id: au.id });
+  q = await correos();
+  assert.equal(q.length, 1, "la pidió el app: el aviso de hecha va a Recepción");
+  assert.equal(q[0].to, "recepcion@empresa.com");
+  assert.equal(await PA.desconectarSalientes("GR20261207-01", g, "2026120705"), null);
+  ok("al entregarse un reemplazo el app pide desconectar el radio que sale, una sola vez, con la gestión y la orden");
+
+  // El técnico le puso al reemplazo el ID del que sale: el ID sigue en uso.
+  await db.collection("poc_devices").doc("d-entra").set(dev(50, { unit_id: "275903", radio_name: "BRAVO*3" }));
+  const heredado = { ...g, items: [{ serial_saliente: "24522A0603", serial_nuevo: "24522A0650" }] };
+  assert.equal(await PA.desconectarSalientes("GR20261207-02", heredado, "2026120706"), null, "no se desconecta un ID que usa otro radio");
+  // Ya volvió: la devolución cerró la ficha hace poco y soltó el SIM.
+  await db.collection("poc_devices").doc("d-cerrada").set(dev(60, { deleted: true, activo: false, sim_number: "",
+    cierre: { at: admin.firestore.Timestamp.now(), motivo: "El radio volvió", sim_number: "89507010000000060" } }));
+  const volvio = await PA.desconectarSalientes("GR20261207-03", { ...g, items: [{ serial_saliente: "24522A0660", serial_nuevo: "24522A0661" }] }, "");
+  assert.ok(volvio && volvio.numero);
+  s = await sol(volvio.id);
+  assert.equal(s.equipos[0].sim, "89507010000000060", "el SIM que tenía al cerrarse la ficha");
+  assert.doesNotMatch(s.nota, /entregado con la orden/);
+  // Sin ficha PoC, de otro cliente, o gestión que no es reemplazo: nada, y sin tronar.
+  assert.equal(await PA.desconectarSalientes("GR-X", { ...g, items: [{ serial_saliente: "NO-EXISTE", serial_nuevo: "Y" }] }, "1"), null);
+  assert.equal(await PA.desconectarSalientes("GR-X", { ...g, cliente_id: "cli-9", cliente_nombre: "OTRO" }, "1"), null);
+  assert.equal(await PA.desconectarSalientes("GA-X", { ...g, tipo: "aumento" }, "1"), null);
+  assert.equal(await PA.desconectarSalientes("GR-X", null, "1"), null);
+  ok("no se pide si el ID lo heredó el reemplazo, si no hay ficha PoC o si es de otro cliente; una ficha recién cerrada sí cuenta");
+
+  // ══ Fase 2: el recordatorio de cada mañana ════════════════════════════════
+  const { correr } = require("../src/triggers/scheduled/recordatorioPlataforma")._interno;
+  await db.collection("empresa").doc("config").set({ plataforma_responsables: ["Victor@Empresa.com"], plataforma_copia: ["Admin@Empresa.com", "victor@empresa.com"] });
+  await vaciarCorreos();
+  const hoy = await correr(new Date());
+  assert.deepEqual(hoy, { enviados: 0, total: 0 }, "lo de hoy ya tuvo su aviso de hoy");
+  assert.equal((await correos()).length, 0);
+  const pendientesHoy = (await db.collection("solicitudes_plataforma").where("abierta", "==", true).get()).docs
+    .filter((d) => ["pendiente", "devuelta"].includes(d.data().estado)).length;
+  assert.ok(pendientesHoy >= 2, "hay cola en plataforma");
+  const manana = await correr(new Date(Date.now() + 3 * 86400000));
+  assert.deepEqual(manana, { enviados: 1, total: pendientesHoy });
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.equal(q[0].to, "victor@empresa.com");
+  assert.equal(q[0].cc, "admin@empresa.com", "la copia no repite a quien ya lo recibe");
+  assert.match(q[0].subject, new RegExp(`^Plataforma PoC · esperan ${pendientesHoy} solicitudes \\(la más vieja, hace 3 días\\)$`));
+  assert.match(q[0].bodyContent, /No coincide/);
+  assert.equal(q[0].meta.source, "recordatorioPlataforma");
+  // Sin nadie configurado, la cola es de administración.
+  await db.collection("empresa").doc("config").set({ plataforma_responsables: [] });
+  await vaciarCorreos();
+  await correr(new Date(Date.now() + 3 * 86400000));
+  q = await correos();
+  assert.equal(q[0].to, "admin@empresa.com");
+  assert.equal(q[0].cc, null);
+  await db.collection("empresa").doc("config").set({ plataforma_responsables: ["Victor@Empresa.com"] });
+  ok("cada mañana plataforma recibe UN correo con lo que espera desde ayer, con copia a quien supervisa");
+
   // ── Las reglas ──
   await reglas();
   ok("desde el navegador nadie escribe la colección; el personal la lee; la lista de responsables la cambia solo administración");

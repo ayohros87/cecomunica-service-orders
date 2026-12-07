@@ -83,7 +83,7 @@ await menuMas('#btnDarDeBaja');
 await p.waitForSelector('#pocBajaMotivo', { timeout: 5000 });
 await p.select('#pocBajaMotivo', 'falta_pago');
 await p.type('#pocBajaDetalle', 'prueba emulador');
-await p.evaluate(() => { document.getElementById('pocBajaCopiar').checked = false; });
+await p.evaluate(() => { document.getElementById('pocBajaCopiar').checked = false; document.getElementById('pocBajaPlataforma').checked = false; });
 await p.click('[data-sheet-action="confirmar"]');
 try { await p.waitForSelector('.overlay [data-action="cancel"]', { timeout: 6000 }); await p.click('.overlay [data-action="cancel"]'); } catch (_) { /* sin pregunta de SIM */ }
 await s.quieto(2000);
@@ -98,7 +98,7 @@ await menuMas('#btnReconectar');
 await p.waitForSelector('#pocReconCopiar', { timeout: 5000 });
 const tituloRecon = await p.evaluate(() => document.querySelector('.sheet-title, .modal-title:not(#simPoolModalTitle)')?.textContent || '');
 await s.captura('01-hoja-reconectar');
-await p.evaluate(() => { document.getElementById('pocReconCopiar').checked = false; });
+await p.evaluate(() => { document.getElementById('pocReconCopiar').checked = false; document.getElementById('pocReconPlataforma').checked = false; });
 await p.click('[data-sheet-action="confirmar"]');
 await esperarToast('radios reconectados');
 await s.quieto(1500);

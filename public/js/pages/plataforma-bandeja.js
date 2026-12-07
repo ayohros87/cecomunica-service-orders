@@ -25,7 +25,7 @@
   const FILTROS = [
     { id: 'plataforma', label: 'En plataforma', tono: 'aviso', title: 'Pendientes de procesar, y las que el taller devolvió' },
     { id: 'taller', label: 'En Taller', tono: 'info', title: 'Procesadas: falta programar y verificar' },
-    { id: 'cerradas', label: 'Cerradas', tono: 'neutro', title: 'Las últimas verificadas, canceladas o que no procedían' },
+    { id: 'cerradas', label: 'Cerradas', tono: 'neutro', title: 'Las últimas verificadas, hechas, canceladas o que no procedían' },
   ];
 
   function deFiltro(id) {
@@ -52,7 +52,7 @@
   function esperaHtml(s) {
     const t = P().esperaA(s);
     if (!t) {
-      const c = s.verificada || s.cerrada;
+      const c = s.verificada || s.cerrada || (s.estado === 'hecha' ? s.procesada : null);
       return c ? `<span class="pl-card-espera">${esc(c.por_nombre || '')} · ${esc(U().fecha(c.at))}</span>` : '';
     }
     const h = (Date.now() - S().ms(s.esperando_desde)) / 3600000;
@@ -136,7 +136,8 @@
     });
     U().cablear($('plLista'), {
       buscar: (id) => todas.find(s => s.id === id) || null,
-      alCambiar: async () => { await cargar(); },
+      // El contador del menú también cambia (services/tocaService.js).
+      alCambiar: async () => { await cargar(); window.Layout?.toca?.().then(T => T && T.refrescar()).catch(() => {}); },
     });
 
     firebase.auth().onAuthStateChanged(async (user) => {

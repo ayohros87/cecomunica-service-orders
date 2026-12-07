@@ -19,6 +19,11 @@
 // más viejo: seleccionar todos → Copiar seriales → correo. Cuando el cliente
 // paga, el mismo chip sirve para reactivarlos.
 //
+// Fase 2 de las solicitudes a plataforma (2026-12-07): "Dar de baja" y
+// "Reconectar" ya no abren un correo prearmado. Le PIDEN la desconexión o la
+// reconexión a plataforma (PlataformaService → callable solicitudesPlataforma):
+// una solicitud por cliente, que quien atiende la plataforma marca como hecha.
+//
 // La fecha se escribe con la hora del navegador (new Date()), no con
 // serverTimestamp: el eco local de la suscripción viva trae null mientras el
 // servidor confirma, y el chip dejaría de ver el radio recién dado de baja.
@@ -93,10 +98,10 @@ window.PocBaja = {
 
   // Hoja única para pedir el motivo. Sirve también de confirmación (la
   // edición en masa ya preguntaba "¿Confirmas?"; con bajas de por medio la
-  // pregunta es esta). Devuelve { motivo, detalle, copiar, correo } o null.
+  // pregunta es esta). Devuelve { motivo, detalle, copiar, plataforma } o null.
   //   n           cuántos radios pasan a inactivo
   //   extraHtml   texto arriba del selector (la página escapa lo suyo)
-  //   opciones    true → casillas "copiar seriales" y "abrir correo"
+  //   opciones    true → casillas "copiar seriales" y "pedir a plataforma"
   pedirMotivo({ n = 1, titulo = '', extraHtml = '', confirmLabel = 'Confirmar', opciones = false } = {}) {
     const esc = FMT.esc;
     const opts = this.MOTIVOS.map(m => `<option value="${esc(m.v)}">${esc(m.t)}</option>`).join('');
@@ -113,7 +118,7 @@ window.PocBaja = {
       ${opciones ? `
       <div style="margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pocBajaCopiar" checked> Copiar los seriales al portapapeles al terminar</label>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pocBajaCorreo"> Abrir un correo con los radios para pedir la desconexión</label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pocBajaPlataforma" checked> Pedirle la desconexión a plataforma</label>
       </div>` : ''}
       <p style="margin:12px 0 0;font-size:12.5px;color:var(--fg-3);line-height:1.4;">
         ${n === 1 ? 'El radio queda' : `Los ${n} radios quedan`} con la fecha de baja y salen en el chip <b>Baja reciente</b> durante ${this.DIAS_RECIENTE} días, separados de los que ya estaban inactivos.
@@ -134,7 +139,7 @@ window.PocBaja = {
           motivo:  root.querySelector('#pocBajaMotivo')?.value || 'otro',
           detalle: root.querySelector('#pocBajaDetalle')?.value || '',
           copiar:  !!root.querySelector('#pocBajaCopiar')?.checked,
-          correo:  !!root.querySelector('#pocBajaCorreo')?.checked,
+          plataforma: !!root.querySelector('#pocBajaPlataforma')?.checked,
         };
       },
     });
@@ -201,6 +206,11 @@ window.PocBaja = {
       return;
     }
 
+    // La desconexión se le pide a plataforma ANTES de la pregunta del SIM: la
+    // solicitud guarda la foto del radio, con el SIM que todavía tiene.
+    const motivoTxt = this.textoMotivo(r.motivo) + (r.detalle ? ` — ${String(r.detalle).trim()}` : '');
+    const pl = r.plataforma ? await this.pedirPlataforma('desconectar', activos, motivoTxt) : null;
+
     // SIM de los radios que quedaron inactivos: la misma pregunta de siempre
     // (poner disponibles en el pool o conservarlos). Por falta de pago lo
     // normal es conservarlos: el radio vuelve cuando el cliente paga.
@@ -212,9 +222,7 @@ window.PocBaja = {
       try { await navigator.clipboard.writeText(seriales.join('\n')); }
       catch (_) { Toast.show('No se pudieron copiar los seriales (permiso del portapapeles).', 'warn'); }
     }
-    if (r.correo) this.abrirCorreo(activos, r, clientes);
-
-    Toast.show(`${hechos} radio${hechos === 1 ? '' : 's'} dado${hechos === 1 ? '' : 's'} de baja${r.copiar && seriales.length ? ' · seriales copiados' : ''}.`, 'ok');
+    Toast.show(`${hechos} radio${hechos === 1 ? '' : 's'} dado${hechos === 1 ? '' : 's'} de baja${r.copiar && seriales.length ? ' · seriales copiados' : ''}.${this.textoPlataforma('desconectar', pl)}`, pl?.fallos ? 'warn' : 'ok');
 
     // La lista se queda en lo que acaba de pasar: solo las bajas recientes.
     const chip = document.getElementById('soloRecientes');
@@ -267,7 +275,7 @@ window.PocBaja = {
       ${avisos.length ? `<div id="pocReconAvisos" style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#fef9c3;color:#713f12;font-size:13px;line-height:1.45;">${avisos.map(a => `<div>${a}</div>`).join('')}</div>` : ''}
       <div style="display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pocReconCopiar" checked> Copiar los seriales al portapapeles al terminar</label>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pocReconCorreo"> Abrir un correo con los radios para pedir la reconexión</label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pocReconPlataforma" checked> Pedirle la reconexión a plataforma</label>
       </div>`;
     const r = await Modal.sheet({
       title: n === 1 ? 'Reconectar el radio' : `Reconectar ${n} radios`,
@@ -282,7 +290,7 @@ window.PocBaja = {
         if (action !== 'confirmar') return null;
         return {
           copiar: !!root.querySelector('#pocReconCopiar')?.checked,
-          correo: !!root.querySelector('#pocReconCorreo')?.checked,
+          plataforma: !!root.querySelector('#pocReconPlataforma')?.checked,
         };
       },
     });
@@ -328,9 +336,9 @@ window.PocBaja = {
       try { await navigator.clipboard.writeText(seriales.join('\n')); }
       catch (_) { Toast.show('No se pudieron copiar los seriales (permiso del portapapeles).', 'warn'); }
     }
-    if (r.correo) this.abrirCorreo(inactivos, null, clientes, { reconexion: true });
+    const pl = r.plataforma ? await this.pedirPlataforma('reconectar', inactivos, '') : null;
 
-    Toast.show(`${hechos} radio${hechos === 1 ? '' : 's'} reconectado${hechos === 1 ? '' : 's'}${r.copiar && seriales.length ? ' · seriales copiados' : ''}.`, 'ok');
+    Toast.show(`${hechos} radio${hechos === 1 ? '' : 's'} reconectado${hechos === 1 ? '' : 's'}${r.copiar && seriales.length ? ' · seriales copiados' : ''}.${this.textoPlataforma('reconectar', pl)}`, pl?.fallos ? 'warn' : 'ok');
 
     // Con "Baja reciente" o "Inactivos" prendidos los reconectados saldrían de
     // la lista en el acto y no habría cómo ver qué pasó: la lista vuelve a
@@ -342,53 +350,50 @@ window.PocBaja = {
     PocList.cambiarEstadoActivo('todos');
   },
 
-  // Correo listo para Mariche: serial, Unit ID y nombre del radio (la
-  // desconexión del airtime se pide con el Unit ID y el nombre; el serial
-  // es lo que Brenda archiva). Sin destinatario: ella lo pone.
-  // `reconexion:true` arma el mismo correo para el camino de vuelta.
-  abrirCorreo(radios, r, clientes, { reconexion = false } = {}) {
-    const cliente = clientes.length === 1 ? clientes[0] : clientes.join(', ');
-    if (reconexion) {
-      const asuntoR = `Reconexión de ${radios.length} radio${radios.length === 1 ? '' : 's'} — ${cliente}`;
-      const lineasR = radios.map(d => {
-        const partes = [String(d.serial || '').trim() || '(sin serial)'];
-        if (d.unit_id)    partes.push(`Unit ID ${d.unit_id}`);
-        if (d.radio_name) partes.push(String(d.radio_name));
-        if (d.sim_number) partes.push(`SIM ${d.sim_number}`);
-        return '- ' + partes.join(' · ');
-      });
-      const cuerpoR = [
-        'Buen día,',
-        '',
-        `Favor gestionar la reconexión de ${radios.length === 1 ? 'este radio' : `estos ${radios.length} radios`} de ${cliente}:`,
-        '',
-        ...lineasR,
-        '',
-        'Gracias.',
-      ].join('\r\n');
-      const urlR = `mailto:?subject=${encodeURIComponent(asuntoR)}&body=${encodeURIComponent(cuerpoR)}`;
-      try { window.open(urlR, '_self'); } catch (_) { location.href = urlR; }
-      return;
+  // Le pide a plataforma desconectar o reconectar los radios: lo que antes
+  // era un correo prearmado (serial · Unit ID · nombre · SIM, sin
+  // destinatario). Una solicitud por cliente —y por cada 200 radios—, con la
+  // foto que el servidor toma de la Base PoC. Si lo contrario seguía sin
+  // atender (se dieron de baja y el cliente pagó antes de que plataforma los
+  // desconectara), el servidor cancela aquella y no pide nada.
+  //   → { numeros: [..], canceladas: [..], ya: [..], fallos: n }
+  async pedirPlataforma(tipo, radios, nota) {
+    const out = { numeros: [], canceladas: [], ya: [], fallos: 0 };
+    if (!window.PlataformaService) { out.fallos = 1; return out; }
+    const tope = window.SolicitudPlataforma?.MAX_EQUIPOS || 200;
+    const porCliente = new Map();
+    for (const d of radios) {
+      const k = d.cliente_id || `n:${String(PocState.nombreClienteDe(d) || '').trim().toLowerCase()}`;
+      if (!porCliente.has(k)) porCliente.set(k, []);
+      porCliente.get(k).push(d.id);
     }
-    const asunto  = `Desconexión de ${radios.length} radio${radios.length === 1 ? '' : 's'} — ${cliente}`;
-    const lineas  = radios.map(d => {
-      const partes = [String(d.serial || '').trim() || '(sin serial)'];
-      if (d.unit_id)    partes.push(`Unit ID ${d.unit_id}`);
-      if (d.radio_name) partes.push(String(d.radio_name));
-      if (d.sim_number) partes.push(`SIM ${d.sim_number}`);
-      return '- ' + partes.join(' · ');
-    });
-    const cuerpo = [
-      'Buen día,',
-      '',
-      `Favor gestionar la desconexión de ${radios.length === 1 ? 'este radio' : `estos ${radios.length} radios`} de ${cliente}`
-        + ` (${this.textoMotivo(r.motivo).toLowerCase()}${r.detalle ? ': ' + String(r.detalle).trim() : ''}):`,
-      '',
-      ...lineas,
-      '',
-      'Gracias.',
-    ].join('\r\n');
-    const url = `mailto:?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
-    try { window.open(url, '_self'); } catch (_) { location.href = url; }
+    for (const ids of porCliente.values()) {
+      for (let i = 0; i < ids.length; i += tope) {
+        try {
+          const r = await PlataformaService.llamar('pedir', { tipo, device_ids: ids.slice(i, i + tope), nota: nota || '' });
+          if (r.numero) out.numeros.push(r.numero);
+          out.canceladas.push(...(r.canceladas || []));
+          out.ya.push(...(r.ya || []));
+        } catch (e) {
+          console.error('[PocBaja] pedir a plataforma', e);
+          out.fallos++;
+        }
+      }
+    }
+    if (out.numeros.length && window.Uso) Uso.accion(`plataforma.${tipo}`);
+    return out;
+  },
+
+  // Lo que el aviso dice de la solicitud a plataforma.
+  textoPlataforma(tipo, pl) {
+    if (!pl) return '';
+    const que = tipo === 'reconectar' ? 'reconexión' : 'desconexión';
+    const contraria = tipo === 'reconectar' ? 'desconexión' : 'reconexión';
+    const partes = [];
+    if (pl.numeros.length) partes.push(`${que.charAt(0).toUpperCase() + que.slice(1)} pedida a plataforma (${pl.numeros.join(', ')}).`);
+    if (pl.canceladas.length) partes.push(`Plataforma todavía no había atendido la ${contraria} (${pl.canceladas.join(', ')}): se canceló y no hay nada que hacer allá.`);
+    if (pl.ya.length && !pl.numeros.length && !pl.canceladas.length) partes.push(`La ${que} ya estaba pedida a plataforma (${[...new Set(pl.ya)].join(', ')}).`);
+    if (pl.fallos) partes.push(`No se pudo pedir la ${que} a plataforma: márcalos y usa "Pedir a plataforma".`);
+    return partes.length ? ' ' + partes.join(' ') : '';
   },
 };

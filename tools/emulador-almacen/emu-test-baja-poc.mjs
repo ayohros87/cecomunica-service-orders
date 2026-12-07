@@ -91,7 +91,7 @@ await p.waitForSelector('#pocBajaMotivo', { timeout: 5000 });
 await s.captura('02-hoja-motivo');
 await p.select('#pocBajaMotivo', 'falta_pago');
 await p.type('#pocBajaDetalle', 'prueba emulador');
-await p.evaluate(() => { document.getElementById('pocBajaCopiar').checked = false; document.getElementById('pocBajaCorreo').checked = false; });
+await p.evaluate(() => { document.getElementById('pocBajaCopiar').checked = false; document.getElementById('pocBajaPlataforma').checked = false; });
 await p.click('[data-sheet-action="confirmar"]');
 // SIM de los radios: "Conservar en el equipo" si aparece la pregunta.
 try {

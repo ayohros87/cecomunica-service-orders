@@ -121,6 +121,9 @@
     { key: 'plataforma_responsables', section: 'operacion', label: 'Atiende la plataforma PoC (crea los IDs y los grupos)',
       type: 'user-picker', emptyHint: 'administración',
       hint: 'Quien crea los IDs y los grupos en el servidor PoC. Recibe las solicitudes que Recepción hace desde la Base PoC (botón "Pedir a plataforma") y las marca como procesadas en Base PoC · Plataforma; el taller confirma después, con el radio en mano, que coincide. Vacío = las solicitudes le llegan a administración.' },
+    { key: 'plataforma_copia', section: 'operacion', label: 'Recordatorio diario de plataforma PoC → copia',
+      type: 'user-picker', emptyHint: 'sin copia',
+      hint: 'De lunes a viernes a las 8:00 a. m., quien atiende la plataforma recibe un correo con las solicitudes que esperan desde el día anterior (por crear, desconectar o reconectar, y las que el taller devolvió). Aquí va quien recibe copia de ese recordatorio. Vacío = sin copia.' },
 
     { key: 'comisiones_pagos_extra', section: 'operacion', label: 'Registrar pagos de clientes en Comisiones (además de admin y contabilidad)',
       type: 'user-picker', emptyHint: 'solo administradores y contabilidad',

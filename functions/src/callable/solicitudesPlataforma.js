@@ -7,9 +7,13 @@
 // navegador no escribe en solicitudes_plataforma (firestore.rules): cada paso
 // entra por aquí, que además manda UN aviso corto a quien le toca.
 //
-//   { accion: "pedir",      tipo, device_ids, nota? }      → { id, numero }
+//   { accion: "pedir",      tipo, device_ids, nota? }      → { id, numero, canceladas, ya }
 //       Recepción o administración. Los equipos se leen de poc_devices AQUÍ
 //       (no se confía en lo que mande el navegador) y quedan como foto.
+//       tipo "desconectar" | "reconectar" (fase 2): lo que la Base PoC pedía
+//       con un correo prearmado. No pasan por el taller: al procesarlas quedan
+//       hechas. Si lo contrario seguía sin atender, aquella se cancela sola y
+//       no se pide nada (id: null) — ver P.cruzar.
 //   { accion: "procesar",   id, correccion? }   plataforma: ya está hecho
 //       correccion = { nota, renombres: [{ de, a }] }: el nombre correcto de
 //       un grupo cambia la foto, los radios en la Base PoC y el catálogo.
@@ -83,6 +87,23 @@ function tablaEquipos(s) {
   const th = `${td}color:#6b7280;font-weight:normal;text-align:left;white-space:nowrap;`;
   const eq = (s.equipos || []).slice(0, MAX_FILAS_CORREO);
   const resto = (s.equipos || []).length - eq.length;
+  // Desconectar o reconectar: lo que plataforma necesita es el Unit ID y el
+  // nombre; el SIM va de referencia. Los grupos no cuentan.
+  if (!P.vaATaller(s)) {
+    const conSim = eq.some((e) => e.sim);
+    return `
+    <table role="presentation" style="border-collapse:collapse;font:13px Arial,sans-serif;margin:8px 0 4px;">
+      <tr><th style="${th}">Unit ID</th><th style="${th}">Nombre</th><th style="${th}">Serial</th><th style="${th}">Modelo</th>${conSim ? `<th style="${th}">SIM</th>` : ""}</tr>
+      ${eq.map((e) => `<tr>
+      <td style="${td}white-space:nowrap;"><b>${escapeHtml(e.unit_id) || "—"}</b></td>
+      <td style="${td}">${escapeHtml(e.radio_name)}</td>
+      <td style="${td}white-space:nowrap;">${escapeHtml(e.serial)}</td>
+      <td style="${td}">${escapeHtml(e.modelo)}</td>
+      ${conSim ? `<td style="${td}white-space:nowrap;">${escapeHtml(e.sim || "")}</td>` : ""}
+    </tr>`).join("")}
+    </table>
+    ${resto > 0 ? `<p style="margin:4px 0 8px;font:13px Arial,sans-serif;color:#6b7280;">… y ${resto} más: la lista completa está en el app.</p>` : ""}`;
+  }
   const mismos = P.gruposIguales(s);
   const filas = eq.map((e) => `<tr>
       <td style="${td}white-space:nowrap;">${escapeHtml(e.serial)}</td>
@@ -144,17 +165,69 @@ async function avisar(paso, s, actor, cfg) {
 }
 
 // ── pedir ──────────────────────────────────────────────────────────────────
-async function pedir(actor, d) {
-  if (!P.puedePedir(actor)) throw new HttpsError("permission-denied", "Las solicitudes a plataforma las pide Recepción.");
+// `sistema`: la pide el app (lib/plataformaAuto.js), no una persona: no se
+// exige rol, admite fichas cerradas y trae su gestión y su origen.
+// → { nueva: solicitud | null, canceladas: [solicitud], ya: [numero] }
+async function pedir(actor, d, { sistema = false } = {}) {
+  if (!sistema && !P.puedePedir(actor)) throw new HttpsError("permission-denied", "Las solicitudes a plataforma las pide Recepción.");
   const ids = Array.isArray(d.device_ids) ? [...new Set(d.device_ids.filter(idOk))] : [];
   if (!ids.length) throw new HttpsError("invalid-argument", "Marca al menos un radio de la Base PoC.");
   if (ids.length > P.MAX_EQUIPOS) throw new HttpsError("invalid-argument", `Una solicitud lleva hasta ${P.MAX_EQUIPOS} radios: divídela en dos.`);
+  const tipo = String(d.tipo || "");
+  const sinTaller = !!P.TIPOS[tipo] && !P.vaATaller({ tipo });
 
   return db.runTransaction(async (tx) => {
     const snaps = await tx.getAll(...ids.map((id) => db.collection("poc_devices").doc(id)));
     if (snaps.some((s) => !s.exists)) throw new HttpsError("not-found", "Uno de los radios ya no está en la Base PoC. Recarga la lista.");
-    const devices = snaps.map((s) => ({ id: s.id, ...s.data() }));
-    const { errores, doc } = P.armar({ tipo: d.tipo, nota: d.nota }, devices);
+    let devices = snaps.map((s) => ({ id: s.id, ...s.data() }));
+
+    // Lo que plataforma todavía no ha atendido no se pide dos veces.
+    const abSnap = await tx.get(col().where("abierta", "==", true));
+    const abiertas = abSnap.docs.map((a) => ({ id: a.id, ...a.data() }));
+    let cruce = { saltar: [], cancelar: [], ya: [], parciales: [] };
+    if (sinTaller) {
+      // Desconectar / reconectar: lo ya pedido se salta; lo contrario, si
+      // este pedido lo cubre entero, se cancela (los radios quedan como
+      // estaban y plataforma no hace nada).
+      cruce = P.cruzar(tipo, ids, abiertas);
+      const fuera = new Set(cruce.saltar);
+      devices = devices.filter((x) => !fuera.has(x.id));
+    } else {
+      const pedidos = new Set(ids);
+      for (const s of abiertas) {
+        if (!P.DE_PLATAFORMA.includes(s.estado) || !P.vaATaller(s)) continue;
+        const choca = (s.equipos || []).find((e) => pedidos.has(e.device_id));
+        if (choca) {
+          throw new HttpsError("already-exists", `El radio ${choca.serial || choca.unit_id} ya está pedido en ${s.numero}, que plataforma todavía no ha procesado. Si cambió algo, cancela esa y vuelve a pedir.`);
+        }
+      }
+    }
+
+    const ahora = Timestamp.now();
+    const firma = { por_uid: actor.uid || null, por_nombre: actor.nombre, at: ahora };
+    const motivoCruce = P.motivoCruce(tipo);
+    const canceladas = cruce.cancelar.map((s) => ({
+      ...s, estado: "cancelada", abierta: false, cerrada: firma, cancelada_motivo: motivoCruce, esperando_desde: ahora,
+    }));
+    const cancelar = () => {
+      for (const c of canceladas) {
+        tx.update(col().doc(c.id), {
+          estado: "cancelada", abierta: false, cerrada: firma, cancelada_motivo: motivoCruce, esperando_desde: ahora,
+          updated_at: FieldValue.serverTimestamp(),
+          historial: FieldValue.arrayUnion({ ...firma, accion: "cancelada", nota: motivoCruce }),
+        });
+      }
+    };
+    if (sinTaller && !devices.length) {
+      cancelar();
+      return { nueva: null, canceladas, ya: cruce.ya };
+    }
+
+    const ojo = cruce.parciales.map((p) => `Ojo: ${p.n === 1 ? "un radio sigue" : `${p.n} radios siguen`} en ${p.numero}, sin atender.`);
+    const { errores, doc } = P.armar({
+      tipo, nota: [P.texto(d.nota, 600), ...ojo].filter(Boolean).join(" · "),
+      ...(sistema ? { sistema: true, gestion_id: d.gestion_id, origen: d.origen } : {}),
+    }, devices);
     if (errores.length) throw new HttpsError("invalid-argument", errores[0]);
     // Las fichas viejas traen solo el id del cliente: el nombre sale de su ficha.
     if (!doc.cliente_nombre && idOk(doc.cliente_id)) {
@@ -162,24 +235,10 @@ async function pedir(actor, d) {
       if (cl.exists) doc.cliente_nombre = P.texto(cl.data().nombre, 160);
     }
 
-    // Lo que plataforma todavía no ha atendido no se pide dos veces.
-    const abiertas = await tx.get(col().where("abierta", "==", true));
-    const pedidos = new Set(ids);
-    for (const a of abiertas.docs) {
-      const s = a.data();
-      if (!P.DE_PLATAFORMA.includes(s.estado)) continue;
-      const choca = (s.equipos || []).find((e) => pedidos.has(e.device_id));
-      if (choca) {
-        throw new HttpsError("already-exists", `El radio ${choca.serial || choca.unit_id} ya está pedido en ${s.numero}, que plataforma todavía no ha procesado. Si cambió algo, cancela esa y vuelve a pedir.`);
-      }
-    }
-
     const cRef = db.collection("contadores").doc(COL);
     const c = await tx.get(cRef);
     const n = (c.exists ? Number(c.data().ultimo) || 0 : 0) + 1;
     const numero = P.numero(n);
-    const ahora = Timestamp.now();
-    const firma = { por_uid: actor.uid, por_nombre: actor.nombre, at: ahora };
     const ref = col().doc();
     const nuevo = {
       ...doc,
@@ -193,10 +252,24 @@ async function pedir(actor, d) {
       created_at: FieldValue.serverTimestamp(),
       updated_at: FieldValue.serverTimestamp(),
     };
+    cancelar();
     tx.set(cRef, { ultimo: n, updated_at: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(ref, nuevo);
-    return { ...nuevo, id: ref.id };
+    return { nueva: { ...nuevo, id: ref.id }, canceladas, ya: cruce.ya };
   });
+}
+
+// Lo que pide el app solo (la entrega de un reemplazo): lib/plataformaAuto.js.
+//   { tipo, device_ids, nota, gestion_id, origen: { tipo, gestion_id, orden_id } }
+async function pedirDeSistema(d) {
+  const cSnap = await db.collection("empresa").doc("config").get();
+  const cfg = cSnap.exists ? cSnap.data() : {};
+  const actor = { uid: null, email: "", rol: "", nombre: "El app" };
+  const r = await pedir(actor, d || {}, { sistema: true });
+  if (r.nueva) await avisar("pedida", r.nueva, actor, cfg);
+  for (const c of r.canceladas) await avisar("cancelada", c, actor, cfg);
+  logger.info("[solicitudesPlataforma] pedida por el app", { tipo: d && d.tipo, id: r.nueva && r.nueva.id, numero: r.nueva && r.nueva.numero, origen: d && d.origen });
+  return { id: r.nueva ? r.nueva.id : null, numero: r.nueva ? r.nueva.numero : null, canceladas: r.canceladas.map((c) => c.numero), ya: r.ya };
 }
 
 // ── los demás pasos ────────────────────────────────────────────────────────
@@ -270,14 +343,18 @@ async function ejecutar({ actor, accion, datos }) {
   const yo = { uid: actor.uid, email: P.correo(actor.email), rol: actor.rol || "", nombre: actor.nombre || actor.email || "" };
 
   if (accion === "pedir") {
-    const s = await pedir(yo, d);
-    await avisar("pedida", s, yo, cfg);
-    logger.info("[solicitudesPlataforma]", { accion, id: s.id, numero: s.numero, n: s.n_equipos, por: yo.uid });
-    return { id: s.id, numero: s.numero };
+    const r = await pedir(yo, d);
+    const s = r.nueva;
+    if (s) await avisar("pedida", s, yo, cfg);
+    for (const c of r.canceladas) await avisar("cancelada", c, yo, cfg);
+    logger.info("[solicitudesPlataforma]", { accion, tipo: d.tipo, id: s && s.id, numero: s && s.numero, n: s && s.n_equipos, canceladas: r.canceladas.length, por: yo.uid });
+    return { id: s ? s.id : null, numero: s ? s.numero : null, canceladas: r.canceladas.map((c) => c.numero), ya: r.ya };
   }
   if (["procesar", "no_procede", "verificar", "devolver", "cancelar"].includes(accion)) {
     const s = await mover(yo, accion, d, cfg);
-    if (PASO_AVISO[accion]) await avisar(PASO_AVISO[accion], s, yo, cfg);
+    // Desconectar o reconectar no pasan por el taller: quedan hechas.
+    const paso = accion === "procesar" && s.estado === "hecha" ? "hecha" : PASO_AVISO[accion];
+    if (paso) await avisar(paso, s, yo, cfg);
     logger.info("[solicitudesPlataforma]", { accion, id: s.id, numero: s.numero, estado: s.estado, por: yo.uid });
     return { id: s.id, numero: s.numero, estado: s.estado };
   }
@@ -302,3 +379,4 @@ module.exports = onCall(
   },
 );
 module.exports.ejecutar = ejecutar;
+module.exports.pedirDeSistema = pedirDeSistema;

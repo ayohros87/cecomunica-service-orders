@@ -50,7 +50,7 @@ test("P1 — armar: la foto sale de la Base PoC", () => {
   assert.deepEqual(doc.device_ids, ["d1", "d2"]);
   assert.deepEqual(doc.seriales_norm, ["24522A0601", "24522A0602"]);
   assert.deepEqual(doc.equipos[0], { device_id: "d1", serial: "24522A0601", unit_id: "275901", radio_name: "BRAVO*1",
-    modelo: "HYTERA P50", ip: "main.cecomunica.net", gps: true, grupos: ["GENERAL", "SEGURIDAD"] });
+    modelo: "HYTERA P50", ip: "main.cecomunica.net", gps: true, grupos: ["GENERAL", "SEGURIDAD"], sim: "" });
   assert.equal(P.titulo(doc), "Crear 2 IDs");
   assert.equal(P.titulo({ ...doc, equipos: [doc.equipos[0]] }), "Crear 1 ID");
   assert.equal(P.resumen(doc), "2 radios · HYTERA P50 · 2 grupos · main.cecomunica.net");
@@ -63,7 +63,7 @@ test("P1 — armar: lo que no se deja pedir", () => {
   assert.match(e({ tipo: "crear" }, [dev(1), dev(2, { cliente_id: "cli-2" })]), /un solo cliente/);
   assert.match(e({ tipo: "crear" }, [dev(1), dev(1)]), /repetido/);
   assert.match(e({ tipo: "crear" }, [dev(1), dev(2, { unit_id: "" })]), /1 radio no tiene Unit ID.*24522A0602/);
-  assert.match(e({ tipo: "crear" }, [dev(1, { deleted: true })]), /dado de baja/);
+  assert.match(e({ tipo: "crear" }, [dev(1, { deleted: true })]), /ficha cerrada/);
   assert.match(e({ tipo: "cambio" }, [dev(1)]), /qué hay que cambiar/);
   assert.deepEqual(P.armar({ tipo: "cambio", nota: "Agregar el grupo EMERGENCIA" }, [dev(1, { unit_id: "" })]).errores, [],
     "un cambio no exige Unit ID: exige decir qué cambia");
@@ -97,7 +97,7 @@ test("P2 — el recorrido: quién puede hacer qué", () => {
   assert.deepEqual(a(dev0, victor), ["procesar", "no_procede", "cancelar"]);
   assert.deepEqual(a(dev0, marcos), []);
 
-  for (const estado of ["verificada", "no_procede", "cancelada"]) {
+  for (const estado of ["verificada", "hecha", "no_procede", "cancelada"]) {
     for (const yo of [victor, brenda, alberto, marcos]) assert.deepEqual(a(sol({ estado }), yo), [], `${estado}: cerrada para todos`);
   }
   assert.deepEqual(a(sol({ estado: "rara" }), alberto), []);
@@ -233,6 +233,120 @@ test("P7 — los avisos", () => {
   const cambio = P.aviso("pedida", sol({ tipo: "cambio" }), "Brenda");
   assert.equal(cambio.asunto, "PL-0001 · SHEBANDOWAN: cambio en 3 radios");
   assert.match(cambio.intro, /pide un cambio en plataforma/);
+});
+
+// ── Fase 2 (2026-12-07): desconectar y reconectar también son solicitudes ──
+//   P9  — No pasan por el taller: al procesarlas quedan hechas.
+//   P10 — Lo que ya estaba pedido: no se repite; lo contrario se cancela solo.
+//   P11 — Lo que pide el app (la entrega de un reemplazo).
+const desc = (o = {}) => {
+  const { doc } = P.armar({ tipo: "desconectar", nota: "Falta de pago — factura 11234" }, [dev(1, { sim_number: "8950701" }), dev(2)]);
+  return { id: "s9", numero: "PL-0009", estado: "pendiente", abierta: true, vueltas: 0,
+    pedida: { por_uid: "bre", por_nombre: "Brenda Martinez" }, ...doc, ...o };
+};
+
+test("P9 — desconectar y reconectar: sin taller, quedan hechas", () => {
+  // Ni Unit ID ni nota obligatorios: la baja ya pasó en la Base PoC.
+  assert.deepEqual(P.armar({ tipo: "desconectar" }, [dev(1, { unit_id: "" })]).errores, []);
+  assert.deepEqual(P.armar({ tipo: "reconectar" }, [dev(1)]).errores, []);
+  assert.match(P.armar({ tipo: "reconectar" }, [dev(1, { deleted: true })]).errores.join(" "), /ficha cerrada/);
+
+  const s = desc();
+  assert.equal(s.equipos[0].sim, "8950701", "la foto guarda el SIM que el radio tenía al pedir");
+  assert.equal(P.titulo(s), "Desconectar 2 radios");
+  assert.equal(P.titulo(desc({ tipo: "reconectar", equipos: [s.equipos[0]] })), "Reconectar 1 radio");
+  assert.equal(P.resumen(s), "HYTERA P50 · main.cecomunica.net", "el título ya dice cuántos, y los grupos no cuentan");
+  assert.equal(P.vaATaller(s), false);
+  assert.equal(P.vaATaller(sol()), true);
+  assert.equal(P.vaATaller({ tipo: "rara" }), true, "un tipo desconocido sigue el camino largo");
+
+  assert.deepEqual(P.acciones(s, victor, cfg), ["procesar", "no_procede", "cancelar"]);
+  assert.deepEqual(P.acciones(s, marcos, cfg), [], "el taller no tiene nada que hacer aquí");
+  assert.equal(P.meToca(s, victor, cfg), true);
+
+  const m = P.mover(s, "procesar", { correccion: { nota: " dos ya estaban  desconectados ", renombres: [{ de: "GENERAL", a: "X" }] } }, victor, cfg);
+  assert.equal(m.estado, "hecha");
+  assert.equal(m.firmar, "procesada");
+  assert.equal(m.equipos, undefined, "no hay grupos que renombrar");
+  assert.deepEqual(m.campos.correccion, { nota: "dos ya estaban desconectados", renombres: [] });
+  assert.equal(m.historial.accion, "desconectados en plataforma");
+  assert.equal(P.mover(desc({ tipo: "reconectar" }), "procesar", {}, victor, cfg).historial.accion, "reconectados en plataforma");
+  assert.equal(P.mover(s, "procesar", {}, victor, cfg).campos.correccion, null);
+  assert.ok(!P.ABIERTAS.includes("hecha"), "hecha es un cierre");
+  assert.deepEqual(P.acciones(desc({ estado: "hecha" }), marcos, cfg), [], "nadie verifica una desconexión");
+  assert.equal(P.meToca(desc({ estado: "hecha" }), marcos, cfg), false);
+
+  // La hoja de programación de una orden no se entera de una desconexión.
+  const crear = sol({ id: "a", numero: "PL-0001", estado: "verificada", created_at: new Date("2026-11-01T10:00:00Z") });
+  const baja = desc({ created_at: new Date("2026-12-05T10:00:00Z") });
+  assert.equal(P.hojaPorSerial([crear, baja]).get("24522A0601").sol.numero, "PL-0001");
+
+  // Los avisos.
+  const ped = P.aviso("pedida", s, "Brenda Martinez");
+  assert.deepEqual(ped.para, ["plataforma"]);
+  assert.equal(ped.asunto, "PL-0009 · SHEBANDOWAN: desconectar 2 radios");
+  assert.match(ped.intro, /^Brenda Martinez pide desconectar 2 radios de SHEBANDOWAN en plataforma\. Cuando esté, márcala como hecha/);
+  assert.ok(ped.lineas.includes("Motivo: Falta de pago — factura 11234"));
+  assert.equal(ped.tabla, true);
+  const hecha = P.aviso("hecha", desc({ estado: "hecha", correccion: { nota: "Listo", renombres: [] } }), "Victor Mariche");
+  assert.deepEqual(hecha.para, ["pidio"], "se entera quien la pidió; el taller no");
+  assert.equal(hecha.asunto, "PL-0009 · SHEBANDOWAN: desconectados en plataforma");
+  assert.match(hecha.intro, /Victor Mariche ya desconectó en plataforma los 2 radios/);
+  assert.ok(hecha.lineas.includes("Nota de plataforma: Listo"));
+  const re1 = P.aviso("hecha", desc({ tipo: "reconectar", estado: "hecha", equipos: [s.equipos[0]] }), "Victor");
+  assert.equal(re1.asunto, "PL-0009 · SHEBANDOWAN: reconectado en plataforma");
+  assert.match(re1.intro, /ya reconectó en plataforma el radio/);
+  assert.match(P.aviso("pedida", desc({ tipo: "reconectar", nota: "" }), "Brenda").intro, /pide reconectar 2 radios/);
+});
+
+test("P10 — lo que ya estaba pedido", () => {
+  const baja = desc();                                   // d1 y d2, pendiente
+  // Lo mismo otra vez: esos radios no se piden de nuevo.
+  let c = P.cruzar("desconectar", ["d1", "d2", "d3"], [baja]);
+  assert.deepEqual(c.saltar, ["d1", "d2"]);
+  assert.deepEqual(c.ya, ["PL-0009"]);
+  assert.deepEqual(c.cancelar, []);
+
+  // El cliente pagó antes de que plataforma los desconectara: la reconexión
+  // cubre toda la baja → la baja se cancela y no se pide nada.
+  c = P.cruzar("reconectar", ["d1", "d2"], [baja]);
+  assert.deepEqual(c.cancelar.map((s) => s.numero), ["PL-0009"]);
+  assert.deepEqual(c.saltar, ["d1", "d2"]);
+  assert.deepEqual(c.parciales, []);
+  assert.match(P.motivoCruce("reconectar"), /Si ya los habías desconectado en plataforma, vuelve a conectarlos/);
+  assert.match(P.motivoCruce("desconectar"), /Si ya los habías reconectado en plataforma, desconéctalos/);
+
+  // Solo uno de los dos: la baja sigue, la reconexión se pide y lo deja dicho.
+  c = P.cruzar("reconectar", ["d1", "d7"], [baja]);
+  assert.deepEqual(c.cancelar, []);
+  assert.deepEqual(c.saltar, []);
+  assert.deepEqual(c.parciales, [{ numero: "PL-0009", n: 1 }]);
+
+  // Lo ya atendido, lo de otro radio y las de crear IDs no cuentan.
+  c = P.cruzar("reconectar", ["d1", "d2"], [desc({ estado: "hecha" }), desc({ equipos: [{ device_id: "d5" }] }), sol()]);
+  assert.deepEqual(c, { saltar: [], cancelar: [], ya: [], parciales: [] });
+  assert.deepEqual(P.cruzar("desconectar", [], null), { saltar: [], cancelar: [], ya: [], parciales: [] });
+
+  // Cancelar deja el motivo, y el aviso lo lleva.
+  const m = P.mover(baja, "cancelar", { motivo: "Se pidió por error" }, brenda, cfg);
+  assert.equal(m.campos.cancelada_motivo, "Se pidió por error");
+  assert.ok(P.aviso("cancelada", desc({ cancelada_motivo: P.motivoCruce("reconectar") }), "Brenda").lineas.some((l) => /^Motivo: Se reconectaron en la Base PoC/.test(l)));
+});
+
+test("P11 — lo que pide el app: el radio que sale en un reemplazo", () => {
+  const cerrada = dev(1, { deleted: true, activo: false, sim_number: "", cierre: { sim_number: "8950799" } });
+  // Una persona no pide sobre una ficha cerrada; el app sí.
+  assert.match(P.armar({ tipo: "desconectar" }, [cerrada]).errores.join(" "), /ficha cerrada/);
+  const { errores, doc } = P.armar({ tipo: "desconectar", sistema: true, gestion_id: "GR20261126-02",
+    origen: { tipo: "reemplazo", gestion_id: "GR20261126-02", orden_id: "2026112604" }, nota: "Sale por el reemplazo" }, [cerrada]);
+  assert.deepEqual(errores, []);
+  assert.equal(doc.gestion_id, "GR20261126-02", "la gestión es la del reemplazo, no la que registró el radio");
+  assert.deepEqual(doc.origen, { tipo: "reemplazo", gestion_id: "GR20261126-02", orden_id: "2026112604" });
+  assert.equal(doc.equipos[0].sim, "8950799", "el SIM que tenía al cerrarse la ficha");
+  // Desde el navegador esos campos no entran.
+  const ajeno = P.armar({ tipo: "desconectar", gestion_id: "FALSA", origen: { tipo: "reemplazo" } }, [dev(1)]).doc;
+  assert.equal(ajeno.gestion_id, "GA20261202-01");
+  assert.equal(ajeno.origen, undefined);
 });
 
 test("P8 — el servidor usa la misma lógica que la pantalla", () => {

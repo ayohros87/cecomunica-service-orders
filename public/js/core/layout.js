@@ -292,7 +292,7 @@ const Layout = (() => {
     // contador sale en todas las páginas, no solo dentro del módulo. Solo lo
     // pagan los roles que tienen esos módulos (js/services/tocaService.js,
     // con caché de 5 minutos por pestaña).
-    if (visibles.includes('caja') || visibles.includes('pagos') || visibles.includes('compras')) _pintarToca();
+    if (visibles.includes('caja') || visibles.includes('pagos') || visibles.includes('compras') || visibles.includes('plataforma')) _pintarToca();
 
     // El ancho de la columna lo manda <html data-cc-rail> (fijado ya en el
     // parse, arriba); aquí solo se sincroniza al alternar. Modo mini (solo
@@ -461,7 +461,7 @@ const Layout = (() => {
     if (!_tocaP) {
       _tocaP = new Promise((res, rej) => {
         const s = document.createElement('script');
-        s.src = '/js/services/tocaService.js?v=toca2';
+        s.src = '/js/services/tocaService.js?v=toca3';
         s.onload = () => res(window.TocaService);
         s.onerror = () => { _tocaP = null; rej(new Error('No cargó tocaService.js')); };
         document.head.appendChild(s);

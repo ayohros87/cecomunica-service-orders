@@ -19,13 +19,17 @@
 //   compras Compras.meToca: las órdenes que esperan mi aprobación, y las
 //          mías que siguen en borrador o ya aprobadas sin mandar al proveedor.
 //
+//   plataforma SolicitudPlataforma.meToca: a quien atiende la plataforma PoC,
+//          lo pendiente y lo que el taller devolvió; al taller, lo procesado
+//          que falta verificar con el radio en mano (2026-12-07).
+//
 // Caché de 5 minutos por pestaña (sessionStorage): navegar entre páginas no
 // vuelve a consultar. Las dos pantallas llaman refrescar() cuando algo cambia,
 // y el inicio siempre cuenta de nuevo (es donde se mira qué hay pendiente: lo
 // que otra persona acaba de enviar tiene que salir al entrar).
 window.TocaService = (() => {
   const TTL_MS = 5 * 60 * 1000;
-  const clave = (uid) => `ccToca:v2:${uid}`;
+  const clave = (uid) => `ccToca:v3:${uid}`;
   const db = () => firebase.firestore();
 
   const _cargas = {};
@@ -36,7 +40,8 @@ window.TocaService = (() => {
   }));
   // En las páginas de caja y de pagos el dominio ya viene en su paquete; en
   // las demás se trae aquí (dos archivos chicos, sin dependencias).
-  async function _dominios(caja, pagos, compras) {
+  async function _dominios(caja, pagos, compras, plataforma) {
+    if (plataforma && !window.SolicitudPlataforma) await _script('/js/domain/solicitudPlataforma.js?v=toca3');
     if (caja && !window.CajaMenuda) await _script('/js/domain/cajaMenuda.js?v=toca1');
     if (pagos && !window.SolicitudesPago) await _script('/js/domain/solicitudesPago.js?v=toca2');
     if (compras && !window.Compras) await _script('/js/domain/compras.js?v=toca2');
@@ -94,15 +99,30 @@ window.TocaService = (() => {
     return deSnap(vivas).filter(o => C.meToca(o, yo, cfg)).length;
   }
 
+  // Solo consulta quien puede tener algo: quien atiende la plataforma (o
+  // administración, si nadie la atiende) y el taller. Recepción pide y espera.
+  async function _plataforma(yo) {
+    const P = window.SolicitudPlataforma;
+    let cfg = {};
+    if (!P.esTaller(yo)) {
+      const c = await db().collection('empresa').doc('config').get();
+      cfg = c.exists ? c.data() : {};
+      if (!P.esResponsable(yo, cfg) && !(yo.rol === 'administrador' && !P.responsables(cfg).length)) return 0;
+    }
+    const ab = await db().collection('solicitudes_plataforma').where('abierta', '==', true).get();
+    return deSnap(ab).filter(s => P.meToca(s, yo, cfg)).length;
+  }
+
   function _insignias(t) {
     if (!t || !window.Layout?.setRailBadge) return;
     Layout.setRailBadge('caja', t.caja);
     Layout.setRailBadge('pagos', t.pagos);
     Layout.setRailBadge('compras', t.compras || 0);
+    Layout.setRailBadge('plataforma', t.plataforma || 0);
   }
 
   let _enCurso = null;
-  // → { caja, pagos, compras, caja_aprobar, caja_conta } (null si no hay sesión).
+  // → { caja, pagos, compras, plataforma, caja_aprobar, caja_conta } (null si no hay sesión).
   // Un módulo que el rol no tiene vale 0. `fresco` salta la caché.
   async function contar({ fresco = false } = {}) {
     if (typeof firebase === 'undefined' || !window.Sesion || !window.MODULOS) return null;
@@ -112,13 +132,17 @@ window.TocaService = (() => {
     if (_enCurso) return _enCurso;
     _enCurso = (async () => {
       const p = await Sesion.miPerfil(user);
-      const yo = { uid: user.uid, rol: p.rol || '' };
+      const yo = { uid: user.uid, rol: p.rol || '', email: user.email || '' };
       const mods = MODULOS.deRol(yo.rol);
       const conCaja = mods.includes('caja'), conPagos = mods.includes('pagos'), conCompras = mods.includes('compras');
-      const out = { caja: 0, pagos: 0, compras: 0, caja_aprobar: 0, caja_conta: 0 };
-      if (conCaja || conPagos || conCompras) {
-        await _dominios(conCaja, conPagos, conCompras);
-        const [c, n, k] = await Promise.all([conCaja ? _caja(yo) : null, conPagos ? _pagos(yo) : 0, conCompras ? _compras(yo) : 0]);
+      const conPlat = mods.includes('plataforma');
+      const out = { caja: 0, pagos: 0, compras: 0, plataforma: 0, caja_aprobar: 0, caja_conta: 0 };
+      if (conCaja || conPagos || conCompras || conPlat) {
+        await _dominios(conCaja, conPagos, conCompras, conPlat);
+        // Que plataforma no se pueda contar no deja sin contador a lo demás.
+        const [c, n, k, pl] = await Promise.all([conCaja ? _caja(yo) : null, conPagos ? _pagos(yo) : 0, conCompras ? _compras(yo) : 0,
+          conPlat ? _plataforma(yo).catch((e) => { console.warn('[toca] plataforma:', e?.message || e); return 0; }) : 0]);
+        out.plataforma = pl;
         if (c) { out.caja_aprobar = c.aprobar; out.caja_conta = c.conta; out.caja = c.aprobar + c.conta; }
         out.pagos = n;
         out.compras = k;

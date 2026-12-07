@@ -10,6 +10,10 @@
 //      nombre y grupos; "No coincide" va directo a plataforma (copia a quien
 //      pidió). Plataforma corrige; el técnico marca "Coincide" y se cierra.
 //   4. Recepción la ve cerrada con su historial; un vendedor no entra.
+//   5. Fase 2: "Dar de baja" pide la desconexión (ya no un correo); si se
+//      reconecta antes de que plataforma la atienda, se cancela sola; una
+//      baja que plataforma sí atiende queda "hecha" sin pasar por el taller,
+//      y el menú lateral cuenta lo que le toca.
 //
 // La callable no corre en el emulador de functions (levantarlo dispara todos
 // los triggers): este script sirve el protocolo con el núcleo REAL
@@ -118,7 +122,7 @@ await p.evaluate((ids) => {
 await p.click('#btnPedirPlataforma');
 await p.waitForSelector('.modal-backdrop.open #plPedNota', { timeout: 10000 });
 let txt = await hoja(p);
-ok(/Pedir a plataforma/.test(txt) && /Crear los 2 IDs/.test(txt), 'el diálogo ofrece crear los 2 IDs o pedir un cambio');
+ok(/Pedir a plataforma/.test(txt) && /Crear los 2 IDs/.test(txt) && /Desconectar los 2 radios/.test(txt) && /Reconectar los 2 radios/.test(txt), 'el diálogo ofrece crear los 2 IDs, pedir un cambio, desconectar o reconectar');
 ok(elegidos.every(e => txt.includes(e.serial) && txt.includes(e.unit_id)) && txt.includes(GRUPO_MAL), 'y enseña la tabla tal como está en la Base PoC (serial, Unit ID, grupos)');
 await foto(s, '01-pedir');
 // Un cambio sin decir qué: no deja.
@@ -270,6 +274,110 @@ await foto(s, '07-cerrada-con-historial');
 sinErrores(s, 'Plataforma PoC (Recepción)');
 await s.cerrar();
 
+// ── 5. Fase 2: dar de baja pide la desconexión; reconectar; plataforma la marca hecha ──
+// (antes, "Dar de baja" y "Reconectar" abrían un correo prearmado)
+const FV = admin.firestore.FieldValue;
+const SELLO = { inactivo_desde: FV.delete(), inactivo_por: FV.delete(), inactivo_motivo: FV.delete(), inactivo_detalle: FV.delete() };
+const activoAntes = Object.fromEntries(await Promise.all(elegidos.map(async e => [e.id, (await db.collection('poc_devices').doc(e.id).get()).data().activo])));
+for (const e of elegidos) await db.collection('poc_devices').doc(e.id).update({ activo: true, ...SELLO });
+const marcar = () => p.evaluate((ids) => {
+  document.querySelectorAll('#devicesTable tr[data-id]').forEach(r => { const cb = r.querySelector('.seleccion-sim'); if (cb) cb.checked = ids.includes(r.dataset.id); });
+  PocList.actualizarSeleccion();
+  return [...document.querySelectorAll('#devicesTable tr[data-id]')].filter(r => ids.includes(r.dataset.id)).length;
+}, elegidos.map(e => e.id));
+// Clic por el DOM: el aviso de la acción anterior puede quedar encima del menú.
+const menuMas = async (sel) => { await p.evaluate((x) => { document.querySelector(x).click(); }, sel); };
+const darDeBaja = async () => {
+  ok((await marcar()) === 2, 'los dos radios están en la lista para darlos de baja');
+  await menuMas('#btnDarDeBaja');
+  await p.waitForSelector('#pocBajaMotivo', { timeout: 8000 });
+  const t = await hoja(p);
+  await p.select('#pocBajaMotivo', 'falta_pago');
+  await p.type('#pocBajaDetalle', 'prueba emulador');
+  await p.evaluate(() => { document.getElementById('pocBajaCopiar').checked = false; });
+  await pulsar(p, 'confirmar');
+  // SIM de los radios: "Conservar en el equipo" si aparece la pregunta.
+  try { await p.waitForSelector('.overlay [data-action="cancel"]', { timeout: 6000 }); await p.click('.overlay [data-action="cancel"]'); } catch (_) { /* sin pregunta de SIM */ }
+  return t;
+};
+const todas = async () => (await db.collection('solicitudes_plataforma').get()).docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => a.numero.localeCompare(b.numero));
+
+s = await abrir({ email: USUARIOS.recepcion, carpeta: 'plataforma' }); p = s.page;
+await s.ir('/POC/index.html', { esperar: 1500 });
+await apuntar(s);
+await p.type('#filtroValor', CLIENTE);
+await p.waitForFunction(() => /en la búsqueda/.test(document.getElementById('resumenEquiposTop')?.textContent || ''), { timeout: 90000 });
+await s.quieto(800);
+txt = await darDeBaja();
+ok(/Pedirle la desconexión a plataforma/.test(txt) && !/correo/i.test(txt) && await p.evaluate(() => !document.getElementById('pocBajaCorreo')),
+  'la hoja de la baja ofrece pedirle la desconexión a plataforma (ya no un correo)');
+ok(await esperarToast(p, 'Desconexión pedida a plataforma \\(PL-0002\\)'), 'dar de baja pide la desconexión y avisa el número: PL-0002');
+let lista2 = await todas();
+const BAJA = lista2.find(x => x.numero === 'PL-0002') || {};
+ok(lista2.length === 2 && BAJA.tipo === 'desconectar' && BAJA.estado === 'pendiente' && BAJA.n_equipos === 2 && BAJA.nota === 'Falta de pago — prueba emulador',
+  `la solicitud de desconexión queda pendiente con los 2 radios y el motivo (${BAJA.nota})`);
+m = await correos(BAJA.id);
+ok(m.length === 1 && m[0].to === VICTOR && /PL-0002 · .*: desconectar 2 radios/.test(m[0].subject) && elegidos.every(e => m[0].bodyContent.includes(e.unit_id)) && !/Grupos/.test(m[0].bodyContent),
+  `el aviso va a quien atiende la plataforma, con el Unit ID de cada radio (${m[0]?.subject})`);
+await foto(s, '08-baja-pide-desconexion');
+
+// El cliente pagó antes de que plataforma los desconectara: reconectar cancela la baja.
+await s.quieto(1200);
+ok((await marcar()) === 2, 'los dos radios dados de baja siguen en la lista (chip "Baja reciente")');
+await menuMas('#btnReconectar');
+await p.waitForSelector('#pocReconCopiar', { timeout: 8000 });
+ok(/Pedirle la reconexión a plataforma/.test(await hoja(p)), 'la hoja de reconectar ofrece pedirle la reconexión a plataforma');
+await p.evaluate(() => { document.getElementById('pocReconCopiar').checked = false; });
+await pulsar(p, 'confirmar');
+ok(await esperarToast(p, 'todavía no había atendido la desconexión \\(PL-0002\\): se canceló'), 'reconectar antes de que plataforma atienda cancela la desconexión, y lo dice');
+lista2 = await todas();
+ok(lista2.length === 2 && lista2[1].estado === 'cancelada' && /Se reconectaron en la Base PoC/.test(lista2[1].cancelada_motivo || ''), 'no nace otra solicitud: la baja queda cancelada con su motivo');
+ok((await correos(BAJA.id)).some(x => x.meta.aviso === 'cancelada' && x.to === VICTOR && /vuelve a conectarlos/.test(x.bodyContent)), 'plataforma recibe el aviso de que ya no hay que hacerla (y qué hacer si ya la había hecho)');
+
+// Otra baja, que plataforma sí atiende.
+await s.quieto(1500);
+await darDeBaja();
+ok(await esperarToast(p, 'Desconexión pedida a plataforma \\(PL-0003\\)'), 'una baja nueva pide su desconexión: PL-0003');
+const BAJA2 = (await todas()).find(x => x.numero === 'PL-0003') || {};
+sinErrores(s, 'Base PoC (baja y reconexión)');
+await s.cerrar();
+
+s = await abrir({ email: VICTOR, carpeta: 'plataforma' }); p = s.page;
+await s.ir('/POC/plataforma.html', { esperar: 1500 });
+await apuntar(s);
+txt = (await s.texto('.pl-wrap')).replace(/\n/g, ' ');
+ok(/Me tocan\s*1/.test(txt) && /Desconectar 2 radios/.test(txt), 'plataforma: la desconexión está en "Me tocan" (1)');
+try { await p.waitForFunction(() => { const b = document.querySelector('[data-rail-badge="plataforma"]'); return b && b.style.display !== 'none' && b.textContent.trim() === '1'; }, { timeout: 15000 }); ok(true, 'el menú lateral marca 1 en Plataforma PoC'); }
+catch (_) { ok(false, 'el menú lateral marca 1 en Plataforma PoC'); }
+await p.click(`[data-pl-abrir="${BAJA2.id}"]`);
+await p.waitForSelector('.pl-card.is-open .pl-det', { timeout: 8000 });
+txt = await s.texto('.pl-card.is-open');
+ok(/Motivo:\s*Falta de pago — prueba emulador/.test(txt) && elegidos.every(e => txt.includes(e.unit_id)) && !/Grupos \(/.test(txt), 'la tarjeta trae el motivo y el Unit ID de cada radio, sin grupos');
+const etiquetas = await p.evaluate(() => [...document.querySelectorAll('.pl-card.is-open [data-pl-accion]')].map(b => b.textContent.trim()));
+ok(etiquetas[0] === 'Marcar hecha', `su acción es "Marcar hecha" (${etiquetas.join(', ')})`);
+await foto(s, '09-desconexion-en-la-bandeja');
+await p.click('.pl-card.is-open [data-pl-accion="procesar"]');
+await p.waitForSelector('.modal-backdrop.open #plHechaNota', { timeout: 8000 });
+ok(/ya desconectaste en plataforma los 2 radios/.test((await hoja(p)).replace(/\s+/g, ' ')), 'el diálogo pide confirmar que ya los desconectó');
+await p.type('#plHechaNota', 'Listo');
+await pulsar(p, 'ok');
+ok(await esperarToast(p, 'PL-0003 hecha'), 'marcarla hecha avisa que se le avisó a quien la pidió');
+await s.quieto(1500);
+d = await sol(BAJA2.id);
+ok(d.estado === 'hecha' && d.abierta === false && /Victor/.test(d.procesada?.por_nombre || '') && d.correccion?.nota === 'Listo', 'queda hecha y cerrada, sin pasar por el taller');
+m = (await correos(BAJA2.id)).filter(x => x.meta.aviso === 'hecha');
+ok(m.length === 1 && /cecrecep/.test(m[0].to) && !/marcos|solangel/.test(m[0].to) && /desconectados en plataforma/.test(m[0].subject), `el aviso le llega a quien la pidió, no al taller (${m[0]?.subject})`);
+txt = (await s.texto('.pl-wrap')).replace(/\n/g, ' ');
+ok(/Me tocan\s*0/.test(txt), 'sale de "Me tocan"');
+try { await p.waitForFunction(() => { const b = document.querySelector('[data-rail-badge="plataforma"]'); return b && b.style.display === 'none'; }, { timeout: 15000 }); ok(true, 'y el contador del menú se apaga'); }
+catch (_) { ok(false, 'y el contador del menú se apaga'); }
+await p.evaluate(() => { document.querySelector('[data-f="cerradas"]').click(); });
+await s.quieto(500);
+ok(/Hecha en plataforma/.test(await s.texto('.pl-wrap')), 'en "Cerradas" figura como "Hecha en plataforma"');
+sinErrores(s, 'Plataforma PoC (desconexión)');
+await s.cerrar();
+for (const e of elegidos) await db.collection('poc_devices').doc(e.id).update({ activo: activoAntes[e.id] !== false, ...SELLO });
+
 s = await abrir({ email: USUARIOS.vendedor, carpeta: 'plataforma' }); p = s.page;
 await s.ir('/POC/plataforma.html', { esperar: 2500 });
 ok(!/POC\/plataforma/.test(p.url()) || /no es de tu rol/.test((await s.toasts()).map(t => t.msg).join(' ')), 'un vendedor no entra a Plataforma PoC');
@@ -278,7 +386,8 @@ await s.cerrar();
 // Configuración trae la lista de quién atiende la plataforma.
 s = await abrir({ email: USUARIOS.admin, carpeta: 'plataforma' }); p = s.page;
 await s.ir('/admin/config.html', { esperar: 2000 });
-ok(/Atiende la plataforma PoC/.test(await s.texto()), 'Configuración trae la lista "Atiende la plataforma PoC"');
+txt = await s.texto();
+ok(/Atiende la plataforma PoC/.test(txt) && /Recordatorio diario de plataforma PoC/.test(txt), 'Configuración trae quién atiende la plataforma y quién recibe copia del recordatorio');
 await s.ir('/POC/nuevo-batch.html', { esperar: 2000 });
 ok(await p.evaluate(() => !!(window.PlataformaUI && window.PlataformaService && window.SolicitudPlataforma)), 'el alta de lotes carga lo necesario para "Pedir a plataforma" al guardar');
 sinErrores(s, 'Alta de lotes');

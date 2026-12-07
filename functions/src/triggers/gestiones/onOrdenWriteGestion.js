@@ -24,6 +24,7 @@ const { crearOrdenDevolucion } = require("../../lib/ordenDevolucion");
 const G = require("../../lib/gestiones");
 const { decidirMarcaCancelacion } = require("../../domain/cancelacionEntrada");
 const EA = require("../../lib/entregaAumento");
+const PA = require("../../lib/plataformaAuto");
 
 const ENTREGADO = "ENTREGADO AL CLIENTE";
 
@@ -209,6 +210,19 @@ async function retirarMarcaCancelacion(gid, g) {
 // Lo comparten la OS propia de la gestión y la orden de origen que absorbió
 // el reemplazo (2026-11-20).
 async function efectosEntregaReemplazo(gid, g, ordenId, patch) {
+  await efectosEnExpediente(gid, g, ordenId, patch);
+  // El Unit ID del radio que sale ya no debe quedar activo en la plataforma
+  // PoC: se le pide la desconexión a plataforma (antes, un correo días
+  // después). Nunca tumba la entrega; ver lib/plataformaAuto.js.
+  const pl = await PA.desconectarSalientes(gid, g, ordenId);
+  if (pl && pl.numero) {
+    await G.registrarEvento(gid, "entrega",
+      `Se le pidió a plataforma desconectar ${pl.seriales.length === 1 ? "el radio que sale" : "los radios que salen"} (${pl.seriales.join(", ")}): solicitud ${pl.numero}.`)
+      .catch((e) => logger.warn("[onOrdenWriteGestion] evento de la desconexión no registrado", { gid, message: e.message }));
+  }
+}
+
+async function efectosEnExpediente(gid, g, ordenId, patch) {
   // Salientes que hay que IR A BUSCAR. En una propuesta del taller el
   // radio suele estar ya en el mostrador (entró con su orden): pedir
   // una devolución por él es mandar a recepción a recuperar algo que

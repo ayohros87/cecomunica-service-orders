@@ -14,6 +14,13 @@
 //   pendiente | devuelta ──no_procede──▶ no_procede
 //   pendiente | devuelta ──cancelar────▶ cancelada   (quien la pidió)
 //
+// Fase 2 (2026-12-07): DESCONECTAR y RECONECTAR radios también son solicitudes
+// (antes, un correo prearmado desde "Dar de baja" y "Reconectar" de la Base
+// PoC). No pasan por el taller: no hay radio que programar, así que
+//   pendiente ──procesar──▶ hecha        (y se le avisa a quien la pidió)
+// Una desconexión también la pide el app solo, al entregarse un reemplazo
+// (el radio que sale): lib/plataformaAuto.js.
+//
 // Quién hace qué:
 //   · pide          Recepción y administración (desde la Base PoC)
 //   · procesa       quien atiende la plataforma: los correos de
@@ -37,16 +44,23 @@
     devuelta:   { label: "Devuelta: no coincide",       tono: "alerta" },
     procesada:  { label: "Procesada · falta verificar", tono: "info" },
     verificada: { label: "Verificada",                  tono: "listo" },
+    hecha:      { label: "Hecha en plataforma",         tono: "listo" },
     no_procede: { label: "No procede",                  tono: "neutro" },
     cancelada:  { label: "Cancelada",                   tono: "neutro" },
   };
   const ABIERTAS = ["pendiente", "devuelta", "procesada"];
   const DE_PLATAFORMA = ["pendiente", "devuelta"];
 
+  // taller:false → no hay nada que programar ni verificar con el radio en
+  // mano: al procesarla queda hecha.
   const TIPOS = {
-    crear:  { label: "Crear IDs" },
-    cambio: { label: "Cambio en plataforma" },
+    crear:       { label: "Crear IDs", taller: true },
+    cambio:      { label: "Cambio en plataforma", taller: true },
+    desconectar: { label: "Desconectar", taller: false },
+    reconectar:  { label: "Reconectar", taller: false },
   };
+  const OPUESTO = { desconectar: "reconectar", reconectar: "desconectar" };
+  const vaATaller = (s) => !s || !TIPOS[s.tipo] || TIPOS[s.tipo].taller !== false;
 
   const ROLES_PIDE = ["administrador", "recepcion"];
   const ROLES_TALLER = ["tecnico", "tecnico_operativo", "jefe_taller"];
@@ -107,11 +121,13 @@
       ip: texto(d.ip, 80),
       gps: gpsDe(d.gps),
       grupos: grupos(d.grupos),
+      // Una ficha cerrada ya soltó el SIM: queda el que tenía al cerrarse.
+      sim: texto(d.sim_number || (d.cierre && d.cierre.sim_number), 30),
     };
   }
 
   // Arma la solicitud a partir de los registros de la Base PoC.
-  //   datos    { tipo, nota }
+  //   datos    { tipo, nota }   (+ sistema, gestion_id, origen: solo el servidor)
   //   devices  [{ id, cliente_id, cliente_nombre, serial, unit_id, … }]
   // Devuelve { errores: [..], doc } — doc solo sirve si no hay errores.
   function armar(datos, devices) {
@@ -122,7 +138,9 @@
     const vivos = (Array.isArray(devices) ? devices : []).filter(Boolean);
     if (!vivos.length) errores.push("Marca al menos un radio de la Base PoC.");
     if (vivos.length > MAX_EQUIPOS) errores.push(`Una solicitud lleva hasta ${MAX_EQUIPOS} radios: divídela en dos.`);
-    if (vivos.some((x) => x.deleted === true)) errores.push("Uno de los radios marcados está dado de baja en la Base PoC.");
+    // El app sí pide desconectar el radio de una ficha ya cerrada (el que
+    // salió en un reemplazo y ya volvió); una persona, no.
+    if (!d.sistema && vivos.some((x) => x.deleted === true)) errores.push("Uno de los radios marcados tiene la ficha cerrada en la Base PoC.");
 
     const cid = (x) => texto(x.cliente_id, 64) || `nombre:${clave(x.cliente_nombre || x.cliente)}`;
     const clientes = new Set(vivos.map(cid));
@@ -143,11 +161,12 @@
       const s = new Set(vivos.map((x) => texto(x[campo], 80)).filter(Boolean));
       return s.size === 1 ? [...s][0] : "";
     };
+    const o = d.sistema && d.origen ? d.origen : null;
     const doc = {
       tipo,
       cliente_id: texto(p.cliente_id, 64),
       cliente_nombre: texto(p.cliente_nombre || p.cliente, 160),
-      gestion_id: unico("gestion_id"),
+      gestion_id: (d.sistema && texto(d.gestion_id, 64)) || unico("gestion_id"),
       contrato_id: unico("contrato_id"),
       contrato_doc_id: unico("contrato_doc_id"),
       nota,
@@ -156,6 +175,8 @@
       device_ids: equipos.map((e) => e.device_id),
       seriales_norm: [...new Set(equipos.map((e) => serialNorm(e.serial)).filter(Boolean))],
     };
+    // De dónde salió, cuando la pidió el app (la entrega de un reemplazo).
+    if (o) doc.origen = { tipo: texto(o.tipo, 30), gestion_id: texto(o.gestion_id, 64), orden_id: texto(o.orden_id, 64) };
     return { errores, doc };
   }
 
@@ -163,10 +184,12 @@
   const numero = (n) => `PL-${String(Math.max(0, Number(n) || 0)).padStart(4, "0")}`;
   const nEquipos = (s) => (s && Array.isArray(s.equipos) ? s.equipos.length : 0);
 
-  // "Crear 9 IDs" · "Cambio en 3 radios"
+  // "Crear 9 IDs" · "Cambio en 3 radios" · "Desconectar 16 radios"
   function titulo(s) {
     const n = nEquipos(s);
     if (s && s.tipo === "cambio") return `Cambio en ${plural(n, "radio", "radios")}`;
+    if (s && s.tipo === "desconectar") return `Desconectar ${plural(n, "radio", "radios")}`;
+    if (s && s.tipo === "reconectar") return `Reconectar ${plural(n, "radio", "radios")}`;
     return `Crear ${plural(n, "ID", "IDs")}`;
   }
 
@@ -194,6 +217,9 @@
     const n = nEquipos(s);
     const g = gruposDe(s).length;
     const m = modelos(s);
+    const modelo = m.length === 1 ? m[0] : (m.length ? plural(m.length, "modelo", "modelos") : "");
+    // Desconectar o reconectar: el título ya dice cuántos, y los grupos no cuentan.
+    if (!vaATaller(s)) return [modelo, servidores(s).join(" y ")].filter(Boolean).join(" · ");
     return [plural(n, "radio", "radios"), m.length === 1 ? m[0] : (m.length ? plural(m.length, "modelo", "modelos") : ""),
       g ? plural(g, "grupo", "grupos") : "sin grupos", servidores(s).join(" y ")].filter(Boolean).join(" · ");
   }
@@ -330,6 +356,13 @@
         : "Esa solicitud ya está cerrada.");
     }
     const d = datos || {};
+    if (accion === "procesar" && !vaATaller(s)) {
+      // Desconectar o reconectar: no hay taller que verifique. Queda hecha.
+      const nota = texto(d.correccion && d.correccion.nota, 600);
+      return { estado: "hecha", firmar: "procesada",
+        historial: { accion: s.tipo === "reconectar" ? "reconectados en plataforma" : "desconectados en plataforma", nota },
+        campos: { correccion: nota ? { nota, renombres: [] } : null } };
+    }
     if (accion === "procesar") {
       const c = correccion(d.correccion);
       const r = { estado: "procesada", firmar: "procesada", historial: { accion: "procesada", nota: textoCorreccion(c) }, campos: { correccion: c } };
@@ -355,9 +388,52 @@
     }
     if (accion === "cancelar") {
       const motivo = texto(d.motivo, 400);
-      return { estado: "cancelada", firmar: "cerrada", historial: { accion: "cancelada", nota: motivo }, campos: {} };
+      return { estado: "cancelada", firmar: "cerrada", historial: { accion: "cancelada", nota: motivo }, campos: { cancelada_motivo: motivo } };
     }
     throw new Error("Acción desconocida.");
+  }
+
+  // ── desconectar y reconectar: lo que ya estaba pedido ───────────────────
+  // Frente a un pedido nuevo de desconectar o reconectar, qué hacer con lo
+  // que plataforma todavía no ha atendido de esos mismos radios:
+  //   · ya pedido igual        → esos radios no se piden otra vez (`saltar`)
+  //   · pedido lo CONTRARIO y este pedido lo cubre entero → aquella solicitud
+  //     se cancela y esos radios tampoco se piden: quedan como estaban
+  //     (se dio de baja por falta de pago y el cliente pagó antes de que
+  //     plataforma los desconectara)
+  //   · lo contrario, a medias → se pide igual y se deja dicho (`parciales`)
+  //   → { saltar: [device_id], cancelar: [sol], ya: [numero], parciales: [{ numero, n }] }
+  function cruzar(tipo, deviceIds, abiertas) {
+    const ids = new Set(deviceIds || []);
+    const saltar = new Set();
+    const cancelar = [];
+    const ya = [];
+    const parciales = [];
+    for (const s of abiertas || []) {
+      if (!s || s.estado !== "pendiente" || vaATaller(s)) continue;
+      const suyos = (s.equipos || []).map((e) => e.device_id);
+      const comunes = suyos.filter((id) => ids.has(id));
+      if (!comunes.length) continue;
+      if (s.tipo === tipo) {
+        comunes.forEach((id) => saltar.add(id));
+        ya.push(s.numero || "");
+      } else if (s.tipo === OPUESTO[tipo]) {
+        if (comunes.length === suyos.length) {
+          cancelar.push(s);
+          comunes.forEach((id) => saltar.add(id));
+        } else {
+          parciales.push({ numero: s.numero || "", n: comunes.length });
+        }
+      }
+    }
+    return { saltar: [...saltar], cancelar, ya, parciales };
+  }
+
+  // Por qué se cancela sola una solicitud al pedirse lo contrario.
+  function motivoCruce(tipoNuevo) {
+    return tipoNuevo === "reconectar"
+      ? "Se reconectaron en la Base PoC antes de que se atendiera esta desconexión. Si ya los habías desconectado en plataforma, vuelve a conectarlos."
+      : "Se dieron de baja en la Base PoC antes de que se atendiera esta reconexión. Si ya los habías reconectado en plataforma, desconéctalos.";
   }
 
   // ── la hoja de programación de una orden ────────────────────────────────
@@ -365,7 +441,7 @@
   // no esté cancelada. Devuelve Map(serial_norm → { sol, equipo }).
   function hojaPorSerial(sols) {
     const ms = (t) => (t && typeof t.toMillis === "function" ? t.toMillis() : (t instanceof Date ? t.getTime() : Number(t) || 0));
-    const orden = [...(sols || [])].filter((s) => s && s.estado !== "cancelada")
+    const orden = [...(sols || [])].filter((s) => s && s.estado !== "cancelada" && vaATaller(s))
       .sort((a, b) => ms(b.created_at) - ms(a.created_at));
     const mapa = new Map();
     for (const s of orden) {
@@ -379,7 +455,7 @@
 
   // ── el correo ───────────────────────────────────────────────────────────
   // Un aviso corto con el enlace: el trabajo se hace en el app.
-  //   paso: "pedida" | "procesada" | "devuelta" | "no_procede" | "cancelada"
+  //   paso: "pedida" | "procesada" | "hecha" | "devuelta" | "no_procede" | "cancelada"
   //   → { para: [..], cc: [..], asunto, intro, lineas: [..], cta } | null
   // `para`/`cc` son papeles ("plataforma", "taller", "pidio"): el servidor los
   // convierte en correos.
@@ -393,6 +469,23 @@
     const lineas = [resumen(s)];
     if (ref) lineas.push(ref);
 
+    if (!vaATaller(s) && (paso === "pedida" || paso === "hecha")) {
+      const n = nEquipos(s);
+      const re = s.tipo === "reconectar";
+      const cuantos = n === 1 ? "un radio" : `${n} radios`;
+      if (paso === "pedida") {
+        if (s.nota) lineas.push(`${re ? "Nota" : "Motivo"}: ${s.nota}`);
+        return { para: ["plataforma"], cc: [], asunto: `${base}: ${re ? "reconectar" : "desconectar"} ${plural(n, "radio", "radios")}`,
+          intro: `${por} pide ${re ? "reconectar" : "desconectar"} ${cuantos} de ${cliente} en plataforma. Cuando esté, márcala como hecha en el app: eso le avisa a quien la pidió.`,
+          lineas, tabla: true, cta };
+      }
+      const nota = s.correccion && s.correccion.nota;
+      if (nota) lineas.push(`Nota de plataforma: ${nota}`);
+      const hecho = re ? (n === 1 ? "reconectado" : "reconectados") : (n === 1 ? "desconectado" : "desconectados");
+      return { para: ["pidio"], cc: [], asunto: `${base}: ${hecho} en plataforma`,
+        intro: `${por} ya ${re ? "reconectó" : "desconectó"} en plataforma ${n === 1 ? "el radio" : `los ${n} radios`} de ${cliente}.`,
+        lineas, tabla: false, cta };
+    }
     if (paso === "pedida") {
       if (s.nota) lineas.push(`Nota: ${s.nota}`);
       const t = titulo(s);
@@ -419,6 +512,7 @@
         intro: `${por} respondió que la solicitud no procede.`, lineas, tabla: false, cta };
     }
     if (paso === "cancelada") {
+      if (s.cancelada_motivo) lineas.push(`Motivo: ${s.cancelada_motivo}`);
       return { para: ["plataforma"], cc: [], asunto: `${base}: cancelada, ya no hay que hacerla`,
         intro: `${por} canceló la solicitud. No hay que hacer nada en plataforma.`, lineas, tabla: false, cta };
     }
@@ -426,7 +520,8 @@
   }
 
   const API = {
-    ESTADOS, ABIERTAS, DE_PLATAFORMA, TIPOS, ROLES_PIDE, ROLES_TALLER, MAX_EQUIPOS,
+    ESTADOS, ABIERTAS, DE_PLATAFORMA, TIPOS, OPUESTO, ROLES_PIDE, ROLES_TALLER, MAX_EQUIPOS,
+    vaATaller, cruzar, motivoCruce,
     texto, correo, serialNorm, clave, plural, grupos,
     responsables, esResponsable, esPlataforma, esTaller, puedePedir,
     equipo, armar, numero, titulo, resumen, gruposDe, gruposIguales, servidores, modelos, esperaA, paraTaller,

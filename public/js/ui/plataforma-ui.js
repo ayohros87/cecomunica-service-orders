@@ -60,6 +60,20 @@ window.PlataformaUI = (() => {
     if (solo) eq = eq.filter(e => solo.has(P().serialNorm(e.serial)));
     const total = eq.length;
     if (max && total > max) eq = eq.slice(0, max);
+    // Desconectar o reconectar: plataforma busca por Unit ID y nombre; el SIM
+    // va de referencia y los grupos no cuentan.
+    if (!P().vaATaller(s)) {
+      const conSim = eq.some(e => e.sim);
+      const variosS = new Set(eq.map(e => e.ip)).size > 1;
+      const colsD = ['minmax(70px,.7fr)', 'minmax(110px,1.4fr)', 'minmax(104px,1.1fr)', 'minmax(90px,1.1fr)',
+        ...(conSim ? ['minmax(150px,1.5fr)'] : []), ...(variosS ? ['minmax(120px,1.3fr)'] : [])].join(' ');
+      const h = (t) => `<span role="columnheader">${t}</span>`;
+      const c = (x, cls = '') => `<span role="cell"${cls ? ` class="${cls}"` : ''}>${x}</span>`;
+      return `<div class="pl-tabla-wrap"><div class="pl-tabla" role="table" style="--pl-cols:${colsD}">
+      <div class="pl-tr pl-th" role="row">${h('Unit ID')}${h('Nombre')}${h('Serial')}${h('Modelo')}${conSim ? h('SIM') : ''}${variosS ? h('Servidor') : ''}</div>
+      ${eq.map(e => `<div class="pl-tr" role="row">${c(`<b>${esc(e.unit_id) || '—'}</b>`, 'pl-mono')}${c(esc(e.radio_name))}${c(esc(e.serial), 'pl-mono')}${c(esc(e.modelo))}${conSim ? c(esc(e.sim || ''), 'pl-mono') : ''}${variosS ? c(esc(e.ip)) : ''}</div>`).join('')}
+    </div></div>${max && total > max ? `<p class="pl-mas">… y ${total - max} más.</p>` : ''}`;
+    }
     const iguales = P().gruposIguales({ equipos: eq });
     const variosServ = new Set(eq.map(e => e.ip)).size > 1;
     // Rejilla de <div>, no <table>: dentro de la fila desplegada de una orden
@@ -90,30 +104,35 @@ window.PlataformaUI = (() => {
     no_procede: { label: 'No procede', icono: 'ban', cls: 'btn-ghost' },
     cancelar:   { label: 'Cancelar la solicitud', icono: 'x', cls: 'btn-ghost' },
   };
+  // Desconectar o reconectar no pasan por el taller: "procesar" es dejarla hecha.
+  const etiqueta = (a, s) => (a === 'procesar' && !P().vaATaller(s) ? 'Marcar hecha' : ACCION[a].label);
   function botonesHtml(s, yo, cfg, { solo = null } = {}) {
     let acc = P().acciones(s, yo, cfg);
     if (solo) acc = acc.filter(a => solo.includes(a));
     return acc.map(a => `<button type="button" class="btn btn-sm ${ACCION[a].cls}" data-pl-accion="${a}" data-pl-id="${esc(s.id)}">`
-      + `<i data-lucide="${ACCION[a].icono}"></i> ${esc(ACCION[a].label)}</button>`).join('');
+      + `<i data-lucide="${ACCION[a].icono}"></i> ${esc(etiqueta(a, s))}</button>`).join('');
   }
 
   // Los recuadros que explican en qué quedó: la nota, lo que no coincidió,
   // la corrección de plataforma, el motivo.
   function notasHtml(s) {
     const out = [];
-    if (s.nota) out.push(`<p class="pl-nota"><b>Nota de quien la pidió:</b> ${esc(s.nota)}</p>`);
+    if (s.nota) out.push(`<p class="pl-nota"><b>${s.tipo === 'desconectar' ? 'Motivo' : 'Nota de quien la pidió'}:</b> ${esc(s.nota)}</p>`);
     if (s.estado === 'devuelta' && s.diferencias) {
       out.push(`<p class="pl-nota pl-nota--alerta"><b>No coincide con el radio</b>${s.devuelta?.por_nombre ? ` (${esc(s.devuelta.por_nombre)})` : ''}: ${esc(P().textoDiferencias(s.diferencias))}</p>`);
     }
     const c = P().textoCorreccion(s.correccion);
     if (c && ['procesada', 'verificada'].includes(s.estado)) out.push(`<p class="pl-nota pl-nota--info"><b>Corrección de plataforma:</b> ${esc(c)}</p>`);
     if (s.estado === 'no_procede' && s.no_procede_motivo) out.push(`<p class="pl-nota"><b>No procede:</b> ${esc(s.no_procede_motivo)}</p>`);
+    if (s.estado === 'hecha' && s.correccion?.nota) out.push(`<p class="pl-nota pl-nota--info"><b>Nota de plataforma:</b> ${esc(s.correccion.nota)}</p>`);
+    if (s.estado === 'cancelada' && s.cancelada_motivo) out.push(`<p class="pl-nota"><b>Cancelada:</b> ${esc(s.cancelada_motivo)}</p>`);
     return out.join('');
   }
 
   // La solicitud completa (bandeja).
   function detalleHtml(s, yo, cfg) {
-    const grupos = P().gruposDe(s);
+    const taller = P().vaATaller(s);
+    const grupos = taller ? P().gruposDe(s) : [];
     const iguales = P().gruposIguales(s);
     const faltan = s.estado === 'devuelta' && s.diferencias ? (s.diferencias.faltan || []) : [];
     const ref = [
@@ -144,7 +163,10 @@ window.PlataformaUI = (() => {
   async function copiar(que, s) {
     let txt = '';
     if (que === 'grupos') txt = P().gruposDe(s).join('\n');
-    else {
+    else if (!P().vaATaller(s)) {
+      txt = ['Unit ID\tNombre\tSerial\tModelo\tSIM',
+        ...(s.equipos || []).map(e => [e.unit_id, e.radio_name, e.serial, e.modelo, e.sim || ''].join('\t'))].join('\n');
+    } else {
       txt = ['Serial\tUnit ID\tNombre\tModelo\tGPS\tServidor\tGrupos',
         ...(s.equipos || []).map(e => [e.serial, e.unit_id, e.radio_name, e.modelo, e.gps ? 'Sí' : 'No', e.ip, (e.grupos || []).join(', ')].join('\t'))].join('\n');
     }
@@ -159,7 +181,32 @@ window.PlataformaUI = (() => {
   const ocupado = (root, si) => root.querySelectorAll('.modal-footer .btn').forEach(b => { b.disabled = !!si; });
   const cabecera = (s) => `<p class="pl-dlg-cab"><b>${esc(s.numero || '')}</b> · ${esc(s.cliente_nombre || '')} · ${esc(P().titulo(s))}</p>`;
 
+  // Desconectar o reconectar: plataforma confirma que ya lo hizo. No hay
+  // taller que verifique: queda hecha y se le avisa a quien la pidió.
+  async function hecha(s) {
+    const n = (s.equipos || []).length;
+    const re = s.tipo === 'reconectar';
+    return Modal.sheet({
+      title: 'Marcar como hecha', icon: 'check', size: 'sm',
+      html: `<div class="pl-dlg">${cabecera(s)}
+        <p class="pl-dlg-txt">Confirmas que ya <b>${re ? 'reconectaste' : 'desconectaste'}</b> en plataforma ${n === 1 ? 'el radio' : `los <b>${n}</b> radios`}. Quien la pidió recibe el aviso.</p>
+        <label class="form-label" for="plHechaNota">Nota <span class="optional">opcional</span></label>
+        <textarea class="form-textarea" id="plHechaNota" rows="2" maxlength="600" placeholder="Ej.: dos ya estaban desconectados"></textarea></div>`,
+      buttons: [{ action: 'no', label: 'Todavía no' }, { action: 'ok', label: 'Marcar hecha', icon: 'check', primary: true }],
+      onAction: async (action, root) => {
+        if (action !== 'ok') return null;
+        ocupado(root, true);
+        try {
+          const r = await S().llamar('procesar', { id: s.id, correccion: { nota: root.querySelector('#plHechaNota')?.value || '' } });
+          aviso(`${s.numero} hecha. Se le avisó a quien la pidió.`);
+          return r;
+        } catch (e) { fallo(e); ocupado(root, false); return false; }
+      },
+    });
+  }
+
   async function procesar(s) {
+    if (!P().vaATaller(s)) return hecha(s);
     const grupos = P().gruposDe(s);
     const opciones = grupos.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
     const fila = () => `<div class="pl-ren">
@@ -315,7 +362,7 @@ window.PlataformaUI = (() => {
   async function pedir(devices, { tipo = 'crear' } = {}) {
     const lista = (devices || []).filter(Boolean);
     const previa = P().armar({ tipo: 'crear' }, lista);
-    const deCliente = previa.errores.find(e => /un solo cliente|al menos un radio|hasta \d+ radios|dado de baja|repetido/.test(e));
+    const deCliente = previa.errores.find(e => /un solo cliente|al menos un radio|hasta \d+ radios|ficha cerrada|repetido/.test(e));
     if (deCliente) { aviso(deCliente, 'warn'); return null; }
     const s = previa.doc;
     const n = s.equipos.length;
@@ -328,19 +375,27 @@ window.PlataformaUI = (() => {
             <span><b>Crear ${n === 1 ? 'el ID' : `los ${n} IDs`}</b><small>Radios nuevos: Unit ID, nombre y grupos como están en la Base PoC.</small></span></label>
           <label class="pl-tipo"><input type="radio" name="plTipo" value="cambio"${tipo === 'cambio' ? ' checked' : ''}>
             <span><b>Cambiar algo en ${n === 1 ? 'un radio que ya existe' : 'radios que ya existen'}</b><small>Grupos, selector, GPS, nombre. Primero deja la Base PoC como debe quedar.</small></span></label>
+          <label class="pl-tipo"><input type="radio" name="plTipo" value="desconectar"${tipo === 'desconectar' ? ' checked' : ''}>
+            <span><b>Desconectar ${n === 1 ? 'el radio' : `los ${n} radios`}</b><small>Quitarle el servicio en plataforma. "Dar de baja" ya lo pide solo: esto es para lo que quedó por fuera.</small></span></label>
+          <label class="pl-tipo"><input type="radio" name="plTipo" value="reconectar"${tipo === 'reconectar' ? ' checked' : ''}>
+            <span><b>Reconectar ${n === 1 ? 'el radio' : `los ${n} radios`}</b><small>Devolverle el servicio. "Reconectar" ya lo pide solo.</small></span></label>
         </div>
         ${P().gruposIguales(s) && P().gruposDe(s).length ? `<div class="pl-bloque"><div class="pl-bloque-t"><span>Grupos (${P().gruposDe(s).length})</span></div>${gruposHtml(P().gruposDe(s))}</div>` : ''}
         ${equiposHtml(s, { max: 8 })}
         ${sinId ? `<p class="pl-nota pl-nota--alerta" data-pl-sin-id>${sinId === 1 ? 'Un radio no tiene' : `${sinId} radios no tienen`} Unit ID en la Base PoC: para crear IDs hay que ponerlo primero.</p>` : ''}
         <label class="form-label" for="plPedNota">Nota para plataforma <span class="optional" data-pl-nota-op>opcional</span></label>
         <textarea class="form-textarea" id="plPedNota" rows="2" maxlength="600" placeholder="Ej.: se entrega el miércoles; reemplaza al radio 24220A2188, que se desactiva al entregar"></textarea>
-        <p class="pl-ayuda">Plataforma recibe el aviso con esta tabla. Cuando la marque procesada, Taller la ve en la orden y confirma, con el radio en mano, que coincide.</p></div>`,
+        <p class="pl-ayuda" data-pl-ayuda>Plataforma recibe el aviso con esta tabla. Cuando la marque procesada, Taller la ve en la orden y confirma, con el radio en mano, que coincide.</p></div>`,
       buttons: [{ action: 'no', label: 'Ahora no' }, { action: 'ok', label: 'Pedir a plataforma', icon: 'send', primary: true }],
       onMount: (root) => {
         const pinta = () => {
           const t = root.querySelector('input[name="plTipo"]:checked')?.value;
           const op = root.querySelector('[data-pl-nota-op]');
-          op.textContent = t === 'cambio' ? 'di qué hay que cambiar' : 'opcional';
+          op.textContent = t === 'cambio' ? 'di qué hay que cambiar' : t === 'desconectar' ? 'el motivo' : 'opcional';
+          const ay = root.querySelector('[data-pl-ayuda]');
+          if (ay) ay.textContent = t === 'desconectar' || t === 'reconectar'
+            ? 'Plataforma recibe el aviso con los radios. Cuando la marque hecha, te llega el aviso a ti.'
+            : 'Plataforma recibe el aviso con esta tabla. Cuando la marque procesada, Taller la ve en la orden y confirma, con el radio en mano, que coincide.';
           const al = root.querySelector('[data-pl-sin-id]');
           if (al) al.hidden = t !== 'crear';
         };
@@ -356,7 +411,9 @@ window.PlataformaUI = (() => {
         ocupado(root, true);
         try {
           const r = await S().llamar('pedir', { tipo: t, device_ids: lista.map(d => d.id), nota });
-          aviso(`Pedido a plataforma: ${r.numero}.`);
+          aviso(r.numero ? `Pedido a plataforma: ${r.numero}.`
+            : (r.canceladas || []).length ? `Plataforma no había atendido lo contrario (${r.canceladas.join(', ')}): se canceló y no hay nada que hacer allá.`
+            : `Eso ya estaba pedido a plataforma${(r.ya || []).length ? ` (${r.ya.join(', ')})` : ''}.`, r.numero ? 'ok' : 'warn');
           if (window.Uso) Uso.accion('plataforma.pedir');
           return r;
         } catch (e) { fallo(e); ocupado(root, false); return false; }
