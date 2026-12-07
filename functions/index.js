@@ -106,6 +106,9 @@ exports.runBackfill                   = require("./src/callable/runBackfill");
 exports.previewEmail                  = require("./src/callable/previewEmail");
 exports.getIdentificacionUrl          = require("./src/callable/getIdentificacionUrl");
 exports.getClienteDocUrl              = require("./src/callable/getClienteDocUrl");
+// Bóveda de claves PoC por cliente (2026-12-07): cifradas, con historial de
+// versiones y auditoría de cada consulta. Necesita el secreto POC_CLAVES_KEY.
+exports.clavePoc                      = require("./src/callable/clavePoc");
 // Expediente legal: el cliente sube sus documentos desde un enlace (2026-11-25).
 exports.documentosClientePublico      = require("./src/callable/documentosClientePublico");
 exports.onClienteDocumentoWrite       = require("./src/triggers/clientes/onClienteDocumentoWrite");

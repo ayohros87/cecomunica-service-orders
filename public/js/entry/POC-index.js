@@ -13,6 +13,7 @@ import '/js/core/xlsx-loader.js';
 import '/js/ui/toast.js';
 import '/js/ui/busy.js'; // withBusy de la edición masiva (auditoría UX 2026-09-28)
 import '/js/ui/modal.js';
+import '/js/ui/clave-poc.js'; // la llave de cada fila abre la clave PoC del cliente (2026-12-07)
 import '/js/services/equiposPoolService.js';
 import '/js/services/equiposDescartadosService.js';
 import '/js/services/equiposCondicionesService.js';

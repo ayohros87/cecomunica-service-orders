@@ -11,6 +11,8 @@
  *  - PII purges — identificacion_purged_at + identificacion_purged_by
  *  - admin_audit — guardados de Configuración, fusiones de clientes y
  *    migraciones de datos (auditoría UX 2026-09-28)
+ *  - poc_claves_audit — consultas, rotaciones y negativas de la bóveda de
+ *    claves PoC (2026-12-07)
  *
  * Returned events shape:
  *   { ts, type, action, by, refType, refId, refLabel, link }
@@ -168,6 +170,41 @@ const AuditoriaService = {
       });
     } catch (err) {
       console.warn('[auditoria] admin_audit:', err);
+    }
+
+    // ── CLAVES PoC: cada consulta, rotación, vuelta a una clave anterior e
+    // intento negado (poc_claves_audit, lo escribe solo la function clavePoc).
+    // La fila nunca trae la clave: dice quién, de qué cliente, qué versión y
+    // desde qué orden.
+    try {
+      const snap = await db.collection('poc_claves_audit')
+        .orderBy('ts', 'desc')
+        .limit(limitPerSource)
+        .get();
+      snap.forEach(doc => {
+        const e = doc.data();
+        const partes = [];
+        if (e.version != null) partes.push(`versión ${e.version}`);
+        if (e.orden_id) partes.push(`desde la orden ${e.orden_id}`);
+        if (e.motivo) partes.push(`motivo: ${e.motivo}`);
+        if (e.detalle) partes.push(e.detalle);
+        events.push({
+          ts: toMs(e.ts),
+          type: 'clave_poc',
+          action: e.accion,
+          by: e.actor_uid || null,
+          byNombre: e.actor_nombre || e.actor_email || '',
+          byEmail: e.actor_email || '',
+          refType: 'cliente',
+          refId: e.cliente_id || doc.id,
+          refLabel: e.cliente_nombre || e.cliente_id || '—',
+          link: e.cliente_id ? `../clientes/centro.html?id=${encodeURIComponent(e.cliente_id)}` : null,
+          cliente: '',
+          meta: partes.join(' · '),
+        });
+      });
+    } catch (err) {
+      console.warn('[auditoria] poc_claves_audit:', err);
     }
 
     events.sort((a, b) => (b.ts || 0) - (a.ts || 0));

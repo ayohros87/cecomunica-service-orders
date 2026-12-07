@@ -227,6 +227,23 @@ window.PocList = {
     return td;
   },
 
+  // La llave de la fila: abre el cajón de la clave PoC del CLIENTE de ese
+  // radio (js/ui/clave-poc.js). La clave es una por cliente, no por radio.
+  botonClavePoc(clienteId, clienteNombre) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn btn-ghost btn-icon btn-sm solo-clave-poc';
+    b.title = 'Clave PoC del cliente';
+    b.setAttribute('aria-label', 'Clave PoC del cliente');
+    b.innerHTML = '<i data-lucide="key"></i>';
+    b.onclick = (e) => {
+      e.stopPropagation();
+      if (window.Uso) Uso.accion('poc.clave');
+      ClavePoc.abrir({ clienteId, clienteNombre });
+    };
+    return b;
+  },
+
   crearCeldaIp(ip) {
     const td  = document.createElement('td');
     td.className = 'td-mono';
@@ -416,6 +433,12 @@ window.PocList = {
     // acciones (11)
     const actionCell = document.createElement('td');
     actionCell.style.whiteSpace = 'nowrap';
+    // Clave PoC del cliente (2026-12-07): la llave va en toda ficha viva con
+    // cliente, también para los roles de solo lectura (el técnico la necesita
+    // para programar). ceco-ui.css la esconde a quien no puede ver claves.
+    if (!cerrada && d.cliente_id && window.ClavePoc) {
+      actionCell.appendChild(this.botonClavePoc(d.cliente_id, nombreCliente));
+    }
     if (cerrada) {
       // Una ficha cerrada es histórico: se consulta, no se edita. Lo único que
       // queda es reabrirla si se cerró por error (el radio nunca volvió).
@@ -1199,6 +1222,9 @@ window.PocList = {
 
       const acciones = document.createElement('td');
       acciones.style.whiteSpace = 'nowrap';
+      if (!d.deleted && d.cliente_id && window.ClavePoc) {
+        acciones.appendChild(this.botonClavePoc(d.cliente_id, d.cliente || ''));
+      }
       if (!PocState.esLectura()) {
         const btnEditar = document.createElement('button');
         btnEditar.className = 'btn btn-ghost btn-icon btn-sm';

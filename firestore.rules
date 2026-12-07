@@ -1906,5 +1906,22 @@ service cloud.firestore {
     match /integraciones/{docId}                  { allow read, write: if false; }
     match /integraciones_qbo_oauth_states/{docId} { allow read, write: if false; }
     match /qbo_webhook_events/{docId}             { allow read, write: if false; }
+
+    // ── Bóveda de claves PoC — SOLO Cloud Functions (admin SDK) ────────────
+    // `poc_credenciales/{cliente}` y su subcolección `versiones` guardan la
+    // clave de WalkieFleet de cada cliente, cifrada. NADIE la lee ni la
+    // escribe desde el navegador, administración incluida: todo pasa por la
+    // callable `clavePoc`, que decide quién ve, cuenta las consultas
+    // (`poc_claves_limite`) y deja el rastro.
+    // `poc_claves_audit` es ese rastro (quién vio, generó, rotó o volvió a una
+    // clave, y los intentos negados): lo lee SOLO administración y no lo
+    // escribe nadie. No va en `usuarios_audit` porque ese lo lee todo el
+    // personal.
+    match /poc_credenciales/{document=**} { allow read, write: if false; }
+    match /poc_claves_limite/{uid}        { allow read, write: if false; }
+    match /poc_claves_audit/{docId} {
+      allow read:  if isAdmin();
+      allow write: if false;
+    }
   }
 }

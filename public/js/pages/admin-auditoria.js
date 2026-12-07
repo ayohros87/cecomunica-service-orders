@@ -19,7 +19,7 @@
     filtered: [],
     // Mismos tipos que los chips activos del HTML (auditoría UX 2026-09-28:
     // 'usuario' faltaba y el chip "Usuarios" se veía activo sin filtrar).
-    types: new Set(['orden', 'contrato', 'pii', 'usuario', 'config', 'datos']),
+    types: new Set(['orden', 'contrato', 'pii', 'usuario', 'config', 'datos', 'clave_poc']),
     text: '',
     persona: '',
     desde: null,   // ms, inicio del día
@@ -48,13 +48,21 @@
     CONFIG_GUARDAR:         { icon: 'sliders-horizontal', color: '#2563eb', label: 'Cambiar configuración' },
     FUSION_CLIENTES:        { icon: 'git-merge',   color: '#b45309', label: 'Fusionar clientes duplicados' },
     BACKFILL:               { icon: 'database',    color: '#7c2d12', label: 'Ejecutar migración de datos' },
+    // Bóveda de claves PoC (2026-12-07). Ver una clave es un evento, no un detalle.
+    CLAVE_POC_VER:          { icon: 'eye',         color: '#2563eb', label: 'Consultar clave PoC' },
+    CLAVE_POC_VER_ANTERIOR: { icon: 'history',     color: '#b45309', label: 'Consultar una clave PoC anterior' },
+    CLAVE_POC_GENERAR:      { icon: 'key',         color: '#15803d', label: 'Generar clave PoC' },
+    CLAVE_POC_ROTAR:        { icon: 'refresh-cw',  color: '#b45309', label: 'Rotar clave PoC' },
+    CLAVE_POC_REVERTIR:     { icon: 'undo-2',      color: '#b45309', label: 'Volver a una clave PoC anterior' },
+    CLAVE_POC_HEREDADA:     { icon: 'git-merge',   color: '#7c2d12', label: 'Clave PoC heredada de otra ficha' },
+    CLAVE_POC_DENEGADA:     { icon: 'ban',         color: '#b91c1c', label: 'Intento negado de clave PoC' },
   };
 
   // Qué es la referencia de cada tipo de evento (antes todo lo que no era
   // contrato decía "Orden", también los usuarios).
   const REF_LABEL = {
     orden: 'Orden', contrato: 'Contrato', pii: 'Foto de cédula de la orden',
-    usuario: 'Usuario', config: 'Pantalla', datos: '',
+    usuario: 'Usuario', config: 'Pantalla', datos: '', clave_poc: 'Cliente',
   };
 
   function escapeHtml(s) {

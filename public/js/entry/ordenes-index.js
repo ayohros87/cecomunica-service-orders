@@ -28,6 +28,7 @@ import '/js/ui/toast.js';
 import '/js/ui/busy.js';
 import '/js/ui/firmaTablet.js';
 import '/js/ui/modal.js';
+import '/js/ui/clave-poc.js'; // "Clave PoC del cliente" en el menú de la orden (2026-12-07)
 // Orden interna (C COMUNICA): predicados de "Devolver a bodega" (2026-11-20).
 import '/js/domain/ordenInterna.js';
 import '/js/pages/ordenes-state.js';

@@ -28,7 +28,7 @@
     'casos-viejos', 'regularizar-reemplazo', 'entrega-tardia', 'devolver-bodega', 'proponer-reemplazo', 'marcar-cambio-serial',
     'editar-orden', 'resolver-contrato-anulado', 'go-fotos-taller', 'agregar-equipo', 'venta-facturada',
     'imprimir-orden', 'imprimir-orden-doc', 'nota-entrega-doc', 'ver-documentos', 'ver-cotizacion',
-    'cotizar-orden', 'gestionar-notas', 'seguimiento-retiro', 'ver-entrega', 'subir-nota-firmada', 'scan-serial', 'copiar-seriales',
+    'cotizar-orden', 'gestionar-notas', 'seguimiento-retiro', 'ver-entrega', 'subir-nota-firmada', 'scan-serial', 'copiar-seriales', 'clave-poc',
     'abrir-trabajo-equipo', 'abrir-intervencion-desktop', 'abrir-siguiente-pendiente', 'ver-trabajo-equipo', 'ver-intervencion-equipo',
     'agregar-foto-equipo', 'abrir-material-equipo',
     'filtrar-mias', 'filtrar-estado-chip', 'abrir-chip-cerradas', 'set-view-cards', 'set-view-table', 'ver-ficha',
@@ -523,6 +523,17 @@
       CargaDiferida.notas().then(() => gestionarNotasTecnicas(ordenId))
         .catch(() => Toast.show('Sin conexión — no se pudieron abrir las notas.', 'bad'));
     },
+    // Clave PoC del cliente de la orden (2026-12-07): abre el cajón para
+    // copiarla. La orden viaja con la consulta y queda en la auditoría.
+    'clave-poc': (el) => {
+      const ordenId = el.dataset.ordenId;
+      const clienteId = el.dataset.clienteId;
+      if (!clienteId || !window.ClavePoc) return;
+      closeAllMenus();
+      const o = (APP.state.orders || []).find(x => x.ordenId === ordenId) || {};
+      ClavePoc.abrir({ clienteId, clienteNombre: o.cliente_nombre || '', ordenId });
+    },
+
     // Seguimiento de retiro: una nota por orden (texto, quién, cuándo). Vacía
     // la borra. El snapshot vivo repinta la fila.
     'seguimiento-retiro': async (el) => {

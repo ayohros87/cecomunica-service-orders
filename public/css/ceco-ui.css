@@ -2638,3 +2638,9 @@ table.app-table.editable tbody tr:hover { background: transparent; }
   font-size: 11.5px; color: var(--fg-3); font-family: var(--font-mono, monospace);
   line-height: 1.5; word-break: break-all;
 }
+
+/* Clave PoC (2026-12-07): las pantallas pintan su llave siempre y aquí se
+   esconde a quien no puede ver claves (js/ui/clave-poc.js pone la clase en
+   <html> al iniciar sesión). Es solo presentación: quien autoriza es la
+   función `clavePoc`. */
+:root:not(.puede-clave-poc) .solo-clave-poc { display: none !important; }

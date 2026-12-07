@@ -1726,6 +1726,19 @@ function botonesGestion(ordenId, estado, tooltipNota = "", estiloNota = "") {
       : { icon: '<i data-lucide="receipt"></i>', label: "Cotizar · sin intervención registrada", action: "", dataAttributes: "", class: "disabled" });
   }
 
+  // Clave PoC del cliente (2026-12-07): el técnico la copia desde la orden que
+  // está programando, sin salir a buscar al cliente en Base PoC (y el técnico
+  // operativo ni siquiera ve ese módulo). El ítem va en toda orden de cliente;
+  // ceco-ui.css lo esconde a quien no puede ver claves (`solo-clave-poc`). No
+  // se agrega a un menú que quedaría vacío para quien no la ve.
+  if (o.cliente_id && window.ClavePoc && (menuItems.length || ClavePoc.puedeAhora()?.ver)) {
+    menuItems.push({
+      icon: '<i data-lucide="key"></i>', label: "Clave PoC del cliente", action: "clave-poc",
+      dataAttributes: `data-orden-id="${ordenId}" data-cliente-id="${escapeHtml(String(o.cliente_id))}"`,
+      class: "solo-clave-poc",
+    });
+  }
+
   if (itemEliminar) {
     if (menuItems.length && !menuItems[menuItems.length - 1].divider) menuItems.push({ divider: true });
     menuItems.push(itemEliminar);

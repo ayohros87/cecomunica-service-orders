@@ -114,6 +114,10 @@
       type: 'user-picker', emptyHint: 'solo administradores y el jefe de taller',
       hint: 'Ninguna orden de taller se entrega hasta que el control de calidad quede aprobado, y hoy lo firma casi siempre la misma persona. Aquí puedes habilitar suplentes: usuarios que podrán firmar el QC aunque no sean administradores ni jefe de taller. Sin nadie configurado, si esa persona falta la cola de entregas se detiene. Vacío = solo administradores y jefe de taller.' },
 
+    { key: 'poc_claves_lectores', section: 'operacion', label: 'Ver claves PoC (además de administradores)',
+      type: 'user-picker', emptyHint: 'solo administradores',
+      hint: 'Usuarios que pueden COPIAR la clave PoC de un cliente (la contraseña con la que sus radios entran a WalkieFleet) aunque no sean administradores: quien crea los usuarios en el servidor y los técnicos que programan los radios. La abren con la llave en Base PoC o desde el menú de la orden. No pueden generarla ni rotarla, ven solo la vigente y la inmediata anterior, y cada consulta queda en Auditoría (máximo 30 por hora). Vacío = solo administradores.' },
+
     { key: 'comisiones_pagos_extra', section: 'operacion', label: 'Registrar pagos de clientes en Comisiones (además de admin y contabilidad)',
       type: 'user-picker', emptyHint: 'solo administradores y contabilidad',
       hint: 'Usuarios que pueden confirmar (o deshacer) el primer pago de un cliente en Finanzas · Comisiones — normalmente Cobros, que es quien ve el estado de cuenta. NO pueden cerrar períodos ni liberar comisiones, y no ven el CSV ni los totales por vendedor. Entran desde su bandeja de Facturación pendiente, botón "Pagos de clientes". Vacío = solo administradores y contabilidad.' },
