@@ -45,9 +45,11 @@ window.SolicitudHoja = (() => {
     const consta = d.consta.filter(a => a.por).map(a =>
       `<li><b>${esc(a.que)}</b> — ${esc(a.por)}${a.fecha ? `, ${esc(dmy(a.fecha))}` : ''}</li>`).join('');
 
+    // "Urgente" no se imprime: apura a quien revisa y aprueba (correo y
+    // lista), no al director que da el Vo.Bo.
     return `<section class="hoja">
       <div class="cab">
-        <div><div class="emp">C COMUNICA, S.A.</div><h1>SOLICITUD DE PAGO${d.urgente ? ' <span class="urg">URGENTE</span>' : ''}</h1></div>
+        <div><div class="emp">C COMUNICA, S.A.</div><h1>SOLICITUD DE PAGO</h1></div>
         <div class="fecha"><div class="ref">${esc(d.ref)}</div>FECHA: <b>${esc(C.fechaLarga(d.fecha))}</b></div>
       </div>
       <div class="campo"><span class="lbl">Páguese a la orden de:</span><span class="val">${esc(String(d.beneficiario || '').toUpperCase())}</span></div>
@@ -80,7 +82,6 @@ window.SolicitudHoja = (() => {
         .hoja { background: #fff; max-width: 800px; margin: 12px auto 28px; padding: 40px 48px; box-shadow: 0 8px 30px rgba(20,20,30,.18); }
         .emp { font-size: 15px; font-weight: 700; letter-spacing: .04em; }
         h1 { font-size: 20px; letter-spacing: .06em; margin: 2px 0 0; }
-        .urg { display: inline-block; margin-left: 8px; padding: 1px 8px; border: 2px solid #b91c1c; color: #b91c1c; border-radius: 4px; font-size: 12px; letter-spacing: .08em; vertical-align: middle; }
         .cab { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid #1c1c1c; padding-bottom: 10px; }
         .fecha { font-size: 13px; white-space: nowrap; text-align: right; }
         .ref { font: 700 14px Consolas, monospace; }
