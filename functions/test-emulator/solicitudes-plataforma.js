@@ -14,10 +14,16 @@
 //   · "no coincide" vuelve a plataforma con copia a quien la pidió, sin que
 //     nadie reenvíe nada; la verificación cierra sin correo;
 //   · quien hace el paso no se manda el aviso a sí mismo;
-//   · desde el navegador nadie escribe la colección; el personal la lee.
+//   · desde el navegador nadie escribe la colección; el personal la lee;
+//   · fase 3, consolas: se piden aparte y una por solicitud; las atiende
+//     quien crea las consolas y las verifica Recepción; el usuario y la clave
+//     quedan CIFRADOS en la bóveda (ni en la solicitud, ni en el correo, ni
+//     en el rastro), los ve solo quien debe, con tope y rastro, y la bóveda
+//     no se lee desde el navegador.
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
+const crypto = require("node:crypto");
 const admin = require("firebase-admin");
 
 process.env.FIRESTORE_EMULATOR_HOST = process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8080";
@@ -34,9 +40,11 @@ const ADMIN = { uid: "u-admin", email: "admin@empresa.com", rol: "administrador"
 const VENDEDOR = { uid: "u-ventas", email: "ventas@empresa.com", rol: "vendedor", nombre: "Elvia" };
 const GENTE = [BRENDA, VICTOR, MARCOS, SOLANGEL, ADMIN, VENDEDOR];
 
-const COLS = ["solicitudes_plataforma", "poc_devices", "clientes", "empresa", "usuarios", "mail_queue", "contadores"];
+const COLS = ["solicitudes_plataforma", "poc_devices", "clientes", "empresa", "usuarios", "mail_queue", "contadores",
+  "poc_consolas_credenciales", "poc_claves_audit", "poc_claves_limite"];
 async function limpiar() {
-  for (const c of COLS) for (const d of (await db.collection(c).get()).docs) await d.ref.delete();
+  // recursiveDelete: la bóveda de consolas guarda sus versiones en una subcolección.
+  for (const c of COLS) await db.recursiveDelete(db.collection(c));
 }
 const llamar = (actor, accion, datos) => ejecutar({ actor, accion, datos });
 const rechaza = async (promesa, codigo, re) => {
@@ -95,6 +103,17 @@ async function reglas() {
     await assertFails(updateDoc(doc(as(u), "empresa/config"), { plataforma_responsables: [u.email.toLowerCase()] }));
   }
   await assertSucceeds(updateDoc(doc(as(ADMIN), "empresa/config"), { plataforma_responsables: ["victor@empresa.com", "otra@empresa.com"] }));
+  // La bóveda de consolas: nadie la lee ni la escribe desde el navegador, administración incluida.
+  assert.ok((await db.collection("poc_consolas_credenciales").doc("con-1").get()).exists, "hay una credencial que proteger");
+  for (const u of GENTE) {
+    const f = as(u);
+    await assertFails(getDoc(doc(f, "poc_consolas_credenciales/con-1")));
+    await assertFails(getDoc(doc(f, "poc_consolas_credenciales/con-1/versiones/v1")));
+    await assertFails(getDocs(collection(f, "poc_consolas_credenciales")));
+    await assertFails(setDoc(doc(f, "poc_consolas_credenciales/con-1"), { version: 9 }));
+    await assertFails(setDoc(doc(f, "poc_consolas_credenciales/con-1/versiones/v9"), { version: 9 }));
+  }
+  await assertFails(getDoc(doc(anon, "poc_consolas_credenciales/con-1")));
   await db.collection("empresa").doc("config").set({ plataforma_responsables: ["Victor@Empresa.com"] });
   await testEnv.cleanup();
 }
@@ -426,9 +445,150 @@ async function reglas() {
   await db.collection("empresa").doc("config").set({ plataforma_responsables: ["Victor@Empresa.com"] });
   ok("cada mañana plataforma recibe UN correo con lo que espera desde ayer, con copia a quien supervisa");
 
+  // ══ Fase 3: las consolas de despacho ══════════════════════════════════════
+  // (antes: "CLIENTE // CREAR CONSOLA" por correo, y de vuelta "consola creada. Contraseña: …")
+  const SECRETO = crypto.randomBytes(32).toString("base64");
+  const llamarC = (actor, accion, datos, secreto = SECRETO) => ejecutar({ actor, accion, datos, secreto });
+  const OTRA = { uid: "u-otra", email: "otra@empresa.com", rol: "recepcion", nombre: "Otra de Recepción" };
+  await db.collection("usuarios").doc(OTRA.uid).set({ rol: OTRA.rol, email: OTRA.email, nombre: OTRA.nombre, activo: true });
+  await db.collection("empresa").doc("config").set({ plataforma_responsables: ["Victor@Empresa.com"], poc_claves_lectores: ["marcos@empresa.com"] });
+  await db.collection("poc_devices").doc("con-1").set(dev(50, { serial: "CONSOLA", unit_id: "IPD1", unit_id_num: null, radio_name: "CONSOLA IPD",
+    modelo: "", modelo_label: "", gps: false, gestion_id: "" }));
+  const idRadios = (await db.collection("solicitudes_plataforma").where("tipo", "==", "crear").limit(1).get()).docs[0].id;
+  await vaciarCorreos();
+
+  await rechaza(llamarC(BRENDA, "pedir", { tipo: "crear", device_ids: ["con-1"] }), "invalid-argument", /Las consolas se piden aparte/);
+  await rechaza(llamarC(BRENDA, "pedir", { tipo: "consola", device_ids: ["d-otro"] }), "invalid-argument", /no es una consola/);
+  await rechaza(llamarC(MARCOS, "pedir", { tipo: "consola", device_ids: ["con-1"] }), "permission-denied");
+  const conPed = await llamarC(BRENDA, "pedir", { tipo: "consola", device_ids: ["con-1"], nota: "se instala el lunes" });
+  let con = await sol(conPed.id);
+  assert.equal(con.tipo, "consola");
+  assert.equal(con.estado, "pendiente");
+  assert.deepEqual(con.seriales_norm, [], '"CONSOLA" no es un serial');
+  assert.equal(con.equipos[0].radio_name, "CONSOLA IPD");
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.equal(q[0].to, "admin@empresa.com", "sin lista de quién crea las consolas, va a administración (no a quien atiende la plataforma)");
+  assert.match(q[0].subject, /INSTITUTO PANAMENO DE DEPORTES: crear consola$/);
+  assert.match(q[0].bodyContent, /Grupos que debe ver \(2\)/);
+  assert.match(q[0].bodyContent, /no viajan por correo/);
+  await rechaza(llamarC(BRENDA, "pedir", { tipo: "consola", device_ids: ["con-1"] }), "already-exists", /La consola CONSOLA IPD ya está pedida/);
+  ok("consola: se pide aparte de los radios, una por solicitud, y le llega a quien crea las consolas");
+
+  // Procesar: solo quien crea las consolas, y dejando con qué se entra.
+  const CRED = { usuario: "IPD1", clave: "Kp7mWq3xTz9a" };
+  await rechaza(llamarC(VICTOR, "procesar", { id: conPed.id, credencial: CRED }), "failed-precondition", /no te toca/);
+  await rechaza(llamarC(ADMIN, "procesar", { id: conPed.id }), "failed-precondition", /Deja el usuario y la clave de la consola/);
+  await rechaza(llamarC(ADMIN, "procesar", { id: conPed.id, credencial: { usuario: "IPD1", clave: "abc" } }), "failed-precondition", /entre 6 y 64/);
+  await rechaza(llamarC(ADMIN, "procesar", { id: conPed.id, credencial: CRED }, ""), "failed-precondition", /bóveda de claves PoC todavía no está configurada/);
+  assert.equal((await sol(conPed.id)).estado, "pendiente", "sin la llave maestra no se procesa ni se guarda nada");
+  assert.equal((await db.collection("poc_consolas_credenciales").get()).size, 0);
+  await vaciarCorreos();
+  await llamarC(ADMIN, "procesar", { id: conPed.id, credencial: CRED, correccion: { nota: "quedó en main" } });
+  con = await sol(conPed.id);
+  assert.equal(con.estado, "procesada");
+  assert.equal(con.credencial.version, 1);
+  assert.equal(con.credencial.por_nombre, "Alberto");
+  assert.equal(con.historial[con.historial.length - 1].nota, "usuario y clave en la bóveda · quedó en main");
+  q = await correos();
+  assert.equal(q.length, 1, "un aviso: a quien la pidió");
+  assert.equal(q[0].to, "recepcion@empresa.com");
+  assert.match(q[0].subject, /consola creada, falta verificar$/);
+  // Fuera de la bóveda no hay nada secreto; dentro, va cifrado.
+  const cabCon = await db.collection("poc_consolas_credenciales").doc("con-1").get();
+  const versCon = (await cabCon.ref.collection("versiones").get()).docs.map((d) => d.data());
+  const rastroCon = async () => (await db.collection("poc_claves_audit").get()).docs.map((d) => d.data());
+  assert.equal(versCon.length, 1);
+  assert.ok(versCon[0].clave_cifrada && versCon[0].iv && versCon[0].tag, "la versión va cifrada");
+  assert.doesNotMatch(JSON.stringify([con, q, cabCon.data(), versCon, await rastroCon()]), /Kp7mWq3xTz9a/, "la clave no aparece en claro en ningún lado");
+  assert.doesNotMatch(JSON.stringify([con, q]), /"usuario":"IPD1"/, "ni el usuario, en la solicitud o el correo");
+  ok("consola: al procesarla, el usuario y la clave quedan cifrados en la bóveda; ni la solicitud ni el correo los llevan");
+
+  // Ver: quien la pidió, quien las crea, administración y los lectores de la bóveda.
+  let cred = await llamarC(BRENDA, "ver_consola", { id: conPed.id });
+  assert.deepEqual([cred.usuario, cred.clave, cred.version], ["IPD1", "Kp7mWq3xTz9a", 1]);
+  cred = await llamarC(MARCOS, "ver_consola", { id: conPed.id });
+  assert.equal(cred.clave, "Kp7mWq3xTz9a", "un lector de la bóveda también");
+  await rechaza(llamarC(OTRA, "ver_consola", { id: conPed.id }), "permission-denied", /quien la pidió, quien la creó y administración/);
+  await rechaza(llamarC(VICTOR, "ver_consola", { id: conPed.id }), "permission-denied");
+  await rechaza(llamarC(SOLANGEL, "ver_consola", { id: conPed.id }), "permission-denied");
+  await rechaza(llamarC(BRENDA, "ver_consola", { id: conPed.id }, ""), "failed-precondition", /bóveda/);
+  await rechaza(llamarC(BRENDA, "ver_consola", { id: conPed.id }, crypto.randomBytes(32).toString("base64")), "data-loss", /no se pudieron leer/);
+  await rechaza(llamarC(ADMIN, "ver_consola", { id: idRadios }), "failed-precondition", /no es de una consola/);
+  let auCon = await rastroCon();
+  const cuentaAu = (a) => auCon.filter((x) => x.accion === a).length;
+  assert.equal(cuentaAu("CLAVE_CONSOLA_GUARDAR"), 1);
+  assert.equal(cuentaAu("CLAVE_CONSOLA_VER"), 2, "cada consulta deja su rastroCon (y solo las que entregaron la clave)");
+  assert.equal(cuentaAu("CLAVE_POC_DENEGADA"), 3, "cada intento negado también");
+  const filaVer = auCon.find((x) => x.accion === "CLAVE_CONSOLA_VER" && x.actor_uid === BRENDA.uid);
+  assert.equal(filaVer.cliente_id, "cli-1");
+  assert.equal(filaVer.version, 1);
+  assert.match(filaVer.detalle, /^consola CONSOLA IPD · PL-\d{4}$/);
+  // El mismo tope por hora que las claves PoC.
+  await db.collection("poc_claves_limite").doc(BRENDA.uid).set({ inicio_ms: Date.now(), cuenta: 30 });
+  await rechaza(llamarC(BRENDA, "ver_consola", { id: conPed.id }), "resource-exhausted", /tope de 30 consultas/);
+  await db.collection("poc_claves_limite").doc(BRENDA.uid).delete();
+  ok("consola: la ve quien la pidió, quien las crea, administración y los lectores de la bóveda; con tope y rastro");
+
+  // No coincide → vuelve a quien la creó; la clave nueva es otra versión; verifica Recepción.
+  await rechaza(llamarC(MARCOS, "verificar", { id: conPed.id }), "failed-precondition", /no te toca/);
+  await vaciarCorreos();
+  await llamarC(BRENDA, "devolver", { id: conPed.id, diferencias: { faltan: ["LOGISTICA"], nota: "no entra con esa clave" } });
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.equal(q[0].to, "admin@empresa.com");
+  assert.equal(q[0].cc, null, "quien la devuelve no se copia a sí misma");
+  assert.match(q[0].subject, /la consola no coincide$/);
+  await llamarC(ADMIN, "procesar", { id: conPed.id, credencial: { usuario: "IPD1", clave: "Nueva2468xyz" } });
+  con = await sol(conPed.id);
+  assert.equal(con.credencial.version, 2);
+  assert.equal(con.historial[con.historial.length - 1].nota, "usuario y clave nuevos, en la bóveda");
+  assert.equal((await llamarC(BRENDA, "ver_consola", { id: conPed.id })).clave, "Nueva2468xyz");
+  assert.equal((await cabCon.ref.collection("versiones").get()).size, 2, "la clave anterior no se borra");
+  await llamarC(BRENDA, "devolver", { id: conPed.id, diferencias: { nota: "sigue sin ver LOGISTICA" } });
+  await llamarC(ADMIN, "procesar", { id: conPed.id });
+  assert.equal((await sol(conPed.id)).credencial.version, 2, "sin credencial nueva, queda la que había");
+  await vaciarCorreos();
+  await llamarC(BRENDA, "verificar", { id: conPed.id });
+  con = await sol(conPed.id);
+  assert.equal(con.estado, "verificada");
+  assert.equal(con.abierta, false);
+  assert.equal(con.vueltas, 2);
+  assert.equal((await correos()).length, 0, "la verificación cierra sin correo");
+  assert.equal((await llamarC(BRENDA, "ver_consola", { id: conPed.id })).usuario, "IPD1", "cerrada, quien la pidió la sigue consultando");
+  ok("consola: \"no coincide\" vuelve a quien la creó, la clave nueva es otra versión y la cierra Recepción");
+
+  // Con lista: las consolas le llegan a quien las crea, y tienen su propio recordatorio.
+  await db.collection("empresa").doc("config").set({ plataforma_responsables: ["Victor@Empresa.com"], plataforma_consolas: ["Taller@Empresa.com"] });
+  await vaciarCorreos();
+  await rechaza(llamarC(BRENDA, "pedir", { tipo: "consola_cambio", device_ids: ["con-1"] }), "invalid-argument", /qué hay que cambiar en la consola/);
+  const conCambio = await llamarC(BRENDA, "pedir", { tipo: "consola_cambio", device_ids: ["con-1"], nota: "agregar el grupo ADMIN" });
+  q = await correos();
+  assert.equal(q[0].to, "taller@empresa.com");
+  assert.match(q[0].subject, /cambio en la consola$/);
+  await vaciarCorreos();
+  const recCon = await correr(new Date(Date.now() + 3 * 86400000));
+  assert.equal(recCon.enviados, 2, "dos colas, dos correos");
+  q = (await db.collection("mail_queue").get()).docs.map((d) => d.data());
+  const deCola = (cola) => q.find((m) => m.meta.cola === cola);
+  assert.equal(deCola("consolas").to, "taller@empresa.com");
+  assert.match(deCola("consolas").subject, /^Consolas PoC · espera 1 solicitud \(la más vieja, hace 3 días\)$/);
+  assert.equal(deCola("plataforma").to, "victor@empresa.com");
+  assert.doesNotMatch(deCola("plataforma").bodyContent, new RegExp(conCambio.numero), "la consola no sale en la cola de plataforma");
+  // Un cambio no exige credencial; lo procesa quien está en la lista aunque no sea administrador.
+  await rechaza(llamarC(VICTOR, "procesar", { id: conCambio.id }), "failed-precondition", /no te toca/);
+  await llamarC(SOLANGEL, "procesar", { id: conCambio.id });
+  con = await sol(conCambio.id);
+  assert.equal(con.estado, "procesada");
+  assert.equal(con.credencial, undefined);
+  await rechaza(llamarC(BRENDA, "ver_consola", { id: conCambio.id }), "not-found", /todavía no tiene usuario y clave/);
+  await llamarC(BRENDA, "verificar", { id: conCambio.id });
+  await db.collection("empresa").doc("config").set({ plataforma_responsables: ["Victor@Empresa.com"] });
+  ok("consola: con lista, le llega a quien las crea, con su propio recordatorio; un cambio no exige credencial");
+
   // ── Las reglas ──
   await reglas();
-  ok("desde el navegador nadie escribe la colección; el personal la lee; la lista de responsables la cambia solo administración");
+  ok("desde el navegador nadie escribe la colección ni lee la bóveda de consolas; el personal lee las solicitudes; la lista de responsables la cambia solo administración");
 
   console.log(`\nsolicitudes-plataforma: ${n} bloques en verde`);
   process.exit(0);

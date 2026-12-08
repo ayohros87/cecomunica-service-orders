@@ -349,6 +349,139 @@ test("P11 — lo que pide el app: el radio que sale en un reemplazo", () => {
   assert.equal(ajeno.origen, undefined);
 });
 
+// ── Fase 3: las consolas de despacho ───────────────────────────────────────
+// "ASESORIA EN PROTECCION, S.A. // CREAR CONSOLA // SERV20261008-01" → "consola
+// creada. Contraseña: …" (oct-2026). La consola es una solicitud propia: la
+// atiende quien crea las consolas, la verifica Recepción y la clave no viaja.
+//   P12 — Pedir una consola: aparte de los radios, una por solicitud.
+//   P13 — El recorrido: quién la atiende, quién la verifica, quién ve la clave.
+//   P14 — La credencial: su forma, cuándo es obligatoria, y que no se filtra.
+const consola = (o = {}) => ({ id: "con1", cliente_id: "cli-1", cliente_nombre: "MEDICINA LEGAL", serial: "CONSOLA", unit_id: "MEDLEGAL1",
+  radio_name: "CONSOLA MED. LEGAL", modelo: "", ip: "gob.cecomunica.net", gps: false,
+  grupos: ["ML-SEGURIDAD", "ML-ESCOLTA", "ML-TRANSPORTE", "ML-EMERGENCIA"], contrato_id: "SERV20261005-01", ...o });
+const solCon = (o = {}) => ({ id: "s20", numero: "PL-0020", estado: "pendiente", abierta: true, vueltas: 0,
+  pedida: { por_uid: "bre", por_nombre: "Brenda Martinez" }, ...P.armar({ tipo: "consola" }, [consola()]).doc, ...o });
+// Victor atiende la plataforma; las consolas las crea Alberto (por lista) o administración.
+const cfgCon = { ...cfg, plataforma_consolas: ["Alberto@Empresa.com"], poc_claves_lectores: ["marcos@empresa.com"] };
+const zuleika = { uid: "zul", rol: "administrador", email: "zuleika@empresa.com", nombre: "Zuleika" };
+const otraRecep = { uid: "otr", rol: "recepcion", email: "otra@empresa.com", nombre: "Otra" };
+
+test("P12 — pedir una consola: aparte de los radios, una por solicitud", () => {
+  const { errores, doc } = P.armar({ tipo: "consola", nota: "se instala el lunes" }, [consola()]);
+  assert.deepEqual(errores, []);
+  assert.equal(P.titulo(doc), "Crear consola");
+  assert.equal(P.resumen(doc), "CONSOLA MED. LEGAL · 4 grupos · gob.cecomunica.net");
+  assert.deepEqual(doc.seriales_norm, [], '"CONSOLA" no es un serial: no se busca desde una orden');
+  assert.equal(P.esDeConsola(doc), true);
+  assert.equal(P.vaATaller(doc), false);
+  assert.equal(P.seVerifica(doc), true);
+  assert.equal(P.esConsola({ serial: " consola " }), true);
+  assert.equal(P.esConsola({ serial: "24522A0601" }), false);
+
+  assert.match(P.armar({ tipo: "consola" }, [consola(), consola({ id: "con2", unit_id: "MEDLEGAL2" })]).errores.join(" "), /Cada consola va en su propia solicitud/);
+  assert.match(P.armar({ tipo: "consola" }, [dev(1)]).errores.join(" "), /no es una consola/);
+  assert.match(P.armar({ tipo: "consola_cambio" }, [consola()]).errores.join(" "), /qué hay que cambiar en la consola/);
+  assert.deepEqual(P.armar({ tipo: "consola_cambio", nota: "agregar el grupo ML-MORGUE" }, [consola()]).errores, []);
+  // Una consola no se cuela en un pedido de radios (iría a plataforma y al taller).
+  assert.match(P.armar({ tipo: "crear" }, [dev(1), consola()]).errores.join(" "), /Las consolas se piden aparte/);
+  assert.match(P.armar({ tipo: "cambio", nota: "x" }, [consola()]).errores.join(" "), /Las consolas se piden aparte/);
+  // Desconectarla sí va como cualquier equipo.
+  assert.deepEqual(P.armar({ tipo: "desconectar" }, [consola()]).errores, []);
+  // La hoja de programación de una orden no la toma, y no se cruza con bajas.
+  assert.equal(P.hojaPorSerial([solCon()]).size, 0);
+  assert.deepEqual(P.cruzar("desconectar", ["con1"], [solCon()]), { saltar: [], cancelar: [], ya: [], parciales: [] });
+});
+
+test("P13 — consola: quién la atiende, quién la verifica, a quién le toca", () => {
+  const s = solCon();
+  // La atiende quien crea las consolas, o administración. NO quien atiende la plataforma.
+  assert.deepEqual(P.acciones(s, alberto, cfgCon), ["procesar", "no_procede", "cancelar"]);
+  assert.deepEqual(P.acciones(s, victor, cfgCon), ["cancelar"], "Victor pide (es recepción), pero no la procesa");
+  assert.deepEqual(P.acciones(s, { ...victor, rol: "tecnico" }, cfgCon), []);
+  assert.deepEqual(P.acciones(s, { ...marcos, email: "alberto@empresa.com" }, cfgCon), ["procesar", "no_procede"], "por la lista, sin ser administrador");
+  assert.equal(P.meToca(s, alberto, cfgCon), true);
+  assert.equal(P.meToca(s, zuleika, cfgCon), false, "hay quien crea las consolas: no es de toda administración");
+  assert.equal(P.meToca(s, zuleika, cfg), true, "sin lista, es de administración");
+  assert.equal(P.meToca(s, victor, cfgCon), false);
+  assert.equal(P.esperaA(s), "Espera a quien crea las consolas");
+
+  // Procesada: la verifica Recepción (entra a la consola), no el taller.
+  const p = solCon({ estado: "procesada", credencial: { version: 1 } });
+  assert.deepEqual(P.acciones(p, brenda, cfgCon), ["verificar", "devolver"]);
+  assert.deepEqual(P.acciones(p, marcos, cfgCon), []);
+  assert.deepEqual(P.acciones(p, solangel, cfgCon), []);
+  assert.equal(P.meToca(p, brenda, cfgCon), true);
+  assert.equal(P.meToca(p, marcos, cfgCon), false);
+  assert.equal(P.meToca(solCon({ estado: "procesada", pedida: { por_uid: "zul" } }), zuleika, cfgCon), true, "si la pidió administración, le toca verificarla");
+  assert.equal(P.esperaA(p), "Espera a Recepción: entrar a la consola y verificar");
+  assert.equal(P.mover(p, "verificar", {}, brenda, cfgCon).estado, "verificada");
+  const d = P.mover(p, "devolver", { diferencias: { faltan: ["ML-EMERGENCIA"], nota: "no entra con esa clave" } }, brenda, cfgCon);
+  assert.equal(d.estado, "devuelta");
+  assert.equal(P.esperaA({ ...p, estado: "devuelta" }), "Espera a quien crea las consolas: Recepción dice que no coincide");
+
+  // Quién ve el usuario y la clave: administración, quien las crea, un lector
+  // de la bóveda y quien la pidió. No toda Recepción, no el taller.
+  assert.equal(P.puedeVerCredencial(p, brenda, cfgCon), true, "quien la pidió");
+  assert.equal(P.puedeVerCredencial(p, alberto, cfgCon), true);
+  assert.equal(P.puedeVerCredencial(p, zuleika, cfgCon), true);
+  assert.equal(P.puedeVerCredencial(p, marcos, cfgCon), true, "lector de la bóveda");
+  assert.equal(P.puedeVerCredencial(p, otraRecep, cfgCon), false, "otra persona de Recepción, no");
+  assert.equal(P.puedeVerCredencial(p, victor, cfgCon), false);
+  assert.equal(P.puedeVerCredencial(p, solangel, cfgCon), false);
+  assert.equal(P.puedeVerCredencial(solCon(), brenda, cfgCon), false, "todavía no hay credencial");
+  assert.equal(P.puedeVerCredencial(sol({ credencial: { version: 1 } }), alberto, cfgCon), false, "no es una consola");
+
+  // Los avisos: a quien crea las consolas; a quien la pidió; nunca al taller.
+  let a = P.aviso("pedida", s, "Brenda");
+  assert.deepEqual([a.para, a.cc], [["consolas"], []]);
+  assert.equal(a.asunto, "PL-0020 · MEDICINA LEGAL: crear consola");
+  assert.match(a.intro, /deja ahí el usuario y la clave: quedan guardados en la bóveda y no viajan por correo/);
+  a = P.aviso("procesada", p, "Alberto");
+  assert.deepEqual(a.para, ["pidio"]);
+  assert.equal(a.asunto, "PL-0020 · MEDICINA LEGAL: consola creada, falta verificar");
+  assert.match(a.intro, /no van en este correo/);
+  a = P.aviso("devuelta", { ...p, diferencias: d.campos.diferencias }, "Brenda");
+  assert.deepEqual([a.para, a.cc], [["consolas"], ["pidio"]]);
+  assert.ok(a.lineas.some((l) => /Falta: ML-EMERGENCIA · no entra con esa clave/.test(l)));
+  assert.deepEqual(P.aviso("cancelada", s, "Brenda").para, ["consolas"]);
+  assert.deepEqual(P.aviso("cancelada", sol(), "Brenda").para, ["plataforma"], "las de radios siguen yendo a plataforma");
+  assert.equal(P.aviso("pedida", solCon({ tipo: "consola_cambio", nota: "agregar ML-MORGUE" }), "Brenda").asunto, "PL-0020 · MEDICINA LEGAL: cambio en la consola");
+  assert.deepEqual(P.responsablesConsolas({ plataforma_consolas: "alberto@empresa.com" }), [], "una lista mal guardada no habilita a nadie");
+});
+
+test("P14 — consola: la credencial", () => {
+  assert.deepEqual(P.credencial({}), { errores: [], credencial: null });
+  assert.deepEqual(P.credencial({ usuario: " MEDLEGAL1 ", clave: " Kp7mWq3xTz9a " }), { errores: [], credencial: { usuario: "MEDLEGAL1", clave: "Kp7mWq3xTz9a" } });
+  assert.match(P.credencial({ usuario: "MEDLEGAL1" }).errores[0], /Falta la clave/);
+  assert.match(P.credencial({ clave: "Kp7mWq3xTz9a" }).errores[0], /Falta el usuario/);
+  assert.match(P.credencial({ usuario: "MED LEGAL", clave: "Kp7mWq3xTz9a" }).errores[0], /sin espacios/);
+  assert.match(P.credencial({ usuario: "MEDLEGAL1", clave: "abc" }).errores[0], /entre 6 y 64/);
+  assert.match(P.credencial({ usuario: "MEDLEGAL1", clave: "con espacio 1" }).errores[0], /sin espacios/);
+
+  const s = solCon();
+  // Una consola nueva no se marca procesada sin dejar con qué se entra.
+  assert.throws(() => P.mover(s, "procesar", {}, alberto, cfgCon), /Deja el usuario y la clave de la consola/);
+  assert.throws(() => P.mover(s, "procesar", { credencial: { usuario: "MEDLEGAL1", clave: "abc" } }, alberto, cfgCon), /entre 6 y 64/);
+  const m = P.mover(s, "procesar", { credencial: { usuario: "MEDLEGAL1", clave: "Kp7mWq3xTz9a" }, correccion: { nota: "quedó en gob" } }, alberto, cfgCon);
+  assert.equal(m.estado, "procesada");
+  assert.deepEqual(m.credencial, { usuario: "MEDLEGAL1", clave: "Kp7mWq3xTz9a" });
+  // Lo que va al documento y al historial dice QUE se guardó, nunca qué.
+  assert.equal(m.historial.nota, "usuario y clave en la bóveda · quedó en gob");
+  assert.doesNotMatch(JSON.stringify([m.campos, m.historial]), /Kp7mWq3xTz9a|MEDLEGAL1/);
+
+  // Tras un "no coincide", o en un cambio: solo si cambiaron.
+  const dev2 = solCon({ estado: "devuelta", credencial: { version: 1 } });
+  const m2 = P.mover(dev2, "procesar", {}, alberto, cfgCon);
+  assert.equal(m2.estado, "procesada");
+  assert.equal(m2.credencial, null);
+  assert.equal(P.mover(dev2, "procesar", { credencial: { usuario: "MEDLEGAL1", clave: "Nueva2468xyz" } }, alberto, cfgCon).historial.nota, "usuario y clave nuevos, en la bóveda");
+  const cambio = solCon({ tipo: "consola_cambio", nota: "agregar ML-MORGUE" });
+  assert.equal(P.mover(cambio, "procesar", {}, alberto, cfgCon).credencial, null, "un cambio no exige credencial");
+  // Ningún aviso lleva la credencial: el aviso se arma del documento, que no la tiene.
+  const aviso = JSON.stringify(P.aviso("procesada", { ...s, ...m.campos, estado: "procesada", credencial: { version: 1 } }, "Alberto"));
+  assert.doesNotMatch(aviso, /Kp7mWq3xTz9a/);
+});
+
 test("P8 — el servidor usa la misma lógica que la pantalla", () => {
   const raiz = path.join(__dirname, "..", "..");
   const pantalla = fs.readFileSync(path.join(raiz, "public", "js", "domain", "solicitudPlataforma.js"), "utf8");

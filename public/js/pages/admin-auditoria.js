@@ -56,6 +56,8 @@
     CLAVE_POC_REVERTIR:     { icon: 'undo-2',      color: '#b45309', label: 'Volver a una clave PoC anterior' },
     CLAVE_POC_HEREDADA:     { icon: 'git-merge',   color: '#7c2d12', label: 'Clave PoC heredada de otra ficha' },
     CLAVE_POC_DENEGADA:     { icon: 'ban',         color: '#b91c1c', label: 'Intento negado de clave PoC' },
+    CLAVE_CONSOLA_GUARDAR:  { icon: 'key',         color: '#15803d', label: 'Guardar usuario y clave de una consola' },
+    CLAVE_CONSOLA_VER:      { icon: 'eye',         color: '#2563eb', label: 'Consultar usuario y clave de una consola' },
   };
 
   // Qué es la referencia de cada tipo de evento (antes todo lo que no era

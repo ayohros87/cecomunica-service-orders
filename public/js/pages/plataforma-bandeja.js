@@ -5,7 +5,8 @@
 //   · quien atiende la plataforma ve lo que tiene por procesar (y lo que el
 //     taller le devolvió porque no coincide);
 //   · el taller ve lo que ya se procesó y falta verificar con el radio en mano;
-//   · Recepción le da seguimiento a lo que pidió, sin escribirle a nadie.
+//   · Recepción le da seguimiento a lo que pidió, sin escribirle a nadie;
+//   · las consolas (fase 3) las atiende quien las crea y las verifica Recepción.
 // Se pide desde la Base PoC (botón "Pedir a plataforma"). Reglas en
 // domain/solicitudPlataforma.js; cada paso lo hace el servidor.
 (() => {
@@ -23,8 +24,8 @@
   let busca = '';
 
   const FILTROS = [
-    { id: 'plataforma', label: 'En plataforma', tono: 'aviso', title: 'Pendientes de procesar, y las que el taller devolvió' },
-    { id: 'taller', label: 'En Taller', tono: 'info', title: 'Procesadas: falta programar y verificar' },
+    { id: 'plataforma', label: 'En plataforma', tono: 'aviso', title: 'Pendientes de procesar, y las que se devolvieron porque no coinciden' },
+    { id: 'taller', label: 'Por verificar', tono: 'info', title: 'Procesadas: falta que el taller las programe y verifique (las consolas las verifica Recepción)' },
     { id: 'cerradas', label: 'Cerradas', tono: 'neutro', title: 'Las últimas verificadas, hechas, canceladas o que no procedían' },
   ];
 
@@ -71,7 +72,7 @@
           <span class="pl-card-sub">${esc(P().titulo(s))} · ${esc(P().resumen(s))}${s.gestion_id ? ` · ${esc(s.gestion_id)}` : ''}</span>
           ${esperaHtml(s)}
         </span>
-        ${(Number(s.vueltas) || 0) > 0 && P().ABIERTAS.includes(s.estado) ? `<span class="bj-chip bj-chip--neutro" title="Veces que el taller la devolvió">${s.vueltas === 1 ? '1 vuelta' : `${s.vueltas} vueltas`}</span>` : ''}
+        ${(Number(s.vueltas) || 0) > 0 && P().ABIERTAS.includes(s.estado) ? `<span class="bj-chip bj-chip--neutro" title="Veces que se devolvió porque no coincidía">${s.vueltas === 1 ? '1 vuelta' : `${s.vueltas} vueltas`}</span>` : ''}
         ${U().chip(s)}
         <span class="pl-card-chev" aria-hidden="true"><i data-lucide="chevron-down"></i></span>
       </button>
@@ -82,7 +83,7 @@
   const VACIO = {
     mias: 'No tienes nada pendiente aquí.',
     plataforma: 'Plataforma no tiene nada pendiente.',
-    taller: 'Nada espera la verificación del taller.',
+    taller: 'Nada espera verificación.',
     cerradas: 'Todavía no hay solicitudes cerradas.',
   };
 

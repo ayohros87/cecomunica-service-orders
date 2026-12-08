@@ -29,7 +29,7 @@
 // que otra persona acaba de enviar tiene que salir al entrar).
 window.TocaService = (() => {
   const TTL_MS = 5 * 60 * 1000;
-  const clave = (uid) => `ccToca:v3:${uid}`;
+  const clave = (uid) => `ccToca:v4:${uid}`;
   const db = () => firebase.firestore();
 
   const _cargas = {};
@@ -41,7 +41,7 @@ window.TocaService = (() => {
   // En las páginas de caja y de pagos el dominio ya viene en su paquete; en
   // las demás se trae aquí (dos archivos chicos, sin dependencias).
   async function _dominios(caja, pagos, compras, plataforma) {
-    if (plataforma && !window.SolicitudPlataforma) await _script('/js/domain/solicitudPlataforma.js?v=toca3');
+    if (plataforma && !window.SolicitudPlataforma) await _script('/js/domain/solicitudPlataforma.js?v=toca4');
     if (caja && !window.CajaMenuda) await _script('/js/domain/cajaMenuda.js?v=toca1');
     if (pagos && !window.SolicitudesPago) await _script('/js/domain/solicitudesPago.js?v=toca2');
     if (compras && !window.Compras) await _script('/js/domain/compras.js?v=toca2');
@@ -107,7 +107,9 @@ window.TocaService = (() => {
     if (!P.esTaller(yo)) {
       const c = await db().collection('empresa').doc('config').get();
       cfg = c.exists ? c.data() : {};
-      if (!P.esResponsable(yo, cfg) && !(yo.rol === 'administrador' && !P.responsables(cfg).length)) return 0;
+      // Recepción y administración sí consultan: verifican las consolas que
+      // pidieron, y administración atiende lo que no tiene responsable.
+      if (!P.esResponsable(yo, cfg) && !P.esDeConsolas(yo, cfg) && !P.puedePedir(yo)) return 0;
     }
     const ab = await db().collection('solicitudes_plataforma').where('abierta', '==', true).get();
     return deSnap(ab).filter(s => P.meToca(s, yo, cfg)).length;

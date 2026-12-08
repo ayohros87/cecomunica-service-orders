@@ -1930,6 +1930,11 @@ service cloud.firestore {
     // escribe nadie. No va en `usuarios_audit` porque ese lo lee todo el
     // personal.
     match /poc_credenciales/{document=**} { allow read, write: if false; }
+    // El usuario y la clave de cada consola de despacho (fase 3 de las
+    // solicitudes a plataforma): misma bóveda, misma llave. Se guardan al
+    // procesar la solicitud y se consultan con `ver_consola` de la callable
+    // solicitudesPlataforma, que deja el rastro en `poc_claves_audit`.
+    match /poc_consolas_credenciales/{document=**} { allow read, write: if false; }
     match /poc_claves_limite/{uid}        { allow read, write: if false; }
     match /poc_claves_audit/{docId} {
       allow read:  if isAdmin();

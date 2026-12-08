@@ -14,6 +14,10 @@
 //      reconecta antes de que plataforma la atienda, se cancela sola; una
 //      baja que plataforma sí atiende queda "hecha" sin pasar por el taller,
 //      y el menú lateral cuenta lo que le toca.
+//   6. Fase 3: la consola. Recepción la da de alta y queda pedida a quien
+//      crea las consolas; él la marca procesada dejando el usuario y la clave
+//      (a la bóveda, cifrados: ni en la solicitud ni en el correo); Recepción
+//      los ve desde la solicitud, con su rastro, y la verifica.
 //
 // La callable no corre en el emulador de functions (levantarlo dispara todos
 // los triggers): este script sirve el protocolo con el núcleo REAL
@@ -23,6 +27,7 @@
 // `npm run build` hecho:
 //   node tools/emulador-almacen/emu-test-plataforma.mjs
 import http from 'node:http';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { abrir, USUARIOS, FS_HOST } from './emu-lib.mjs';
@@ -45,6 +50,9 @@ const CAPTURAS = process.env.CAPTURAS || '';
 const ORDEN = '2099120701';
 const GRUPO_MAL = 'ZZ-EMU (mal escrito)';
 const GRUPO_BIEN = 'ZZ-EMU BIEN';
+// La llave maestra de la bóveda, solo para esta corrida (en producción: POC_CLAVES_KEY).
+const SECRETO = crypto.randomBytes(32).toString('base64');
+const UNIT_CONSOLA = 'ZZEMU1';
 
 // ── La callable, servida a mano ───────────────────────────────────────────
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -57,7 +65,7 @@ const srv = http.createServer(async (req, res) => {
     const uid = t.user_id || t.sub;
     const u = uid ? ((await db.collection('usuarios').doc(uid).get()).data() || {}) : {};
     const { accion, ...datos } = JSON.parse(cuerpo || '{}').data || {};
-    const result = await ejecutar({ actor: { uid, email: t.email || '', rol: u.rol || '', nombre: u.nombre || '' }, accion, datos });
+    const result = await ejecutar({ actor: { uid, email: t.email || '', rol: u.rol || '', nombre: u.nombre || '' }, accion, datos, secreto: SECRETO });
     res.writeHead(200, { ...CORS, 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ result }));
   } catch (e) {
@@ -181,7 +189,7 @@ m = (await correos(ID)).filter(x => x.meta.aviso === 'procesada');
 ok(m.length === 1 && /marcos\.perez/.test(m[0].to) && /solangel\.hosang/.test(m[0].to) && /cecrecep/.test(m[0].to) && !m[0].to.includes(VICTOR),
   `el aviso de "procesada" va al taller y a quien pidió, no a quien la procesó (${m[0]?.to})`);
 txt = await s.texto('.pl-wrap');
-ok(/En Taller\s*1/.test(txt.replace(/\n/g, ' ')) && /Me tocan\s*0/.test(txt.replace(/\n/g, ' ')), 'en la bandeja pasa a "En Taller" y sale de "Me tocan"');
+ok(/Por verificar\s*1/.test(txt.replace(/\n/g, ' ')) && /Me tocan\s*0/.test(txt.replace(/\n/g, ' ')), 'en la bandeja pasa a "Por verificar" y sale de "Me tocan"');
 sinErrores(s, 'Plataforma PoC (plataforma)');
 await s.cerrar();
 
@@ -387,11 +395,134 @@ await s.cerrar();
 s = await abrir({ email: USUARIOS.admin, carpeta: 'plataforma' }); p = s.page;
 await s.ir('/admin/config.html', { esperar: 2000 });
 txt = await s.texto();
-ok(/Atiende la plataforma PoC/.test(txt) && /Recordatorio diario de plataforma PoC/.test(txt), 'Configuración trae quién atiende la plataforma y quién recibe copia del recordatorio');
+ok(/Atiende la plataforma PoC/.test(txt) && /Recordatorio diario de plataforma PoC/.test(txt) && /Crea las consolas de despacho PoC/.test(txt), 'Configuración trae quién atiende la plataforma, quién crea las consolas y quién recibe copia del recordatorio');
 await s.ir('/POC/nuevo-batch.html', { esperar: 2000 });
 ok(await p.evaluate(() => !!(window.PlataformaUI && window.PlataformaService && window.SolicitudPlataforma)), 'el alta de lotes carga lo necesario para "Pedir a plataforma" al guardar');
 sinErrores(s, 'Alta de lotes');
 await s.cerrar();
+
+// ── 6. Fase 3: la consola de despacho ─────────────────────────────────────
+// (antes: "CLIENTE // CREAR CONSOLA" por correo, y de vuelta "consola creada. Contraseña: …")
+const limpiarConsola = async () => {
+  for (const x of (await db.collection('poc_devices').where('unit_id', '==', UNIT_CONSOLA).get()).docs) {
+    await db.recursiveDelete(db.collection('poc_consolas_credenciales').doc(x.id));
+    await x.ref.delete();
+  }
+  for (const x of (await db.collection('poc_claves_audit').where('accion', 'in', ['CLAVE_CONSOLA_GUARDAR', 'CLAVE_CONSOLA_VER']).get()).docs) await x.ref.delete();
+};
+await limpiarConsola();
+const CID = (await db.collection('poc_devices').doc(elegidos[0].id).get()).data().cliente_id;
+const cfgAntes = (await db.collection('empresa').doc('config').get()).data() || {};
+for (const e of [USUARIOS.admin, USUARIOS.recepcion]) await db.collection('poc_claves_limite').doc((await admin.auth().getUserByEmail(e)).uid).delete();
+// Las consolas las crea Alberto (no quien atiende la plataforma); nadie más lee la bóveda.
+await db.collection('empresa').doc('config').set({ plataforma_consolas: [USUARIOS.admin], poc_claves_lectores: [] }, { merge: true });
+
+s = await abrir({ email: USUARIOS.recepcion, carpeta: 'plataforma' }); p = s.page;
+await s.ir(`/POC/nueva-consola.html?cliente_id=${encodeURIComponent(CID)}`, { esperar: 3000 });
+await apuntar(s);
+await p.waitForFunction(() => document.getElementById('cliente').value && document.getElementById('cargando').hidden, { timeout: 20000 }).catch(() => {});
+ok(await p.evaluate(() => document.getElementById('consolaPedir')?.checked === true), 'el alta de consolas trae marcado "Pedirle a plataforma que la cree"');
+ok(/No escribas aquí el usuario ni la clave/.test(await s.texto()), 'y avisa que el usuario y la clave no van en las notas');
+await p.type('#unit_id', UNIT_CONSOLA);
+await p.evaluate(() => { document.getElementById('nombre').value = 'CONSOLA ZZ-EMU'; });
+await p.type('#grupoNuevo', 'ZZ-EMU G1');
+await p.click('#btnAgregarGrupo');
+await foto(s, 'f3-01-alta-consola');
+await p.evaluate(() => { document.getElementById('btnGuardar').click(); });
+ok(await esperarToast(p, 'creada y pedida a plataforma \\(PL-\\d+\\)'), 'al crearla queda pedida a plataforma, sin correo que armar');
+await s.quieto(2500);
+const cdev = (await db.collection('poc_devices').where('unit_id', '==', UNIT_CONSOLA).get()).docs[0];
+const qc = await db.collection('solicitudes_plataforma').where('tipo', '==', 'consola').get();
+const CON = qc.docs[0]?.id;
+d = qc.docs[0]?.data() || {};
+const NUMC = d.numero || '';
+ok(!!cdev && qc.size === 1 && d.device_ids?.[0] === cdev.id && d.estado === 'pendiente' && d.equipos?.[0]?.radio_name === 'CONSOLA ZZ-EMU',
+  `nace la solicitud de la consola, con su foto (${NUMC})`);
+m = (await correos(CON)).filter(x => x.meta.aviso === 'pedida');
+ok(m.length === 1 && m[0].to === USUARIOS.admin && /crear consola$/.test(m[0].subject) && /no viajan por correo/.test(m[0].bodyContent),
+  `el aviso le llega a quien crea las consolas, no a quien atiende la plataforma (${m[0]?.to})`);
+
+// Desde la Base PoC, una consola se pide como consola (no como "crear IDs"), y no dos veces.
+await s.ir(`/POC/plataforma.html?s=${CON}`, { esperar: 2500 });
+await apuntar(s);
+txt = (await s.texto('.pl-wrap')).replace(/\n/g, ' ');
+ok(/Espera a quien crea las consolas/.test(txt) && !/Ver usuario y clave/.test(txt), 'Recepción la sigue en Plataforma PoC: espera a quien crea las consolas');
+await p.evaluate((dv) => { PlataformaUI.pedir([dv]); }, { id: cdev.id, ...JSON.parse(JSON.stringify(cdev.data())) });
+await p.waitForSelector('.modal-backdrop.open input[name="plTipo"][value="consola"]', { timeout: 8000 });
+txt = (await hoja(p)).replace(/\s+/g, ' ');
+ok(/Crear la consola/.test(txt) && /Cambiar algo en una consola que ya existe/.test(txt) && !/Crear el ID/.test(txt), '"Pedir a plataforma" sobre una consola ofrece crearla o cambiarla, no crear IDs');
+await pulsar(p, 'ok');
+ok(await esperarToast(p, 'ya está pedida en PL-'), 'pedir la misma consola otra vez se rechaza');
+await pulsar(p, 'no');
+sinErrores(s, 'Consola (alta y pedido)');
+await s.cerrar();
+
+// Quien crea las consolas: la procesa dejando el usuario y la clave.
+s = await abrir({ email: USUARIOS.admin, carpeta: 'plataforma' }); p = s.page;
+await s.ir(`/POC/plataforma.html?s=${CON}`, { esperar: 2500 });
+await apuntar(s);
+txt = (await s.texto('.pl-wrap')).replace(/\n/g, ' ');
+ok(/Me tocan\s*1/.test(txt) && /Crear consola/.test(txt) && /Grupos que debe ver la consola \(1\)/i.test(txt), 'a quien crea las consolas le sale en "Me tocan", con los grupos que debe ver');
+await p.click(`[data-pl-accion="procesar"][data-pl-id="${CON}"]`);
+await p.waitForSelector('.modal-backdrop.open #plConClave', { timeout: 8000 });
+ok((await p.evaluate(() => document.getElementById('plConUsuario').value)) === UNIT_CONSOLA, 'el diálogo propone como usuario el Unit ID de la consola');
+await pulsar(p, 'ok');
+ok(await esperarToast(p, 'Falta la clave de la consola'), 'sin la clave no se puede marcar procesada');
+await p.evaluate(() => { document.querySelector('.modal-backdrop.open [data-pl-con-generar]').click(); });
+const CLAVE = await p.evaluate(() => document.getElementById('plConClave').value);
+ok(/^[A-HJ-NP-Za-km-z2-9]{12}$/.test(CLAVE), '"Generar" propone una clave de 12, sin caracteres que se confundan');
+await foto(s, 'f3-02-procesar-consola');
+await pulsar(p, 'ok');
+ok(await esperarToast(p, `${NUMC} procesada`), 'marcarla procesada le avisa a quien la pidió');
+await s.quieto(1500);
+d = await sol(CON);
+ok(d.estado === 'procesada' && d.credencial?.version === 1 && !JSON.stringify(d).includes(CLAVE), 'queda procesada; la solicitud solo dice que la credencial existe');
+m = (await correos(CON)).filter(x => x.meta.aviso === 'procesada');
+ok(m.length === 1 && /cecrecep/.test(m[0].to) && !JSON.stringify(m[0]).includes(CLAVE) && /no van en este correo/.test(m[0].bodyContent), 'el aviso a Recepción no lleva el usuario ni la clave');
+const cifrado = (await db.collection('poc_consolas_credenciales').doc(cdev.id).collection('versiones').get()).docs.map(x => x.data());
+ok(cifrado.length === 1 && !!cifrado[0].clave_cifrada && !JSON.stringify(cifrado).includes(CLAVE), 'en la bóveda queda cifrada');
+sinErrores(s, 'Consola (quien la crea)');
+await s.cerrar();
+
+// Recepción: ve el usuario y la clave desde la solicitud, y la verifica.
+s = await abrir({ email: USUARIOS.recepcion, carpeta: 'plataforma' }); p = s.page;
+await s.ir(`/POC/plataforma.html?s=${CON}`, { esperar: 2500 });
+await apuntar(s);
+txt = (await s.texto('.pl-wrap')).replace(/\n/g, ' ');
+ok(/Me tocan\s*1/.test(txt) && /Espera a Recepción: entrar a la consola y verificar/.test(txt), 'a Recepción le toca: entrar a la consola y verificar');
+await p.click(`[data-pl-cred-ver][data-pl-id="${CON}"]`);
+try { await p.waitForFunction((c) => document.querySelector('[data-pl-cred-v="c"]')?.textContent === c, { timeout: 12000 }, CLAVE); ok(true, '"Ver usuario y clave" muestra la clave que dejó quien la creó'); }
+catch (_) { ok(false, '"Ver usuario y clave" muestra la clave que dejó quien la creó'); }
+ok((await p.evaluate(() => document.querySelector('[data-pl-cred-v="u"]')?.textContent)) === UNIT_CONSOLA, 'y el usuario');
+await foto(s, 'f3-03-ver-credencial');
+const au = (await db.collection('poc_claves_audit').where('accion', '==', 'CLAVE_CONSOLA_VER').get()).docs.map(x => x.data());
+ok(au.length === 1 && au[0].actor_email === USUARIOS.recepcion && /CONSOLA ZZ-EMU/.test(au[0].detalle) && !JSON.stringify(au).includes(CLAVE), 'la consulta deja su rastro con su nombre, sin la clave');
+await p.evaluate(() => { document.querySelector('[data-pl-cred-ocultar]').click(); });
+ok(await p.evaluate(() => !document.querySelector('[data-pl-cred-v]') && !!document.querySelector('[data-pl-cred-ver]')), '"Ocultar ya" la quita de la pantalla');
+await p.click(`[data-pl-accion="verificar"][data-pl-id="${CON}"]`);
+await p.waitForSelector('.overlay [data-action="confirm"]', { timeout: 10000 });
+ok(/entraste a la consola/.test(await p.evaluate(() => document.querySelector('.overlay')?.innerText || '')), 'la verificación pregunta si entró a la consola y ve los grupos');
+await p.click('.overlay [data-action="confirm"]');
+ok(await esperarToast(p, `${NUMC} verificada`), 'Recepción la verifica');
+await s.quieto(1500);
+d = await sol(CON);
+ok(d.estado === 'verificada' && d.abierta === false, 'queda verificada y cerrada, sin pasar por el taller');
+sinErrores(s, 'Consola (Recepción)');
+await s.cerrar();
+
+// Otro de Recepción que no la pidió (Victor, que atiende la plataforma): no ve la clave.
+s = await abrir({ email: VICTOR, carpeta: 'plataforma' }); p = s.page;
+await s.ir(`/POC/plataforma.html?s=${CON}`, { esperar: 2500 });
+txt = (await s.texto('.pl-wrap')).replace(/\n/g, ' ');
+ok(/Los ve quien pidió la consola, quien la creó y administración/.test(txt) && !(await p.$('[data-pl-cred-ver]')), 'quien no la pidió no tiene el botón de ver la clave');
+await s.cerrar();
+
+await limpiarConsola();
+for (const x of (await db.collection('solicitudes_plataforma').where('tipo', '==', 'consola').get()).docs) await x.ref.delete();
+await db.collection('empresa').doc('config').set({
+  plataforma_consolas: cfgAntes.plataforma_consolas === undefined ? FV.delete() : cfgAntes.plataforma_consolas,
+  poc_claves_lectores: cfgAntes.poc_claves_lectores === undefined ? FV.delete() : cfgAntes.poc_claves_lectores,
+}, { merge: true });
 
 await restaurar();
 await db.collection('ordenes_de_servicio').doc(ORDEN).delete();

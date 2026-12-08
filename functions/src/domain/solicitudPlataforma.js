@@ -21,6 +21,18 @@
 // Una desconexión también la pide el app solo, al entregarse un reemplazo
 // (el radio que sale): lib/plataformaAuto.js.
 //
+// Fase 3 (2026-12-07): las CONSOLAS de despacho ("CLIENTE // CREAR CONSOLA",
+// que Recepción le pedía por correo a quien las crea, y cuya respuesta traía
+// el usuario y la contraseña). Una consola por solicitud; el mismo circuito
+// que crear IDs, con dos diferencias:
+//   · la atiende quien crea las consolas (empresa/config.plataforma_consolas;
+//     vacío = administración), no quien atiende la plataforma;
+//   · no pasa por el taller: la verifica RECEPCIÓN entrando a la consola
+//     (¿ve los grupos?), y es Recepción quien la devuelve si no coincide.
+// Al procesarla se dejan el usuario y la clave: el servidor los guarda
+// cifrados en la bóveda (lib/consolaCredencial.js) y NO van al correo, a la
+// solicitud ni al historial. Aquí solo se valida su forma.
+//
 // Quién hace qué:
 //   · pide          Recepción y administración (desde la Base PoC)
 //   · procesa       quien atiende la plataforma: los correos de
@@ -58,9 +70,20 @@
     cambio:      { label: "Cambio en plataforma", taller: true },
     desconectar: { label: "Desconectar", taller: false },
     reconectar:  { label: "Reconectar", taller: false },
+    // consola:true → la atiende quien crea las consolas y la verifica Recepción.
+    consola:        { label: "Crear consola", taller: false, consola: true },
+    consola_cambio: { label: "Cambio en consola", taller: false, consola: true },
   };
   const OPUESTO = { desconectar: "reconectar", reconectar: "desconectar" };
   const vaATaller = (s) => !s || !TIPOS[s.tipo] || TIPOS[s.tipo].taller !== false;
+  const esDeConsola = (s) => !!s && !!TIPOS[s.tipo] && TIPOS[s.tipo].consola === true;
+  // ¿Alguien confirma después que quedó bien? (El taller, o Recepción en las consolas.)
+  const seVerifica = (s) => vaATaller(s) || esDeConsola(s);
+
+  // Una consola en la Base PoC: no tiene serial, se guarda con este texto
+  // (la misma regla que js/domain/consolasContrato.js).
+  const SERIAL_CONSOLA = "CONSOLA";
+  const esConsola = (d) => String((d && d.serial) == null ? "" : d.serial).trim().toUpperCase() === SERIAL_CONSOLA;
 
   const ROLES_PIDE = ["administrador", "recepcion"];
   const ROLES_TALLER = ["tecnico", "tecnico_operativo", "jefe_taller"];
@@ -68,6 +91,8 @@
   const MAX_EQUIPOS = 200;
   const MAX_GRUPOS = 80;
   const MAX_RENOMBRES = 20;
+  const CLAVE_MIN = 6;
+  const CLAVE_MAX = 64;
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   // ── texto ───────────────────────────────────────────────────────────────
@@ -106,6 +131,47 @@
   const esPlataforma = (yo, config) => !!yo && (yo.rol === "administrador" || esResponsable(yo, config));
   const esTaller = (yo) => !!yo && ROLES_TALLER.includes(yo.rol);
   const puedePedir = (yo) => !!yo && ROLES_PIDE.includes(yo.rol);
+
+  // Quién crea las consolas (empresa/config.plataforma_consolas). Vacío =
+  // administración. Misma defensa: una lista mal guardada no habilita a nadie.
+  function responsablesConsolas(config) {
+    const l = config && Array.isArray(config.plataforma_consolas) ? config.plataforma_consolas : [];
+    return [...new Set(l.map(correo).filter((e) => EMAIL_RE.test(e)))];
+  }
+  const esDeConsolas = (yo, config) => !!yo && !!correo(yo.email) && responsablesConsolas(config).includes(correo(yo.email));
+  // ¿Puede esta persona atender (procesar, responder "no procede") ESTA solicitud?
+  const atiende = (s, yo, config) => (esDeConsola(s)
+    ? !!yo && (yo.rol === "administrador" || esDeConsolas(yo, config))
+    : esPlataforma(yo, config));
+
+  // Quién ve el usuario y la clave de una consola: administración, quien crea
+  // las consolas, los lectores de la bóveda (poc_claves_lectores) y QUIEN LA
+  // PIDIÓ. No un rol entero: quien la pidió es quien entra a verificarla.
+  function puedeVerCredencial(s, yo, config) {
+    if (!s || !yo || !esDeConsola(s) || !s.credencial) return false;
+    if (yo.rol === "administrador" || esDeConsolas(yo, config)) return true;
+    const lectores = config && Array.isArray(config.poc_claves_lectores) ? config.poc_claves_lectores.map(correo) : [];
+    if (correo(yo.email) && lectores.includes(correo(yo.email))) return true;
+    return !!yo.uid && !!s.pedida && s.pedida.por_uid === yo.uid;
+  }
+
+  // El usuario y la clave que deja quien crea la consola. Solo la forma: el
+  // servidor los cifra. → { errores, credencial: { usuario, clave } | null }
+  // (null = no escribió ninguno de los dos).
+  function credencial(c) {
+    const x = c || {};
+    const usuario = String(x.usuario == null ? "" : x.usuario).trim();
+    const clave0 = String(x.clave == null ? "" : x.clave);
+    const clave = clave0.trim();
+    if (!usuario && !clave) return { errores: [], credencial: null };
+    const errores = [];
+    if (!usuario) errores.push("Falta el usuario de la consola.");
+    else if (usuario.length > 60 || /\s/.test(usuario)) errores.push("El usuario de la consola va sin espacios y con 60 caracteres como máximo.");
+    if (!clave) errores.push("Falta la clave de la consola.");
+    else if (clave.length < CLAVE_MIN || clave.length > CLAVE_MAX) errores.push(`La clave de la consola lleva entre ${CLAVE_MIN} y ${CLAVE_MAX} caracteres.`);
+    else if (/\s/.test(clave)) errores.push("La clave de la consola va sin espacios.");
+    return { errores, credencial: errores.length ? null : { usuario, clave } };
+  }
 
   // ── la foto del equipo ──────────────────────────────────────────────────
   const gpsDe = (v) => v === true || /^(s[ií]|true|1|activo)$/i.test(String(v == null ? "" : v).trim());
@@ -155,6 +221,15 @@
     }
     const nota = texto(d.nota, 600);
     if (tipo === "cambio" && !nota) errores.push("Escribe qué hay que cambiar en plataforma.");
+    // Las consolas no son radios: van aparte, una por solicitud, a quien las crea.
+    const consolas = vivos.filter(esConsola).length;
+    if (TIPOS[tipo] && TIPOS[tipo].consola) {
+      if (consolas !== vivos.length) errores.push("Eso no es una consola: los radios se piden con \"Crear IDs\".");
+      else if (vivos.length > 1) errores.push("Cada consola va en su propia solicitud.");
+      if (tipo === "consola_cambio" && !nota) errores.push("Escribe qué hay que cambiar en la consola.");
+    } else if ((tipo === "crear" || tipo === "cambio") && consolas) {
+      errores.push("Las consolas se piden aparte: márcalas solas y elige \"Crear consola\".");
+    }
 
     const p = vivos[0] || {};
     const unico = (campo) => {
@@ -173,7 +248,8 @@
       equipos,
       n_equipos: equipos.length,
       device_ids: equipos.map((e) => e.device_id),
-      seriales_norm: [...new Set(equipos.map((e) => serialNorm(e.serial)).filter(Boolean))],
+      // "CONSOLA" no es un serial: no sirve para encontrar la solicitud desde una orden.
+      seriales_norm: [...new Set(equipos.map((e) => serialNorm(e.serial)).filter((n) => n && n !== SERIAL_CONSOLA))],
     };
     // De dónde salió, cuando la pidió el app (la entrega de un reemplazo).
     if (o) doc.origen = { tipo: texto(o.tipo, 30), gestion_id: texto(o.gestion_id, 64), orden_id: texto(o.orden_id, 64) };
@@ -190,6 +266,8 @@
     if (s && s.tipo === "cambio") return `Cambio en ${plural(n, "radio", "radios")}`;
     if (s && s.tipo === "desconectar") return `Desconectar ${plural(n, "radio", "radios")}`;
     if (s && s.tipo === "reconectar") return `Reconectar ${plural(n, "radio", "radios")}`;
+    if (s && s.tipo === "consola") return "Crear consola";
+    if (s && s.tipo === "consola_cambio") return "Cambio en consola";
     return `Crear ${plural(n, "ID", "IDs")}`;
   }
 
@@ -218,6 +296,11 @@
     const g = gruposDe(s).length;
     const m = modelos(s);
     const modelo = m.length === 1 ? m[0] : (m.length ? plural(m.length, "modelo", "modelos") : "");
+    // Una consola: su nombre, cuántos grupos ve y en qué servidor.
+    if (esDeConsola(s)) {
+      const c = ((s && s.equipos) || [])[0] || {};
+      return [c.radio_name || c.unit_id, g ? plural(g, "grupo", "grupos") : "sin grupos", servidores(s).join(" y ")].filter(Boolean).join(" · ");
+    }
     // Desconectar o reconectar: el título ya dice cuántos, y los grupos no cuentan.
     if (!vaATaller(s)) return [modelo, servidores(s).join(" y ")].filter(Boolean).join(" · ");
     return [plural(n, "radio", "radios"), m.length === 1 ? m[0] : (m.length ? plural(m.length, "modelo", "modelos") : ""),
@@ -227,6 +310,12 @@
   // A quién espera.
   function esperaA(s) {
     if (!s) return "";
+    if (esDeConsola(s)) {
+      if (s.estado === "pendiente") return "Espera a quien crea las consolas";
+      if (s.estado === "devuelta") return "Espera a quien crea las consolas: Recepción dice que no coincide";
+      if (s.estado === "procesada") return "Espera a Recepción: entrar a la consola y verificar";
+      return "";
+    }
     if (s.estado === "pendiente") return "Espera a plataforma";
     if (s.estado === "devuelta") return "Espera a plataforma: Taller dice que no coincide";
     if (s.estado === "procesada") return "Espera a Taller: programar y verificar";
@@ -251,8 +340,11 @@
     if (!s || !yo || !ESTADOS[s.estado]) return out;
     const admin = yo.rol === "administrador";
     if (DE_PLATAFORMA.includes(s.estado)) {
-      if (esPlataforma(yo, config)) out.push("procesar", "no_procede");
+      if (atiende(s, yo, config)) out.push("procesar", "no_procede");
       if (puedePedir(yo)) out.push("cancelar");
+    } else if (s.estado === "procesada" && esDeConsola(s)) {
+      // La consola la verifica (o la devuelve) Recepción, entrando a ella.
+      if (puedePedir(yo)) out.push("verificar", "devolver");
     } else if (s.estado === "procesada") {
       if (esTaller(yo) || admin) out.push("verificar");
       if (esTaller(yo) || puedePedir(yo)) out.push("devolver");
@@ -264,6 +356,13 @@
   // toca" cuando nadie atiende la plataforma: si no, su lista sería la de otro.)
   function meToca(s, yo, config) {
     if (!s || !yo) return false;
+    if (esDeConsola(s)) {
+      if (DE_PLATAFORMA.includes(s.estado)) {
+        return esDeConsolas(yo, config) || (yo.rol === "administrador" && !responsablesConsolas(config).length);
+      }
+      if (s.estado === "procesada") return yo.rol === "recepcion" || (!!yo.uid && !!s.pedida && s.pedida.por_uid === yo.uid);
+      return false;
+    }
     if (DE_PLATAFORMA.includes(s.estado)) {
       if (esResponsable(yo, config)) return true;
       return yo.rol === "administrador" && !responsables(config).length;
@@ -356,6 +455,20 @@
         : "Esa solicitud ya está cerrada.");
     }
     const d = datos || {};
+    if (accion === "procesar" && esDeConsola(s)) {
+      // Crear la consola exige dejar el usuario y la clave la primera vez;
+      // después (un cambio, o tras un "no coincide") solo si cambiaron.
+      const { errores, credencial: cred } = credencial(d.credencial);
+      if (errores.length) throw new Error(errores[0]);
+      if (!cred && s.tipo === "consola" && !s.credencial) {
+        throw new Error("Deja el usuario y la clave de la consola: quedan en la bóveda y quien la pidió los ve desde la solicitud.");
+      }
+      const nota = texto(d.correccion && d.correccion.nota, 600);
+      // El historial dice QUE se guardaron, nunca cuáles son.
+      const dicho = [cred ? (s.credencial ? "usuario y clave nuevos, en la bóveda" : "usuario y clave en la bóveda") : "", nota].filter(Boolean).join(" · ");
+      return { estado: "procesada", firmar: "procesada", historial: { accion: "procesada", nota: dicho },
+        campos: { correccion: nota ? { nota, renombres: [] } : null }, credencial: cred };
+    }
     if (accion === "procesar" && !vaATaller(s)) {
       // Desconectar o reconectar: no hay taller que verifique. Queda hecha.
       const nota = texto(d.correccion && d.correccion.nota, 600);
@@ -457,8 +570,9 @@
   // Un aviso corto con el enlace: el trabajo se hace en el app.
   //   paso: "pedida" | "procesada" | "hecha" | "devuelta" | "no_procede" | "cancelada"
   //   → { para: [..], cc: [..], asunto, intro, lineas: [..], cta } | null
-  // `para`/`cc` son papeles ("plataforma", "taller", "pidio"): el servidor los
-  // convierte en correos.
+  // `para`/`cc` son papeles ("plataforma", "consolas", "taller", "pidio"): el
+  // servidor los convierte en correos. El usuario y la clave de una consola
+  // NUNCA entran aquí.
   function aviso(paso, s, quien) {
     if (!s) return null;
     const cliente = s.cliente_nombre || "cliente sin nombre";
@@ -468,6 +582,31 @@
     const cta = { label: "Abrir la solicitud", path: `/POC/plataforma.html?s=${encodeURIComponent(s.id || "")}` };
     const lineas = [resumen(s)];
     if (ref) lineas.push(ref);
+    // A quién le toca atenderla.
+    const A = esDeConsola(s) ? "consolas" : "plataforma";
+
+    if (esDeConsola(s) && (paso === "pedida" || paso === "procesada" || paso === "devuelta")) {
+      const cambio = s.tipo === "consola_cambio";
+      if (paso === "pedida") {
+        if (s.nota) lineas.push(`${cambio ? "Qué cambiar" : "Nota"}: ${s.nota}`);
+        return { para: [A], cc: [], asunto: `${base}: ${cambio ? "cambio en la consola" : "crear consola"}`,
+          intro: cambio
+            ? `${por} pide un cambio en la consola de ${cliente}. Cuando esté, márcala como procesada en el app: eso le avisa a quien la pidió, que entra a la consola y lo confirma.`
+            : `${por} pide crear una consola para ${cliente}. Cuando esté, márcala como procesada en el app y deja ahí el usuario y la clave: quedan guardados en la bóveda y no viajan por correo.`,
+          lineas, tabla: true, cta };
+      }
+      if (paso === "procesada") {
+        const nota = s.correccion && s.correccion.nota;
+        if (nota) lineas.push(`Nota: ${nota}`);
+        return { para: ["pidio"], cc: [], asunto: `${base}: ${cambio ? "cambio hecho en la consola" : "consola creada"}, falta verificar`,
+          intro: `${por} ya ${cambio ? "hizo el cambio en la consola" : "creó la consola"} en plataforma. El usuario y la clave no van en este correo: están en la solicitud, botón "Ver usuario y clave". Entra a la consola y confirma en el app que ve los grupos.`,
+          lineas, tabla: false, cta };
+      }
+      lineas.push(textoDiferencias(s.diferencias));
+      return { para: [A], cc: ["pidio"], asunto: `${base}: la consola no coincide`,
+        intro: `${por} entró a la consola y no coincide con lo pedido. Corrige en plataforma y vuelve a marcarla como procesada.`,
+        lineas, tabla: false, cta };
+    }
 
     if (!vaATaller(s) && (paso === "pedida" || paso === "hecha")) {
       const n = nEquipos(s);
@@ -508,12 +647,12 @@
     }
     if (paso === "no_procede") {
       if (s.no_procede_motivo) lineas.push(`Motivo: ${s.no_procede_motivo}`);
-      return { para: ["pidio"], cc: [], asunto: `${base}: plataforma dice que no procede`,
+      return { para: ["pidio"], cc: [], asunto: `${base}: ${esDeConsola(s) ? "la consola no procede" : "plataforma dice que no procede"}`,
         intro: `${por} respondió que la solicitud no procede.`, lineas, tabla: false, cta };
     }
     if (paso === "cancelada") {
       if (s.cancelada_motivo) lineas.push(`Motivo: ${s.cancelada_motivo}`);
-      return { para: ["plataforma"], cc: [], asunto: `${base}: cancelada, ya no hay que hacerla`,
+      return { para: [A], cc: [], asunto: `${base}: cancelada, ya no hay que hacerla`,
         intro: `${por} canceló la solicitud. No hay que hacer nada en plataforma.`, lineas, tabla: false, cta };
     }
     return null;
@@ -522,6 +661,8 @@
   const API = {
     ESTADOS, ABIERTAS, DE_PLATAFORMA, TIPOS, OPUESTO, ROLES_PIDE, ROLES_TALLER, MAX_EQUIPOS,
     vaATaller, cruzar, motivoCruce,
+    SERIAL_CONSOLA, CLAVE_MIN, CLAVE_MAX, esConsola, esDeConsola, seVerifica,
+    responsablesConsolas, esDeConsolas, atiende, puedeVerCredencial, credencial,
     texto, correo, serialNorm, clave, plural, grupos,
     responsables, esResponsable, esPlataforma, esTaller, puedePedir,
     equipo, armar, numero, titulo, resumen, gruposDe, gruposIguales, servidores, modelos, esperaA, paraTaller,

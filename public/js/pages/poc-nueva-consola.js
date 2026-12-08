@@ -265,6 +265,22 @@ function agregarTodosLosGrupos() {
   Toast.show(`${_grupos.length - antes} grupo(s) agregados.`, "ok");
 }
 
+// Al crearla en la Base PoC se le pide a quien crea las consolas (antes, un
+// correo "CLIENTE // CREAR CONSOLA"). Que el pedido falle no deshace el alta:
+// se avisa y se pide después desde la Base PoC.
+//   → { numero } | { error } | null (no se pidió)
+async function pedirAPlataforma(deviceId) {
+  if (!el("consolaPedir")?.checked || !deviceId || !window.PlataformaService) return null;
+  try {
+    const r = await PlataformaService.llamar("pedir", { tipo: "consola", device_ids: [deviceId] });
+    if (window.Uso) Uso.accion("plataforma.pedir");
+    return { numero: r.numero || "" };
+  } catch (e) {
+    console.error("[nueva-consola] no se pudo pedir a plataforma:", e);
+    return { error: e?.message || "" };
+  }
+}
+
 // ── Guardado ───────────────────────────────────────────────────────────────
 async function guardarConsola(crearOtra) {
   if (_guardando) return;
@@ -293,7 +309,7 @@ async function guardarConsola(crearOtra) {
   btns.forEach(b => { if (b) b.disabled = true; });
   try {
     const user = firebase.auth().currentUser;
-    await PocService.addPocDevice(construirDocConsola({
+    const ref = await PocService.addPocDevice(construirDocConsola({
       clienteId, clienteNombre,
       contratoDocId: c ? c.id : null,
       contratoRef: c ? (c.contrato_id || c.id) : null,
@@ -303,8 +319,14 @@ async function guardarConsola(crearOtra) {
       uid: user?.uid || "", email: user?.email || "",
       ts: firebase.firestore.FieldValue.serverTimestamp(),
     }));
-    Toast.show(`Consola ${nombre} creada.`, "ok");
-    if (!crearOtra) { window.location.href = "index.html"; return; }
+    const pl = await pedirAPlataforma(ref && ref.id);
+    if (pl && pl.error !== undefined) {
+      Toast.show(`Consola ${nombre} creada, pero no se pudo pedir a plataforma. Pídela desde la Base PoC: márcala y usa "Pedir a plataforma".`, "warn");
+    } else {
+      Toast.show(`Consola ${nombre} creada${pl && pl.numero ? ` y pedida a plataforma (${pl.numero})` : ""}.`, "ok");
+    }
+    // Que el aviso alcance a leerse antes de volver a la lista.
+    if (!crearOtra) { setTimeout(() => { window.location.href = "index.html"; }, pl ? 1400 : 0); return; }
     // "Guardar y crear otra": el caso típico son 2 consolas por contrato. Se
     // recargan los equipos del cliente para que el aviso y el nombre sugerido
     // cuenten la que se acaba de crear.

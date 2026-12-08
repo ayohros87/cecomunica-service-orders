@@ -8,6 +8,8 @@ import '/js/services/clientesService.js';
 import '/js/services/empresaService.js';
 import '/js/services/contratosService.js';
 import '/js/domain/consolasContrato.js';
+import '/js/domain/solicitudPlataforma.js'; // al crearla se le pide a quien crea las consolas (fase 3)
+import '/js/services/plataformaService.js';
 import '/js/ui/toast.js';
 import '/js/ui/modal.js';
 import '/js/vendor/lucide.min.js';

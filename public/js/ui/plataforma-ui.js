@@ -60,6 +60,16 @@ window.PlataformaUI = (() => {
     if (solo) eq = eq.filter(e => solo.has(P().serialNorm(e.serial)));
     const total = eq.length;
     if (max && total > max) eq = eq.slice(0, max);
+    // Una consola (o varias, al pedirlas): Unit ID, nombre y servidor. Los
+    // grupos van en su bloque.
+    if (P().esDeConsola(s) || (eq.length && eq.every(e => P().esConsola(e)))) {
+      const h = (t) => `<span role="columnheader">${t}</span>`;
+      const c = (x, cls = '') => `<span role="cell"${cls ? ` class="${cls}"` : ''}>${x}</span>`;
+      return `<div class="pl-tabla-wrap"><div class="pl-tabla" role="table" style="--pl-cols:minmax(90px,1fr) minmax(140px,1.8fr) minmax(130px,1.4fr)">
+      <div class="pl-tr pl-th" role="row">${h('Unit ID')}${h('Nombre de la consola')}${h('Servidor')}</div>
+      ${eq.map(e => `<div class="pl-tr" role="row">${c(`<b>${esc(e.unit_id) || '—'}</b>`, 'pl-mono')}${c(esc(e.radio_name))}${c(esc(e.ip))}</div>`).join('')}
+    </div></div>`;
+    }
     // Desconectar o reconectar: plataforma busca por Unit ID y nombre; el SIM
     // va de referencia y los grupos no cuentan.
     if (!P().vaATaller(s)) {
@@ -118,21 +128,81 @@ window.PlataformaUI = (() => {
   function notasHtml(s) {
     const out = [];
     if (s.nota) out.push(`<p class="pl-nota"><b>${s.tipo === 'desconectar' ? 'Motivo' : 'Nota de quien la pidió'}:</b> ${esc(s.nota)}</p>`);
+    const consola = P().esDeConsola(s);
     if (s.estado === 'devuelta' && s.diferencias) {
-      out.push(`<p class="pl-nota pl-nota--alerta"><b>No coincide con el radio</b>${s.devuelta?.por_nombre ? ` (${esc(s.devuelta.por_nombre)})` : ''}: ${esc(P().textoDiferencias(s.diferencias))}</p>`);
+      out.push(`<p class="pl-nota pl-nota--alerta"><b>No coincide con ${consola ? 'la consola' : 'el radio'}</b>${s.devuelta?.por_nombre ? ` (${esc(s.devuelta.por_nombre)})` : ''}: ${esc(P().textoDiferencias(s.diferencias))}</p>`);
     }
     const c = P().textoCorreccion(s.correccion);
-    if (c && ['procesada', 'verificada'].includes(s.estado)) out.push(`<p class="pl-nota pl-nota--info"><b>Corrección de plataforma:</b> ${esc(c)}</p>`);
+    if (c && ['procesada', 'verificada'].includes(s.estado)) out.push(`<p class="pl-nota pl-nota--info"><b>${consola ? 'Nota de quien la creó' : 'Corrección de plataforma'}:</b> ${esc(c)}</p>`);
     if (s.estado === 'no_procede' && s.no_procede_motivo) out.push(`<p class="pl-nota"><b>No procede:</b> ${esc(s.no_procede_motivo)}</p>`);
     if (s.estado === 'hecha' && s.correccion?.nota) out.push(`<p class="pl-nota pl-nota--info"><b>Nota de plataforma:</b> ${esc(s.correccion.nota)}</p>`);
     if (s.estado === 'cancelada' && s.cancelada_motivo) out.push(`<p class="pl-nota"><b>Cancelada:</b> ${esc(s.cancelada_motivo)}</p>`);
     return out.join('');
   }
 
+  // El usuario y la clave de una consola: guardados en la bóveda. Aquí solo
+  // va el botón; los valores los trae `verCredencial` y entran por textContent.
+  function credencialHtml(s, yo, cfg) {
+    if (!P().esDeConsola(s) || !s.credencial) return '';
+    const quien = `${s.credencial.por_nombre ? `${esc(s.credencial.por_nombre)}, ` : ''}${esc(fecha(s.credencial.at))}`;
+    const puede = P().puedeVerCredencial(s, yo, cfg);
+    return `<div class="pl-bloque pl-cred" data-pl-cred="${esc(s.id)}">
+      <div class="pl-bloque-t"><span>Usuario y clave de la consola</span></div>
+      <div data-pl-cred-cuerpo>${puede
+        ? `<button type="button" class="btn btn-sm btn-secondary" data-pl-cred-ver data-pl-id="${esc(s.id)}"><i data-lucide="key"></i> Ver usuario y clave</button>
+        <p class="pl-ayuda">Guardados en la bóveda (${quien}). No van por correo; cada consulta queda registrada con tu nombre.</p>`
+        : `<p class="pl-ayuda">Guardados en la bóveda (${quien}). Los ve quien pidió la consola, quien la creó y administración.</p>`}</div>
+    </div>`;
+  }
+
+  // Trae el usuario y la clave (una consulta, con su rastro) y los deja a la
+  // vista un minuto, cada uno con su botón de copiar.
+  const CRED_S = 60;
+  async function verCredencial(btn) {
+    const caja = btn.closest('[data-pl-cred]');
+    const cuerpo = caja?.querySelector('[data-pl-cred-cuerpo]');
+    if (!cuerpo) return;
+    const antes = cuerpo.innerHTML;
+    btn.disabled = true;
+    let r;
+    try {
+      r = await S().llamar('ver_consola', { id: btn.dataset.plId });
+    } catch (e) { fallo(e); btn.disabled = false; return; }
+    const fila = (k, rotulo) => `<div class="pl-cred-fila"><span class="pl-cred-l">${rotulo}</span><code class="pl-cred-v" data-pl-cred-v="${k}"></code>
+      <button type="button" class="btn btn-sm btn-secondary" data-pl-cred-copiar="${k}"><i data-lucide="copy"></i> Copiar</button></div>`;
+    cuerpo.innerHTML = `${fila('u', 'Usuario')}${fila('c', 'Clave')}
+      <p class="pl-ayuda"><span data-pl-cred-cuenta>Se oculta sola en ${CRED_S} s</span> · <button type="button" class="pl-link" data-pl-cred-ocultar>Ocultar ya</button></p>`;
+    // Nunca por innerHTML.
+    cuerpo.querySelector('[data-pl-cred-v="u"]').textContent = r.usuario;
+    cuerpo.querySelector('[data-pl-cred-v="c"]').textContent = r.clave;
+    iconos(cuerpo);
+    let quedan = CRED_S;
+    let t = null;
+    const cerrar = () => { clearInterval(t); if (cuerpo.isConnected) { cuerpo.innerHTML = antes; iconos(cuerpo); } };
+    t = setInterval(() => {
+      quedan -= 1;
+      if (quedan <= 0 || !cuerpo.isConnected) { cerrar(); return; }
+      const el = cuerpo.querySelector('[data-pl-cred-cuenta]');
+      if (el) el.textContent = `Se oculta sola en ${quedan} s`;
+    }, 1000);
+    cuerpo.onclick = async (e) => {
+      if (e.target.closest('[data-pl-cred-ocultar]')) { cerrar(); cuerpo.onclick = null; return; }
+      const cp = e.target.closest('[data-pl-cred-copiar]');
+      if (!cp) return;
+      const que = cp.dataset.plCredCopiar === 'u' ? 'Usuario' : 'Clave';
+      try {
+        await navigator.clipboard.writeText(cp.dataset.plCredCopiar === 'u' ? r.usuario : r.clave);
+        aviso(`${que} ${que === 'Clave' ? 'copiada' : 'copiado'}.`);
+      } catch (err) { aviso('El navegador no dejó copiar. Selecciónalo y cópialo a mano.', 'warn'); }
+    };
+    if (window.Uso) Uso.accion('plataforma.ver-consola');
+  }
+
   // La solicitud completa (bandeja).
   function detalleHtml(s, yo, cfg) {
+    const consola = P().esDeConsola(s);
     const taller = P().vaATaller(s);
-    const grupos = taller ? P().gruposDe(s) : [];
+    const grupos = taller || consola ? P().gruposDe(s) : [];
     const iguales = P().gruposIguales(s);
     const faltan = s.estado === 'devuelta' && s.diferencias ? (s.diferencias.faltan || []) : [];
     const ref = [
@@ -145,12 +215,13 @@ window.PlataformaUI = (() => {
       <p class="pl-ref">${ref}</p>
       ${notasHtml(s)}
       ${iguales && grupos.length ? `<div class="pl-bloque">
-        <div class="pl-bloque-t"><span>Grupos (${grupos.length}), los mismos en todos los radios</span>
+        <div class="pl-bloque-t"><span>${consola ? `Grupos que debe ver la consola (${grupos.length})` : `Grupos (${grupos.length}), los mismos en todos los radios`}</span>
           <button type="button" class="pl-link" data-pl-copiar="grupos" data-pl-id="${esc(s.id)}"><i data-lucide="copy"></i> Copiar</button></div>
         ${gruposHtml(grupos, { faltan })}
       </div>` : ''}
+      ${credencialHtml(s, yo, cfg)}
       <div class="pl-bloque">
-        <div class="pl-bloque-t"><span>Radios (${(s.equipos || []).length})</span>
+        <div class="pl-bloque-t"><span>${consola ? 'Consola' : `Radios (${(s.equipos || []).length})`}</span>
           <button type="button" class="pl-link" data-pl-copiar="tabla" data-pl-id="${esc(s.id)}"><i data-lucide="copy"></i> Copiar la tabla</button></div>
         ${equiposHtml(s)}
       </div>
@@ -163,7 +234,10 @@ window.PlataformaUI = (() => {
   async function copiar(que, s) {
     let txt = '';
     if (que === 'grupos') txt = P().gruposDe(s).join('\n');
-    else if (!P().vaATaller(s)) {
+    else if (P().esDeConsola(s)) {
+      txt = ['Unit ID\tNombre\tServidor\tGrupos',
+        ...(s.equipos || []).map(e => [e.unit_id, e.radio_name, e.ip, (e.grupos || []).join(', ')].join('\t'))].join('\n');
+    } else if (!P().vaATaller(s)) {
       txt = ['Unit ID\tNombre\tSerial\tModelo\tSIM',
         ...(s.equipos || []).map(e => [e.unit_id, e.radio_name, e.serial, e.modelo, e.sim || ''].join('\t'))].join('\n');
     } else {
@@ -205,7 +279,77 @@ window.PlataformaUI = (() => {
     });
   }
 
+  // Una clave para la consola, sin los caracteres que se confunden al leerla
+  // (0 O 1 l I): el cliente sí la teclea. La genera el navegador de quien crea
+  // la consola; al servidor llega al marcar la solicitud, y allá se cifra.
+  const ALFABETO_CLAVE = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  function claveNueva(largo = 12) {
+    const tope = 256 - (256 % ALFABETO_CLAVE.length);
+    let out = '';
+    while (out.length < largo) {
+      const b = crypto.getRandomValues(new Uint8Array(largo * 2));
+      for (const x of b) { if (x < tope && out.length < largo) out += ALFABETO_CLAVE[x % ALFABETO_CLAVE.length]; }
+    }
+    return out;
+  }
+
+  // Consola: quien la crea deja el usuario y la clave (a la bóveda, no al
+  // correo). Obligatorios la primera vez; después, solo si cambiaron.
+  async function procesarConsola(s) {
+    const c = (s.equipos || [])[0] || {};
+    const cambio = s.tipo === 'consola_cambio';
+    const primera = !cambio && !s.credencial;
+    const sugerido = primera && c.unit_id && !/\s/.test(c.unit_id) ? c.unit_id : '';
+    const dif = s.estado === 'devuelta' && s.diferencias
+      ? `<p class="pl-nota pl-nota--alerta"><b>Recepción dice que no coincide:</b> ${esc(P().textoDiferencias(s.diferencias))}</p>` : '';
+    const campos = `<div class="pl-cred-form">
+        <label class="form-label" for="plConUsuario">Usuario de la consola</label>
+        <input class="form-input pl-cred-in" id="plConUsuario" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(sugerido)}" placeholder="Ej.: MEDLEGAL1">
+        <label class="form-label" for="plConClave">Clave</label>
+        <div class="pl-cred-clave">
+          <input class="form-input pl-cred-in" id="plConClave" maxlength="${P().CLAVE_MAX}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Genérala o escribe la que le pusiste">
+          <button type="button" class="btn btn-secondary btn-sm" data-pl-con-generar><i data-lucide="key"></i> Generar</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-pl-con-copiar><i data-lucide="copy"></i> Copiar</button>
+        </div>
+      </div>`;
+    return Modal.sheet({
+      title: 'Marcar como procesada', icon: 'check', size: 'md',
+      html: `<div class="pl-dlg">${cabecera(s)}${dif}
+        ${primera ? `<p class="pl-dlg-txt">Crea la consola en plataforma con este usuario y esta clave. Al marcarla quedan guardados en la bóveda: quien la pidió los ve desde la solicitud y <b>no viajan por correo</b>.</p>${campos}`
+          : `<p class="pl-dlg-txt">Al marcarla, quien la pidió recibe el aviso y entra a la consola a confirmar que ve los grupos.</p>
+        <details class="pl-corr"><summary>${s.credencial ? 'Cambié el usuario o la clave' : 'Quiero dejar el usuario y la clave en la bóveda'}</summary>${campos}
+          <p class="pl-ayuda">${s.credencial ? 'Déjalos vacíos si siguen igual. Los anteriores quedan guardados en el historial de la bóveda.' : 'Opcional: quien pidió el cambio los ve desde la solicitud.'}</p></details>`}
+        <label class="form-label" for="plProcNota">Nota para quien la pidió <span class="optional">opcional</span></label>
+        <textarea class="form-textarea" id="plProcNota" rows="2" maxlength="600" placeholder="Ej.: quedó en el servidor gob; ya ve los 4 grupos"></textarea></div>`,
+      buttons: [{ action: 'no', label: 'Todavía no' }, { action: 'ok', label: 'Marcar procesada', icon: 'check', primary: true }],
+      onMount: (root) => {
+        root.addEventListener('click', async (e) => {
+          const clave = root.querySelector('#plConClave');
+          if (e.target.closest('[data-pl-con-generar]')) { clave.value = claveNueva(); clave.focus(); clave.select(); return; }
+          if (!e.target.closest('[data-pl-con-copiar]')) return;
+          if (!clave.value.trim()) { aviso('Primero genera o escribe la clave.', 'warn'); return; }
+          try { await navigator.clipboard.writeText(clave.value.trim()); aviso('Clave copiada. Pégala en plataforma.'); }
+          catch (err) { aviso('El navegador no dejó copiar. Selecciónala y cópiala a mano.', 'warn'); }
+        });
+      },
+      onAction: async (action, root) => {
+        if (action !== 'ok') return null;
+        const { errores, credencial } = P().credencial({ usuario: root.querySelector('#plConUsuario').value, clave: root.querySelector('#plConClave').value });
+        if (errores.length) { aviso(errores[0], 'warn'); return false; }
+        if (primera && !credencial) { aviso('Deja el usuario y la clave de la consola: quedan en la bóveda.', 'warn'); return false; }
+        const nota = root.querySelector('#plProcNota')?.value || '';
+        ocupado(root, true);
+        try {
+          const r = await S().llamar('procesar', { id: s.id, ...(credencial ? { credencial } : {}), correccion: { nota } });
+          aviso(`${s.numero} procesada. Se le avisó a quien la pidió.`);
+          return r;
+        } catch (e) { fallo(e); ocupado(root, false); return false; }
+      },
+    });
+  }
+
   async function procesar(s) {
+    if (P().esDeConsola(s)) return procesarConsola(s);
     if (!P().vaATaller(s)) return hecha(s);
     const grupos = P().gruposDe(s);
     const opciones = grupos.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
@@ -259,13 +403,16 @@ window.PlataformaUI = (() => {
     const eq = s.equipos || [];
     const pre = new Set(seriales.map(P().serialNorm));
     const algunos = pre.size > 0 && pre.size < eq.length;
+    // La consola la revisa Recepción entrando a ella, no el taller con un radio.
+    const consola = P().esDeConsola(s);
+    const donde = consola ? 'la consola' : 'el radio';
     return Modal.sheet({
-      title: 'No coincide con el radio', icon: 'undo-2', size: 'lg',
+      title: `No coincide con ${donde}`, icon: 'undo-2', size: 'lg',
       html: `<div class="pl-dlg">${cabecera(s)}
-        <p class="pl-dlg-txt">Di qué encontraste distinto, con el radio en mano. Va directo a plataforma, con copia a quien la pidió.</p>
-        ${grupos.length ? `<label class="form-label">Grupos que <b>faltan</b> en el radio</label>
+        <p class="pl-dlg-txt">${consola ? 'Di qué encontraste distinto al entrar a la consola. Va directo a quien la creó.' : 'Di qué encontraste distinto, con el radio en mano. Va directo a plataforma, con copia a quien la pidió.'}</p>
+        ${grupos.length ? `<label class="form-label">Grupos que <b>faltan</b> en ${donde}</label>
         <div class="pl-checks">${grupos.map(g => `<label class="pl-check"><input type="checkbox" data-pl-falta value="${esc(g)}"> ${esc(g)}</label>`).join('')}</div>` : ''}
-        <label class="form-label" for="plDevSobran">Grupos que <b>sobran</b> (están en el radio y no en la lista) <span class="optional">separados por coma</span></label>
+        <label class="form-label" for="plDevSobran">Grupos que <b>sobran</b> (están en ${donde} y no en la lista) <span class="optional">separados por coma</span></label>
         <input class="form-input" id="plDevSobran" maxlength="400" placeholder="Ej.: PRUEBA 1, BODEGA VIEJA">
         ${eq.length > 1 ? `<label class="form-label">¿En cuáles radios?</label>
         <div class="pl-cuales">
@@ -274,9 +421,9 @@ window.PlataformaUI = (() => {
         </div>
         <div class="pl-checks pl-checks--radios" data-pl-radios${algunos ? '' : ' hidden'}>${eq.map(e =>
           `<label class="pl-check"><input type="checkbox" data-pl-serial value="${esc(e.serial)}"${pre.has(P().serialNorm(e.serial)) ? ' checked' : ''}> <span class="pl-mono">${esc(e.serial)}</span> · ${esc(e.unit_id)} · ${esc(e.radio_name)}</label>`).join('')}</div>` : ''}
-        <label class="form-label" for="plDevNota">Algo más <span class="optional">selector, GPS, nombre, no entra…</span></label>
+        <label class="form-label" for="plDevNota">Algo más <span class="optional">${consola ? 'no entra con esa clave, el nombre, el servidor…' : 'selector, GPS, nombre, no entra…'}</span></label>
         <textarea class="form-textarea" id="plDevNota" rows="2" maxlength="600"></textarea></div>`,
-      buttons: [{ action: 'no', label: 'Cancelar' }, { action: 'ok', label: 'Devolver a plataforma', icon: 'undo-2', danger: true }],
+      buttons: [{ action: 'no', label: 'Cancelar' }, { action: 'ok', label: consola ? 'Devolver a quien la creó' : 'Devolver a plataforma', icon: 'undo-2', danger: true }],
       onMount: (root) => {
         root.addEventListener('change', (e) => {
           if (e.target.name !== 'plDevCuales') return;
@@ -298,7 +445,7 @@ window.PlataformaUI = (() => {
         ocupado(root, true);
         try {
           const r = await S().llamar('devolver', { id: s.id, diferencias: d });
-          aviso(`${s.numero} devuelta a plataforma.`);
+          aviso(consola ? `${s.numero} devuelta a quien creó la consola.` : `${s.numero} devuelta a plataforma.`);
           return r;
         } catch (e) { fallo(e); ocupado(root, false); return false; }
       },
@@ -307,7 +454,12 @@ window.PlataformaUI = (() => {
 
   async function verificar(s) {
     const n = (s.equipos || []).length;
-    const si = await Modal.confirm({
+    const g = P().gruposDe(s).length;
+    const si = await Modal.confirm(P().esDeConsola(s) ? {
+      title: 'La consola coincide',
+      message: `Confirmas que entraste a la consola de <b>${esc(s.numero || '')}</b> (${esc(s.cliente_nombre || '')}) con el usuario y la clave de la solicitud, y que ${g ? `ve ${g === 1 ? 'el grupo' : `los <b>${g}</b> grupos`} de la lista` : 'quedó como se pidió'}.`,
+      confirmLabel: 'Sí, coincide',
+    } : {
       title: 'Coincide con el radio',
       message: `Confirmas, con el radio en mano, que ${n === 1 ? 'el radio' : `los <b>${n}</b> radios`} de <b>${esc(s.numero || '')}</b> (${esc(s.cliente_nombre || '')}) ${n === 1 ? 'tiene' : 'tienen'} el Unit ID, el nombre y los grupos de la hoja.`,
       confirmLabel: 'Sí, coincide',
@@ -359,8 +511,88 @@ window.PlataformaUI = (() => {
   // ── pedir (desde la Base PoC o al guardar un lote) ──────────────────────
   //   devices: registros de poc_devices ({ id, serial, unit_id, grupos, … })
   // Devuelve { id, numero } o null.
+  // Consolas: una solicitud por consola, a quien las crea. Devuelve la última
+  // respuesta del servidor (con `numeros`: todas las que nacieron), o null.
+  async function pedirConsolas(lista, { tipo = 'consola' } = {}) {
+    const previa = P().armar({ tipo: 'desconectar' }, lista);   // solo para la foto y lo que es del cliente
+    const deCliente = previa.errores.find(e => /un solo cliente|ficha cerrada|repetido/.test(e));
+    if (deCliente) { aviso(deCliente, 'warn'); return null; }
+    const s = previa.doc;
+    const n = s.equipos.length;
+    const grupos = P().gruposDe(s);
+    const AYUDA = {
+      consola: 'Quien crea las consolas recibe el aviso. Al marcarla deja el usuario y la clave en la solicitud (no por correo): los ves tú desde ahí, entras a la consola y confirmas que ve los grupos.',
+      consola_cambio: 'Quien crea las consolas recibe el aviso. Cuando lo marque, entras a la consola y confirmas que quedó.',
+      desconectar: 'Plataforma recibe el aviso. Cuando la marque hecha, te llega el aviso a ti.',
+      reconectar: 'Plataforma recibe el aviso. Cuando la marque hecha, te llega el aviso a ti.',
+    };
+    return Modal.sheet({
+      title: 'Pedir a plataforma', icon: 'send', size: 'lg',
+      html: `<div class="pl-dlg"><p class="pl-dlg-cab"><b>${esc(s.cliente_nombre || 'Cliente')}</b> · ${n === 1 ? esc(s.equipos[0].radio_name || 'una consola') : `${n} consolas`}</p>
+        <div class="pl-tipos" role="radiogroup" aria-label="Qué se pide">
+          <label class="pl-tipo"><input type="radio" name="plTipo" value="consola"${tipo === 'consola' ? ' checked' : ''}>
+            <span><b>Crear ${n === 1 ? 'la consola' : `las ${n} consolas`}</b><small>Consola nueva: Unit ID, nombre y grupos como están en la Base PoC.</small></span></label>
+          <label class="pl-tipo"><input type="radio" name="plTipo" value="consola_cambio"${tipo === 'consola_cambio' ? ' checked' : ''}>
+            <span><b>Cambiar algo en ${n === 1 ? 'una consola que ya existe' : 'consolas que ya existen'}</b><small>Agregarle grupos, el nombre, la clave. Primero deja la Base PoC como debe quedar.</small></span></label>
+          <label class="pl-tipo"><input type="radio" name="plTipo" value="desconectar"${tipo === 'desconectar' ? ' checked' : ''}>
+            <span><b>Desconectar ${n === 1 ? 'la consola' : `las ${n} consolas`}</b><small>Quitarle el servicio en plataforma.</small></span></label>
+          <label class="pl-tipo"><input type="radio" name="plTipo" value="reconectar"${tipo === 'reconectar' ? ' checked' : ''}>
+            <span><b>Reconectar ${n === 1 ? 'la consola' : `las ${n} consolas`}</b><small>Devolverle el servicio.</small></span></label>
+        </div>
+        ${P().gruposIguales(s) && grupos.length ? `<div class="pl-bloque"><div class="pl-bloque-t"><span>Grupos que debe ver (${grupos.length})</span></div>${gruposHtml(grupos)}</div>`
+          : (!grupos.length ? '<p class="pl-nota pl-nota--aviso">La consola no tiene grupos en la Base PoC: no va a escuchar a nadie. Si debe verlos, ponlos antes de pedirla.</p>' : '')}
+        ${equiposHtml(s, { max: 8 })}
+        <label class="form-label" for="plPedNota">Nota <span class="optional" data-pl-nota-op>opcional</span></label>
+        <textarea class="form-textarea" id="plPedNota" rows="2" maxlength="600" placeholder="Ej.: se instala el lunes en la PC de garita"></textarea>
+        <p class="pl-ayuda" data-pl-ayuda></p></div>`,
+      buttons: [{ action: 'no', label: 'Ahora no' }, { action: 'ok', label: 'Pedir a plataforma', icon: 'send', primary: true }],
+      onMount: (root) => {
+        const pinta = () => {
+          const t = root.querySelector('input[name="plTipo"]:checked')?.value || 'consola';
+          root.querySelector('[data-pl-nota-op]').textContent = t === 'consola_cambio' ? 'di qué hay que cambiar' : t === 'desconectar' ? 'el motivo' : 'opcional';
+          root.querySelector('[data-pl-ayuda]').textContent = AYUDA[t];
+        };
+        root.addEventListener('change', (e) => { if (e.target.name === 'plTipo') pinta(); });
+        pinta();
+      },
+      onAction: async (action, root) => {
+        if (action !== 'ok') return null;
+        const t = root.querySelector('input[name="plTipo"]:checked')?.value || 'consola';
+        const nota = root.querySelector('#plPedNota').value;
+        // Las consolas van una por solicitud; desconectar o reconectar, todas en una.
+        const tandas = P().esDeConsola({ tipo: t }) ? lista.map(d => [d]) : [lista];
+        for (const tanda of tandas) {
+          const { errores } = P().armar({ tipo: t, nota }, tanda);
+          if (errores.length) { aviso(errores[0], 'warn'); return false; }
+        }
+        ocupado(root, true);
+        const numeros = [];
+        let ultima = null;
+        try {
+          for (const tanda of tandas) {
+            ultima = await S().llamar('pedir', { tipo: t, device_ids: tanda.map(d => d.id), nota });
+            if (ultima.numero) numeros.push(ultima.numero);
+          }
+        } catch (e) {
+          fallo(e);
+          // Lo que sí alcanzó a pedirse ya está pedido: se cierra para no repetirlo.
+          if (!numeros.length) { ocupado(root, false); return false; }
+        }
+        aviso(numeros.length ? `Pedido a plataforma: ${numeros.join(', ')}.`
+          : (ultima?.canceladas || []).length ? `No se había atendido lo contrario (${ultima.canceladas.join(', ')}): se canceló y no hay nada que hacer allá.`
+          : 'Eso ya estaba pedido a plataforma.', numeros.length ? 'ok' : 'warn');
+        if (window.Uso) Uso.accion('plataforma.pedir');
+        return { ...(ultima || {}), numeros };
+      },
+    });
+  }
+
   async function pedir(devices, { tipo = 'crear' } = {}) {
     const lista = (devices || []).filter(Boolean);
+    // Las consolas no son radios: van aparte, a quien las crea.
+    const consolas = lista.filter(d => P().esConsola(d)).length;
+    if (consolas && consolas < lista.length) { aviso('Marcaste radios y consolas a la vez. Pídelos por separado: las consolas van a quien las crea.', 'warn'); return null; }
+    if (consolas) return pedirConsolas(lista, P().esDeConsola({ tipo }) || P().OPUESTO[tipo] ? { tipo } : {});
     const previa = P().armar({ tipo: 'crear' }, lista);
     const deCliente = previa.errores.find(e => /un solo cliente|al menos un radio|hasta \d+ radios|ficha cerrada|repetido/.test(e));
     if (deCliente) { aviso(deCliente, 'warn'); return null; }
@@ -430,6 +662,8 @@ window.PlataformaUI = (() => {
     if (!root || root.dataset.plCableado) return;
     root.dataset.plCableado = '1';
     root.addEventListener('click', async (e) => {
+      const cv = e.target.closest('[data-pl-cred-ver]');
+      if (cv && root.contains(cv) && !cv.disabled) { verCredencial(cv); return; }
       const cp = e.target.closest('[data-pl-copiar]');
       if (cp && root.contains(cp)) {
         const s = await buscar(cp.dataset.plId);
@@ -448,5 +682,5 @@ window.PlataformaUI = (() => {
     });
   }
 
-  return { chip, gruposHtml, equiposHtml, historialHtml, botonesHtml, notasHtml, detalleHtml, fecha, hace, accion, pedir, copiar, cablear, iconos, esc };
+  return { chip, gruposHtml, equiposHtml, historialHtml, botonesHtml, notasHtml, detalleHtml, credencialHtml, fecha, hace, accion, pedir, pedirConsolas, copiar, cablear, iconos, esc };
 })();

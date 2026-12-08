@@ -15,6 +15,10 @@
 // Lo que espera al TALLER (procesada, falta verificar) no entra: el técnico lo
 // tiene en su orden y en el contador del menú.
 //
+// Fase 3: las CONSOLAS tienen su propia cola y su propio correo, porque las
+// atiende otra persona (empresa/config.plataforma_consolas). `de` dice cuál:
+// "plataforma" (lo de siempre) o "consolas".
+//
 // Pura, sin Firestore. El cron (triggers/scheduled/recordatorioPlataforma.js)
 // solo lee y encola.
 const P = require("./solicitudPlataforma");
@@ -40,13 +44,16 @@ function copia(config) {
   return [...new Set(l.map(P.correo).filter((e) => EMAIL_RE.test(e)))];
 }
 
-// Lo que espera a plataforma desde ayer o antes; lo más viejo, primero.
-function pendientes({ ahora, solicitudes = [] }) {
+// Lo que espera a plataforma (o a quien crea las consolas) desde ayer o
+// antes; lo más viejo, primero.
+function pendientes({ ahora, solicitudes = [], de = "plataforma" }) {
   const ahoraMs = ahora.getTime();
   const hoy = inicioDelDia(ahoraMs);
+  const consolas = de === "consolas";
   const items = [];
   for (const s of solicitudes) {
     if (!s || !P.DE_PLATAFORMA.includes(s.estado)) continue;
+    if (P.esDeConsola(s) !== consolas) continue;
     const desdeMs = aMs(s.esperando_desde) ?? aMs(s.created_at);
     // Sin fecha no se sabe: se recuerda.
     if (desdeMs != null && desdeMs >= hoy) continue;
@@ -65,14 +72,17 @@ const espera = (dias) => (dias == null ? "" : dias <= 1 ? "desde ayer" : `hace $
  * El correo del día, o null si nada espera desde ayer.
  * → { subject, preheader, bodyContent, text, ctaUrl, ctaLabel, total, masViejo }
  */
-function correo({ ahora, solicitudes = [], baseUrl = "" }) {
-  const items = pendientes({ ahora, solicitudes });
+function correo({ ahora, solicitudes = [], baseUrl = "", de = "plataforma" }) {
+  const items = pendientes({ ahora, solicitudes, de });
   if (!items.length) return null;
+  const consolas = de === "consolas";
   const total = items.length;
   const masViejo = Math.max(0, ...items.map((i) => i.dias || 0));
   const devueltas = items.filter((i) => i.devuelta).length;
-  const subject = `Plataforma PoC · ${total === 1 ? "espera 1 solicitud" : `esperan ${total} solicitudes`}${masViejo >= 2 ? ` (la más vieja, hace ${masViejo} días)` : ""}`;
-  const intro = `${total === 1 ? "Esta solicitud sigue" : `Estas ${total} solicitudes siguen`} esperando en plataforma${devueltas ? `; ${devueltas === 1 ? "una la devolvió" : `${devueltas} las devolvió`} el taller porque no coincide con el radio` : ""}. Al marcarlas en el app se le avisa a Taller y a quien las pidió.`;
+  const subject = `${consolas ? "Consolas PoC" : "Plataforma PoC"} · ${total === 1 ? "espera 1 solicitud" : `esperan ${total} solicitudes`}${masViejo >= 2 ? ` (la más vieja, hace ${masViejo} días)` : ""}`;
+  const intro = consolas
+    ? `${total === 1 ? "Esta consola sigue" : `Estas ${total} consolas siguen`} esperando a quien las crea${devueltas ? `; ${devueltas === 1 ? "una la devolvió" : `${devueltas} las devolvió`} Recepción porque no coincide` : ""}. Al marcarlas en el app se le avisa a quien las pidió.`
+    : `${total === 1 ? "Esta solicitud sigue" : `Estas ${total} solicitudes siguen`} esperando en plataforma${devueltas ? `; ${devueltas === 1 ? "una la devolvió" : `${devueltas} las devolvió`} el taller porque no coincide con el radio` : ""}. Al marcarlas en el app se le avisa a Taller y a quien las pidió.`;
 
   const td = "padding:5px 12px 5px 0;vertical-align:top;";
   const visibles = items.slice(0, MAX_FILAS);

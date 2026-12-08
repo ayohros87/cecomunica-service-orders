@@ -106,7 +106,7 @@
             <label class="form-label" for="unit_id">Unit ID <span class="req"></span></label>
             <input class="form-input" id="unit_id" type="text" required
                    style="font-family:var(--font-mono);" placeholder="Ej.: PLAZA1">
-            <span class="form-hint">El que le asignó la plataforma. En las consolas casi siempre es
+            <span class="form-hint">El que tiene en la plataforma o, si todavía no existe, el que propones (quien la crea lo recibe como usuario sugerido). En las consolas casi siempre es
               <strong>texto</strong> (ANATI1, FEMSA1, MACHETAZO C4), no un número consecutivo como en los radios.</span>
           </div>
 
@@ -133,6 +133,12 @@
             <label class="form-label" for="notas">Notas <span class="optional">(opcional)</span></label>
             <textarea class="form-input form-textarea" id="notas" rows="2"
               placeholder="Ej.: consola de garita, instalada en la PC de seguridad…"></textarea>
+            <span class="form-hint">No escribas aquí el usuario ni la clave de la consola: quien la crea los deja en la solicitud, guardados en la bóveda.</span>
+          </div>
+
+          <div class="form-field" style="grid-column:1/-1;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;"><input type="checkbox" id="consolaPedir" checked> Pedirle a plataforma que la cree</label>
+            <span class="form-hint">Quien crea las consolas recibe la solicitud con estos datos y deja ahí el usuario y la clave. Tú la sigues en <a href="plataforma.html">Plataforma PoC</a>. Desmárcala si la consola ya existe en plataforma y solo la estás registrando.</span>
           </div>
 
         </div>

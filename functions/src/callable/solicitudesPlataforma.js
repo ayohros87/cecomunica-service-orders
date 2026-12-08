@@ -22,6 +22,19 @@
 //   { accion: "devolver",   id, diferencias }   taller o Recepción: no coincide
 //   { accion: "cancelar",   id, motivo? }       quien pide, antes de procesada
 //
+// Fase 3 — consolas de despacho (tipo "consola" | "consola_cambio", una por
+// solicitud). Las atiende quien crea las consolas
+// (empresa/config.plataforma_consolas; vacío = administración) y las verifica
+// Recepción entrando a la consola, no el taller.
+//   { accion: "procesar", id, credencial?: { usuario, clave }, correccion?: { nota } }
+//       El usuario y la clave se guardan CIFRADOS en la bóveda
+//       (lib/consolaCredencial.js), en la misma transacción que el paso. No
+//       van al correo, a la solicitud ni al log. Obligatorios la primera vez
+//       que se procesa una consola nueva.
+//   { accion: "ver_consola", id }                → { usuario, clave, version }
+//       Administración, quien crea las consolas, los lectores de la bóveda y
+//       quien pidió la consola. Con tope por hora y rastro en poc_claves_audit.
+//
 // Quién atiende la plataforma: los correos de
 // empresa/config.plataforma_responsables (y administración). Qué puede hacer
 // cada quien lo decide domain/solicitudPlataforma.js: la misma función que
@@ -35,6 +48,8 @@ const { db } = require("../lib/admin");
 const { escapeHtml } = require("../domain/emailRenderer");
 const { APP_BASE_URL } = require("../lib/inventario");
 const P = require("../domain/solicitudPlataforma");
+const C = require("../domain/clavePoc");
+const CC = require("../lib/consolaCredencial");
 
 const COL = "solicitudes_plataforma";
 const col = () => db.collection(COL);
@@ -64,6 +79,10 @@ async function correosDe(papel, s, cfg) {
     // Sin nadie configurado no se pierde el aviso: va a administración.
     return r.length ? r : correosDeRol(["administrador"]);
   }
+  if (papel === "consolas") {
+    const r = P.responsablesConsolas(cfg);
+    return r.length ? r : correosDeRol(["administrador"]);
+  }
   if (papel === "taller") {
     const { tallerEmailTo } = require("../lib/mailRecipients");
     const jefe = String((await tallerEmailTo()) || "").split(",").map(P.correo).filter((e) => EMAIL_RE.test(e));
@@ -87,6 +106,20 @@ function tablaEquipos(s) {
   const th = `${td}color:#6b7280;font-weight:normal;text-align:left;white-space:nowrap;`;
   const eq = (s.equipos || []).slice(0, MAX_FILAS_CORREO);
   const resto = (s.equipos || []).length - eq.length;
+  // Una consola: cómo se llama, en qué servidor y qué grupos debe ver.
+  if (P.esDeConsola(s)) {
+    const grupos = P.gruposDe(s);
+    return `
+    <table role="presentation" style="border-collapse:collapse;font:13px Arial,sans-serif;margin:8px 0 4px;">
+      <tr><th style="${th}">Unit ID</th><th style="${th}">Nombre de la consola</th><th style="${th}">Servidor</th></tr>
+      ${eq.map((e) => `<tr>
+      <td style="${td}white-space:nowrap;"><b>${escapeHtml(e.unit_id) || "—"}</b></td>
+      <td style="${td}">${escapeHtml(e.radio_name)}</td>
+      <td style="${td}">${escapeHtml(e.ip)}</td>
+    </tr>`).join("")}
+    </table>
+    <p style="margin:8px 0;font:13px/1.5 Arial,sans-serif;"><b>${grupos.length ? `Grupos que debe ver (${grupos.length}):` : "Sin grupos en la Base PoC."}</b>${grupos.length ? `<br>${escapeHtml(grupos.join(", "))}` : ""}</p>`;
+  }
   // Desconectar o reconectar: lo que plataforma necesita es el Unit ID y el
   // nombre; el SIM va de referencia. Los grupos no cuentan.
   if (!P.vaATaller(s)) {
@@ -174,7 +207,9 @@ async function pedir(actor, d, { sistema = false } = {}) {
   if (!ids.length) throw new HttpsError("invalid-argument", "Marca al menos un radio de la Base PoC.");
   if (ids.length > P.MAX_EQUIPOS) throw new HttpsError("invalid-argument", `Una solicitud lleva hasta ${P.MAX_EQUIPOS} radios: divídela en dos.`);
   const tipo = String(d.tipo || "");
-  const sinTaller = !!P.TIPOS[tipo] && !P.vaATaller({ tipo });
+  // Desconectar / reconectar se cruzan con lo contrario; lo demás no se pide dos veces.
+  const deCruce = !!P.OPUESTO[tipo];
+  const deConsola = P.esDeConsola({ tipo });
 
   return db.runTransaction(async (tx) => {
     const snaps = await tx.getAll(...ids.map((id) => db.collection("poc_devices").doc(id)));
@@ -185,7 +220,7 @@ async function pedir(actor, d, { sistema = false } = {}) {
     const abSnap = await tx.get(col().where("abierta", "==", true));
     const abiertas = abSnap.docs.map((a) => ({ id: a.id, ...a.data() }));
     let cruce = { saltar: [], cancelar: [], ya: [], parciales: [] };
-    if (sinTaller) {
+    if (deCruce) {
       // Desconectar / reconectar: lo ya pedido se salta; lo contrario, si
       // este pedido lo cubre entero, se cancela (los radios quedan como
       // estaban y plataforma no hace nada).
@@ -195,10 +230,14 @@ async function pedir(actor, d, { sistema = false } = {}) {
     } else {
       const pedidos = new Set(ids);
       for (const s of abiertas) {
-        if (!P.DE_PLATAFORMA.includes(s.estado) || !P.vaATaller(s)) continue;
+        if (!P.DE_PLATAFORMA.includes(s.estado)) continue;
+        // Cada familia contra la suya: una consola pendiente no frena un radio.
+        if (deConsola ? !P.esDeConsola(s) : !P.vaATaller(s)) continue;
         const choca = (s.equipos || []).find((e) => pedidos.has(e.device_id));
         if (choca) {
-          throw new HttpsError("already-exists", `El radio ${choca.serial || choca.unit_id} ya está pedido en ${s.numero}, que plataforma todavía no ha procesado. Si cambió algo, cancela esa y vuelve a pedir.`);
+          throw new HttpsError("already-exists", deConsola
+            ? `La consola ${choca.radio_name || choca.unit_id} ya está pedida en ${s.numero}, que todavía no se ha atendido. Si cambió algo, cancela esa y vuelve a pedir.`
+            : `El radio ${choca.serial || choca.unit_id} ya está pedido en ${s.numero}, que plataforma todavía no ha procesado. Si cambió algo, cancela esa y vuelve a pedir.`);
         }
       }
     }
@@ -218,7 +257,7 @@ async function pedir(actor, d, { sistema = false } = {}) {
         });
       }
     };
-    if (sinTaller && !devices.length) {
+    if (deCruce && !devices.length) {
       cancelar();
       return { nueva: null, canceladas, ya: cruce.ya };
     }
@@ -273,7 +312,9 @@ async function pedirDeSistema(d) {
 }
 
 // ── los demás pasos ────────────────────────────────────────────────────────
-async function mover(actor, accion, d, cfg) {
+// `llave`: la llave maestra de la bóveda (solo hace falta si el paso trae la
+// credencial de una consola).
+async function mover(actor, accion, d, cfg, llave) {
   if (!idOk(d.id)) throw new HttpsError("invalid-argument", "Solicitud inválida.");
   const ref = col().doc(d.id);
 
@@ -324,6 +365,19 @@ async function mover(actor, accion, d, cfg) {
       }
     }
 
+    // El usuario y la clave de la consola: cifrados, a la bóveda. En la
+    // solicitud solo queda que existen (versión, quién, cuándo).
+    if (m.credencial) {
+      if (!llave) {
+        logger.error("[solicitudesPlataforma] POC_CLAVES_KEY falta o no mide 32 bytes: no se guarda la credencial");
+        throw new HttpsError("failed-precondition", "La bóveda de claves PoC todavía no está configurada. Avísale a administración.");
+      }
+      const deviceId = ((s.equipos || [])[0] || {}).device_id;
+      if (!idOk(deviceId)) throw new HttpsError("failed-precondition", "Esa solicitud no tiene consola.");
+      const cabecera = await CC.leerCabecera(tx, deviceId);
+      cambio.credencial = CC.guardar(tx, { llave, cabecera, deviceId, s, cred: m.credencial, actor, ahora });
+    }
+
     const paso = { ...firma, accion: m.historial.accion, ...(m.historial.nota ? { nota: m.historial.nota } : {}) };
     tx.update(ref, { ...cambio, historial: FieldValue.arrayUnion(paso) });
     for (const [r, datos] of escrituras) tx.update(r, datos);
@@ -333,9 +387,29 @@ async function mover(actor, accion, d, cfg) {
 
 const PASO_AVISO = { procesar: "procesada", no_procede: "no_procede", devolver: "devuelta", cancelar: "cancelada" };
 
+// Ver el usuario y la clave de una consola (la de la solicitud `id`).
+async function verConsola(actor, d, cfg, llave) {
+  if (!idOk(d.id)) throw new HttpsError("invalid-argument", "Solicitud inválida.");
+  const snap = await col().doc(d.id).get();
+  if (!snap.exists) throw new HttpsError("not-found", "Esa solicitud ya no existe.");
+  const s = { id: snap.id, ...snap.data() };
+  if (!P.esDeConsola(s)) throw new HttpsError("failed-precondition", "Esa solicitud no es de una consola.");
+  if (!s.credencial) throw new HttpsError("not-found", "Esta consola todavía no tiene usuario y clave guardados.");
+  if (!P.puedeVerCredencial(s, actor, cfg)) {
+    await CC.denegar(actor, s, "ver: sin permiso", "permission-denied",
+      "El usuario y la clave de una consola los ve quien la pidió, quien la creó y administración.");
+  }
+  if (!llave) {
+    logger.error("[solicitudesPlataforma] POC_CLAVES_KEY falta o no mide 32 bytes: la bóveda se niega");
+    throw new HttpsError("failed-precondition", "La bóveda de claves PoC todavía no está configurada. Avísale a administración.");
+  }
+  return CC.ver({ actor, s, llave });
+}
+
 // El núcleo, sin onCall: lo prueba functions/test-emulator/solicitudes-plataforma.js.
 //   actor = { uid, email, rol, nombre }
-async function ejecutar({ actor, accion, datos }) {
+//   secreto: POC_CLAVES_KEY (solo lo usan las consolas)
+async function ejecutar({ actor, accion, datos, secreto }) {
   const d = datos || {};
   if (!actor || !actor.uid) throw new HttpsError("unauthenticated", "Inicia sesión.");
   const cSnap = await db.collection("empresa").doc("config").get();
@@ -350,8 +424,13 @@ async function ejecutar({ actor, accion, datos }) {
     logger.info("[solicitudesPlataforma]", { accion, tipo: d.tipo, id: s && s.id, numero: s && s.numero, n: s && s.n_equipos, canceladas: r.canceladas.length, por: yo.uid });
     return { id: s ? s.id : null, numero: s ? s.numero : null, canceladas: r.canceladas.map((c) => c.numero), ya: r.ya };
   }
+  if (accion === "ver_consola") {
+    const r = await verConsola(yo, d, cfg, C.llaveDesde(secreto));
+    logger.info("[solicitudesPlataforma]", { accion, id: d.id, version: r.version, por: yo.uid });
+    return r;
+  }
   if (["procesar", "no_procede", "verificar", "devolver", "cancelar"].includes(accion)) {
-    const s = await mover(yo, accion, d, cfg);
+    const s = await mover(yo, accion, d, cfg, C.llaveDesde(secreto));
     // Desconectar o reconectar no pasan por el taller: quedan hechas.
     const paso = accion === "procesar" && s.estado === "hecha" ? "hecha" : PASO_AVISO[accion];
     if (paso) await avisar(paso, s, yo, cfg);
@@ -362,7 +441,9 @@ async function ejecutar({ actor, accion, datos }) {
 }
 
 module.exports = onCall(
-  { region: "us-central1", memory: "256MiB", timeoutSeconds: 60 },
+  // POC_CLAVES_KEY: la llave maestra de la bóveda (la misma de clavePoc), para
+  // cifrar el usuario y la clave de una consola.
+  { region: "us-central1", memory: "256MiB", timeoutSeconds: 60, secrets: ["POC_CLAVES_KEY"] },
   async (request) => {
     const uid = request.auth?.uid;
     if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión.");
@@ -375,6 +456,7 @@ module.exports = onCall(
       actor: { uid, email: request.auth.token?.email || "", rol: u.rol || "", nombre: u.nombre || u.email || "" },
       accion: String(accion || ""),
       datos,
+      secreto: process.env.POC_CLAVES_KEY,
     });
   },
 );
