@@ -89,15 +89,65 @@ window.AdminUso = (() => {
         </tbody></table>`
       : '<div class="uso-vacio">Todavía no hay datos en este rango. Se empezó a contar el 30 de septiembre de 2026.</div>';
 
-    // Acciones (desde 2026-10-09).
-    const acciones = [...porAccion].sort((a, b) => b[1].veces - a[1].veces);
-    const maxAcc = Math.max(1, ...acciones.map(([, a]) => a.veces));
-    $('usoAcciones').innerHTML = acciones.length
-      ? `<table><thead><tr><th>Acción</th><th class="num">Veces</th><th class="num">Usuarios</th><th style="width:30%"></th></tr></thead><tbody>
-        ${acciones.map(([slug, a]) => `<tr><td>${esc(slug)}</td><td class="num">${fmt(a.veces)}</td><td class="num">${fmt(a.usuarios.size)}</td>
-          <td><div class="uso-barra" style="width:${Math.round((a.veces / maxAcc) * 100)}%"></div></td></tr>`).join('')}
-        </tbody></table>`
-      : '<div class="uso-vacio">Todavía no hay acciones en este rango. Se empezaron a contar el 9 de octubre de 2026.</div>';
+    // Lo que hay en `acciones` son seis cosas distintas (UsoAuto.clase): las
+    // sondas puestas a mano, los clics automáticos, los errores, las vistas
+    // desde el teléfono, las vistas por hora y cómo se cargaron los datos.
+    // Hasta el 2026-12-09 salían todas en una sola lista y los avisos de
+    // caché (delta-ok) tapaban lo que la gente pulsa.
+    const clase = (slug) => (window.UsoAuto ? UsoAuto.clase(slug) : 'accion');
+    const partir = (slug) => (window.UsoAuto ? UsoAuto.partir(slug) : { pagina: '', nombre: slug });
+    const grupos = { accion: [], clic: [], error: [], movil: [], hora: [], salud: [] };
+    porAccion.forEach((a, slug) => (grupos[clase(slug)] || grupos.accion).push([slug, a]));
+    Object.values(grupos).forEach((g) => g.sort((a, b) => b[1].veces - a[1].veces));
+    const tabla = (filas, cabecera, vacio, celda) => {
+      const max = Math.max(1, ...filas.map(([, a]) => a.veces));
+      return filas.length
+        ? `<table><thead><tr>${cabecera}<th class="num">Veces</th><th class="num">Usuarios</th><th style="width:25%"></th></tr></thead><tbody>
+          ${filas.map(([slug, a]) => `<tr>${celda(slug)}<td class="num">${fmt(a.veces)}</td><td class="num">${fmt(a.usuarios.size)}</td>
+            <td><div class="uso-barra" style="width:${Math.round((a.veces / max) * 100)}%"></div></td></tr>`).join('')}
+          </tbody></table>`
+        : `<div class="uso-vacio">${vacio}</div>`;
+    };
+
+    // Acciones puestas a mano (desde 2026-10-09).
+    $('usoAcciones').innerHTML = tabla(grupos.accion, '<th>Acción</th>',
+      'Todavía no hay acciones en este rango. Se empezaron a contar el 9 de octubre de 2026.',
+      (slug) => `<td>${esc(slug)}</td>`);
+
+    // Clics automáticos (desde 2026-12-09), con filtro por pantalla.
+    _clics = grupos.clic.map(([slug, a]) => ({ ...partir(slug), veces: a.veces, usuarios: a.usuarios.size }));
+    const pantallas = new Map();
+    _clics.forEach((c) => pantallas.set(c.pagina, (pantallas.get(c.pagina) || 0) + c.veces));
+    const previa = $('selPantallaClics').value;
+    $('selPantallaClics').innerHTML = '<option value="">Todas las pantallas</option>'
+      + [...pantallas].sort((a, b) => b[1] - a[1]).map(([p, n]) => `<option value="${esc(p)}">${esc(p)} (${fmt(n)})</option>`).join('');
+    if (pantallas.has(previa)) $('selPantallaClics').value = previa;
+    pintarClics();
+
+    // Errores de JavaScript por pantalla (desde 2026-12-09).
+    $('usoErrores').innerHTML = tabla(grupos.error, '<th>Pantalla</th><th>Tipo</th>',
+      'Ningún error de JavaScript en este rango. Se cuentan desde el 9 de diciembre de 2026.',
+      (slug) => { const p = partir(slug); return `<td>${esc(p.pagina)}</td><td>${esc(p.nombre)}</td>`; });
+
+    // Desde el teléfono: qué pantalla y cuánta gente.
+    $('usoMovil').innerHTML = tabla(grupos.movil, '<th>Pantalla</th>',
+      'Nadie entró desde el teléfono en este rango (se cuenta por pantalla desde el 9 de diciembre de 2026).',
+      (slug) => `<td>${esc(slug.slice('movil.'.length))}</td>`);
+
+    // Carga de datos: delta, caché y pool completo.
+    $('usoSalud').innerHTML = tabla(grupos.salud, '<th>Aviso</th>',
+      'Sin avisos de carga en este rango.', (slug) => `<td>${esc(slug)}</td>`);
+
+    // Vistas por hora del día (Panamá).
+    const porHora = new Map(grupos.hora.map(([slug, a]) => [slug.slice('hora.'.length), a.veces]));
+    const maxHora = Math.max(1, ...porHora.values());
+    $('usoHoras').innerHTML = porHora.size
+      ? Array.from({ length: 24 }, (_, h) => {
+          const k = String(h).padStart(2, '0'); const n = porHora.get(k) || 0;
+          return `<div style="height:${Math.round((n / maxHora) * 100)}%" title="${k}:00 — ${fmt(n)} vistas"></div>`;
+        }).join('')
+      : '';
+    $('usoHorasVacio').style.display = porHora.size ? 'none' : '';
 
     // Dispositivo: móvil vs escritorio, en vistas y en porcentaje.
     const totDisp = [...dispositivos.values()].reduce((s, n) => s + n, 0);
@@ -136,6 +186,21 @@ window.AdminUso = (() => {
       : '<div class="uso-vacio">Sin datos en este rango.</div>';
   }
 
+  // Clics automáticos: los 80 controles más pulsados, de todas las pantallas o
+  // de la elegida. El nombre es el del código (id, data-*, función del onclick).
+  let _clics = [];
+  function pintarClics() {
+    const pantalla = $('selPantallaClics').value;
+    const filas = _clics.filter((c) => !pantalla || c.pagina === pantalla).slice(0, 80);
+    const max = Math.max(1, ...filas.map((c) => c.veces));
+    $('usoClics').innerHTML = filas.length
+      ? `<table><thead><tr>${pantalla ? '' : '<th>Pantalla</th>'}<th>Control</th><th class="num">Veces</th><th class="num">Usuarios</th><th style="width:25%"></th></tr></thead><tbody>
+        ${filas.map((c) => `<tr>${pantalla ? '' : `<td>${esc(c.pagina)}</td>`}<td>${esc(c.nombre)}</td><td class="num">${fmt(c.veces)}</td><td class="num">${fmt(c.usuarios)}</td>
+          <td><div class="uso-barra" style="width:${Math.round((c.veces / max) * 100)}%"></div></td></tr>`).join('')}
+        </tbody></table>`
+      : '<div class="uso-vacio">Todavía no hay clics en este rango. Se cuentan solos, en todas las pantallas, desde el 9 de diciembre de 2026.</div>';
+  }
+
   // Envíos frenados o fallidos (intentos_fallidos, 2026-10-05): lo que un
   // vendedor creyó enviar y no se guardó, con el motivo exacto.
   async function pintarIntentos(desde, mapaNombres) {
@@ -165,6 +230,7 @@ window.AdminUso = (() => {
         return;
       }
       $('selRango').addEventListener('change', () => cargar().catch(fallo));
+      $('selPantallaClics').addEventListener('change', pintarClics);
       cargar().catch(fallo);
     });
   }

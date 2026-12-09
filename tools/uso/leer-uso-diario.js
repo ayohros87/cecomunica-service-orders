@@ -35,13 +35,26 @@ const DIAS = Number(process.argv[2] || 14);
     const us = Object.entries(porUsuario).filter(([, pg]) => pg[p]).length;
     console.log(`  ${String(n).padStart(5)}  ${(100 * n / total).toFixed(1).padStart(5)}%  ${String(us).padStart(2)}u  ${p}`);
   }
-  console.log('\n-- acciones (desde 2026-10-09)'); for (const [a, n] of top(acciones, 60)) console.log(`  ${String(n).padStart(5)}  ${a}`);
+  // `acciones` trae seis cosas distintas; se separan igual que admin/uso.html.
+  const { clase } = require('../../public/js/core/uso-auto.js');
+  const de = (c) => Object.fromEntries(Object.entries(acciones).filter(([a]) => clase(a) === c));
+  console.log('\n-- acciones puestas a mano (desde 2026-10-09)'); for (const [a, n] of top(de('accion'), 80)) console.log(`  ${String(n).padStart(5)}  ${a}`);
+  console.log('\n-- clics automáticos: clic.<pantalla>.<control> (desde 2026-12-09)'); for (const [a, n] of top(de('clic'), 150)) console.log(`  ${String(n).padStart(5)}  ${a.slice(5)}`);
+  console.log('\n-- errores de JavaScript: error.<pantalla>.<tipo> (desde 2026-12-09)'); for (const [a, n] of top(de('error'), 60)) console.log(`  ${String(n).padStart(5)}  ${a.slice(6)}`);
+  console.log('\n-- desde el teléfono, por pantalla (desde 2026-12-09)'); for (const [a, n] of top(de('movil'), 40)) console.log(`  ${String(n).padStart(5)}  ${a.slice(6)}`);
+  console.log('\n-- vistas por hora de Panamá (desde 2026-12-09)'); console.log('  ' + Object.entries(de('hora')).sort().map(([a, n]) => `${a.slice(5)}h:${n}`).join('  '));
+  console.log('\n-- carga de datos (delta, caché, pool completo): no son clics'); for (const [a, n] of top(de('salud'), 40)) console.log(`  ${String(n).padStart(5)}  ${a}`);
   console.log('\n-- dispositivos', JSON.stringify(dispositivos));
   console.log('\n-- orígenes (desde>hasta)'); for (const [o, n] of top(origenes, 40)) console.log(`  ${String(n).padStart(5)}  ${o}`);
   console.log('\n-- por usuario (rol · vistas · sus 6 páginas más vistas)');
   for (const [uid, pg] of Object.entries(porUsuario).sort((a, b) => Object.values(b[1]).reduce((s, n) => s + n, 0) - Object.values(a[1]).reduce((s, n) => s + n, 0))) {
     const u = usuarios.get(uid) || {}; const tot = Object.values(pg).reduce((s, n) => s + n, 0);
     console.log(`  ${(u.email || uid).padEnd(36)} ${(u.rol || '?').padEnd(18)} ${String(tot).padStart(4)}  ${top(pg, 6).map(([p, n]) => `${p}:${n}`).join('  ')}`);
-    const acc = porUsuarioAcc[uid]; if (acc) console.log(`  ${''.padEnd(36)} acciones: ${top(acc, 8).map(([a, n]) => `${a}:${n}`).join('  ')}`);
+    const acc = porUsuarioAcc[uid];
+    if (acc) {
+      const solo = (c) => Object.fromEntries(Object.entries(acc).filter(([a]) => clase(a) === c));
+      console.log(`  ${''.padEnd(36)} acciones: ${top(solo('accion'), 8).map(([a, n]) => `${a}:${n}`).join('  ')}`);
+      const clics = top(solo('clic'), 8); if (clics.length) console.log(`  ${''.padEnd(36)} clics:    ${clics.map(([a, n]) => `${a.slice(5)}:${n}`).join('  ')}`);
+    }
   }
 })().catch(e => { console.error(e); process.exit(1); });

@@ -72,7 +72,20 @@
         alguien abre una pantalla suma 1. En Almacén se cuenta la pestaña con la que se abrió.
         Desde el <strong>9 de octubre</strong> se cuentan también las acciones (verbos del Centro, su menú
         y la fila de la bandeja de órdenes), el dispositivo y de qué pantalla se llegó. Login ya no cuenta.
+        Desde el <strong>9 de diciembre</strong> se cuentan solos, en todas las pantallas, los botones que se
+        pulsan (por su nombre en el código, nunca lo que dice la fila ni lo que se escribe), los errores de
+        JavaScript, la pantalla que se abre desde el teléfono y la hora del día.
       </div>
+    </div>
+
+    <div class="uso-card" style="margin-bottom:var(--sp-4);">
+      <div style="display:flex; align-items:center; gap:var(--sp-3); flex-wrap:wrap; margin-bottom:var(--sp-2);">
+        <h3 style="margin:0;">Botones pulsados, por pantalla</h3>
+        <span class="spacer" style="flex:1;"></span>
+        <select id="selPantallaClics" class="form-input" style="width:auto; max-width:100%;"><option value="">Todas las pantallas</option></select>
+      </div>
+      <p class="ts" style="margin:0 0 8px;">Se cuenta solo: cada botón, pestaña, filtro o enlace con nombre. <code>sel:</code> es una lista desplegable que se cambió, <code>chk:</code> una casilla y <code>busca:</code> un buscador en el que se escribió (una vez por visita). Un botón que nunca aparece aquí es uno que nadie pulsa.</p>
+      <div id="usoClics"><div class="uso-vacio">Cargando…</div></div>
     </div>
 
     <div class="uso-grid" style="margin-bottom:var(--sp-4);">
@@ -94,9 +107,36 @@
       </div>
     </div>
 
+    <div class="uso-grid" style="margin-bottom:var(--sp-4);">
+      <div class="uso-card">
+        <h3>Páginas vistas por día</h3>
+        <div id="usoDias" class="uso-dias"></div>
+      </div>
+      <div class="uso-card">
+        <h3>Hora del día</h3>
+        <p class="ts" style="margin:0 0 8px;">Páginas vistas por hora de Panamá, de 0 a 23. Total de todos, sin usuario.</p>
+        <div id="usoHoras" class="uso-dias"></div>
+        <div id="usoHorasVacio" class="uso-vacio">Se cuenta desde el 9 de diciembre de 2026.</div>
+      </div>
+    </div>
+
+    <div class="uso-grid" style="margin-bottom:var(--sp-4);">
+      <div class="uso-card">
+        <h3>Errores de JavaScript</h3>
+        <p class="ts" style="margin:0 0 8px;">Errores que nadie atrapó, por pantalla. <code>js</code> es un error del código; lo demás es el código de una promesa rechazada (<code>permission-denied</code>, <code>unavailable</code>…). Hasta 3 por visita. No guarda el mensaje: dice dónde mirar.</p>
+        <div id="usoErrores"><div class="uso-vacio">Cargando…</div></div>
+      </div>
+      <div class="uso-card">
+        <h3>Desde el teléfono</h3>
+        <p class="ts" style="margin:0 0 8px;">Pantallas abiertas con 768 px de ancho o menos.</p>
+        <div id="usoMovil"><div class="uso-vacio">Cargando…</div></div>
+      </div>
+    </div>
+
     <div class="uso-card" style="margin-bottom:var(--sp-4);">
-      <h3>Páginas vistas por día</h3>
-      <div id="usoDias" class="uso-dias"></div>
+      <h3>Carga de datos</h3>
+      <p class="ts" style="margin:0 0 8px;">No son clics: es cómo llegaron los datos a la pantalla. <code>delta-ok</code> es la vía rápida (caché más lo que cambió); <code>conteo-no-cuadra</code>, <code>sin-cache</code> y <code>pool-completo</code> son las veces que tocó bajar todo.</p>
+      <div id="usoSalud"><div class="uso-vacio">Cargando…</div></div>
     </div>
 
     <div class="uso-card" style="margin-bottom:var(--sp-4);">

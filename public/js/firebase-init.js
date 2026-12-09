@@ -16,6 +16,7 @@ import { getAuth } from "firebase/auth";
 import { getFirestore, persistentLocalCache, persistentMultipleTabManager, getCountFromServer } from "firebase/firestore";
 import { getFunctions } from "firebase/functions";
 import { getStorage } from "firebase/storage";
+import "./core/uso-auto.js"; // window.UsoAuto: sondas automáticas de uso (se instalan abajo)
 
 // Puente: el namespace compat como global, igual que lo dejaba el <script> de gstatic.
 window.firebase = firebase;
@@ -157,12 +158,25 @@ window.Uso = {
       if (tab && /^[a-z-]{1,20}$/.test(tab)) slug += "#" + tab;
       const dia = diaPanama();
       const inc = firebase.firestore.FieldValue.increment(1);
+      const movil = window.innerWidth <= 768;
       const doc = {
         fecha: dia,
         paginas: { [slug]: inc },
         usuarios: { [u.uid]: { [slug]: inc } },
-        dispositivos: { [window.innerWidth <= 768 ? "movil" : "escritorio"]: inc },
+        dispositivos: { [movil ? "movil" : "escritorio"]: inc },
       };
+      // 2026-12-09 (auditoría de sondas), en la MISMA escritura de la vista:
+      // - acciones["hora.HH"]: a qué hora de Panamá se usa el app (total del
+      //   día, sin usuario: es para saber las horas pico, no para marcar
+      //   entrada y salida de nadie);
+      // - acciones["movil.<pantalla>"] (+ por usuario): `dispositivos` decía
+      //   cuánto se entra desde el teléfono, pero no quién ni a qué pantalla.
+      const hh = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Panama", hour: "2-digit", hourCycle: "h23" }).format(new Date());
+      doc.acciones = /^[0-9]{2}$/.test(hh) ? { [`hora.${hh}`]: inc } : {};
+      if (movil) {
+        doc.acciones[`movil.${slug}`] = inc;
+        doc.usuarios_acciones = { [u.uid]: { [`movil.${slug}`]: inc } };
+      }
       // Origen: solo pantallas propias (mismo origin) y distintas de la actual.
       // document.referrer no se altera dentro del app (referrer-policy por defecto).
       let ref = null;
@@ -174,6 +188,31 @@ window.Uso = {
       db.collection("uso_diario").doc(dia).set(doc, { merge: true }).catch(() => { /* telemetría: nunca estorba */ });
     } catch { /* sin datos de uso esta vez */ }
   });
+})();
+
+// Sondas automáticas (2026-12-09, js/core/uso-auto.js): en toda pantalla, cada
+// clic sobre un control con nombre suma acciones["clic.<pantalla>.<nombre>"],
+// y cada error de JavaScript sin atrapar, acciones["error.<pantalla>.<tipo>"].
+// Van al mismo documento y con la misma forma que Uso.accion (las reglas de
+// uso_diario no cambian); admin/uso.html los separa por el prefijo. Sin sesión
+// no cuenta nada: las páginas públicas (firma, verificación) quedan fuera.
+(function instalarSondasAutomaticas() {
+  try {
+    const sumar = (nombre) => {
+      try {
+        const u = firebase.auth().currentUser;
+        if (!u || !nombre) return;
+        const inc = firebase.firestore.FieldValue.increment(1);
+        db.collection("uso_diario").doc(diaPanama()).set({
+          fecha: diaPanama(),
+          acciones: { [nombre]: inc },
+          usuarios_acciones: { [u.uid]: { [nombre]: inc } },
+        }, { merge: true }).catch(() => { /* telemetría: nunca estorba */ });
+      } catch { /* sin datos de uso esta vez */ }
+    };
+    const pagina = slugDePagina(location.pathname);
+    if (pagina !== "login") window.UsoAuto?.instalar({ sumar, pagina });
+  } catch { /* sin sondas automáticas esta vez */ }
 })();
 
 // Handles modulares (misma app, misma sesión, misma caché que compat).
