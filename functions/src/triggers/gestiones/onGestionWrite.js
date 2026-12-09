@@ -26,6 +26,7 @@ const AP = require("../../lib/adendaPapel");
 const EA = require("../../lib/entregaAumento");
 const RC = require("../../domain/regularizacionCuentas");
 const RD = require("../../lib/reposicionDano");
+const ASF = require("../../lib/anexoSinFirmar");
 
 // Condiciones de cierre por tipo. Reemplazo/demo: las 4 del correo de Zuleika.
 // Baja (Ola 3): aprobación → derivación (fin de facturación aplicado y
@@ -2025,6 +2026,10 @@ module.exports = onDocumentWritten(
             ? `Asignación completa. El radio ${absorbida.entrante} entró en la orden ${absorbida.orden_id} en lugar del ${absorbida.saliente}: la orden aún no se había entregado, así que no se abre una OS aparte y el cliente firma una sola.${absorbida.regresa ? " La orden vuelve al técnico para programar el radio nuevo." : ""} Correo a Recepción con copia al vendedor y al taller.`
             : `Asignación completa. OS de programación ${ordenIds.join(", ")} creada(s); correo a Recepción con copia al vendedor.${preFirma ? " La firma del anexo corre en paralelo — la ENTREGA queda candada hasta que el cliente firme." : ""}`);
           await correoRecepcion(gid, gC, ordenIds, absorbida);
+          // Contrato que todavía no se firma (Zuleika, FETRATEDA 27-oct): el
+          // radio que salió en casa deja su lugar en el contrato al nuevo y se
+          // avisa que la copia enviada quedó vieja (lib/anexoSinFirmar).
+          if (gC.tipo === "reemplazo") await ASF.alAsignarReemplazo(gid, gC);
         }
       }
     } catch (e) {
@@ -2089,6 +2094,17 @@ module.exports = onDocumentWritten(
             await correoActivacionesCambioSerial(gid, gCS, r.aplicados);
             await G.registrarEvento(gid, "correo_correccion",
               "Corrección avisada a activaciones, con el vendedor y quien la pidió en copia.");
+            // La fila ya se reescribió; si el contrato no se ha firmado, la
+            // copia enviada (o el enlace) lista el serial equivocado.
+            const cidDe = new Map((gCS.items || []).map(it => [pool.normSerial(it.serial), it.contrato_doc_id || null]));
+            const porCid = new Map();
+            for (const x of nuevos.filter(a => a.via === "contrato")) {
+              const cid = cidDe.get(pool.normSerial(x.anterior));
+              if (!cid) continue;
+              if (!porCid.has(cid)) porCid.set(cid, []);
+              porCid.get(cid).push({ sale: x.anterior, entra: x.nuevo, modelo: x.modelo || "" });
+            }
+            for (const [cid, pares] of porCid) await ASF.alCambiarSeriales({ cid, pares, gid, filasHechas: true });
           }
           if (r.fallidos.length) {
             await G.registrarEvento(gid, "correccion_incompleta",
@@ -2206,6 +2222,20 @@ module.exports = onDocumentWritten(
               ? "El radio que salía vuelve al estante marcado «verificar físicamente»."
               : "El radio que salía vuelve al estante."));
           logger.info("[onGestionWrite] seriales de gestión corregidos", { gid, pares: r.aplicados.length, ordenes: r.ordenes });
+          // Reemplazo cuyo radio nuevo ya habíamos pasado al contrato sin
+          // firmar: la fila sigue al radio corregido.
+          if (pedido.g.tipo === "reemplazo") {
+            const cidDe = new Map((pedido.g.items || []).map(it => [pool.normSerial(it.serial_nuevo), it.contrato_doc_id || null]));
+            const porCid = new Map();
+            for (const a of r.aplicados) {
+              const cid = cidDe.get(pool.normSerial(a.anterior));
+              if (!cid) continue;
+              if (!porCid.has(cid)) porCid.set(cid, []);
+              porCid.get(cid).push({ sale: a.anterior, entra: a.nuevo,
+                modelo: a.modelo_nuevo || a.modelo || "", modelo_id: a.modelo_id_nuevo || a.modelo_id || null });
+            }
+            for (const [cid, pares] of porCid) await ASF.alCambiarSeriales({ cid, pares, gid });
+          }
         }
         if (r.fallidos.length) {
           await G.registrarEvento(gid, "correccion_incompleta",

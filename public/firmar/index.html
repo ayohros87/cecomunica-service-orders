@@ -74,7 +74,7 @@
     <div id="noValido" class="estado hidden">
       <div class="icono">🔒</div>
       <h2>Enlace no válido</h2>
-      <p class="nota">Este enlace de firma no existe o fue cancelado. Contacte a su asesor de C Comunica.</p>
+      <p class="nota" id="noValidoTxt">Este enlace de firma no existe o fue cancelado. Contacte a su asesor de C Comunica.</p>
     </div>
 
     <!-- Caducado (decisión 7, 1-oct-2026): a los 45 días sin firma la
@@ -240,7 +240,14 @@
         if (!snap.exists) { this.ver('noValido'); return; }
         const s = snap.data();
         this.doc = s;
-        if (s.estado === 'cancelado') { this.ver('noValido'); return; }
+        if (s.estado === 'cancelado') {
+          // Retirado porque cambiaron los radios antes de la firma
+          // (functions/src/lib/anexoSinFirmar.js): se dice por qué.
+          if (s.cancelado_motivo === 'seriales_cambiaron') {
+            document.getElementById('noValidoTxt').textContent = 'Los equipos de este contrato cambiaron y este enlace ya no corresponde. Su asesor de C Comunica le enviará un enlace nuevo con los equipos correctos.';
+          }
+          this.ver('noValido'); return;
+        }
         if (s.estado === 'caducado') {
           document.getElementById('cdContrato').textContent = s.titulo || `el contrato ${s.contrato_id || ''}`;
           this.ver('caducado'); return;

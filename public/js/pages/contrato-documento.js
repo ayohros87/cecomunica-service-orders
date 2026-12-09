@@ -363,6 +363,22 @@
     }
     $('tAnexoA').innerHTML = filasA.join('');
 
+    // Radios cambiados ANTES de la firma (Zuleika, FETRATEDA 27-oct): el
+    // sistema ya corrigió la lista (functions/src/lib/anexoSinFirmar.js) y
+    // este documento sale bien; lo que hay que decir es que la copia que se
+    // envió antes de esa fecha no sirve. Firmado o entregado, el aviso sobra.
+    const cambiosAnexo = Array.isArray(c.anexo_cambios) ? c.anexo_cambios : [];
+    if (!anexoFrozen && cambiosAnexo.length && c.estado === 'aprobado' && c.firmado !== true && !c.entrega_sin_firma) {
+      const ult = cambiosAnexo[cambiosAnexo.length - 1];
+      const fecha = ult.at_iso ? new Date(ult.at_iso).toLocaleDateString('es-PA', { day: '2-digit', month: 'long', year: 'numeric' }) : '';
+      const pares = cambiosAnexo.map((x) => `${esc(x.sale)} → ${esc(x.entra)}`).join(', ');
+      const av = $('avisoAnexoCambio');
+      av.style.display = 'block';
+      av.innerHTML = `<b>Los equipos de este contrato cambiaron antes de la firma</b>${fecha ? ` (${esc(fecha)})` : ''}: ${pares}.
+        Este documento ya lista los radios correctos. Si el cliente tiene una copia impresa o un enlace de firma
+        de antes de esa fecha, <b>no sirve</b>: imprime este y cámbiaselo${cambiosAnexo.some((x) => x.enlace_retirado) ? ', o genera un enlace nuevo desde la ficha (el anterior se retiró)' : ''}.`;
+    }
+
     // Un radio que ya estaba en CECOMUNICA cuando se entregó su reemplazo no
     // puede salir en un papel para firmar: se bloquea la impresión (también
     // Ctrl+P, por CSS) y se dice qué serial y a quién avisar. Solo en el

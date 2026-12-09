@@ -91,6 +91,9 @@ service cloud.firestore {
         // Entregado con la firma del contrato pendiente (onOrdenEntregada,
         // 2026-11-11): es lo que persigue al vendedor a diario.
         "entrega_sin_firma",
+        // Radios cambiados antes de la firma (lib/anexoSinFirmar, 2026-12-09):
+        // es lo que dice en el documento que la copia enviada ya no sirve.
+        "anexo_cambios",
         "os_count", "equipos_total", "tiene_os", "os_linked",
         "os_serials_preview", "os_has_equipos", "os_last_orden_id",
         "os_equipos_count_last", "os_dirty",
