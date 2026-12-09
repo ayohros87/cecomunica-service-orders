@@ -84,6 +84,16 @@
   // (la misma regla que js/domain/consolasContrato.js).
   const SERIAL_CONSOLA = "CONSOLA";
   const esConsola = (d) => String((d && d.serial) == null ? "" : d.serial).trim().toUpperCase() === SERIAL_CONSOLA;
+  // ¿De quién es esta solicitud: de quien crea las consolas, o de plataforma?
+  // Crear o cambiar una consola, y también desconectarla o reconectarla: todo
+  // lo que es SOLO de consolas va a la misma persona (Alberto, 2026-12-08:
+  // "desconectar consola debe venir a mí también"). Sale de la foto de los
+  // equipos, no de un campo guardado: vale para las que ya existían.
+  const paraConsolas = (s) => {
+    if (esDeConsola(s)) return true;
+    const eq = (s && Array.isArray(s.equipos)) ? s.equipos : [];
+    return eq.length > 0 && eq.every(esConsola);
+  };
 
   const ROLES_PIDE = ["administrador", "recepcion"];
   const ROLES_TALLER = ["tecnico", "tecnico_operativo", "jefe_taller"];
@@ -140,7 +150,7 @@
   }
   const esDeConsolas = (yo, config) => !!yo && !!correo(yo.email) && responsablesConsolas(config).includes(correo(yo.email));
   // ¿Puede esta persona atender (procesar, responder "no procede") ESTA solicitud?
-  const atiende = (s, yo, config) => (esDeConsola(s)
+  const atiende = (s, yo, config) => (paraConsolas(s)
     ? !!yo && (yo.rol === "administrador" || esDeConsolas(yo, config))
     : esPlataforma(yo, config));
 
@@ -229,6 +239,9 @@
       if (tipo === "consola_cambio" && !nota) errores.push("Escribe qué hay que cambiar en la consola.");
     } else if ((tipo === "crear" || tipo === "cambio") && consolas) {
       errores.push("Las consolas se piden aparte: márcalas solas y elige \"Crear consola\".");
+    } else if (OPUESTO[tipo] && consolas && consolas !== vivos.length) {
+      // Las atienden personas distintas: los radios, plataforma; las consolas, quien las crea.
+      errores.push(`Las consolas se ${tipo === "reconectar" ? "reconectan" : "desconectan"} en su propia solicitud: pide los radios por un lado y las consolas por otro.`);
     }
 
     const p = vivos[0] || {};
@@ -264,8 +277,9 @@
   function titulo(s) {
     const n = nEquipos(s);
     if (s && s.tipo === "cambio") return `Cambio en ${plural(n, "radio", "radios")}`;
-    if (s && s.tipo === "desconectar") return `Desconectar ${plural(n, "radio", "radios")}`;
-    if (s && s.tipo === "reconectar") return `Reconectar ${plural(n, "radio", "radios")}`;
+    const cosa = paraConsolas(s) ? plural(n, "consola", "consolas") : plural(n, "radio", "radios");
+    if (s && s.tipo === "desconectar") return `Desconectar ${cosa}`;
+    if (s && s.tipo === "reconectar") return `Reconectar ${cosa}`;
     if (s && s.tipo === "consola") return "Crear consola";
     if (s && s.tipo === "consola_cambio") return "Cambio en consola";
     return `Crear ${plural(n, "ID", "IDs")}`;
@@ -301,6 +315,11 @@
       const c = ((s && s.equipos) || [])[0] || {};
       return [c.radio_name || c.unit_id, g ? plural(g, "grupo", "grupos") : "sin grupos", servidores(s).join(" y ")].filter(Boolean).join(" · ");
     }
+    // Desconectar o reconectar consolas: cuáles son.
+    if (paraConsolas(s)) {
+      const nombres = ((s && s.equipos) || []).map((c) => c.radio_name || c.unit_id).filter(Boolean);
+      return [nombres.slice(0, 3).join(", ") + (nombres.length > 3 ? ` y ${nombres.length - 3} más` : ""), servidores(s).join(" y ")].filter(Boolean).join(" · ");
+    }
     // Desconectar o reconectar: el título ya dice cuántos, y los grupos no cuentan.
     if (!vaATaller(s)) return [modelo, servidores(s).join(" y ")].filter(Boolean).join(" · ");
     return [plural(n, "radio", "radios"), m.length === 1 ? m[0] : (m.length ? plural(m.length, "modelo", "modelos") : ""),
@@ -316,6 +335,7 @@
       if (s.estado === "procesada") return "Espera a Recepción: entrar a la consola y verificar";
       return "";
     }
+    if (paraConsolas(s) && s.estado === "pendiente") return "Espera a quien crea las consolas";
     if (s.estado === "pendiente") return "Espera a plataforma";
     if (s.estado === "devuelta") return "Espera a plataforma: Taller dice que no coincide";
     if (s.estado === "procesada") return "Espera a Taller: programar y verificar";
@@ -356,10 +376,11 @@
   // toca" cuando nadie atiende la plataforma: si no, su lista sería la de otro.)
   function meToca(s, yo, config) {
     if (!s || !yo) return false;
-    if (esDeConsola(s)) {
+    if (paraConsolas(s)) {
       if (DE_PLATAFORMA.includes(s.estado)) {
         return esDeConsolas(yo, config) || (yo.rol === "administrador" && !responsablesConsolas(config).length);
       }
+      if (s.estado === "procesada" && !esDeConsola(s)) return false;
       if (s.estado === "procesada") return yo.rol === "recepcion" || (!!yo.uid && !!s.pedida && s.pedida.por_uid === yo.uid);
       return false;
     }
@@ -473,7 +494,7 @@
       // Desconectar o reconectar: no hay taller que verifique. Queda hecha.
       const nota = texto(d.correccion && d.correccion.nota, 600);
       return { estado: "hecha", firmar: "procesada",
-        historial: { accion: s.tipo === "reconectar" ? "reconectados en plataforma" : "desconectados en plataforma", nota },
+        historial: { accion: `${s.tipo === "reconectar" ? "reconectad" : "desconectad"}${paraConsolas(s) ? "a" : "o"}s en plataforma`, nota },
         campos: { correccion: nota ? { nota, renombres: [] } : null } };
     }
     if (accion === "procesar") {
@@ -583,7 +604,7 @@
     const lineas = [resumen(s)];
     if (ref) lineas.push(ref);
     // A quién le toca atenderla.
-    const A = esDeConsola(s) ? "consolas" : "plataforma";
+    const A = paraConsolas(s) ? "consolas" : "plataforma";
 
     if (esDeConsola(s) && (paso === "pedida" || paso === "procesada" || paso === "devuelta")) {
       const cambio = s.tipo === "consola_cambio";
@@ -611,18 +632,20 @@
     if (!vaATaller(s) && (paso === "pedida" || paso === "hecha")) {
       const n = nEquipos(s);
       const re = s.tipo === "reconectar";
-      const cuantos = n === 1 ? "un radio" : `${n} radios`;
+      const con = paraConsolas(s);
+      const cuantos = con ? (n === 1 ? "una consola" : `${n} consolas`) : (n === 1 ? "un radio" : `${n} radios`);
       if (paso === "pedida") {
         if (s.nota) lineas.push(`${re ? "Nota" : "Motivo"}: ${s.nota}`);
-        return { para: ["plataforma"], cc: [], asunto: `${base}: ${re ? "reconectar" : "desconectar"} ${plural(n, "radio", "radios")}`,
+        return { para: [A], cc: [], asunto: `${base}: ${re ? "reconectar" : "desconectar"} ${con ? plural(n, "consola", "consolas") : plural(n, "radio", "radios")}`,
           intro: `${por} pide ${re ? "reconectar" : "desconectar"} ${cuantos} de ${cliente} en plataforma. Cuando esté, márcala como hecha en el app: eso le avisa a quien la pidió.`,
           lineas, tabla: true, cta };
       }
       const nota = s.correccion && s.correccion.nota;
       if (nota) lineas.push(`Nota de plataforma: ${nota}`);
-      const hecho = re ? (n === 1 ? "reconectado" : "reconectados") : (n === 1 ? "desconectado" : "desconectados");
+      const hecho = `${re ? "reconectad" : "desconectad"}${con ? "a" : "o"}${n === 1 ? "" : "s"}`;
+      const cuales = con ? (n === 1 ? "la consola" : `las ${n} consolas`) : (n === 1 ? "el radio" : `los ${n} radios`);
       return { para: ["pidio"], cc: [], asunto: `${base}: ${hecho} en plataforma`,
-        intro: `${por} ya ${re ? "reconectó" : "desconectó"} en plataforma ${n === 1 ? "el radio" : `los ${n} radios`} de ${cliente}.`,
+        intro: `${por} ya ${re ? "reconectó" : "desconectó"} en plataforma ${cuales} de ${cliente}.`,
         lineas, tabla: false, cta };
     }
     if (paso === "pedida") {
@@ -661,7 +684,7 @@
   const API = {
     ESTADOS, ABIERTAS, DE_PLATAFORMA, TIPOS, OPUESTO, ROLES_PIDE, ROLES_TALLER, MAX_EQUIPOS,
     vaATaller, cruzar, motivoCruce,
-    SERIAL_CONSOLA, CLAVE_MIN, CLAVE_MAX, esConsola, esDeConsola, seVerifica,
+    SERIAL_CONSOLA, CLAVE_MIN, CLAVE_MAX, esConsola, esDeConsola, paraConsolas, seVerifica,
     responsablesConsolas, esDeConsolas, atiende, puedeVerCredencial, credencial,
     texto, correo, serialNorm, clave, plural, grupos,
     responsables, esResponsable, esPlataforma, esTaller, puedePedir,

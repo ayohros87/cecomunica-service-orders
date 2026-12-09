@@ -79,7 +79,13 @@ test("R4 — las consolas van en su propia cola", () => {
 
   const c = R.correo({ ahora: AHORA, solicitudes: todas, baseUrl: "https://app", de: "consolas" });
   assert.equal(c.subject, "Consolas PoC · esperan 2 solicitudes (la más vieja, hace 5 días)");
-  assert.match(c.preheader, /^Estas 2 consolas siguen esperando a quien las crea; una la devolvió Recepción porque no coincide\./);
+  assert.match(c.preheader, /^Estas 2 solicitudes de consolas siguen esperando a quien las atiende; una la devolvió Recepción porque no coincide\./);
+  // Desconectar una consola también es de quien crea las consolas (2026-12-08).
+  const baja = s({ id: "c4", numero: "PL-0013", tipo: "desconectar", cliente_nombre: "MEDICINA LEGAL", equipos: [{ serial: "CONSOLA", unit_id: "MEDLEGAL1" }] });
+  assert.deepEqual(R.pendientes({ ahora: AHORA, solicitudes: [...todas, baja], de: "consolas" }).map((i) => [i.numero, i.que]).slice(-1), [["PL-0013", "Desconectar 1 consola"]]);
+  assert.deepEqual(R.pendientes({ ahora: AHORA, solicitudes: [...todas, baja] }).map((i) => i.numero), ["PL-0001"], "y no sale en la cola de plataforma");
+  const radios = s({ id: "s9", numero: "PL-0014", tipo: "desconectar", equipos: [{ serial: "24522A0601" }] });
+  assert.deepEqual(R.pendientes({ ahora: AHORA, solicitudes: [radios], de: "consolas" }), [], "la baja de radios sigue en la de plataforma");
   assert.equal(R.correo({ ahora: AHORA, solicitudes: [s()], baseUrl: "", de: "consolas" }), null);
   assert.equal(R.correo({ ahora: AHORA, solicitudes: todas, baseUrl: "" }).subject, "Plataforma PoC · espera 1 solicitud");
 });

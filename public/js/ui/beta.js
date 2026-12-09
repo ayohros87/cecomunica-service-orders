@@ -31,6 +31,12 @@
         hasta: '2027-01-31',
         nota: 'Módulo nuevo, en prueba (beta hasta el 31 de enero): si algo no cuadra, avísale a Alberto.',
       },
+      // Solicitudes a plataforma PoC (Alberto, 2026-12-08: "agrega el tab de
+      // beta también a plataforma").
+      plataforma_poc: {
+        hasta: '2027-01-31',
+        nota: 'Módulo nuevo, en prueba (beta hasta el 31 de enero): si algo no cuadra, avísale a Alberto.',
+      },
     },
 
     activa(clave, hoy = new Date()) {

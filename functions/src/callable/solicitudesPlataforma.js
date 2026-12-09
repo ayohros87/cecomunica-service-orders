@@ -120,6 +120,19 @@ function tablaEquipos(s) {
     </table>
     <p style="margin:8px 0;font:13px/1.5 Arial,sans-serif;"><b>${grupos.length ? `Grupos que debe ver (${grupos.length}):` : "Sin grupos en la Base PoC."}</b>${grupos.length ? `<br>${escapeHtml(grupos.join(", "))}` : ""}</p>`;
   }
+  // Desconectar o reconectar consolas: Unit ID, nombre y servidor.
+  if (P.paraConsolas(s)) {
+    return `
+    <table role="presentation" style="border-collapse:collapse;font:13px Arial,sans-serif;margin:8px 0 4px;">
+      <tr><th style="${th}">Unit ID</th><th style="${th}">Nombre de la consola</th><th style="${th}">Servidor</th></tr>
+      ${eq.map((e) => `<tr>
+      <td style="${td}white-space:nowrap;"><b>${escapeHtml(e.unit_id) || "—"}</b></td>
+      <td style="${td}">${escapeHtml(e.radio_name)}</td>
+      <td style="${td}">${escapeHtml(e.ip)}</td>
+    </tr>`).join("")}
+    </table>
+    ${resto > 0 ? `<p style="margin:4px 0 8px;font:13px Arial,sans-serif;color:#6b7280;">… y ${resto} más: la lista completa está en el app.</p>` : ""}`;
+  }
   // Desconectar o reconectar: lo que plataforma necesita es el Unit ID y el
   // nombre; el SIM va de referencia. Los grupos no cuentan.
   if (!P.vaATaller(s)) {
@@ -216,8 +229,12 @@ async function pedir(actor, d, { sistema = false } = {}) {
     if (snaps.some((s) => !s.exists)) throw new HttpsError("not-found", "Uno de los radios ya no está en la Base PoC. Recarga la lista.");
     let devices = snaps.map((s) => ({ id: s.id, ...s.data() }));
 
-    // Lo que plataforma todavía no ha atendido no se pide dos veces.
-    const abSnap = await tx.get(col().where("abierta", "==", true));
+    // Lo que plataforma todavía no ha atendido no se pide dos veces. Se leen
+    // solo las que esperan a plataforma: las "procesadas" que el taller no ha
+    // verificado no chocan con nada y son las que se acumulan con los meses
+    // (leerlas todas dentro de la transacción hacía cada pedido más lento y
+    // lo hacía reintentar cada vez que alguien verificaba otra).
+    const abSnap = await tx.get(col().where("estado", "in", P.DE_PLATAFORMA));
     const abiertas = abSnap.docs.map((a) => ({ id: a.id, ...a.data() }));
     let cruce = { saltar: [], cancelar: [], ya: [], parciales: [] };
     if (deCruce) {
@@ -262,7 +279,8 @@ async function pedir(actor, d, { sistema = false } = {}) {
       return { nueva: null, canceladas, ya: cruce.ya };
     }
 
-    const ojo = cruce.parciales.map((p) => `Ojo: ${p.n === 1 ? "un radio sigue" : `${p.n} radios siguen`} en ${p.numero}, sin atender.`);
+    const cosas = devices.length && devices.every(P.esConsola) ? ["una consola sigue", "consolas siguen"] : ["un radio sigue", "radios siguen"];
+    const ojo = cruce.parciales.map((p) => `Ojo: ${p.n === 1 ? cosas[0] : `${p.n} ${cosas[1]}`} en ${p.numero}, sin atender.`);
     const { errores, doc } = P.armar({
       tipo, nota: [P.texto(d.nota, 600), ...ojo].filter(Boolean).join(" · "),
       ...(sistema ? { sistema: true, gestion_id: d.gestion_id, origen: d.origen } : {}),

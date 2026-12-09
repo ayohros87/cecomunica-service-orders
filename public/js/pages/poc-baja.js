@@ -361,9 +361,12 @@ window.PocBaja = {
     const out = { numeros: [], canceladas: [], ya: [], fallos: 0 };
     if (!window.PlataformaService) { out.fallos = 1; return out; }
     const tope = window.SolicitudPlataforma?.MAX_EQUIPOS || 200;
+    // Las consolas van en su propia solicitud: las atiende quien las crea,
+    // no plataforma (2026-12-08).
+    const esConsola = window.SolicitudPlataforma?.esConsola || (() => false);
     const porCliente = new Map();
     for (const d of radios) {
-      const k = d.cliente_id || `n:${String(PocState.nombreClienteDe(d) || '').trim().toLowerCase()}`;
+      const k = (d.cliente_id || `n:${String(PocState.nombreClienteDe(d) || '').trim().toLowerCase()}`) + (esConsola(d) ? '|consola' : '');
       if (!porCliente.has(k)) porCliente.set(k, []);
       porCliente.get(k).push(d.id);
     }

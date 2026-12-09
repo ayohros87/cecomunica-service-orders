@@ -385,7 +385,7 @@ test("P12 — pedir una consola: aparte de los radios, una por solicitud", () =>
   // Una consola no se cuela en un pedido de radios (iría a plataforma y al taller).
   assert.match(P.armar({ tipo: "crear" }, [dev(1), consola()]).errores.join(" "), /Las consolas se piden aparte/);
   assert.match(P.armar({ tipo: "cambio", nota: "x" }, [consola()]).errores.join(" "), /Las consolas se piden aparte/);
-  // Desconectarla sí va como cualquier equipo.
+  // Desconectarla se pide como cualquier equipo (a quién le llega: P15).
   assert.deepEqual(P.armar({ tipo: "desconectar" }, [consola()]).errores, []);
   // La hoja de programación de una orden no la toma, y no se cruza con bajas.
   assert.equal(P.hojaPorSerial([solCon()]).size, 0);
@@ -447,6 +447,64 @@ test("P13 — consola: quién la atiende, quién la verifica, a quién le toca",
   assert.deepEqual(P.aviso("cancelada", sol(), "Brenda").para, ["plataforma"], "las de radios siguen yendo a plataforma");
   assert.equal(P.aviso("pedida", solCon({ tipo: "consola_cambio", nota: "agregar ML-MORGUE" }), "Brenda").asunto, "PL-0020 · MEDICINA LEGAL: cambio en la consola");
   assert.deepEqual(P.responsablesConsolas({ plataforma_consolas: "alberto@empresa.com" }), [], "una lista mal guardada no habilita a nadie");
+});
+
+// Alberto, 2026-12-08: "desconectar consola debe venir a mí también". Todo lo
+// que es SOLO de consolas es de quien las crea, no de quien atiende la plataforma.
+test("P15 — desconectar o reconectar una consola: a quien crea las consolas", () => {
+  const firma = { id: "s30", numero: "PL-0030", estado: "pendiente", abierta: true, vueltas: 0, pedida: { por_uid: "bre", por_nombre: "Brenda Martinez" } };
+  const con2 = consola({ id: "con2", unit_id: "MEDLEGAL2", radio_name: "CONSOLA MORGUE" });
+  const d = { ...firma, ...P.armar({ tipo: "desconectar", nota: "Falta de pago" }, [consola(), con2]).doc };
+  assert.equal(P.esDeConsola(d), false, "no es una solicitud de crear o cambiar consola");
+  assert.equal(P.paraConsolas(d), true);
+  assert.equal(P.paraConsolas(solCon()), true);
+  assert.equal(P.paraConsolas(desc()), false, "la de radios sigue siendo de plataforma");
+  assert.equal(P.paraConsolas({ tipo: "desconectar", equipos: [] }), false);
+  assert.equal(P.titulo(d), "Desconectar 2 consolas");
+  assert.equal(P.titulo({ ...d, tipo: "reconectar", equipos: d.equipos.slice(0, 1) }), "Reconectar 1 consola");
+  assert.equal(P.resumen(d), "CONSOLA MED. LEGAL, CONSOLA MORGUE · gob.cecomunica.net");
+  assert.equal(P.esperaA(d), "Espera a quien crea las consolas");
+
+  // La atiende quien crea las consolas (o administración). Victor, que atiende la plataforma, no.
+  assert.deepEqual(P.acciones(d, { ...marcos, email: "alberto@empresa.com" }, cfgCon), ["procesar", "no_procede"]);
+  assert.deepEqual(P.acciones(d, victor, cfgCon), ["cancelar"], "Victor es recepción: la puede cancelar, no atender");
+  assert.deepEqual(P.acciones(d, { ...victor, rol: "tecnico" }, cfgCon), []);
+  assert.equal(P.meToca(d, alberto, cfgCon), true);
+  assert.equal(P.meToca(d, victor, cfgCon), false);
+  assert.equal(P.meToca(d, zuleika, cfgCon), false);
+  assert.equal(P.meToca(d, zuleika, cfg), true, "sin lista de consolas, es de administración");
+  // …y la de radios no cambió de dueño.
+  assert.equal(P.meToca(desc(), victor, cfgCon), true);
+  assert.equal(P.meToca(desc(), alberto, cfgCon), false);
+
+  // Queda hecha, sin verificación; el historial habla de consolas.
+  const m = P.mover(d, "procesar", {}, alberto, cfgCon);
+  assert.equal(m.estado, "hecha");
+  assert.equal(m.historial.accion, "desconectadas en plataforma");
+  assert.equal(P.mover(desc(), "procesar", {}, victor, cfgCon).historial.accion, "desconectados en plataforma");
+  assert.equal(P.meToca({ ...d, estado: "hecha" }, brenda, cfgCon), false);
+
+  // Los avisos: a "consolas", y dicen consola, no radio.
+  let a = P.aviso("pedida", d, "Brenda");
+  assert.deepEqual(a.para, ["consolas"]);
+  assert.equal(a.asunto, "PL-0030 · MEDICINA LEGAL: desconectar 2 consolas");
+  assert.match(a.intro, /pide desconectar 2 consolas de MEDICINA LEGAL/);
+  assert.ok(a.lineas.includes("Motivo: Falta de pago"));
+  a = P.aviso("hecha", { ...d, estado: "hecha" }, "Alberto");
+  assert.deepEqual(a.para, ["pidio"]);
+  assert.equal(a.asunto, "PL-0030 · MEDICINA LEGAL: desconectadas en plataforma");
+  assert.match(a.intro, /ya desconectó en plataforma las 2 consolas de MEDICINA LEGAL/);
+  assert.deepEqual(P.aviso("cancelada", d, "Brenda").para, ["consolas"]);
+  const r1 = { ...d, tipo: "reconectar", equipos: d.equipos.slice(0, 1) };
+  assert.equal(P.aviso("pedida", r1, "Brenda").asunto, "PL-0030 · MEDICINA LEGAL: reconectar 1 consola");
+  assert.equal(P.aviso("hecha", r1, "Alberto").asunto, "PL-0030 · MEDICINA LEGAL: reconectada en plataforma");
+  assert.deepEqual(P.aviso("pedida", desc(), "Brenda").para, ["plataforma"], "los radios siguen yendo a plataforma");
+
+  // Radios y consolas no van en la misma solicitud: las atienden personas distintas.
+  assert.match(P.armar({ tipo: "desconectar" }, [dev(1, { cliente_nombre: "MEDICINA LEGAL" }), consola()]).errores.join(" "), /Las consolas se desconectan en su propia solicitud/);
+  assert.match(P.armar({ tipo: "reconectar" }, [dev(1, { cliente_nombre: "MEDICINA LEGAL" }), consola()]).errores.join(" "), /Las consolas se reconectan en su propia solicitud/);
+  // Reconectar antes de que se atienda la desconexión la cancela, igual que con los radios.
+  assert.deepEqual(P.cruzar("reconectar", ["con1", "con2"], [d]).cancelar.map((x) => x.numero), ["PL-0030"]);
 });
 
 test("P14 — consola: la credencial", () => {

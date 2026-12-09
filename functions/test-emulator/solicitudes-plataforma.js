@@ -583,8 +583,54 @@ async function reglas() {
   assert.equal(con.credencial, undefined);
   await rechaza(llamarC(BRENDA, "ver_consola", { id: conCambio.id }), "not-found", /todavía no tiene usuario y clave/);
   await llamarC(BRENDA, "verificar", { id: conCambio.id });
-  await db.collection("empresa").doc("config").set({ plataforma_responsables: ["Victor@Empresa.com"] });
   ok("consola: con lista, le llega a quien las crea, con su propio recordatorio; un cambio no exige credencial");
+
+  // Desconectar o reconectar una consola también es de quien las crea, no de
+  // plataforma (Alberto, 2026-12-08: "desconectar consola debe venir a mí también").
+  await vaciarCorreos();
+  await db.collection("poc_devices").doc("d-mix").set(dev(60));
+  await rechaza(llamarC(BRENDA, "pedir", { tipo: "desconectar", device_ids: ["d-mix", "con-1"] }), "invalid-argument", /Las consolas se desconectan en su propia solicitud/);
+  const conBaja = await llamarC(BRENDA, "pedir", { tipo: "desconectar", device_ids: ["con-1"], nota: "Falta de pago" });
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.equal(q[0].to, "taller@empresa.com", "a quien crea las consolas, no a quien atiende la plataforma");
+  assert.match(q[0].subject, /INSTITUTO PANAMENO DE DEPORTES: desconectar 1 consola$/);
+  assert.match(q[0].bodyContent, /Nombre de la consola/);
+  assert.doesNotMatch(q[0].bodyContent, />CONSOLA</, 'el "serial" CONSOLA no sale como si fuera un serial');
+  await rechaza(llamarC(VICTOR, "procesar", { id: conBaja.id }), "failed-precondition", /no te toca/);
+  // En el recordatorio sale en la cola de consolas, no en la de plataforma.
+  await vaciarCorreos();
+  await correr(new Date(Date.now() + 3 * 86400000));
+  q = (await db.collection("mail_queue").get()).docs.map((d) => d.data());
+  assert.match(q.find((m) => m.meta.cola === "consolas").bodyContent, new RegExp(conBaja.numero));
+  assert.doesNotMatch((q.find((m) => m.meta.cola === "plataforma") || { bodyContent: "" }).bodyContent, new RegExp(conBaja.numero));
+  await vaciarCorreos();
+  await llamarC(SOLANGEL, "procesar", { id: conBaja.id });
+  con = await sol(conBaja.id);
+  assert.equal(con.estado, "hecha");
+  assert.equal(con.abierta, false);
+  assert.equal(con.historial.at(-1).accion, "desconectadas en plataforma");
+  q = await correos();
+  assert.equal(q[0].to, "recepcion@empresa.com");
+  assert.match(q[0].subject, /desconectada en plataforma$/);
+  // Reconectarla, y arrepentirse antes de que la atiendan: se cancela sola, y el aviso va a consolas.
+  const conRec = await llamarC(BRENDA, "pedir", { tipo: "reconectar", device_ids: ["con-1"] });
+  await vaciarCorreos();
+  const conOtraVez = await llamarC(BRENDA, "pedir", { tipo: "desconectar", device_ids: ["con-1"], nota: "Falta de pago" });
+  assert.equal(conOtraVez.numero, null);
+  assert.deepEqual(conOtraVez.canceladas, [conRec.numero]);
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.equal(q[0].to, "taller@empresa.com");
+  assert.match(q[0].subject, /cancelada, ya no hay que hacerla$/);
+  // Los radios siguen yendo a plataforma.
+  await vaciarCorreos();
+  const radBaja = await llamarC(BRENDA, "pedir", { tipo: "desconectar", device_ids: ["d-mix"], nota: "Falta de pago" });
+  q = await correos();
+  assert.equal(q[0].to, "victor@empresa.com");
+  await llamarC(BRENDA, "cancelar", { id: radBaja.id, motivo: "prueba" });
+  await db.collection("empresa").doc("config").set({ plataforma_responsables: ["Victor@Empresa.com"] });
+  ok("consola: desconectarla o reconectarla le llega a quien crea las consolas, con su recordatorio; no se mezcla con radios");
 
   // ── Las reglas ──
   await reglas();

@@ -91,7 +91,7 @@ window.MODULOS = (() => {
         subtitulo: 'Radios, SIM, IP, grupos y notas', tecla: 'P',
         keywords: 'poc base datos radios sim ip gps grupos' },
       { id: 'plataforma',  label: 'Plataforma PoC',    icon: 'network',     href: '/POC/plataforma.html',
-        subtitulo: 'IDs por crear y lo que falta verificar',
+        subtitulo: 'IDs por crear y lo que falta verificar', beta: 'plataforma_poc',
         keywords: 'plataforma poc ids crear id unit grupos servidor walkiefleet programacion verificar procesado solicitud' },
       { id: 'vendedores',  label: 'Preparar lote (Ventas)', icon: 'briefcase', href: '/POC/vendedores-batch.html',
         subtitulo: 'Prepara el archivo que recepción carga', tecla: 'V',

@@ -372,7 +372,7 @@ await pulsar(p, 'ok');
 ok(await esperarToast(p, 'PL-0003 hecha'), 'marcarla hecha avisa que se le avisó a quien la pidió');
 await s.quieto(1500);
 d = await sol(BAJA2.id);
-ok(d.estado === 'hecha' && d.abierta === false && /Victor/.test(d.procesada?.por_nombre || '') && d.correccion?.nota === 'Listo', 'queda hecha y cerrada, sin pasar por el taller');
+ok(d.estado === 'hecha' && d.abierta === false && /Victor/.test(d.procesada?.por_nombre || '') && d.correccion?.nota === 'Listo', `queda hecha y cerrada, sin pasar por el taller (${d.estado} · ${d.procesada?.por_nombre} · nota "${d.correccion?.nota ?? ''}")`);
 m = (await correos(BAJA2.id)).filter(x => x.meta.aviso === 'hecha');
 ok(m.length === 1 && /cecrecep/.test(m[0].to) && !/marcos|solangel/.test(m[0].to) && /desconectados en plataforma/.test(m[0].subject), `el aviso le llega a quien la pidió, no al taller (${m[0]?.subject})`);
 txt = (await s.texto('.pl-wrap')).replace(/\n/g, ' ');
@@ -516,6 +516,59 @@ await s.ir(`/POC/plataforma.html?s=${CON}`, { esperar: 2500 });
 txt = (await s.texto('.pl-wrap')).replace(/\n/g, ' ');
 ok(/Los ve quien pidió la consola, quien la creó y administración/.test(txt) && !(await p.$('[data-pl-cred-ver]')), 'quien no la pidió no tiene el botón de ver la clave');
 await s.cerrar();
+
+// ── 7. Desconectar una consola: a quien crea las consolas, no a plataforma ──
+// (Alberto, 2026-12-08: "desconectar consola debe venir a mí también".) Y el chip Beta.
+s = await abrir({ email: USUARIOS.recepcion, carpeta: 'plataforma' }); p = s.page;
+await s.ir('/POC/plataforma.html', { esperar: 2500 });
+await apuntar(s);
+ok(await p.evaluate(() => /beta/i.test(document.querySelector('.app-topbar-title .beta-chip')?.textContent || '')), 'Plataforma PoC lleva el chip "Beta" en el título');
+await p.evaluate((dv) => { PlataformaUI.pedir([dv], { tipo: 'desconectar' }); }, { id: cdev.id, ...JSON.parse(JSON.stringify(cdev.data())) });
+await p.waitForSelector('.modal-backdrop.open input[name="plTipo"][value="desconectar"]', { timeout: 8000 });
+txt = (await hoja(p)).replace(/\s+/g, ' ');
+ok(await p.evaluate(() => document.querySelector('.modal-backdrop.open input[name="plTipo"]:checked')?.value === 'desconectar')
+  && /Quien crea las consolas recibe el aviso \(no plataforma\)/.test(txt), 'al pedir desconectar una consola, el diálogo dice que le llega a quien crea las consolas');
+await p.type('#plPedNota', 'prueba emulador');
+await pulsar(p, 'ok');
+ok(await esperarToast(p, 'Pedido a plataforma: PL-'), 'Recepción pide desconectar la consola');
+await s.quieto(1200);
+const qd = await db.collection('solicitudes_plataforma').where('tipo', '==', 'desconectar').where('device_ids', 'array-contains', cdev.id).get();
+const DES = qd.docs[0]?.id;
+d = qd.docs[0]?.data() || {};
+m = (await correos(DES)).filter(x => x.meta.aviso === 'pedida');
+ok(qd.size === 1 && m.length === 1 && m[0].to === USUARIOS.admin && /desconectar 1 consola$/.test(m[0].subject) && /Nombre de la consola/.test(m[0].bodyContent),
+  `el aviso de la desconexión le llega a quien crea las consolas, no a quien atiende la plataforma (${m[0]?.to} · ${m[0]?.subject})`);
+sinErrores(s, 'Consola (pedir desconexión)');
+await s.cerrar();
+
+s = await abrir({ email: VICTOR, carpeta: 'plataforma' }); p = s.page;
+await s.ir(`/POC/plataforma.html?s=${DES}`, { esperar: 2500 });
+txt = (await s.texto('.pl-wrap')).replace(/\n/g, ' ');
+ok(/Desconectar 1 consola/i.test(txt) && /Espera a quien crea las consolas/.test(txt) && !(await p.$(`[data-pl-accion="procesar"][data-pl-id="${DES}"]`)),
+  'quien atiende la plataforma la ve, pero no le toca ni la puede marcar');
+await s.cerrar();
+
+s = await abrir({ email: USUARIOS.admin, carpeta: 'plataforma' }); p = s.page;
+await s.ir(`/POC/plataforma.html?s=${DES}`, { esperar: 2500 });
+await apuntar(s);
+txt = (await s.texto('.pl-wrap')).replace(/\n/g, ' ');
+ok(/Me tocan\s*1/.test(txt) && /Consolas \(1\)/i.test(txt), 'a quien crea las consolas le sale en "Me tocan"');
+await p.click(`[data-pl-accion="procesar"][data-pl-id="${DES}"]`);
+await p.waitForSelector('.modal-backdrop.open #plHechaNota', { timeout: 8000 });
+ok(/desconectaste en plataforma la consola/.test((await hoja(p)).replace(/\s+/g, ' ')), 'el diálogo de "hecha" habla de la consola, no de un radio');
+await pulsar(p, 'ok');
+ok(await esperarToast(p, `${d.numero} hecha`), 'quien crea las consolas la marca hecha');
+await s.quieto(1200);
+d = await sol(DES);
+m = (await correos(DES)).filter(x => x.meta.aviso === 'hecha');
+ok(d.estado === 'hecha' && d.abierta === false && m.length === 1 && m[0].to === USUARIOS.recepcion && /desconectada en plataforma$/.test(m[0].subject),
+  'queda hecha y quien la pidió recibe el aviso');
+sinErrores(s, 'Consola (desconexión)');
+await foto(s, '14-consola-desconectada');
+await s.ir('/index.html', { esperar: 2500 });
+ok(await p.evaluate(() => [...document.querySelectorAll('.beta-chip')].some(c => /Plataforma PoC/i.test(c.closest('a, .home-card, li, div')?.textContent || ''))), 'la tarjeta de Plataforma PoC en el inicio lleva el chip "Beta"');
+await s.cerrar();
+await db.collection('solicitudes_plataforma').doc(DES).delete();
 
 await limpiarConsola();
 for (const x of (await db.collection('solicitudes_plataforma').where('tipo', '==', 'consola').get()).docs) await x.ref.delete();

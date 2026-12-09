@@ -62,7 +62,7 @@ window.PlataformaUI = (() => {
     if (max && total > max) eq = eq.slice(0, max);
     // Una consola (o varias, al pedirlas): Unit ID, nombre y servidor. Los
     // grupos van en su bloque.
-    if (P().esDeConsola(s) || (eq.length && eq.every(e => P().esConsola(e)))) {
+    if (P().paraConsolas(s) || (eq.length && eq.every(e => P().esConsola(e)))) {
       const h = (t) => `<span role="columnheader">${t}</span>`;
       const c = (x, cls = '') => `<span role="cell"${cls ? ` class="${cls}"` : ''}>${x}</span>`;
       return `<div class="pl-tabla-wrap"><div class="pl-tabla" role="table" style="--pl-cols:minmax(90px,1fr) minmax(140px,1.8fr) minmax(130px,1.4fr)">
@@ -221,7 +221,7 @@ window.PlataformaUI = (() => {
       </div>` : ''}
       ${credencialHtml(s, yo, cfg)}
       <div class="pl-bloque">
-        <div class="pl-bloque-t"><span>${consola ? 'Consola' : `Radios (${(s.equipos || []).length})`}</span>
+        <div class="pl-bloque-t"><span>${consola ? 'Consola' : P().paraConsolas(s) ? `Consolas (${(s.equipos || []).length})` : `Radios (${(s.equipos || []).length})`}</span>
           <button type="button" class="pl-link" data-pl-copiar="tabla" data-pl-id="${esc(s.id)}"><i data-lucide="copy"></i> Copiar la tabla</button></div>
         ${equiposHtml(s)}
       </div>
@@ -234,7 +234,7 @@ window.PlataformaUI = (() => {
   async function copiar(que, s) {
     let txt = '';
     if (que === 'grupos') txt = P().gruposDe(s).join('\n');
-    else if (P().esDeConsola(s)) {
+    else if (P().paraConsolas(s)) {
       txt = ['Unit ID\tNombre\tServidor\tGrupos',
         ...(s.equipos || []).map(e => [e.unit_id, e.radio_name, e.ip, (e.grupos || []).join(', ')].join('\t'))].join('\n');
     } else if (!P().vaATaller(s)) {
@@ -260,10 +260,13 @@ window.PlataformaUI = (() => {
   async function hecha(s) {
     const n = (s.equipos || []).length;
     const re = s.tipo === 'reconectar';
+    const cuales = P().paraConsolas(s)
+      ? (n === 1 ? 'la consola' : `las <b>${n}</b> consolas`)
+      : (n === 1 ? 'el radio' : `los <b>${n}</b> radios`);
     return Modal.sheet({
       title: 'Marcar como hecha', icon: 'check', size: 'sm',
       html: `<div class="pl-dlg">${cabecera(s)}
-        <p class="pl-dlg-txt">Confirmas que ya <b>${re ? 'reconectaste' : 'desconectaste'}</b> en plataforma ${n === 1 ? 'el radio' : `los <b>${n}</b> radios`}. Quien la pidió recibe el aviso.</p>
+        <p class="pl-dlg-txt">Confirmas que ya <b>${re ? 'reconectaste' : 'desconectaste'}</b> en plataforma ${cuales}. Quien la pidió recibe el aviso.</p>
         <label class="form-label" for="plHechaNota">Nota <span class="optional">opcional</span></label>
         <textarea class="form-textarea" id="plHechaNota" rows="2" maxlength="600" placeholder="Ej.: dos ya estaban desconectados"></textarea></div>`,
       buttons: [{ action: 'no', label: 'Todavía no' }, { action: 'ok', label: 'Marcar hecha', icon: 'check', primary: true }],
@@ -523,8 +526,8 @@ window.PlataformaUI = (() => {
     const AYUDA = {
       consola: 'Quien crea las consolas recibe el aviso. Al marcarla deja el usuario y la clave en la solicitud (no por correo): los ves tú desde ahí, entras a la consola y confirmas que ve los grupos.',
       consola_cambio: 'Quien crea las consolas recibe el aviso. Cuando lo marque, entras a la consola y confirmas que quedó.',
-      desconectar: 'Plataforma recibe el aviso. Cuando la marque hecha, te llega el aviso a ti.',
-      reconectar: 'Plataforma recibe el aviso. Cuando la marque hecha, te llega el aviso a ti.',
+      desconectar: 'Quien crea las consolas recibe el aviso (no plataforma). Cuando la marque hecha, te llega el aviso a ti.',
+      reconectar: 'Quien crea las consolas recibe el aviso (no plataforma). Cuando la marque hecha, te llega el aviso a ti.',
     };
     return Modal.sheet({
       title: 'Pedir a plataforma', icon: 'send', size: 'lg',
