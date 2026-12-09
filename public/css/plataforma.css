@@ -145,3 +145,23 @@
   .pl-cred-clave { flex-wrap: wrap; }
   .pl-cred-clave .form-input { flex-basis: 100%; }
 }
+
+/* ── "Pedir a plataforma" es nuevo (Base PoC, mientras dure la beta) ───────
+   La marca en el botón y la tarjeta que explica cómo funciona al pasar el
+   cursor. Mismo color que el chip "Beta" (js/ui/beta.js). */
+.btn.pl-btn-nuevo { border-color: #C4B5FD; }
+.pl-nuevo {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1.5;
+  background: #EDE9FE; color: #5B21B6; border: 1px solid #C4B5FD;
+}
+.pl-como {
+  position: fixed; z-index: 9999; width: min(370px, calc(100vw - 16px)); pointer-events: none;
+  background: #fff; border: 1px solid #DDD6FE; border-radius: 10px; box-shadow: 0 10px 25px rgba(0, 0, 0, .14);
+  padding: 12px 14px; font-size: 13px; line-height: 1.45; color: var(--fg-1, #0E1418); text-align: left;
+}
+.pl-como-t { margin: 0; font-weight: 700; color: #5B21B6; }
+.pl-como-sub { margin: 2px 0 8px; font-size: 12px; color: var(--fg-3, #6B7884); }
+.pl-como ol { margin: 0 0 8px; padding-left: 18px; }
+.pl-como li { margin: 4px 0; }
+.pl-como-pie { margin: 0; padding-top: 8px; border-top: 1px solid #EEF2F6; font-size: 12px; color: var(--fg-3, #6B7884); }

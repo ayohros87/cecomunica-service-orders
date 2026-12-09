@@ -20,6 +20,27 @@ window.PlataformaUI = (() => {
   const fallo = (e) => { console.error('[plataforma]', e); aviso(e?.message || 'No se pudo guardar.', 'bad'); };
   const ms = (t) => (t?.toMillis ? t.toMillis() : (t instanceof Date ? t.getTime() : (t?.seconds ? t.seconds * 1000 : 0)));
 
+  // ── Sondas de uso (2026-12-09) ──────────────────────────────────────────
+  // Cada clic que importa suma 1 en uso_diario.acciones (window.Uso, de
+  // firebase-init) y se lee en admin/uso.html, como en el resto del app.
+  // Todas empiezan por "plataforma."; `origen` dice desde dónde: base (Base
+  // PoC), lote (hoja "Lote guardado"), bandeja (Plataforma PoC) u orden (la
+  // hoja de programación). Un botón que abre un diálogo deja DOS sondas: el
+  // clic y, si llegó al servidor, la misma con ":ok"; la resta son los
+  // diálogos que se cerraron sin hacer nada.
+  //   <origen>.pedir                 abrió "Pedir a plataforma"
+  //   <origen>.pedir-<tipo>:ok       nació la solicitud (:ya = ya estaba pedida)
+  //   lote.sin-pedir                 salió de "Lote guardado" sin pedir
+  //   auto.<tipo>  ·  auto.<tipo>:no la baja, la reconexión o la consola nueva
+  //                                  la pidieron al guardar · desmarcó la casilla
+  //   <origen>.<accion>  ·  …:ok     procesar, verificar, devolver, no_procede, cancelar
+  //   <origen>.copiar-tabla · -grupos
+  //   bandeja.filtro.<id> · bandeja.abrir · bandeja.buscar · bandeja.desde-correo
+  //   orden.hoja                     una orden mostró su hoja de programación
+  //   base.como-funciona             vio la tarjeta "cómo funciona" del botón nuevo
+  //   ver-consola · consola.copiar-usuario · consola.copiar-clave · consola.generar
+  const uso = (slug) => { try { window.Uso?.accion(`plataforma.${slug}`); } catch (_) { /* telemetría: nunca estorba */ } };
+
   function fecha(t) {
     const m = ms(t);
     if (!m) return '';
@@ -190,12 +211,13 @@ window.PlataformaUI = (() => {
       const cp = e.target.closest('[data-pl-cred-copiar]');
       if (!cp) return;
       const que = cp.dataset.plCredCopiar === 'u' ? 'Usuario' : 'Clave';
+      uso(`consola.copiar-${que.toLowerCase()}`);
       try {
         await navigator.clipboard.writeText(cp.dataset.plCredCopiar === 'u' ? r.usuario : r.clave);
         aviso(`${que} ${que === 'Clave' ? 'copiada' : 'copiado'}.`);
       } catch (err) { aviso('El navegador no dejó copiar. Selecciónalo y cópialo a mano.', 'warn'); }
     };
-    if (window.Uso) Uso.accion('plataforma.ver-consola');
+    uso('ver-consola');
   }
 
   // La solicitud completa (bandeja).
@@ -328,7 +350,7 @@ window.PlataformaUI = (() => {
       onMount: (root) => {
         root.addEventListener('click', async (e) => {
           const clave = root.querySelector('#plConClave');
-          if (e.target.closest('[data-pl-con-generar]')) { clave.value = claveNueva(); clave.focus(); clave.select(); return; }
+          if (e.target.closest('[data-pl-con-generar]')) { clave.value = claveNueva(); clave.focus(); clave.select(); uso('consola.generar'); return; }
           if (!e.target.closest('[data-pl-con-copiar]')) return;
           if (!clave.value.trim()) { aviso('Primero genera o escribe la clave.', 'warn'); return; }
           try { await navigator.clipboard.writeText(clave.value.trim()); aviso('Clave copiada. Pégala en plataforma.'); }
@@ -516,7 +538,7 @@ window.PlataformaUI = (() => {
   // Devuelve { id, numero } o null.
   // Consolas: una solicitud por consola, a quien las crea. Devuelve la última
   // respuesta del servidor (con `numeros`: todas las que nacieron), o null.
-  async function pedirConsolas(lista, { tipo = 'consola' } = {}) {
+  async function pedirConsolas(lista, { tipo = 'consola', origen = 'base' } = {}) {
     const previa = P().armar({ tipo: 'desconectar' }, lista);   // solo para la foto y lo que es del cliente
     const deCliente = previa.errores.find(e => /un solo cliente|ficha cerrada|repetido/.test(e));
     if (deCliente) { aviso(deCliente, 'warn'); return null; }
@@ -529,6 +551,7 @@ window.PlataformaUI = (() => {
       desconectar: 'Quien crea las consolas recibe el aviso (no plataforma). Cuando la marque hecha, te llega el aviso a ti.',
       reconectar: 'Quien crea las consolas recibe el aviso (no plataforma). Cuando la marque hecha, te llega el aviso a ti.',
     };
+    uso(`${origen}.pedir`);
     return Modal.sheet({
       title: 'Pedir a plataforma', icon: 'send', size: 'lg',
       html: `<div class="pl-dlg"><p class="pl-dlg-cab"><b>${esc(s.cliente_nombre || 'Cliente')}</b> · ${n === 1 ? esc(s.equipos[0].radio_name || 'una consola') : `${n} consolas`}</p>
@@ -584,24 +607,25 @@ window.PlataformaUI = (() => {
         aviso(numeros.length ? `Pedido a plataforma: ${numeros.join(', ')}.`
           : (ultima?.canceladas || []).length ? `No se había atendido lo contrario (${ultima.canceladas.join(', ')}): se canceló y no hay nada que hacer allá.`
           : 'Eso ya estaba pedido a plataforma.', numeros.length ? 'ok' : 'warn');
-        if (window.Uso) Uso.accion('plataforma.pedir');
+        uso(`${origen}.pedir-${t}:${numeros.length ? 'ok' : 'ya'}`);
         return { ...(ultima || {}), numeros };
       },
     });
   }
 
-  async function pedir(devices, { tipo = 'crear' } = {}) {
+  async function pedir(devices, { tipo = 'crear', origen = 'base' } = {}) {
     const lista = (devices || []).filter(Boolean);
     // Las consolas no son radios: van aparte, a quien las crea.
     const consolas = lista.filter(d => P().esConsola(d)).length;
     if (consolas && consolas < lista.length) { aviso('Marcaste radios y consolas a la vez. Pídelos por separado: las consolas van a quien las crea.', 'warn'); return null; }
-    if (consolas) return pedirConsolas(lista, P().esDeConsola({ tipo }) || P().OPUESTO[tipo] ? { tipo } : {});
+    if (consolas) return pedirConsolas(lista, P().esDeConsola({ tipo }) || P().OPUESTO[tipo] ? { tipo, origen } : { origen });
     const previa = P().armar({ tipo: 'crear' }, lista);
     const deCliente = previa.errores.find(e => /un solo cliente|al menos un radio|hasta \d+ radios|ficha cerrada|repetido/.test(e));
     if (deCliente) { aviso(deCliente, 'warn'); return null; }
     const s = previa.doc;
     const n = s.equipos.length;
     const sinId = s.equipos.filter(e => !e.unit_id).length;
+    uso(`${origen}.pedir`);
     return Modal.sheet({
       title: 'Pedir a plataforma', icon: 'send', size: 'lg',
       html: `<div class="pl-dlg"><p class="pl-dlg-cab"><b>${esc(s.cliente_nombre || 'Cliente')}</b> · ${esc(P().resumen(s))}</p>
@@ -649,7 +673,7 @@ window.PlataformaUI = (() => {
           aviso(r.numero ? `Pedido a plataforma: ${r.numero}.`
             : (r.canceladas || []).length ? `Plataforma no había atendido lo contrario (${r.canceladas.join(', ')}): se canceló y no hay nada que hacer allá.`
             : `Eso ya estaba pedido a plataforma${(r.ya || []).length ? ` (${r.ya.join(', ')})` : ''}.`, r.numero ? 'ok' : 'warn');
-          if (window.Uso) Uso.accion('plataforma.pedir');
+          uso(`${origen}.pedir-${t}:${r.numero ? 'ok' : 'ya'}`);
           return r;
         } catch (e) { fallo(e); ocupado(root, false); return false; }
       },
@@ -661,7 +685,8 @@ window.PlataformaUI = (() => {
   //   buscar(id)      → la solicitud (o una promesa)
   //   alCambiar(r, s) → se llamó al servidor con éxito
   //   seriales(btn)   → radios desde los que se abrió "No coincide" (opcional)
-  function cablear(root, { buscar, alCambiar, seriales } = {}) {
+  //   origen          → 'bandeja' | 'orden': desde dónde se pulsa (sondas de uso)
+  function cablear(root, { buscar, alCambiar, seriales, origen = 'bandeja' } = {}) {
     if (!root || root.dataset.plCableado) return;
     root.dataset.plCableado = '1';
     root.addEventListener('click', async (e) => {
@@ -670,7 +695,7 @@ window.PlataformaUI = (() => {
       const cp = e.target.closest('[data-pl-copiar]');
       if (cp && root.contains(cp)) {
         const s = await buscar(cp.dataset.plId);
-        if (s) copiar(cp.dataset.plCopiar, s);
+        if (s) { copiar(cp.dataset.plCopiar, s); uso(`${origen}.copiar-${cp.dataset.plCopiar}`); }
         return;
       }
       const b = e.target.closest('[data-pl-accion]');
@@ -678,12 +703,14 @@ window.PlataformaUI = (() => {
       const s = await buscar(b.dataset.plId);
       if (!s) { aviso('Esa solicitud ya no está. Recarga la lista.', 'warn'); return; }
       b.disabled = true;
+      uso(`${origen}.${b.dataset.plAccion}`);
       try {
         const r = await accion(b.dataset.plAccion, s, { seriales: seriales ? seriales(b) : [] });
+        if (r) uso(`${origen}.${b.dataset.plAccion}:ok`);
         if (r && alCambiar) await alCambiar(r, s);
       } finally { b.disabled = false; }
     });
   }
 
-  return { chip, gruposHtml, equiposHtml, historialHtml, botonesHtml, notasHtml, detalleHtml, credencialHtml, fecha, hace, accion, pedir, pedirConsolas, copiar, cablear, iconos, esc };
+  return { chip, gruposHtml, equiposHtml, historialHtml, botonesHtml, notasHtml, detalleHtml, credencialHtml, fecha, hace, accion, pedir, pedirConsolas, copiar, cablear, iconos, esc, uso };
 })();

@@ -27,6 +27,7 @@ import '/js/pages/poc-baja.js';          // baja con fecha y motivo + chip "Baja
 import '/js/domain/solicitudPlataforma.js';
 import '/js/services/plataformaService.js';
 import '/js/ui/plataforma-ui.js';
+import '/js/ui/beta.js';                // "Pedir a plataforma" se anuncia como nuevo mientras dure la beta
 import '/js/pages/poc-plataforma.js';   // "Pedir a plataforma": la solicitud que reemplaza el correo "CREAR IDS" (2026-12-07)
 import '/js/pages/poc-grupos-masa.js';   // agregar grupos a varios radios del mismo cliente (Brenda, 2026-11-18)
 import '/js/pages/poc-edit.js';

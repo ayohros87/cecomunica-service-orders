@@ -270,10 +270,11 @@ function agregarTodosLosGrupos() {
 // se avisa y se pide después desde la Base PoC.
 //   → { numero } | { error } | null (no se pidió)
 async function pedirAPlataforma(deviceId) {
+  if (deviceId && el("consolaPedir") && !el("consolaPedir").checked && window.Uso) Uso.accion("plataforma.auto.consola:no");   // desmarcó la casilla
   if (!el("consolaPedir")?.checked || !deviceId || !window.PlataformaService) return null;
   try {
     const r = await PlataformaService.llamar("pedir", { tipo: "consola", device_ids: [deviceId] });
-    if (window.Uso) Uso.accion("plataforma.pedir");
+    if (window.Uso) Uso.accion("plataforma.auto.consola");
     return { numero: r.numero || "" };
   } catch (e) {
     console.error("[nueva-consola] no se pudo pedir a plataforma:", e);

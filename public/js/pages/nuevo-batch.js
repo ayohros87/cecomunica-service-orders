@@ -1889,6 +1889,7 @@ async function ofrecerImpresionDelLote(ids, n) {
   const esc = s => (window.FMT?.esc ? FMT.esc(s) : String(s));
   const cliente = document.getElementById('cliente')?.selectedOptions?.[0]?.textContent || '';
   const puedePedir = !!(window.PlataformaUI && window.PlataformaService && window.SolicitudPlataforma);
+  let pedido = false;   // sonda de uso: ¿salió de la hoja sin pedirle los IDs a plataforma?
   try {
     await Modal.sheet({
       title: 'Lote guardado', icon: 'check-circle', size: 'md', closable: false,
@@ -1905,7 +1906,8 @@ async function ofrecerImpresionDelLote(ids, n) {
           const btn = root.querySelector('[data-sheet-action="pedir"]');
           try {
             const radios = (await Promise.all(ids.map(id => PocService.getPocDevice(id)))).filter(d => d && d.deleted !== true);
-            const r = await PlataformaUI.pedir(radios);
+            const r = await PlataformaUI.pedir(radios, { origen: 'lote' });
+            if (r) pedido = true;
             if (r && btn) { btn.disabled = true; btn.textContent = `Pedido: ${r.numero}`; }
           } catch (e) {
             console.error('[nuevo-batch] pedir a plataforma:', e);
@@ -1913,6 +1915,7 @@ async function ofrecerImpresionDelLote(ids, n) {
           }
           return false;   // la hoja sigue abierta: falta imprimir o ir a la lista
         }
+        if (puedePedir && !pedido && window.Uso) Uso.accion('plataforma.lote.sin-pedir');
         if (action !== 'imprimir') return action;
         window.open(`imprimir-equipos.html?ids=${encodeURIComponent(JSON.stringify(ids))}`, '_blank');
         if (window.Uso) Uso.accion('poc.imprimir-lote');

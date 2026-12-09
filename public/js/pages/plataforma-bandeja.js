@@ -127,13 +127,19 @@
       const b = e.target.closest('[data-f]');
       if (!b) return;
       filtro = b.dataset.f; busca = ''; $('plBuscar').value = ''; abierta = null; pintar();
+      U().uso(`bandeja.filtro.${filtro}`);
     });
-    $('plBuscar').addEventListener('input', (e) => { busca = e.target.value.trim().toLowerCase(); abierta = null; pintar(); });
+    $('plBuscar').addEventListener('input', (e) => {
+      const antes = busca;
+      busca = e.target.value.trim().toLowerCase(); abierta = null; pintar();
+      if (!antes && busca) U().uso('bandeja.buscar');   // una vez por búsqueda, no por tecla
+    });
     $('plLista').addEventListener('click', (e) => {
       const b = e.target.closest('[data-pl-abrir]');
       if (!b) return;
       abierta = abierta === b.dataset.plAbrir ? null : b.dataset.plAbrir;
       pintar();
+      if (abierta) U().uso('bandeja.abrir');
     });
     U().cablear($('plLista'), {
       buscar: (id) => todas.find(s => s.id === id) || null,
@@ -163,6 +169,7 @@
         if (s) {
           filtro = P().meToca(s, yo, cfg) ? 'mias' : P().DE_PLATAFORMA.includes(s.estado) ? 'plataforma' : s.estado === 'procesada' ? 'taller' : 'cerradas';
           abierta = s.id;
+          U().uso('bandeja.desde-correo');
         }
         pintar();
         if (s) document.querySelector(`[data-pl-card="${CSS.escape(s.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });

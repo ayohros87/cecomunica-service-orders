@@ -38,6 +38,51 @@ window.PocPlataforma = {
   },
 };
 
+// El botón es nuevo y no se notaba (Alberto, 2026-12-09): mientras dure la
+// beta de Plataforma PoC lleva la marca "Nuevo" y, al pasar el cursor o
+// llegar con el teclado, una tarjeta que explica cómo funciona. Vence sola
+// con la beta (js/ui/beta.js): el botón vuelve a ser uno más de la barra.
+const PL_COMO_FUNCIONA = `
+  <p class="pl-como-t">Nuevo: los IDs se piden desde aquí</p>
+  <p class="pl-como-sub">Reemplaza el correo "CREAR IDS".</p>
+  <ol>
+    <li><b>Marca</b> en la lista los radios (o la consola).</li>
+    <li><b>Pulsa este botón</b> y elige qué pides: crear los IDs, un cambio, desconectar o reconectar.</li>
+    <li><b>Plataforma</b> recibe el aviso con la tabla y la marca procesada. <b>Taller</b> la ve en su orden y confirma con el radio en mano.</li>
+  </ol>
+  <p class="pl-como-pie">Le das seguimiento en el menú, en "Plataforma PoC". "Dar de baja" y "Reconectar" ya lo piden solos.</p>`;
+
+function plMarcarNuevo(btn) {
+  if (!btn || !window.Beta?.activa('plataforma_poc')) return;
+  btn.removeAttribute('title');   // la tarjeta dice más, y no se pisan
+  btn.classList.add('pl-btn-nuevo');
+  btn.insertAdjacentHTML('beforeend', '<span class="pl-nuevo">Nuevo</span>');
+  let tarjeta = null;
+  let contado = false;
+  const quitar = () => { if (tarjeta) { tarjeta.remove(); tarjeta = null; btn.removeAttribute('aria-describedby'); } };
+  const poner = () => {
+    if (tarjeta) return;
+    tarjeta = document.createElement('div');
+    tarjeta.id = 'plComoFunciona';
+    tarjeta.className = 'pl-como';
+    tarjeta.setAttribute('role', 'tooltip');
+    tarjeta.innerHTML = PL_COMO_FUNCIONA;
+    document.body.appendChild(tarjeta);
+    btn.setAttribute('aria-describedby', tarjeta.id);
+    // Debajo del botón, sin salirse de la pantalla.
+    const r = btn.getBoundingClientRect();
+    tarjeta.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - tarjeta.offsetWidth - 8))}px`;
+    tarjeta.style.top = `${r.bottom + 8}px`;
+    if (!contado && window.Uso) { contado = true; Uso.accion('plataforma.base.como-funciona'); }
+  };
+  btn.addEventListener('mouseenter', poner);
+  btn.addEventListener('focus', poner);
+  for (const ev of ['mouseleave', 'blur', 'click']) btn.addEventListener(ev, quitar);
+  window.addEventListener('scroll', quitar, { passive: true, capture: true });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('btnPedirPlataforma')?.addEventListener('click', () => PocPlataforma.pedir());
+  const btn = document.getElementById('btnPedirPlataforma');
+  btn?.addEventListener('click', () => PocPlataforma.pedir());
+  plMarcarNuevo(btn);
 });

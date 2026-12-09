@@ -210,6 +210,7 @@ window.PocBaja = {
     // solicitud guarda la foto del radio, con el SIM que todavía tiene.
     const motivoTxt = this.textoMotivo(r.motivo) + (r.detalle ? ` — ${String(r.detalle).trim()}` : '');
     const pl = r.plataforma ? await this.pedirPlataforma('desconectar', activos, motivoTxt) : null;
+    if (!r.plataforma && window.Uso) Uso.accion('plataforma.auto.desconectar:no');   // desmarcó la casilla
 
     // SIM de los radios que quedaron inactivos: la misma pregunta de siempre
     // (poner disponibles en el pool o conservarlos). Por falta de pago lo
@@ -337,6 +338,7 @@ window.PocBaja = {
       catch (_) { Toast.show('No se pudieron copiar los seriales (permiso del portapapeles).', 'warn'); }
     }
     const pl = r.plataforma ? await this.pedirPlataforma('reconectar', inactivos, '') : null;
+    if (!r.plataforma && window.Uso) Uso.accion('plataforma.auto.reconectar:no');
 
     Toast.show(`${hechos} radio${hechos === 1 ? '' : 's'} reconectado${hechos === 1 ? '' : 's'}${r.copiar && seriales.length ? ' · seriales copiados' : ''}.${this.textoPlataforma('reconectar', pl)}`, pl?.fallos ? 'warn' : 'ok');
 
@@ -383,7 +385,7 @@ window.PocBaja = {
         }
       }
     }
-    if (out.numeros.length && window.Uso) Uso.accion(`plataforma.${tipo}`);
+    if (out.numeros.length && window.Uso) Uso.accion(`plataforma.auto.${tipo}`);
     return out;
   },
 

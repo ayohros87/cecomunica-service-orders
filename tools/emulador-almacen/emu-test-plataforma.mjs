@@ -96,6 +96,9 @@ const correos = async (id) => (await db.collection('mail_queue').where('meta.id'
 for (const c of ['solicitudes_plataforma']) for (const d of (await db.collection(c).get()).docs) await d.ref.delete();
 for (const d of (await db.collection('mail_queue').where('meta.source', '==', 'solicitudes_plataforma').get()).docs) await d.ref.delete();
 await db.collection('contadores').doc('solicitudes_plataforma').delete();
+// Las sondas de uso de hoy empiezan en cero (se comprueban al final).
+const HOY = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Panama' });
+await db.collection('uso_diario').doc(HOY).delete();
 await db.collection('ordenes_de_servicio').doc(ORDEN).delete();
 await db.collection('empresa').doc('config').set({ plataforma_responsables: [VICTOR.toUpperCase()] }, { merge: true });
 
@@ -106,6 +109,21 @@ p.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) conso
 await s.ir('/POC/index.html', { esperar: 1500 });
 await apuntar(s);
 ok(await p.evaluate(() => !!document.getElementById('btnPedirPlataforma')), 'Recepción: la Base PoC trae el botón "Pedir a plataforma"');
+// El botón se anuncia como nuevo, y al pasar el cursor explica cómo funciona (Alberto, 2026-12-09).
+ok(await p.evaluate(() => /nuevo/i.test(document.querySelector('#btnPedirPlataforma .pl-nuevo')?.textContent || '') && !document.getElementById('btnPedirPlataforma').title),
+  'el botón lleva la marca "Nuevo"');
+await p.hover('#btnPedirPlataforma');
+const como = await p.evaluate(() => {
+  const t = document.getElementById('plComoFunciona');
+  if (!t) return null;
+  const r = t.getBoundingClientRect(), b = document.getElementById('btnPedirPlataforma').getBoundingClientRect();
+  return { txt: t.innerText, dentro: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, debajo: r.top >= b.bottom };
+});
+ok(!!como && /CREAR IDS/.test(como.txt) && /Marca/.test(como.txt) && /Taller/.test(como.txt) && /Plataforma PoC/.test(como.txt), 'al pasar el cursor, una tarjeta explica cómo funciona, paso a paso');
+ok(!!como && como.dentro && como.debajo, 'la tarjeta sale debajo del botón y cabe en la pantalla');
+await foto(s, '00-boton-nuevo');
+await p.mouse.move(5, 5);
+ok(!(await p.$('#plComoFunciona')), 'y se quita al sacar el cursor');
 
 await p.click('#btnPedirPlataforma');
 ok(await esperarToast(p, 'Marca los radios'), 'sin radios marcados avisa qué falta');
@@ -576,6 +594,17 @@ await db.collection('empresa').doc('config').set({
   plataforma_consolas: cfgAntes.plataforma_consolas === undefined ? FV.delete() : cfgAntes.plataforma_consolas,
   poc_claves_lectores: cfgAntes.poc_claves_lectores === undefined ? FV.delete() : cfgAntes.poc_claves_lectores,
 }, { merge: true });
+
+// ── 8. Las sondas de uso: lo recorrido quedó contado en uso_diario ────────
+// (PlataformaUI.uso → window.Uso.accion; se leen en admin/uso.html). Solo se
+// exige que existan: una sonda puede perderse si la página se cierra en el acto.
+const acciones = ((await db.collection('uso_diario').doc(HOY).get()).data() || {}).acciones || {};
+const SONDAS = ['base.como-funciona', 'base.pedir', 'base.pedir-crear:ok', 'bandeja.desde-correo', 'bandeja.procesar', 'bandeja.procesar:ok',
+  'orden.hoja', 'orden.devolver:ok', 'orden.verificar:ok', 'auto.desconectar', 'auto.consola', 'bandeja.abrir', 'bandeja.filtro.cerradas',
+  'consola.generar', 'ver-consola', 'bandeja.verificar:ok'];
+const sinSonda = SONDAS.filter(k => !(acciones[`plataforma.${k}`] > 0));
+ok(!sinSonda.length, `las sondas de uso contaron el recorrido (${SONDAS.length - sinSonda.length} de ${SONDAS.length}${sinSonda.length ? '; faltan: ' + sinSonda.join(', ') : ''})`);
+ok(Object.keys(acciones).filter(k => k.startsWith('plataforma.')).every(k => /^[a-z0-9._:#/-]{1,60}$/i.test(k)), 'y todas con un nombre que el contador acepta');
 
 await restaurar();
 await db.collection('ordenes_de_servicio').doc(ORDEN).delete();

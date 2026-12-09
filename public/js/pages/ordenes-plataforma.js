@@ -16,6 +16,7 @@
 window.OrdenPlataforma = (() => {
   const TTL_MS = 5 * 60 * 1000;
   const _cache = new Map();   // ordenId → { ts, firma, sols }
+  const _vistas = new Set();  // órdenes que ya contaron su hoja (sonda de uso: una por carga)
   const P = () => window.SolicitudPlataforma;
   const U = () => window.PlataformaUI;
   const listo = () => !!(window.SolicitudPlataforma && window.PlataformaService && window.PlataformaUI);
@@ -97,8 +98,10 @@ window.OrdenPlataforma = (() => {
       U().iconos(caja);
     }
     caja.hidden = !html;
+    if (html && !_vistas.has(ordenId)) { _vistas.add(ordenId); U().uso('orden.hoja'); }
     caja._plArgs = { ordenId, equipos, raiz };   // el listado se repinta: siempre los últimos
     U().cablear(caja, {
+      origen: 'orden',
       buscar: (id) => (_cache.get(ordenId)?.sols || []).find(s => s.id === id) || null,
       seriales: (b) => String(b.closest('[data-pl-seriales]')?.dataset.plSeriales || '').split(',').filter(Boolean),
       alCambiar: () => { const a = caja._plArgs; return pintar(a.ordenId, a.equipos, a.raiz, { fresco: true }); },
