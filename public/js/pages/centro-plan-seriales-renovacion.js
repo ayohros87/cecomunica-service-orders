@@ -22,15 +22,29 @@ Object.assign(window.Centro, {
 
   // Unidades del pool que el sistema le atribuye al cliente. `fuente` dice
   // de dónde viene la atribución (rastro para el aprobador y el kardex).
+  //
+  // Los radios EN TALLER que cuelgan de un contrato también son de la cuenta
+  // (Alberto, 2026-12-09). Antes no salían: el 2026-11-25 una renovación de
+  // una cuenta con sus 21 radios en taller mostró "el sistema no le atribuye
+  // ningún serial a este cliente", se marcó "Confirmo que el cliente no tiene
+  // equipos", el contrato nació sin plan y hubo que anularlo. El radio está
+  // en nuestro taller por una orden, pero sigue siendo del contrato: entra con
+  // "Continúa" puesto. Al aprobarse, onSerialWrite solo le cambia el contrato
+  // (noTocarDesde en_taller): el estado lo sigue llevando la orden.
+  // Un radio en taller SIN contrato (custodia) sigue fuera: es una reparación
+  // de un equipo suelto, no parte de lo que se renueva.
+  _wcEnTaller(e) {
+    return !!e && e.estado === 'en_taller' && !!e.asignacion?.contrato_doc_id;
+  },
   _wcUnidadesCuenta(origenIds) {
     const ids = origenIds || [];
     return this.equipos
-      .filter(e => ['en_cliente', 'asignado_contrato', 'por_clasificar'].includes(e.estado))
+      .filter(e => ['en_cliente', 'asignado_contrato', 'por_clasificar'].includes(e.estado) || this._wcEnTaller(e))
       .map(e => {
         const cid = e.asignacion?.contrato_doc_id || null;
         const fuente = e.estado === 'por_clasificar' || e.verificado === false && e.origen === 'migracion_poc' && !cid
           ? 'migracion' : cid ? 'origen' : 'custodia';
-        return { u: e, fuente, deOrigen: !!cid && ids.includes(cid) };
+        return { u: e, fuente, deOrigen: !!cid && ids.includes(cid), enTaller: this._wcEnTaller(e) };
       })
       // Primero las del origen que se renueva, luego custodia, luego migración.
       .sort((a, b) => (['origen', 'custodia', 'migracion'].indexOf(a.fuente) - ['origen', 'custodia', 'migracion'].indexOf(b.fuente))
@@ -49,9 +63,15 @@ Object.assign(window.Centro, {
   // para el vendedor"). 'Se reemplaza' siempre está y pregunta POR QUÉ: uno
   // nuevo del mismo modelo o de OTRO modelo del catálogo. 'Continúa' ofrece
   // el check de refurbished por serial.
+  //
+  // En taller (st.enTaller): arranca en "Continúa" y no ofrece "El cliente no
+  // lo tiene" — es verdad que no lo tiene, está con nosotros, y esa opción
+  // significa otra cosa (se suelta de la cuenta y queda por clasificar).
   _wcDestinoCelda(id, st = {}) {
-    const opts = [['', '— elige —'], ['continua', 'Continúa'], ['reemplaza', 'Se reemplaza'], ['devuelve', 'Se devuelve'], ['no_tiene', 'El cliente no lo tiene']];
-    const d = opts.some(o => o[0] === st.destino) ? st.destino : '';
+    const opts = st.enTaller
+      ? [['continua', 'Continúa'], ['reemplaza', 'Se reemplaza'], ['devuelve', 'Se devuelve']]
+      : [['', '— elige —'], ['continua', 'Continúa'], ['reemplaza', 'Se reemplaza'], ['devuelve', 'Se devuelve'], ['no_tiene', 'El cliente no lo tiene']];
+    const d = opts.some(o => o[0] === st.destino) ? st.destino : (st.enTaller ? 'continua' : '');
     const modelos = (this.modelos || []).map(m => `<option value="${this.esc(m.id)}" ${st.reemplazo === m.id ? 'selected' : ''}>${this.esc(m.label)}</option>`).join('');
     return `<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
       <select class="form-select" data-wcp="${this.esc(id)}" onchange="Centro._wcDestinoChange(this)" style="min-width:170px; ${d ? '' : 'border-color:var(--warn, #F59E0B);'}">
@@ -159,10 +179,11 @@ Object.assign(window.Centro, {
         celdas: `
         <td class="cg-mono">${this.esc(x.u.serial || x.u.id)}</td>
         <td>${this.esc(x.u.modelo_label || '—')}${x.u.propiedad === 'cliente' ? ' <span style="color:var(--fg-4); font-size:11px;">del cliente</span>' : ''}</td>
-        <td style="font-size:12.5px;">${this._wcFuenteHtml(x.fuente, x.u)}</td>
+        <td style="font-size:12.5px;">${this._wcFuenteHtml(x.fuente, x.u)}${x.enTaller
+          ? ' <span data-wcp-taller style="color:var(--warn-deep, #92400E); white-space:nowrap;" title="Está en nuestro taller por una orden. Sigue siendo del contrato: al renovar solo cambia de contrato, la orden lo sigue llevando.">· en taller</span>' : ''}</td>
         <td>${fuera(x)
           ? '<span style="font-size:12.5px; color:var(--fg-3);">Sigue en su contrato — no entra en esta renovación</span>'
-          : this._wcDestinoCelda(x.u.id, { destino: S.destinos[x.u.id] || '', reemplazo: S.reemplazos[x.u.id] || '', refurbished: !!S.refurb[x.u.id] })}</td>`,
+          : this._wcDestinoCelda(x.u.id, { destino: S.destinos[x.u.id] || '', reemplazo: S.reemplazos[x.u.id] || '', refurbished: !!S.refurb[x.u.id], enTaller: x.enTaller })}</td>`,
       })),
       ...agregados.map((a, i) => ({
         grupo: '__agregados', grupoLabel: 'Agregados por ti', orden: -1, grupoAbierto: true, ok: true,
