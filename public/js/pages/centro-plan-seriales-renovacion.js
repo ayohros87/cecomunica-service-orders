@@ -419,6 +419,49 @@ Object.assign(window.Centro, {
     return { ok: !sinDestino && !desajuste && !r.sinLinea.length && !faltaModelo, plan, desajuste, sinLinea: r.sinLinea, faltaModelo, sinDestino, modalidad, otraModalidad: r.otraModalidad || [], modeloCorregido: r.modeloCorregido || [] };
   },
 
+  // El guardado frenado por el paso 2 dice DÓNDE (2026-12-09, del registro de
+  // envíos frenados: Zuleika 6 veces "Faltan N serial(es) por decidir" el 19 y
+  // 20 de octubre, Andrea 6 veces "Declara los seriales de la cuenta" el 25 de
+  // noviembre). El aviso ya se ve con el modal abierto (3451fbf0); faltaba
+  // llevar al control, como hace _faltaCampo en reemplazos: con muchos radios
+  // el que falta está dentro de un grupo cerrado, o tapado por el buscador.
+  _wcSenalarSinDestino() {
+    const sel = [...document.querySelectorAll('select[data-wcp]')].find(s => !s.value);
+    if (!sel) return null;
+    const st = this._ss && this._ss.wcp;
+    const k = sel.closest('tr[data-ssg]')?.dataset.ssg;
+    if (st && k) {
+      st.abiertos[k] = true;
+      if (st.term) { st.term = ''; const q = this._ssBarra('wcp')?.querySelector('[data-ssq]'); if (q) q.value = ''; }
+      this._ssAplicar('wcp');
+    }
+    this._faltaCampo(sel);
+    this._wcAlCentro(sel);
+    return sel;
+  },
+  // Al CENTRO del cuerpo del modal, no al borde: el aviso fijo "No se envió
+  // todavía" (IntentoEnvio) aparece después, encima de los botones, y tapaba
+  // justo la fila que _faltaCampo acababa de dejar pegada abajo.
+  _wcAlCentro(el) {
+    try { el?.scrollIntoView({ block: 'center' }); } catch (_) { /* jsdom */ }
+  },
+  // Sin plan y sin la confirmación: el texto dice lo que HAY en pantalla. La
+  // casilla "Confirmo que el cliente no tiene equipos…" solo existe cuando el
+  // sistema no le atribuye ningún radio; si los tiene pero ninguno entra en
+  // esta renovación (siguen en otro contrato), la salida es incluirlos o
+  // agregar el serial, y decir "confirma que no tiene" mandaba a buscar una
+  // casilla que no estaba.
+  _wcSenalarDeclarar() {
+    const chk = document.getElementById('wcSinSeriales');
+    const inp = document.getElementById('wcSerialNuevo');
+    this._faltaCampo(chk ? (chk.closest('label') || chk) : inp);
+    this._wcAlCentro(chk || inp);
+    if (chk) { try { chk.focus({ preventScroll: true }); } catch (_) { /* jsdom */ } }
+    return chk
+      ? '⚠️ Paso 2: agrega los seriales que el cliente tiene o marca “Confirmo que el cliente no tiene equipos con serial que declarar”'
+      : '⚠️ Paso 2: ningún radio entra en esta renovación — usa “Incluirlo en la renovación” en el contrato que toca, o agrega el serial que el cliente tiene';
+  },
+
   // ¿Este serial está sin línea SOLO porque no se sabe su modelo? Continúa
   // con ficha sin modelo (o de migración sin verificar), o se reemplaza "por
   // uno del mismo modelo" sin que se sepa cuál es ese modelo.
@@ -645,7 +688,11 @@ Object.assign(window.Centro, {
     if (!c) return;
     const conc = this._wcConciliar();
     const plan = conc.plan || null;
-    if (conc.sinDestino) { Toast.show(`⚠️ Faltan ${conc.sinDestino} serial(es) por decidir — elige el destino de cada uno`, 'warn'); return; }
+    if (conc.sinDestino) {
+      this._wcSenalarSinDestino();
+      Toast.show(`⚠️ Faltan ${conc.sinDestino} serial(es) por decidir — elige el destino de cada uno (te llevé al primero)`, 'warn');
+      return;
+    }
     if (!plan) { Toast.show('Declara al menos un serial (o agrega los que el cliente tiene)', 'warn'); return; }
     const v = TransicionPlan.validar(plan);
     if (!v.ok) { Toast.show(`⚠️ ${v.mensaje}`, 'warn'); return; }
@@ -865,8 +912,15 @@ Object.assign(window.Centro, {
       // serial con destino, o la confirmación explícita de que no hay.
       const conc = this._wcConciliar();
       plan = conc.plan || null;
-      if (conc.sinDestino) { Toast.show(`⚠️ Faltan ${conc.sinDestino} serial(es) por decidir — elige el destino de cada uno`, 'warn'); return; }
-      if (!plan && !this._wcPlanState.sinSeriales) { Toast.show('⚠️ Declara los seriales de la cuenta (o confirma que el cliente no tiene equipos con serial)', 'warn'); return; }
+      if (conc.sinDestino) {
+        this._wcSenalarSinDestino();
+        Toast.show(`⚠️ Faltan ${conc.sinDestino} serial(es) por decidir — elige el destino de cada uno (paso 2; te llevé al primero)`, 'warn');
+        return;
+      }
+      if (!plan && !this._wcPlanState.sinSeriales) {
+        Toast.show(this._wcSenalarDeclarar(), 'warn');
+        return;
+      }
       if (plan) {
         const vPlan = TransicionPlan.validar(plan);
         if (!vPlan.ok) { Toast.show(`⚠️ ${vPlan.mensaje}`, 'warn'); return; }
