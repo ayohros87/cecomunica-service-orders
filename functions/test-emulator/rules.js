@@ -402,6 +402,23 @@ async function main() {
   }, { merge: true }));
   ok("firma pendiente: recepcion entrega (30 equipos) declarando la excepcion para ESE contrato");
 
+  // El VENDEDOR tambien (2026-12-09, Brenda): entrega en el cliente con la
+  // firma digital de quien recibe. Mismo tamano real de orden.
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const equipos = Array.from({ length: 30 }, (_, i) => ({ id: "e" + i, numero_de_serie: "V" + i, modelo: "PNC360S" }));
+    await db.doc("ordenes_de_servicio/oProgPendienteVend").set({
+      estado_reparacion: "COMPLETADO (EN OFICINA)", tipo_de_servicio: "PROGRAMACIÓN",
+      qc_requerido: true, qc: { resultado: "aprobado", equipos_n: 30 }, equipos,
+      contrato: { aplica: true, contrato_doc_id: "cSinFirma" } });
+  });
+  await assertSucceeds(as("vendedor").doc("ordenes_de_servicio/oProgPendienteVend").set({
+    estado_reparacion: "ENTREGADO AL CLIENTE", receptor_nombre: "Ana Perez", firma_url: "https://x/f.png",
+    receptor_cedula: "8-123-456",
+    entrega_contrato_sin_firma: { contrato_doc_id: "cSinFirma", contrato_id: "ALQ-1", via: "vendedor", por_uid: "vendedor" },
+  }, { merge: true }));
+  ok("firma pendiente: el vendedor entrega (30 equipos) declarando la excepcion para ESE contrato");
+
   // Entrega TARDIA con el contrato sin firmar (2026-12-03, Brenda / SHEVET
   // 2026091403): el mismo write de OrdenesService.registrarEntregaTardia —
   // fecha real, sin firma digital, nota en papel — con la marca. Importa que

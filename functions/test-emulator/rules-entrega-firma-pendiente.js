@@ -72,10 +72,16 @@ async function main() {
   await assertFails(o("recepcion", "o4").set({ ...ENTREGADO, entrega_contrato_sin_firma: true }, { merge: true }));
   ok("la marca tiene que nombrar el contrato de la orden: ni otro, ni vacío, ni un booleano");
 
-  for (const rol of ["vendedor", "tecnico", "jefe_taller"]) {
+  // El vendedor también (2026-12-09, Brenda): entrega en el cliente.
+  await assertSucceeds(o("vendedor", "o9").set({ ...ENTREGADO, ...marca("sinFirmar") }, { merge: true }));
+  await assertFails(o("vendedor", "o10").set({ ...ENTREGADO, ...marca("otroSinFirmar") }, { merge: true }));
+  await assertFails(o("vendedor", "o11").set(ENTREGADO, { merge: true }));
+  ok("el vendedor entrega declarando la excepción para ESE contrato (y sin marca, no)");
+
+  for (const rol of ["tecnico", "jefe_taller"]) {
     await assertFails(o(rol, "o5").set({ ...ENTREGADO, ...marca("sinFirmar") }, { merge: true }));
   }
-  ok("solo recepción: vendedor, técnico y jefa de taller no usan la excepción");
+  ok("solo recepción y vendedor: técnico y jefa de taller no usan la excepción");
 
   // La marca sola no es una entrega: tiene que ir en el write que ENTREGA.
   // (Sirve también para la entrega parcial, que comparte esta función: una

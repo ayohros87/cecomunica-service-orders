@@ -100,12 +100,14 @@ test("P2 · los días son de CALENDARIO en Panamá, iguales en la pantalla y en 
   }
 });
 
-test("P3 · la hoja del candado ofrece la entrega a recepción y la marca viaja en el write", () => {
+test("P3 · la hoja del candado ofrece la entrega a recepción y al vendedor, y la marca viaja en el write", () => {
   const flujo = leer("public", "js", "pages", "ordenes-flujo.js");
   const i = flujo.indexOf("function abrirModalFirmaPendiente");
   const hoja = flujo.slice(i, flujo.indexOf("function abrirModalContratoMuerto"));
-  assert.match(hoja, /esRecepcion \? \[\{ action: 'pendiente', label: 'Entregar con la firma del contrato pendiente' \}\]/);
-  assert.match(hoja, /contratoSinFirma: \{ \.\.\.marca, via: 'recepcion' \}/);
+  assert.match(hoja, /puedePendiente \? \[\{ action: 'pendiente', label: 'Entregar con la firma del contrato pendiente' \}\]/);
+  // Recepción y el vendedor (2026-12-09, Brenda); la marca dice quién fue.
+  assert.match(hoja, /const puedePendiente = esRecepcion \|\| esVendedor;/);
+  assert.match(hoja, /contratoSinFirma: \{ \.\.\.marca, via: esVendedor \? 'vendedor' : 'recepcion' \}/);
   // El override de admin ya no pasa sin rastro.
   assert.match(hoja, /contratoSinFirma: \{ \.\.\.marca, via: 'admin' \}/);
   // Un contrato anulado o vencido no entra a esta hoja: no hay nada que firmar.
@@ -130,10 +132,10 @@ test("P4 · el candado del ANEXO de un aumento no se tocó", () => {
   assert.ok(!/entrega_contrato_sin_firma/.test(fn), "rules: el anexo sigue exigiendo cierre.firma");
 });
 
-test("P5 · rules: solo recepción, solo al ENTREGAR y solo para ESE contrato", () => {
+test("P5 · rules: recepción o vendedor, solo al ENTREGAR y solo para ESE contrato", () => {
   const rules = leer("firestore.rules");
   const fn = rules.slice(rules.indexOf("function contratoFirmadoParaEntregar()"), rules.indexOf("function anexoFirmadoParaEntregar()"));
-  assert.match(fn, /userRole\(\) == "recepcion"/);
+  assert.match(fn, /userRole\(\) in \["recepcion", "vendedor"\]/);
   assert.match(fn, /request\.resource\.data\.get\("estado_reparacion", ""\) == "ENTREGADO AL CLIENTE"/);
   assert.match(fn, /request\.resource\.data\.get\("entrega_contrato_sin_firma", \{\}\)\.get\("contrato_doc_id", ""\) == cid/);
   // Va de última: la entrega normal corta antes (presupuesto de 1000 expresiones).

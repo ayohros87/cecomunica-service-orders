@@ -1139,8 +1139,10 @@ window.mostrarEntregaRecepcion = mostrarEntregaRecepcion;
 
 // "Ver entrega" → documento imprimible (comprobante de entrega): muestra qué
 // se entregó y a quién (receptor, fecha, firma). Se abre en ventana nueva,
-// autocontenido (CSS inline) y listo para imprimir. No incluye la cédula: es
-// PII interna, se ve aparte con "Ver identificación" (admin).
+// autocontenido (CSS inline) y listo para imprimir. Lleva el NÚMERO de cédula
+// que quien recibe escribió al firmar (2026-12-09, Brenda: es el respaldo si
+// después hay diferencias; la nota de una entrega parcial ya lo llevaba). La
+// FOTO de la identificación sigue aparte, con "Ver identificación" (admin).
 function verEntregaComprobante(ordenId) {
   const o = (window.APP?.state?.orders || []).find(x => x.ordenId === ordenId) || {};
   const esc = _entregaEsc;
@@ -1195,6 +1197,7 @@ function verEntregaComprobante(ordenId) {
     <div class="firma-cap">Firma del receptor:</div>
     ${firmaBlock}
     <div class="firma-cap">${esc(recibidoPor)}</div>
+    ${o.receptor_cedula ? `<div class="firma-cap">Cédula: ${esc(o.receptor_cedula)}</div>` : ''}
   </div>`;
   } else {
     const notaEsPdf = /\.pdf(\?|$)/i.test(String(o.nota_firmada_path || o.nota_firmada_url || ''));

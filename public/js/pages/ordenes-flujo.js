@@ -339,7 +339,14 @@ function abrirModalFirmaPendiente(orden, contrato, opts = {}) {
   // vendedor le llega un recordatorio diario hasta que entre la firma del
   // contrato (recordatorioOperativo, sección L). NO firma ni activa el
   // contrato. Solo el contrato: el anexo de un aumento sigue con su candado.
-  const esRecepcion = (APP.state.userRole || '') === (typeof ROLES !== 'undefined' ? ROLES.RECEPCION : 'recepcion');
+  // El vendedor también (2026-12-09, Brenda): cuando él mismo entrega en el
+  // cliente, la entrega queda firmada en la plataforma en el momento y no en
+  // una nota de papel que se registraba semanas después. La entrega TARDÍA
+  // sigue siendo de recepción/admin (ordenes-entrega-tardia.js).
+  const rolActual = APP.state.userRole || '';
+  const esRecepcion = rolActual === (typeof ROLES !== 'undefined' ? ROLES.RECEPCION : 'recepcion');
+  const esVendedor = rolActual === (typeof ROLES !== 'undefined' ? ROLES.VENDEDOR : 'vendedor');
+  const puedePendiente = esRecepcion || esVendedor;
   const marca = {
     contrato_doc_id: contrato.id,
     contrato_id: contrato.contrato_id || orden.contrato?.contrato_id || '',
@@ -353,8 +360,8 @@ function abrirModalFirmaPendiente(orden, contrato, opts = {}) {
         que todavía <b>no está firmado</b> en la plataforma. Lo normal es que el
         cliente firme el contrato antes de recibir los radios.
       </p>
-      <p style="margin:0 0 ${esRecepcion ? 8 : 4}px;font-size:13.5px;color:var(--fg-2,#374151);">${detalle}</p>
-      ${!esRecepcion ? '' : opts.tardia ? `<p style="margin:0 0 4px;font-size:13.5px;color:var(--fg-2,#374151);">
+      <p style="margin:0 0 ${puedePendiente ? 8 : 4}px;font-size:13.5px;color:var(--fg-2,#374151);">${detalle}</p>
+      ${!puedePendiente ? '' : opts.tardia ? `<p style="margin:0 0 4px;font-size:13.5px;color:var(--fg-2,#374151);">
         <b>¿El cliente ya se llevó los radios?</b> Puedes registrar la entrega con la firma del contrato
         pendiente: indicas la fecha real y subes la <b>nota que firmó en papel</b>. El contrato queda marcado
         como «entregado con firma pendiente» y al vendedor le llega un recordatorio diario hasta
@@ -365,14 +372,14 @@ function abrirModalFirmaPendiente(orden, contrato, opts = {}) {
         que el contrato firmado esté en la plataforma.</p>`}`,
     buttons: [
       ...(esAdmin ? [{ action: 'override', label: 'Entregar sin firma (admin)' }] : []),
-      ...(esRecepcion ? [{ action: 'pendiente', label: 'Entregar con la firma del contrato pendiente' }] : []),
+      ...(puedePendiente ? [{ action: 'pendiente', label: 'Entregar con la firma del contrato pendiente' }] : []),
       { action: 'cerrar', label: 'Cerrar' },
       ...(clienteId ? [{ action: 'ficha', label: 'Abrir la ficha y gestionar la firma', primary: true, icon: 'pen-line' }] : []),
     ],
     onAction: (a) => {
       // El override de admin también deja la marca (antes no dejaba rastro).
       if (a === 'override') { setTimeout(() => seguir({ contratoSinFirma: { ...marca, via: 'admin' } }), 0); return 'override'; }
-      if (a === 'pendiente') { setTimeout(() => seguir({ contratoSinFirma: { ...marca, via: 'recepcion' } }), 0); return 'pendiente'; }
+      if (a === 'pendiente') { setTimeout(() => seguir({ contratoSinFirma: { ...marca, via: esVendedor ? 'vendedor' : 'recepcion' } }), 0); return 'pendiente'; }
       if (a === 'ficha') { location.href = url; return 'ficha'; }
       return null;
     },
@@ -2005,7 +2012,7 @@ window.copiarSeriales = function (ordenId) {
         firestoreData.identificacion_path = identificacionPath;
         firestoreData.sin_id = sinId;
         firestoreData.sin_id_motivo = sinId ? sinIdMotivo : null;
-        emailOpts = { ...emailOpts, receptorNombre, firmaUrl, sinId, sinIdMotivo };
+        emailOpts = { ...emailOpts, receptorNombre, receptorCedula: receptorCedula || '', firmaUrl, sinId, sinIdMotivo };
       }
 
       await OrdenesService.mergeOrder(ordenId, firestoreData);

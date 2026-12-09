@@ -574,7 +574,10 @@ service cloud.firestore {
           // que aplica. No firma ni activa nada: onOrdenEntregada marca el
           // contrato y el cron persigue al vendedor a diario. Va de ÚLTIMA
           // para que la entrega normal corte antes y no gaste presupuesto.
-          || (userRole() == "recepcion"
+          // El VENDEDOR también (2026-12-09, Brenda): cuando entrega él mismo
+          // en el cliente, la nota quedaba en papel y se registraba días o
+          // semanas después, atrasando la factura.
+          || (userRole() in ["recepcion", "vendedor"]
               && request.resource.data.get("estado_reparacion", "") == "ENTREGADO AL CLIENTE"
               && request.resource.data.get("entrega_contrato_sin_firma", {}).get("contrato_doc_id", "") == cid);
       }

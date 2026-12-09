@@ -273,6 +273,7 @@ function buildBodyNotaEntrega({ orden, ordenId, opts }) {
     <div style="margin-top:18px;padding:12px 16px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;">
       <p style="margin:0 0 4px;font-size:13px;color:#6b7280;font-weight:600;">Recibido por:</p>
       <p style="margin:0;font-size:16px;font-weight:600;">${f(opts.receptorNombre)}</p>
+      ${opts.receptorCedula && !opts.sinId ? `<p style="margin:2px 0 0;font-size:13px;color:#6b7280;">Cédula: ${escapeHtml(String(opts.receptorCedula))}</p>` : ""}
       ${sinIdNote}
       ${firmaImg}
     </div>
