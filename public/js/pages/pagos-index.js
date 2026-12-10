@@ -290,7 +290,10 @@
 
   // ── Detalle ─────────────────────────────────────────────────────────────
   const dato = (k, v) => (v ? `<div class="cm-dato"><dt>${esc(k)}</dt><dd>${v}</dd></div>` : '');
-  const firmaTxt = (f) => (f ? `${esc(f.por_nombre || '')}, ${fHora(f.at)}` : '');
+  // El código de la firma es el mismo que sale en la hoja impresa: así se
+  // compara el papel con el sistema.
+  const codigoDe = (f) => (f && f.codigo ? ` · código <span class="sp-codigo">${esc(C().codigoTxt(f.codigo))}</span>` : '');
+  const firmaTxt = (f) => (f ? `${esc(f.por_nombre || '')}, ${fHora(f.at)}${codigoDe(f)}` : '');
 
   function detalleHtml(s) {
     const cajas = [];
@@ -304,7 +307,7 @@
       ${s.facturas.map(x => `<tr><td>${esc(x.numero || '—')}</td><td>${esc(x.descripcion || '')}</td><td class="num">${d(x.monto)}</td></tr>`).join('')}</tbody></table>` : '';
     const origen = esc(C().origenTxt(s.origen));
     const hist = (s.historial || []).map(h =>
-      `<li><b>${esc(h.accion || '')}</b> · ${esc(h.por_nombre || '')} <span>${fHora(h.at)}</span>${h.nota ? `<em>${esc(h.nota)}</em>` : ''}</li>`).join('');
+      `<li><b>${esc(h.accion || '')}</b> · ${esc(h.por_nombre || '')} <span>${fHora(h.at)}</span>${codigoDe(h)}${h.nota ? `<em>${esc(h.nota)}</em>` : ''}</li>`).join('');
     return `<div class="cm-det" data-sp-det="${esc(s.id)}">
       <div class="cm-det-top">
         <span class="cm-det-monto">${d(s.monto)}</span>

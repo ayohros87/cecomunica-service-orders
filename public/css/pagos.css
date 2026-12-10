@@ -106,3 +106,6 @@ span.sp-check { cursor: default; width: 14px; }
   padding: 4px 8px; border-bottom: 1px solid var(--border-default, #d1d5db); }
 .sp-tabla td { padding: 6px 8px; border-bottom: 1px solid var(--border-subtle, #e5e7eb); vertical-align: top; }
 .sp-tabla .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* El código de cada firma: el mismo que sale en la hoja impresa. */
+.sp-codigo { font-family: Consolas, "Courier New", monospace; letter-spacing: .03em; white-space: nowrap; }
