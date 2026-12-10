@@ -578,3 +578,17 @@ const Layout = (() => {
 Object.assign(window, {
   Layout
 });
+
+// --- "Cerrar sesión" de reserva (2026-12-10) ---
+// El botón del topbar llama a cerrarSesion(), que cada página definía por su
+// cuenta. 32 páginas pintaban el botón sin definirla (Centro, Almacén,
+// Cotizaciones, Pagos, Caja, Facturación…): el clic era un ReferenceError y no
+// pasaba nada. Lo destapó la sonda error.clientes/centro.js — un error por
+// cada clic en "Cerrar sesión". Esta es la de reserva: la página que trae la
+// suya la pisa, porque carga después de este archivo.
+if (typeof window.cerrarSesion !== 'function') {
+  window.cerrarSesion = function cerrarSesion() {
+    // absoluto: funciona desde cualquier carpeta
+    return firebase.auth().signOut().then(() => { window.location.href = '/login.html'; });
+  };
+}
