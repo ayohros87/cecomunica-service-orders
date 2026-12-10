@@ -1,5 +1,6 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const logger = require("firebase-functions/logger");
+const { randomInt } = require("node:crypto");
 const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const { db } = require("../lib/admin");
 const { escapeHtml } = require("../domain/emailRenderer");
@@ -43,6 +44,11 @@ const COL = "solicitudes_pago";
 const col = () => db.collection(COL);
 const idOk = (x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(x);
 const texto = (s, max) => String(s == null ? "" : s).trim().replace(/\s+/g, " ").slice(0, max);
+// Cada firma lleva su código: 6 caracteres al azar que solo da el servidor
+// (no se calculan a partir de nada). Sale en la hoja impresa y en el
+// historial, para comparar el papel con el sistema (Alberto, 2026-12-10).
+const codigo = () => Array.from({ length: 6 }, () => S.CODIGO_LETRAS[randomInt(S.CODIGO_LETRAS.length)]).join("");
+const firmaDe = (yo, at) => ({ por_uid: yo.uid, por_nombre: yo.nombre, at, codigo: codigo() });
 
 async function emailsDe(uids) {
   const unicos = [...new Set(uids.filter(Boolean))];
@@ -109,7 +115,7 @@ async function guardarDeCompras(yo, d) {
 
   return db.runTransaction(async (tx) => {
     const ahora = Timestamp.now();
-    const firma = { por_uid: yo.uid, por_nombre: yo.nombre, at: ahora };
+    const firma = firmaDe(yo, ahora);
     const snaps = await tx.getAll(...ap.map((a) => db.collection("compras").doc(a.id)));
     const ocs = snaps.map((s) => (s.exists ? { id: s.id, ...s.data() } : null));
     if (ocs.some((x) => !x)) throw new HttpsError("not-found", "Una de las órdenes de compra ya no existe. Recarga la lista.");
@@ -185,7 +191,7 @@ async function guardar(yo, d) {
 
   return db.runTransaction(async (tx) => {
     const ahora = Timestamp.now();
-    const firma = { por_uid: yo.uid, por_nombre: yo.nombre, at: ahora };
+    const firma = firmaDe(yo, ahora);
     const paso = (accion, nota) => ({ ...firma, accion, ...(nota ? { nota } : {}) });
 
     if (d.id) {
@@ -281,7 +287,6 @@ async function mover(yo, accion, d, cfg) {
       }
     }
     const ahora = Timestamp.now();
-    const firma = { por_uid: yo.uid, por_nombre: yo.nombre, at: ahora };
     let lote = "";
     if (accion === "enviar") {
       const cRef = db.collection("contadores").doc("solicitudes_pago");
@@ -292,6 +297,8 @@ async function mover(yo, accion, d, cfg) {
     }
     const out = [];
     for (const sp of sps) {
+      // Su propia firma: el código es de ESTA solicitud, no del lote.
+      const firma = firmaDe(yo, ahora);
       let cambio;
       let nota = "";
       if (accion === "enviar") {
@@ -357,7 +364,7 @@ async function pagar(yo, d, cfg) {
     const g = gRef ? await tx.get(gRef) : null;
     const ocs = await comprasDe(tx, sp);
     const ahora = Timestamp.now();
-    const firma = { por_uid: yo.uid, por_nombre: yo.nombre, at: ahora };
+    const firma = firmaDe(yo, ahora);
     const nota = `${S.MEDIANTE[sp.mediante] || ""} ${referencia}`.trim();
     // Cada orden de compra anota su pago y baja su saldo.
     for (const oc of ocs) {
@@ -401,7 +408,7 @@ async function anular(yo, d, cfg) {
     const sp = { id: s.id, ...s.data() };
     if (!S.acciones(sp, yo, cfg).includes("anular")) throw new HttpsError("failed-precondition", "Solo se anula un borrador. Si ya se envió, que la devuelvan primero.");
     const ocs = await comprasDe(tx, sp);
-    const firma = { por_uid: yo.uid, por_nombre: yo.nombre, at: Timestamp.now() };
+    const firma = firmaDe(yo, Timestamp.now());
     // Las órdenes de compra recuperan ese monto para otra solicitud.
     for (const oc of ocs) {
       tx.update(db.collection("compras").doc(oc.id), {
