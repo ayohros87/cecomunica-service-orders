@@ -138,7 +138,11 @@ const tarjetaInicio = async (s, id) => {
   return s.page.$eval(`[data-signal-val="${id}"]`, e => e.textContent.trim()).catch(() => 'no está');
 };
 const filtrar = async (s, f) => { await s.page.click(`#spFiltros [data-f="${f}"]`); await s.quieto(400); };
-const hojaImpresa = (s) => s.page.evaluate(() => { const h = window.__hoja || ''; window.__hoja = ''; return h; });
+// La pestaña se llena cuando están los QR (o a los 4 s sin ellos).
+const hojaImpresa = async (s) => {
+  await s.page.waitForFunction(() => !!window.__hoja, { timeout: 10000 }).catch(() => {});
+  return s.page.evaluate(() => { const h = window.__hoja || ''; window.__hoja = ''; return h; });
+};
 const plano = (h) => h.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
 
 async function nueva(s, datos) { await s.page.click('#spNueva'); await llenarSP(s, datos); }
@@ -339,14 +343,57 @@ ok((await botonesBarra(che)).join() === 'imprimir,vobo', `con las dos aprobadas:
 await lote(che, 'imprimir');
 const htmlLote = await hojaImpresa(che);
 const tl = plano(htmlLote);
-ok((htmlLote.match(/<section class="hoja">/g) || []).length === 2 && /2 hojas, una por solicitud/.test(tl), 'se imprimen las dos de una vez, una hoja por solicitud');
-ok(/Páguese a la orden de: ZEGNATEX, S\.A\./.test(tl) && /La suma de: B\/\.3,373\.16 \(TRES MIL TRESCIENTOS SETENTA Y TRES CON 16\/100\)/.test(tl) && /Mediante: ACH/.test(tl)
-  && /No\. INV07105 3,373\.16 Alquiler mensual/.test(tl), 'en el formato de contabilidad, con la suma en letras y la factura');
-ok(/B\/\.5,200\.00 \(CINCO MIL DOSCIENTOS CON 00\/100\)/.test(tl) && /Mediante: CHEQUE/.test(tl), 'la del cheque también');
-ok((htmlLote.match(/✓ Firmado/g) || []).length === 6 && /Preparado por: Cheila Sánchez ✓ Firmado En el sistema/.test(tl) && /Revisado por: Zuleika Diaz ✓ Firmado En el sistema/.test(tl)
-  && /Aprobado: Alberto Yohros ✓ Firmado En el sistema/.test(tl), 'lo que ya se firmó en el sistema sale sellado con nombre y fecha');
-ok(/Vo\.Bo\.: Sr\. Joseph Bettsack Firma Día ____ Mes ____/.test(tl) && /Vo\.Bo\.: Sr\. Michael Bettsack Firma Día ____ Mes ____/.test(tl),
+if (process.env.EMU_HOJA_OUT) fs.writeFileSync(process.env.EMU_HOJA_OUT, htmlLote);
+// Rediseño 2026-12-10: media carta (dos por hoja, se cortan y cada una se
+// engrapa con su factura), portada del lote, solo negro, y en cada firma la
+// hora y el código que dio el servidor.
+ok((htmlLote.match(/<section class="sp">/g) || []).length === 2 && (htmlLote.match(/<section class="sp port">/g) || []).length === 1
+  && (htmlLote.match(/<div class="pag media">/g) || []).length === 2 && /2 solicitudes en 2 hojas/.test(tl) && /córtalas por la línea/.test(tl),
+  'las dos de una vez, en media carta con su portada: 2 hojas');
+ok(/LOTE LT-0001 · PARA VO\.BO\./.test(tl) && /B\/\. 8,573\.16 2 solicitudes/.test(tl) && /1 SP-0001 ZEGNATEX, S\.A\. ACH Joseph Bettsack 3,373\.16 ☐/.test(tl)
+  && /2 SP-0002 CABLE &amp; WIRELESS PANAMA CHEQUE Michael Bettsack 5,200\.00 ☐/.test(tl) && /Entregado al director por/.test(tl),
+  'la portada lista el lote con quién da el Vo.Bo., el total y la casilla para marcar las que vuelven firmadas');
+ok(/Páguese a la orden de ZEGNATEX, S\.A\. La suma de B\/\. 3,373\.16 TRES MIL TRESCIENTOS SETENTA Y TRES CON 16\/100/.test(tl) && /Mediante ACH/.test(tl)
+  && /INV07105 Alquiler mensual 3,373\.16/.test(tl) && /SP-0001 \d+ de diciembre de 2026 · Lote LT-0001/.test(tl), 'en el formato de contabilidad, con la suma en letras, la factura y el lote');
+ok(/B\/\. 5,200\.00 CINCO MIL DOSCIENTOS CON 00\/100/.test(tl) && /Mediante CHEQUE/.test(tl), 'la del cheque también');
+{
+  const imp = await sps();
+  const codigos = imp.filter(x => x.estado === 'aprobada').flatMap(x => [x.preparado, x.revision, x.aprobacion]).map(f => f?.codigo || '');
+  ok(codigos.length === 6 && codigos.every(c => /^[A-HJ-NP-Z2-9]{6}$/.test(c)) && new Set(codigos).size === 6,
+    `el servidor le dio a cada firma su código, distinto aunque se aprobaran juntas: ${codigos.join(' ')}`);
+  const hhmm = '\\d{2}/\\d{2}/\\d{4} \\d{1,2}:\\d{2} [ap]\\. m\\.';
+  const [a, b] = imp.filter(x => x.estado === 'aprobada');
+  const fmt = (c) => `${c.slice(0, 3)}-${c.slice(3)}`;
+  ok(new RegExp(`Preparado por Cheila Sánchez ${hhmm} Código ${fmt(a.preparado.codigo)}`).test(tl)
+    && new RegExp(`Revisado por Zuleika Diaz ${hhmm} Código ${fmt(a.revision.codigo)}`).test(tl)
+    && new RegExp(`Aprobado Alberto Yohros ${hhmm} Código ${fmt(a.aprobacion.codigo)}`).test(tl)
+    && tl.includes(`Código ${fmt(b.aprobacion.codigo)}`),
+    'lo firmado en el sistema sale con nombre, fecha, hora y el mismo código que guardó el servidor');
+}
+ok(!/Ya consta en el sistema|✓ Firmado/.test(tl), 'sin el bloque repetido de lo que ya está en las firmas');
+ok(/Vo\.Bo\. Sr\. Joseph Bettsack Firma Fecha/.test(tl) && /Vo\.Bo\. Sr\. Michael Bettsack Firma Fecha/.test(tl),
   'y el Vo.Bo. queda en blanco para firmar a mano: Joseph la de $3,373 y Michael la de $5,200');
+{
+  const css = (htmlLote.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || '';
+  const impresion = css.replace(/\.toolbar[^}]*}/g, '').replace(/box-shadow:[^;]*;/g, '').replace(/background: #d9d9d9;/, '');
+  const colores = [...new Set(impresion.match(/#[0-9a-fA-F]{3,6}\b|rgba?\([^)]*\)/g) || [])];
+  ok(colores.every(c => /^#(000|000000|fff|ffffff)$/i.test(c)) && !/print-color-adjust/.test(css), `solo negro (y el blanco del papel): ${colores.join(' ')}`);
+  ok(/Blanco y negro/.test(tl), 'la barra recuerda escoger Blanco y negro al imprimir');
+}
+ok((htmlLote.match(/<img class="qr" src="data:image\/png;base64,/g) || []).length === 2 && /escanea el código o busca SP-0001 en 127\.0\.0\.1:\d+\/pagos/.test(tl),
+  'cada solicitud lleva su QR a la solicitud en el sistema');
+{
+  // La hoja de verdad, en Chrome y en carta: nada se sale de su media carta.
+  const visor = await che.page.browser().newPage();
+  await visor.setViewport({ width: 900, height: 1100 });
+  await visor.setContent(htmlLote, { waitUntil: 'load' });
+  await visor.emulateMediaType('print');
+  const desb = await visor.$$eval('.pag.media .sp', ss => ss.filter(x => x.scrollHeight > x.clientHeight + 1).length);
+  const pdf = await visor.pdf({ format: 'Letter', printBackground: true, preferCSSPageSize: true });
+  const paginas = (Buffer.from(pdf).toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+  ok(desb === 0 && paginas === 2, `en carta salen 2 páginas y nada se sale de su mitad (${paginas} páginas, ${desb} desbordadas)`);
+  await visor.close();
+}
 await lote(che, 'vobo');
 await confirmar(che);
 todas = await sps();
@@ -355,6 +402,12 @@ ok((await correos()).length === 4, 'anotar el Vo.Bo. no manda correos');
 
 await filtrar(che, 'por_pagar');
 await abrirPanel(che, s1.id);
+// El panel muestra el mismo código, para comparar el papel con el sistema.
+{
+  const a = await sp('SP-0001');
+  const c = `${a.aprobacion.codigo.slice(0, 3)}-${a.aprobacion.codigo.slice(3)}`;
+  ok(new RegExp(`Aprobó\\s*Alberto Yohros, .* · código ${c}`).test(await che.texto(panel)), `el panel dice el código de la aprobación: ${c}`);
+}
 ok((await botonesPanel(che)).join() === 'imprimir,pagar', `lista para pagar: ${await botonesPanel(che)}`);
 await enPanel(che, 'pagar');
 await che.page.waitForSelector(`${hoja} #spPagoRef`, { timeout: 5000 });
@@ -482,7 +535,8 @@ await visor.close();
 // El inicio: las dos tarjetas en prueba llevan el chip, y ninguna otra.
 await che.ir('/index.html', { esperar: 2500 });
 const chips = await che.page.$$eval('#gridModulos .mcard', cs => cs.filter(c => c.querySelector('.beta-chip')).map(c => c.dataset.mod).join('|'));
-ok(chips === 'caja|pagos|compras', `en el inicio el chip Beta sale en Caja menuda, Solicitudes de pago y Compras (${chips})`);
+// Plataforma también lo lleva desde el 2026-12-08 (f6541320, lo pidió Alberto).
+ok(chips === 'plataforma|caja|pagos|compras', `en el inicio el chip Beta sale en Plataforma, Caja menuda, Solicitudes de pago y Compras (${chips})`);
 await che.captura('10-inicio-beta');
 
 const errs = [che, albE, zul, alb, mar].flatMap(s => s.errores).filter(e => !/favicon/.test(e));
