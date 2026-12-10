@@ -52,7 +52,14 @@ if (!firebase.apps.length) {
       // oficina: primer viaje 493 → 384 ms. La app corre en redes directas
       // (oficina, celular); un proxy que rompa streaming se notaría como
       // "cargando" eterno y entonces se vuelve a activar.
-      experimentalAutoDetectLongPolling: false,
+      //
+      // Excepción (2026-12-10): las páginas públicas de /verify/ la llevan
+      // ENCENDIDA. Ahí entra el cliente desde la red de SU empresa (proxies,
+      // firewalls de terminales y bancos), que no controlamos; si su proxy
+      // rompe el streaming, la cotización se quedaría en "Cargando…" sin error.
+      // Para un cliente, 100 ms más valen la pena. Origen: Yarisa Vanegas
+      // (CCT), COT-2026-0306, "ventana en blanco que permanece cargando".
+      experimentalAutoDetectLongPolling: location.pathname.startsWith("/verify/"),
     });
   } catch (err) {
     console.warn("[firebase-init] caché persistente no disponible:", err?.code || err);
