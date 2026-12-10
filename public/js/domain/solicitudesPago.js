@@ -439,6 +439,47 @@
     };
   }
 
+  // ── El cuadro para el banco ────────────────────────────────────────────
+  // Lo que contabilidad pega en el correo a Finanzas para que se aprueben
+  // las ACH en el banco ("Transacciones ACH Banistmo C Comunica <fecha>").
+  // Hasta 2026-12 lo armaba en Excel y lo pegaba como imagen; el del
+  // 2026-12-10 decía un total B/. 82.55 menor que la suma de sus filas
+  // (faltaba la primera). Aquí sale de las solicitudes marcadas, con el
+  // total sumado por el sistema (Alberto, 2026-12-10: "procede").
+  const montoTxt = (n) => (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // El concepto, y los números de factura que no estén ya escritos en él.
+  function descripcionBanco(s) {
+    const concepto = texto(s && s.concepto, 300);
+    const nums = (Array.isArray(s && s.facturas) ? s.facturas : []).map((f) => texto(f && f.numero, 40))
+      .filter((n) => n && !/^s\/?n$/i.test(n));
+    const faltan = [...new Set(nums.filter((n) => !concepto.includes(n)))];
+    if (!faltan.length) return concepto;
+    return `${concepto}${concepto ? " · " : ""}${faltan.length === 1 ? "Factura No." : "Facturas No."} ${faltan.join(", ")}`;
+  }
+  // `sps` = las solicitudes marcadas. Solo van las que se pagan por ACH; las
+  // demás (cheque, transferencia) se devuelven en `fuera` para avisarlo.
+  //   → { de, asunto, filas: [{ n, numero, proveedor, monto, descripcion }], total, fuera, plano }
+  function cuadroBanco(sps, { hoy = "", por = "" } = {}) {
+    const lista = (Array.isArray(sps) ? sps : []).filter(Boolean)
+      .sort((a, b) => String(a.numero || "").localeCompare(String(b.numero || "")));
+    const van = lista.filter((s) => s.mediante === "ach");
+    const filas = van.map((s, i) => ({ n: i + 1, numero: s.numero || "", proveedor: s.beneficiario || "", monto: num(s.monto) || 0, descripcion: descripcionBanco(s) }));
+    const total = filas.reduce((t, f) => t + centavos(f.monto), 0) / 100;
+    const asunto = `Aprobación ACH del ${fechaLarga(hoy)}`;
+    // En texto, separado por tabuladores: se pega igual en un correo o en Excel.
+    const plano = [`De: ${por}`, `Asunto: ${asunto}`, "", ["", "Proveedor", "Monto", "Descripción"].join("\t"),
+      ...filas.map((f) => [f.n, f.proveedor, montoTxt(f.monto), f.descripcion].join("\t")),
+      ["", "Total a transferir", montoTxt(total), ""].join("\t")].join("\n");
+    return {
+      de: por,
+      asunto,
+      filas,
+      total,
+      fuera: lista.filter((s) => s.mediante !== "ach").map((s) => ({ numero: s.numero || "", mediante: MEDIANTE[s.mediante] || "" })),
+      plano,
+    };
+  }
+
   // ── Los correos ────────────────────────────────────────────────────────
   // UN correo por envío, con todas las solicitudes que se movieron juntas:
   // el lote llega entero a quien le toca, no un correo por solicitud.
@@ -484,7 +525,7 @@
     CONFIG_DEFECTO, ROLES, MEDIANTE, ESTADOS, ABIERTAS, MAX_FACTURAS, MAX_ADJUNTOS, MAX_LOTE, MONTO_MAXIMO,
     num, dinero, fechaPanama, numero, numeroLote, config, configLista, puedePreparar, voboDe,
     acciones, meToca, esperaA, validar, contenido, desdeGasto, desdeReposicion, desdeCompras, origenTxt,
-    enLetras, fechaLarga, horaPanama, CODIGO_LETRAS, codigoTxt, hoja, PORTADA_MEDIA, cabeEnMedia, paquete, aviso,
+    enLetras, fechaLarga, horaPanama, CODIGO_LETRAS, codigoTxt, hoja, PORTADA_MEDIA, cabeEnMedia, paquete, descripcionBanco, cuadroBanco, aviso,
   };
 
   if (typeof window !== "undefined") window.SolicitudesPago = API;

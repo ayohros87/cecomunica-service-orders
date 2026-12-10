@@ -27,7 +27,7 @@
     { id: 'hechas', label: 'Terminadas', title: 'Pagadas y anuladas del mes elegido', tono: 'listo' },
   ];
   // Lo que se hace con varias a la vez, en el orden de los botones.
-  const EN_LOTE = ['imprimir', 'devolver', 'enviar', 'revisar', 'aprobar', 'vobo', 'pagar'];
+  const EN_LOTE = ['imprimir', 'devolver', 'enviar', 'revisar', 'aprobar', 'vobo', 'cuadro', 'pagar'];
   const BOTONES = {
     editar: { label: 'Corregir', icon: 'pencil' },
     anular: { label: 'Anular', danger: true },
@@ -38,6 +38,8 @@
     imprimir: { label: 'Imprimir', icon: 'printer' },
     vobo: { label: 'Vo.Bo. recibido', primary: true, icon: 'stamp' },
     pagar: { label: 'Registrar el pago', primary: true, icon: 'banknote' },
+    // Solo en la barra: el cuadro de las ACH para que Finanzas las apruebe en el banco.
+    cuadro: { label: 'Cuadro para el banco', icon: 'table' },
   };
 
   let yo = null, cfg = null;
@@ -143,7 +145,9 @@
     const barra = $('spBarra');
     document.body.classList.toggle('sp-con-barra', lista.length > 0);
     if (!lista.length) { barra.hidden = true; return; }
-    const comunes = EN_LOTE.filter(a => lista.every(s => C().acciones(s, yo, cfg).includes(a)));
+    // El cuadro para el banco va con lo que ya tiene el Vo.Bo. y espera el pago.
+    const puede = (s) => { const a = C().acciones(s, yo, cfg); return a.includes('pagar') ? [...a, 'cuadro'] : a; };
+    const comunes = EN_LOTE.filter(a => lista.every(s => puede(s).includes(a)));
     barra.hidden = false;
     barra.innerHTML = `<span class="sp-barra-n"><b>${lista.length}</b> ${lista.length === 1 ? 'marcada' : 'marcadas'} · <b>${d(suma(lista))}</b></span>
       <span class="sp-barra-b">
@@ -258,9 +262,68 @@
         }
         case 'editar': return !!(await formulario(lista[0]));
         case 'pagar': return lista.length === 1 ? !!(await hojaPagar(lista[0])) : await hojaPagarVarias(lista);
+        case 'cuadro': await cuadroBanco(lista); return false;
         default: return false;
       }
     } catch (e) { fallo(e); await cargar(); return false; }
+  }
+
+  // ── El cuadro para el banco ─────────────────────────────────────────────
+  // Lo que contabilidad pega en el correo a Finanzas para aprobar las ACH en
+  // el banco (antes, un Excel pegado como imagen). Se copia como tabla de
+  // verdad: en Outlook se pega con su formato. Estilos en línea, que es lo
+  // único que respetan los correos.
+  function cuadroHtml(c) {
+    const td = 'border:1px solid #000;padding:3px 6px;vertical-align:top;';
+    const th = `${td}font-weight:bold;font-style:italic;text-align:center;`;
+    return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000;">
+      <p style="margin:0 0 2px;">De: ${esc(c.de)}</p>
+      <p style="margin:0 0 10px;">Asunto: ${esc(c.asunto)}</p>
+      <table style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000;">
+        <tr><th style="${th}"></th><th style="${th}">Proveedor</th><th style="${th}">Monto</th><th style="${th}">Descripción</th></tr>
+        ${c.filas.map(f => `<tr><td style="${td}text-align:center;">${f.n}</td><td style="${td}">${esc(f.proveedor)}</td><td style="${td}text-align:right;white-space:nowrap;">${esc(C().dinero(f.monto).slice(1))}</td><td style="${td}">${esc(f.descripcion)}</td></tr>`).join('')}
+        <tr><td style="${td}"></td><td style="${td}font-weight:bold;">Total a transferir</td><td style="${td}font-weight:bold;text-align:right;white-space:nowrap;">${esc(C().dinero(c.total).slice(1))}</td><td style="${td}"></td></tr>
+      </table>
+    </div>`;
+  }
+
+  async function copiarCuadro(c, nodo) {
+    const html = cuadroHtml(c);
+    try {
+      if (!navigator.clipboard || !window.ClipboardItem) throw new Error('sin ClipboardItem');
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }),
+        'text/plain': new Blob([c.plano], { type: 'text/plain' }),
+      })]);
+      return true;
+    } catch (e) {
+      // Navegador sin portapapeles enriquecido: se selecciona el cuadro y se copia.
+      try {
+        const r = document.createRange(); r.selectNodeContents(nodo);
+        const selec = window.getSelection(); selec.removeAllRanges(); selec.addRange(r);
+        const ok = document.execCommand('copy'); selec.removeAllRanges();
+        return ok;
+      } catch (e2) { return false; }
+    }
+  }
+
+  async function cuadroBanco(lista) {
+    const c = C().cuadroBanco(lista, { hoy: FMT.hoyISOPanama(), por: yo.nombre || '' });
+    if (!c.filas.length) { Toast.show('Ninguna de las marcadas va por ACH: el cuadro es para las ACH.', 'warn'); return; }
+    const fuera = c.fuera.length
+      ? `<p class="cm-aviso cm-aviso--warn" style="margin:0 0 10px;">No entran en el cuadro (no van por ACH): ${c.fuera.map(x => `<b>${esc(x.numero)}</b> (${esc(x.mediante)})`).join(', ')}.</p>` : '';
+    await Modal.sheet({
+      title: 'Cuadro para el banco', icon: 'table', size: 'xl',
+      html: `${fuera}<p class="form-hint" style="margin:0 0 10px;">${c.filas.length === 1 ? '1 transacción' : `${c.filas.length} transacciones`} por <b>${esc(d(c.total))}</b>. Cópialo y pégalo en el correo a Finanzas; cuando las ejecuten, registra los pagos con estas mismas marcadas.</p>
+        <div class="sp-cuadro" data-sp-cuadro style="overflow-x:auto;background:#fff;padding:12px;border:1px solid var(--border-subtle,#e5e7eb);border-radius:8px;">${cuadroHtml(c)}</div>`,
+      buttons: [{ action: 'cerrar', label: 'Cerrar' }, { action: 'copiar', label: 'Copiar para el correo', primary: true, icon: 'copy' }],
+      async onAction(action, root) {
+        if (action !== 'copiar') return action;
+        if (await copiarCuadro(c, root.querySelector('[data-sp-cuadro]'))) { Toast.show('Cuadro copiado: pégalo en el correo.', 'ok'); return 'copiado'; }
+        Toast.show('No se pudo copiar. Selecciona el cuadro con el ratón y cópialo (Ctrl+C).', 'bad');
+        return false;
+      },
+    });
   }
 
   // ── Adjuntos ────────────────────────────────────────────────────────────

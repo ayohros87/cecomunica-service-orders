@@ -401,6 +401,28 @@ ok(todas.filter(s => s.estado === 'por_pagar').map(s => `${s.numero}:${s.vobo.fi
 ok((await correos()).length === 4, 'anotar el Vo.Bo. no manda correos');
 
 await filtrar(che, 'por_pagar');
+// El cuadro para el banco (2026-12-10): lo que Cheila pegaba desde Excel como
+// imagen en el correo a Finanzas. Sale de las marcadas, solo las ACH.
+await marcar(che, s1.id); await marcar(che, s2.id);
+ok((await botonesBarra(che)).join() === 'imprimir,cuadro,pagar', `por pagar, la barra ofrece el cuadro para el banco: ${await botonesBarra(che)}`);
+await lote(che, 'cuadro');
+await che.page.waitForSelector(`${hoja} [data-sp-cuadro]`, { timeout: 5000 });
+{
+  const t = (await che.texto(hoja)).replace(/\s+/g, ' ');
+  ok(/De: Cheila Sánchez/.test(t) && /Asunto: Aprobación ACH del \d+ de diciembre de 2026/.test(t)
+    && /1 ZEGNATEX, S\.A\. 3,373\.16 Alquiler de oficina 5A noviembre · Factura No\. INV07105/.test(t) && /Total a transferir 3,373\.16/.test(t),
+    `el cuadro: de quién, asunto con la fecha, la fila con su factura y el total: ${t.slice(0, 160)}`);
+  ok(/No entran en el cuadro \(no van por ACH\): SP-0002 \(CHEQUE\)/.test(t) && /1 transacción por \$3,373\.16/.test(t), 'el cheque no entra, y lo dice');
+  const origen = new URL(che.page.url()).origin;
+  await che.page.browser().defaultBrowserContext().overridePermissions(origen, ['clipboard-read', 'clipboard-write', 'clipboard-sanitized-write']);
+  await che.page.click(`${hoja} [data-sheet-action="copiar"]`); await che.quieto(600);
+  const pegado = await che.page.evaluate(async () => {
+    try { const it = (await navigator.clipboard.read())[0]; return await (await it.getType('text/html')).text(); } catch (e) { return 'sin leer: ' + e.message; }
+  });
+  ok(/Cuadro copiado/.test(await ultimoToast(che)) && /<table style="border-collapse:collapse/.test(pegado) && /3,373\.16/.test(pegado),
+    `"Copiar para el correo" deja una tabla de verdad en el portapapeles: ${pegado.slice(0, 80)}`);
+}
+await lote(che, 'limpiar');
 await abrirPanel(che, s1.id);
 // El panel muestra el mismo código, para comparar el papel con el sistema.
 {
@@ -503,7 +525,7 @@ await che.ir('/pagos/index.html', { esperar: 1800 });
 await filtrar(che, 'por_pagar');
 ok((await che.page.$$('#spLista [data-sp-id]')).length === 3, 'tres por pagar: la del cheque de antes y las dos nuevas');
 await che.page.click('#spLista [data-sp-todas]'); await che.quieto(300);
-ok((await botonesBarra(che)).join() === 'imprimir,pagar', `marcadas las tres, la barra ofrece registrar el pago: ${await botonesBarra(che)}`);
+ok((await botonesBarra(che)).join() === 'imprimir,cuadro,pagar', `marcadas las tres, la barra ofrece el cuadro y registrar el pago: ${await botonesBarra(che)}`);
 await lote(che, 'pagar');
 await che.page.waitForSelector(`${hoja} .sp-pago`, { timeout: 5000 });
 ok((await che.page.$$(`${hoja} .sp-pago`)).length === 3 && /Registrar 3 pagos/.test(await che.texto(hoja)) && /3 solicitudes \(\$5,648\.75\)/.test(await che.texto(hoja)),

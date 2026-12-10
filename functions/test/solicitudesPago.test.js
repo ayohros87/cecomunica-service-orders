@@ -17,6 +17,8 @@
 //   S9 — El servidor usa la misma lógica que la pantalla.
 //   S10 — El paquete impreso: media carta, portada del lote, carta completa;
 //         la hora y el código de cada firma.
+//   S11 — El cuadro para el banco: lo que contabilidad pega en el correo
+//         para aprobar las ACH, con el total sumado por el sistema.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -308,4 +310,38 @@ test("S9 — el servidor usa la misma lógica que la pantalla", () => {
   const pantalla = fs.readFileSync(path.join(raiz, "public", "js", "domain", "solicitudesPago.js"), "utf8");
   const servidor = fs.readFileSync(path.join(raiz, "functions", "src", "domain", "solicitudesPago.js"), "utf8");
   assert.equal(servidor, pantalla, "functions/src/domain/solicitudesPago.js tiene que ser copia exacta de public/js/domain/solicitudesPago.js");
+});
+
+test("S11 — el cuadro para el banco", () => {
+  // Filas como las del 2026-12-10 (SP-0002, SP-0009, SP-0016, SP-0018).
+  const blue = sp({ id: "a", numero: "SP-0002", beneficiario: "BLUE POWER ELECTRONICS, S.A.", monto: 82.55, concepto: "COMPRA MATERIALES PARA INSTALACIONES A CLIENTES",
+    facturas: [{ numero: "101901", monto: 1 }, { numero: "102528", monto: 1 }, { numero: "103179", monto: 80.55 }] });
+  const cw = sp({ id: "b", numero: "SP-0009", beneficiario: "CABLE & WIRELESS PANAMA, S.A.", monto: 1280.18, concepto: "CELULAR CORPORATIVO",
+    facturas: [{ numero: "3017002194533", monto: 1280.18 }] });
+  const zul = sp({ id: "c", numero: "SP-0016", beneficiario: "ZULEIKA DIAZ", monto: 102.85, concepto: "INSUMOS PARA USO EN LA COCINA",
+    facturas: [{ numero: "S/N", monto: 50 }, { numero: "S/N", monto: 52.85 }] });
+  const tr = sp({ id: "d", numero: "SP-0018", beneficiario: "C COMUNICA, S.A.", monto: 8000, concepto: "TRANSFERENCIA DE FONDOS A LA CUENTA DE PLANILLA" });
+  const cheque = sp({ id: "e", numero: "SP-0005", mediante: "cheque", monto: 5200 });
+
+  // La descripción: el concepto y los números de factura que no estén ya en él (sin los S/N).
+  assert.equal(S.descripcionBanco(cw), "CELULAR CORPORATIVO · Factura No. 3017002194533");
+  assert.equal(S.descripcionBanco(blue), "COMPRA MATERIALES PARA INSTALACIONES A CLIENTES · Facturas No. 101901, 102528, 103179");
+  assert.equal(S.descripcionBanco(zul), "INSUMOS PARA USO EN LA COCINA");
+  assert.equal(S.descripcionBanco({ ...cw, concepto: "Factura No. 3017002194533 celular" }), "Factura No. 3017002194533 celular");
+
+  // En el orden de su número; solo las ACH; el total lo suma el sistema (todas las filas).
+  const c = S.cuadroBanco([tr, cheque, zul, cw, blue], { hoy: "2026-12-10", por: "Cheila Sánchez" });
+  assert.equal(c.de, "Cheila Sánchez");
+  assert.equal(c.asunto, "Aprobación ACH del 10 de diciembre de 2026");
+  assert.deepEqual(c.filas.map((f) => `${f.n} ${f.numero} ${f.monto}`), ["1 SP-0002 82.55", "2 SP-0009 1280.18", "3 SP-0016 102.85", "4 SP-0018 8000"]);
+  assert.equal(c.total, 9465.58);
+  assert.deepEqual(c.fuera, [{ numero: "SP-0005", mediante: "CHEQUE" }], "el cheque no entra: se avisa");
+  // En texto, con tabuladores (se pega en el correo o en Excel).
+  const lineas = c.plano.split("\n");
+  assert.equal(lineas[0], "De: Cheila Sánchez");
+  assert.equal(lineas[1], "Asunto: Aprobación ACH del 10 de diciembre de 2026");
+  assert.equal(lineas[3], "\tProveedor\tMonto\tDescripción");
+  assert.equal(lineas[5], "2\tCABLE & WIRELESS PANAMA, S.A.\t1,280.18\tCELULAR CORPORATIVO · Factura No. 3017002194533");
+  assert.equal(lineas[lineas.length - 1], "\tTotal a transferir\t9,465.58\t");
+  assert.deepEqual(S.cuadroBanco([], {}).filas, []);
 });
