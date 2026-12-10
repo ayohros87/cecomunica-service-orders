@@ -15,6 +15,8 @@
 //   S7 — La hoja: lo firmado en el sistema sale sellado; el Vo.Bo., en blanco.
 //   S8 — Los correos: uno por envío, con el lote entero; el urgente lo dice.
 //   S9 — El servidor usa la misma lógica que la pantalla.
+//   S10 — El paquete impreso: media carta, portada del lote, carta completa;
+//         la hora y el código de cada firma.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -170,34 +172,44 @@ test("S7 — la hoja", () => {
   const lista = sp({
     estado: "aprobada", urgente: true, facturas: [{ numero: "INV07105", monto: 3373.16, descripcion: "Alquiler noviembre" }],
     envio: { por_nombre: "Cheila Sánchez", at: new Date("2026-11-19T15:00:00Z") },
-    revision: { por_nombre: "Zuleika Diaz", at: new Date("2026-11-19T18:00:00Z") },
-    aprobacion: { por_nombre: "Alberto Yohros", at: new Date("2026-11-20T14:00:00Z") },
+    revision: { por_nombre: "Zuleika Diaz", at: new Date("2026-11-19T18:00:00Z"), codigo: "FXVKMA" },
+    aprobacion: { por_nombre: "Alberto Yohros", at: new Date("2026-11-20T20:14:00Z"), codigo: "AH8RU4" },
+    lote: "LT-0001", origen: { tipo: "compras", numero: "OC 0034" }, adjuntos: [{ path: "a" }, { path: "b" }],
   });
   const h = S.hoja(lista, cfg, { hoy: "2026-11-27" });
   assert.equal(h.ref, "SP-0001");
+  assert.equal(h.id, "s1", "el id va al QR que abre la solicitud");
+  assert.equal(h.lote, "LT-0001");
+  assert.equal(h.origen, "Compras · OC 0034");
+  assert.equal(h.adjuntos, 2);
   assert.equal(h.fecha, "2026-11-19", "la fecha es la del envío, no la del día en que se imprime");
   assert.equal(h.letras, "TRES MIL TRESCIENTOS SETENTA Y TRES CON 16/100");
   assert.equal(h.mediante, "ACH");
   assert.equal(h.urgente, true);
   assert.deepEqual(h.detalle, [{ factura: "INV07105", monto: 3373.16, descripcion: "Alquiler noviembre" }]);
-  // Preparado, revisado y aprobado ya están firmados en el sistema; el Vo.Bo. va a mano.
+  // Preparado, revisado y aprobado ya están firmados en el sistema: día, hora
+  // de Panamá y el código que dio el servidor (si es de antes del código, sin él).
+  // El Vo.Bo. va a mano.
   assert.deepEqual(h.firmas, [
-    { rol: "Preparado por", nombre: "Cheila Sánchez", sello: "En el sistema · 19/11/2026" },
-    { rol: "Revisado por", nombre: "Zuleika Diaz", sello: "En el sistema · 19/11/2026" },
-    { rol: "Aprobado", nombre: "Alberto Yohros", sello: "En el sistema · 20/11/2026" },
-    { rol: "Vo.Bo.", nombre: "Sr. Joseph Bettsack", sello: "" },
+    { rol: "Preparado por", nombre: "Cheila Sánchez", fecha: "19/11/2026", hora: "9:00 a. m.", codigo: "" },
+    { rol: "Revisado por", nombre: "Zuleika Diaz", fecha: "19/11/2026", hora: "1:00 p. m.", codigo: "FXV-KMA" },
+    { rol: "Aprobado", nombre: "Alberto Yohros", fecha: "20/11/2026", hora: "3:14 p. m.", codigo: "AH8-RU4" },
+    { rol: "Vo.Bo.", nombre: "Sr. Joseph Bettsack", fecha: "", hora: "", codigo: "" },
   ]);
-  assert.deepEqual(h.consta.map((c) => c.que), ["Preparada", "Revisada", "Aprobada"]);
+  // Lo que ya está en las firmas no se repite abajo.
+  assert.deepEqual(h.consta, []);
   // De $5,000 hacia arriba firma el otro director.
   assert.equal(S.hoja({ ...lista, monto: 5200 }, cfg).firmas[3].nombre, "Sr. Michael Bettsack");
   // Sin revisar todavía: la casilla sale con la raya para firmar.
   const cruda = S.hoja(sp(), cfg, { hoy: "2026-11-27" });
-  assert.equal(cruda.firmas[1].sello, "");
+  assert.equal(cruda.firmas[1].fecha, "");
   assert.equal(cruda.firmas[2].nombre, "");
-  // La de caja: "Solicitado por" quien pidió, y consta el visto bueno del jefe.
+  // La de caja: "Solicitado por" quien pidió (con la fecha del pedido), y
+  // consta el visto bueno del jefe y quién preparó la solicitud.
   const deCaja = S.hoja(sp({ solicitado_por: "Victor Mariche", consta: [{ que: "Pedido", por: "Victor Mariche", fecha: "2026-11-12" }, { que: "Visto bueno del jefe", por: "Alberto Yohros", fecha: "2026-11-13" }] }), cfg);
-  assert.deepEqual(deCaja.firmas[0], { rol: "Solicitado por", nombre: "Victor Mariche", sello: "En el sistema · 12/11/2026" });
-  assert.deepEqual(deCaja.consta.map((c) => c.que), ["Pedido", "Visto bueno del jefe", "Solicitud preparada"]);
+  assert.deepEqual(deCaja.firmas[0], { rol: "Solicitado por", nombre: "Victor Mariche", fecha: "12/11/2026", hora: "", codigo: "" });
+  assert.deepEqual(deCaja.consta.map((c) => c.que), ["Visto bueno del jefe", "Solicitud preparada"]);
+  assert.equal(deCaja.consta[1].hora, "9:00 a. m.");
   // La reposición: las cuatro casillas, como cualquier otra, y sus recibos.
   const rep = S.hoja(sp({ mediante: "cheque", recibos: [{ numero: "CM-0001", monto: 10 }] }), cfg);
   assert.deepEqual(rep.firmas.map((f) => f.rol), ["Preparado por", "Revisado por", "Aprobado", "Vo.Bo."]);
@@ -205,7 +217,60 @@ test("S7 — la hoja", () => {
   assert.equal(rep.recibos.length, 1);
   // Pagada y reimpresa: dice con qué referencia salió.
   const pagada = S.hoja(sp({ estado: "pagada", pago: { por_nombre: "Cheila Sánchez", metodo: "ach", referencia: "778899", fecha: "2026-11-21", at: new Date("2026-11-21T15:00:00Z") } }), cfg);
-  assert.deepEqual(pagada.consta[pagada.consta.length - 1], { que: "Pagada (ACH 778899)", por: "Cheila Sánchez", fecha: "2026-11-21" });
+  assert.deepEqual(pagada.consta[pagada.consta.length - 1], { que: "Pagada (ACH 778899)", por: "Cheila Sánchez", fecha: "2026-11-21", hora: "", codigo: "" });
+});
+
+test("S10 — el paquete impreso: media carta, portada y carta completa", () => {
+  // La hora y el código, como salen en el papel.
+  assert.equal(S.horaPanama(Date.UTC(2026, 11, 10, 5, 5)), "12:05 a. m.");
+  assert.equal(S.horaPanama(Date.UTC(2026, 11, 10, 17, 0)), "12:00 p. m.");
+  assert.equal(S.horaPanama(0), "");
+  assert.equal(S.codigoTxt("AH8RU4"), "AH8-RU4");
+  assert.equal(S.codigoTxt("ah8ru4"), "");
+  assert.equal(S.codigoTxt(undefined), "");
+  assert.equal(S.CODIGO_LETRAS.length, 32);
+  assert.ok(!/[01IO]/.test(S.CODIGO_LETRAS), "sin 0/O ni 1/I, que se confunden en papel");
+
+  const fac = (n) => Array.from({ length: n }, (_, i) => ({ numero: `F${i}`, monto: 1, descripcion: "x" }));
+  const h = (o) => S.hoja(sp(o), cfg);
+  // Cabe en media carta: sin recibos y hasta 6 renglones (facturas + lo que consta).
+  assert.ok(S.cabeEnMedia(h({ facturas: fac(6) })));
+  assert.ok(!S.cabeEnMedia(h({ facturas: fac(7) })));
+  assert.ok(!S.cabeEnMedia(h({ facturas: fac(5), consta: [{ que: "a", por: "b", fecha: "" }, { que: "c", por: "d", fecha: "" }] })));
+  assert.ok(!S.cabeEnMedia(h({ recibos: [{ numero: "CM-0001", monto: 10 }] })), "la reposición, con su lista de recibos, en carta completa");
+
+  // Una sola: sin portada, media hoja.
+  const uno = S.paquete([h({ numero: "SP-0001" })]);
+  assert.equal(uno.portada, "");
+  assert.equal(uno.hojas, 1);
+  assert.deepEqual(uno.paginas.map((p) => p.tamano), ["media"]);
+
+  // Un lote de 14 (como LT-0001): portada + 14 mitades = 8 hojas, no 14.
+  const lote = Array.from({ length: 14 }, (_, i) => h({ numero: `SP-${String(i + 1).padStart(4, "0")}`, monto: 10 }));
+  const p14 = S.paquete(lote);
+  assert.equal(p14.portada, "media");
+  assert.equal(p14.hojas, 8);
+  assert.equal(p14.total, 140);
+  assert.deepEqual(p14.paginas[0].piezas.map((x) => x.tipo), ["portada", "solicitud"]);
+  assert.equal(p14.paginas[7].piezas.length, 1, "la última mitad queda sola");
+  assert.deepEqual(p14.paginas.flatMap((p) => p.piezas).filter((x) => x.h).map((x) => x.n), Array.from({ length: 14 }, (_, i) => i + 1));
+
+  // Las completas van al final, y el orden del paquete es el de la portada.
+  const rep = h({ numero: "SP-0002", recibos: [{ numero: "CM-0001", monto: 10 }] });
+  const mixto = S.paquete([h({ numero: "SP-0001" }), rep, h({ numero: "SP-0003" })]);
+  assert.deepEqual(mixto.orden.map((x) => x.ref), ["SP-0001", "SP-0003", "SP-0002"]);
+  assert.deepEqual(mixto.paginas.map((p) => `${p.tamano}:${p.piezas.map((x) => x.tipo === "portada" ? "portada" : x.h.ref).join("+")}`),
+    ["media:portada+SP-0001", "media:SP-0003", "completa:SP-0002"]);
+  assert.equal(mixto.hojas, 3);
+  // 70 recibos no caben en una carta: se cuenta la hoja de más.
+  assert.equal(S.paquete([h({ recibos: Array.from({ length: 70 }, () => ({ numero: "CM", monto: 1 })) })]).hojas, 2);
+
+  // Más de 16: la portada sale en carta completa.
+  const grande = S.paquete(Array.from({ length: 17 }, (_, i) => h({ numero: `SP-${i}` })));
+  assert.equal(grande.portada, "completa");
+  assert.deepEqual(grande.paginas[0], { tamano: "completa", piezas: [{ tipo: "portada" }] });
+  assert.equal(grande.hojas, 1 + 9);
+  assert.deepEqual(S.paquete([]).paginas, []);
 });
 
 test("S8 — los correos", () => {

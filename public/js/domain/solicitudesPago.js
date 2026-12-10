@@ -332,35 +332,60 @@
     return m ? `${Number(m[3])} de ${MESES_LARGOS[Number(m[2]) - 1]} de ${m[1]}` : "";
   }
 
+  // 1796918452093 → "11:00 a. m." (hora de Panamá, UTC−5).
+  function horaPanama(ms) {
+    if (!ms) return "";
+    const d = new Date(ms - 5 * 3600000);
+    const h = d.getUTCHours();
+    return `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "a. m." : "p. m."}`;
+  }
+  // El código que el servidor le da a cada firma ("AH8RU4" → "AH8-RU4").
+  // Solo lo genera la callable, al azar, en el momento de firmar: el papel
+  // se compara con el sistema (Alberto, 2026-12-10: "algo que identifique
+  // que realmente fue aprobada por la persona").
+  const CODIGO_LETRAS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const codigoTxt = (c) => (typeof c === "string" && /^[A-Z0-9]{6}$/.test(c) ? `${c.slice(0, 3)}-${c.slice(3)}` : "");
+
   // ── La hoja para imprimir ──────────────────────────────────────────────
   // El formato de contabilidad: "Páguese a la orden de · La suma de (en
   // letras) · En concepto de · Mediante" y las casillas de firma. Lo que ya
-  // se firmó en el sistema sale sellado con nombre y fecha; el Vo.Bo. queda
-  // en blanco para la firma a mano. `hoy` es YYYY-MM-DD.
+  // se firmó en el sistema sale con nombre, fecha, hora y código; el Vo.Bo.
+  // queda en blanco para la firma a mano. `hoy` es YYYY-MM-DD.
   function hoja(sp, cfg, { hoy = "" } = {}) {
     const s = sp || {};
     const dia = (t) => fechaPanama(msDe(t));
-    const sello = (f) => (f && f.at ? `En el sistema · ${dmy(dia(f.at))}` : "");
+    const vacia = (rol, nombre) => ({ rol, nombre: nombre || "", fecha: "", hora: "", codigo: "" });
+    const firmado = (rol, f) => (f && f.at
+      ? { rol, nombre: f.por_nombre || "", fecha: dmy(dia(f.at)), hora: horaPanama(msDe(f.at)), codigo: codigoTxt(f.codigo) }
+      : vacia(rol, f && f.por_nombre));
+    // El pedido de quien solicita (caja menuda) ya va en su casilla.
+    const pedido = s.solicitado_por ? (Array.isArray(s.consta) ? s.consta : []).find((c) => c && c.que === "Pedido") : null;
     const firmas = [
       s.solicitado_por
-        ? { rol: "Solicitado por", nombre: s.solicitado_por, sello: (s.consta || []).some((c) => c.que === "Pedido") ? `En el sistema · ${dmy((s.consta.find((c) => c.que === "Pedido") || {}).fecha)}` : "" }
-        : { rol: "Preparado por", nombre: (s.preparado && s.preparado.por_nombre) || "", sello: sello(s.preparado) },
-      { rol: "Revisado por", nombre: (s.revision && s.revision.por_nombre) || "", sello: sello(s.revision) },
-      { rol: "Aprobado", nombre: (s.aprobacion && s.aprobacion.por_nombre) || "", sello: sello(s.aprobacion) },
+        ? { ...vacia("Solicitado por", s.solicitado_por), fecha: pedido ? dmy(pedido.fecha) : "" }
+        : firmado("Preparado por", s.preparado),
+      firmado("Revisado por", s.revision),
+      firmado("Aprobado", s.aprobacion),
+      vacia("Vo.Bo.", voboDe(s, cfg)),
     ];
-    firmas.push({ rol: "Vo.Bo.", nombre: voboDe(s, cfg), sello: "" });
-    const consta = (Array.isArray(s.consta) ? s.consta : []).map((c) => ({ que: c.que, por: c.por, fecha: c.fecha }));
-    const paso = (que, f) => { if (f && f.at) consta.push({ que, por: f.por_nombre || "", fecha: dia(f.at) }); };
-    paso(s.solicitado_por ? "Solicitud preparada" : "Preparada", s.preparado);
-    paso("Revisada", s.revision);
-    paso("Aprobada", s.aprobacion);
+    // Lo que consta y NO está ya en las casillas de firma (no se repite).
+    const consta = (Array.isArray(s.consta) ? s.consta : []).filter((c) => c && c !== pedido)
+      .map((c) => ({ que: c.que, por: c.por, fecha: c.fecha, hora: "", codigo: "" }));
+    const paso = (que, f) => {
+      if (f && f.at) consta.push({ que, por: f.por_nombre || "", fecha: dia(f.at), hora: horaPanama(msDe(f.at)), codigo: codigoTxt(f.codigo) });
+    };
+    if (s.solicitado_por) paso("Solicitud preparada", s.preparado);
     if (s.pago && s.pago.at) {
       consta.push({ que: `Pagada (${MEDIANTE[s.pago.metodo] || ""} ${s.pago.referencia || ""})`.replace(/\s+\)/, ")"),
-        por: s.pago.por_nombre || "", fecha: s.pago.fecha || dia(s.pago.at) });
+        por: s.pago.por_nombre || "", fecha: s.pago.fecha || dia(s.pago.at), hora: "", codigo: "" });
     }
     return {
+      id: s.id || "",
       ref: s.numero || "",
       fecha: dia(s.envio && s.envio.at) || dia(s.created_at) || hoy,
+      lote: s.lote || "",
+      origen: origenTxt(s.origen),
+      adjuntos: Array.isArray(s.adjuntos) ? s.adjuntos.length : 0,
       beneficiario: s.beneficiario || "",
       monto: num(s.monto) || 0,
       letras: enLetras(s.monto),
@@ -371,6 +396,46 @@
       recibos: Array.isArray(s.recibos) ? s.recibos : [],
       consta,
       firmas,
+    };
+  }
+
+  // ── El paquete impreso ─────────────────────────────────────────────────
+  // Media carta, dos por hoja carta (Alberto, 2026-12-10: cada solicitud se
+  // engrapa con su factura, así que se cortan por la línea). Cabe en media
+  // carta sin recibos y con hasta 6 renglones entre facturas y lo que consta
+  // (medido en Chrome con beneficiario de 120 letras y concepto de 300). Lo
+  // que no cabe sale en carta completa, al final, para no dejar mitades en
+  // blanco. Con más de una solicitud va primero la portada del lote: en
+  // media carta hasta PORTADA_MEDIA renglones.
+  const PORTADA_MEDIA = 16;
+  const cabeEnMedia = (h) => !!h && !(h.recibos || []).length && (h.detalle || []).length + (h.consta || []).length <= 6;
+
+  // `hojas` = lo que devuelve hoja(), en el orden en que se quieren.
+  //   → { orden, total, portada: "" | "media" | "completa", paginas, hojas }
+  //   orden:   las solicitudes en el orden del paquete (como en la portada)
+  //   paginas: [{ tamano: "media" | "completa", piezas: [{ tipo: "portada" } | { tipo: "solicitud", h, n }] }]
+  //   hojas:   cuántas hojas carta salen (la de muchos recibos puede ocupar más de una)
+  function paquete(hojas) {
+    const lista = (Array.isArray(hojas) ? hojas : []).filter(Boolean);
+    const medias = lista.filter(cabeEnMedia);
+    const completas = lista.filter((h) => !cabeEnMedia(h));
+    const orden = [...medias, ...completas];
+    const n = new Map(orden.map((h, i) => [h, i + 1]));
+    const portada = orden.length > 1 ? (orden.length <= PORTADA_MEDIA ? "media" : "completa") : "";
+    const pieza = (h) => ({ tipo: "solicitud", h, n: n.get(h) });
+    const enMedia = [...(portada === "media" ? [{ tipo: "portada" }] : []), ...medias.map(pieza)];
+    const paginas = [];
+    if (portada === "completa") paginas.push({ tamano: "completa", piezas: [{ tipo: "portada" }] });
+    for (let i = 0; i < enMedia.length; i += 2) paginas.push({ tamano: "media", piezas: enMedia.slice(i, i + 2) });
+    completas.forEach((h) => paginas.push({ tamano: "completa", piezas: [pieza(h)] }));
+    // Unos 35 renglones caben en la carta completa; los demás pasan a otra.
+    const extra = completas.reduce((t, h) => t + Math.ceil(Math.max(0, (h.recibos || []).length + (h.detalle || []).length - 35) / 50), 0);
+    return {
+      orden,
+      total: orden.reduce((t, h) => t + centavos(h.monto), 0) / 100,
+      portada,
+      paginas,
+      hojas: paginas.length + extra + (portada === "completa" && orden.length > 45 ? 1 : 0),
     };
   }
 
@@ -419,7 +484,7 @@
     CONFIG_DEFECTO, ROLES, MEDIANTE, ESTADOS, ABIERTAS, MAX_FACTURAS, MAX_ADJUNTOS, MAX_LOTE, MONTO_MAXIMO,
     num, dinero, fechaPanama, numero, numeroLote, config, configLista, puedePreparar, voboDe,
     acciones, meToca, esperaA, validar, contenido, desdeGasto, desdeReposicion, desdeCompras, origenTxt,
-    enLetras, fechaLarga, hoja, aviso,
+    enLetras, fechaLarga, horaPanama, CODIGO_LETRAS, codigoTxt, hoja, PORTADA_MEDIA, cabeEnMedia, paquete, aviso,
   };
 
   if (typeof window !== "undefined") window.SolicitudesPago = API;
