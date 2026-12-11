@@ -24,22 +24,22 @@
   <title>Cecomunica - Plataforma</title>
   <!-- Rediseño Command Center (F1) — esta página usa ceco-command.css.
        Las páginas aún no migradas siguen con ceco-ui.css. -->
-  <link rel="stylesheet" href="css/ceco-command.css?v=94501714">
-  <link rel="stylesheet" href="css/bandeja.css?v=0d25ff09"> <!-- kit de bandeja: panel de señales y feeds -->
+  <link rel="stylesheet" href="css/ceco-command.css?v=fb45ec9b">
+  <link rel="stylesheet" href="css/bandeja.css?v=f7f47680"> <!-- kit de bandeja: panel de señales y feeds -->
   <!-- Rail lateral (P2 auditoría UX 2026-09-28): el home era la única página
        de trabajo sin rail y navegar de un módulo a otro cambiaba de forma. Va
        DESPUÉS de ceco-command: sus reglas de .rail son la misma marca, y el
        drawer ≤1024px es el de las páginas híbridas. -->
-  <link rel="stylesheet" href="css/ceco-rail.css?v=c83fa1b2">
+  <link rel="stylesheet" href="css/ceco-rail.css?v=5b2812c2">
 
   <!-- Firebase -->
-          <script src="js/core/modulos.js?v=9700916f"></script>
+          <script src="js/core/modulos.js?v=5e358248"></script>
   <!-- Chip "Beta" de las tarjetas (MODULOS.CATALOGO[].beta): síncrono porque
        las tarjetas se generan en el parse. -->
-  <script src="js/ui/beta.js"></script>
+  <script src="js/ui/beta.js?v=a6386711"></script>
   <!-- Síncrono como en el resto de páginas: su IIFE fija <html data-cc-rail>
        en el parse y la columna del rail no salta al montarse. -->
-  <script src="js/core/layout.js?v=b5bb4629"></script>
+  <script src="js/core/layout.js?v=d1baa916"></script>
     <!-- Versión compartida a propósito: home-signals llama métodos nuevos de
        senalesService (S15), así que las dos mitades tienen que ir juntas. -->
   <!-- Predicados de pendiente (espejo del servidor + test de sincronía):
