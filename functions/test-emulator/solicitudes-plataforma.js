@@ -15,6 +15,11 @@
 //     nadie reenvíe nada; la verificación cierra sin correo;
 //   · quien hace el paso no se manda el aviso a sí mismo;
 //   · desde el navegador nadie escribe la colección; el personal la lee;
+//   · mejoras del 2026-12-11 (Brenda): pedir la desconexión deja los radios
+//     inactivos en la Base PoC, con su sello y su rastro, en la misma
+//     transacción (y la reconexión los devuelve); todos los avisos llevan la
+//     tabla de equipos, quién la pidió y su nota; el de crear IDs con SIM va
+//     con copia a quien prepara los SIM Cards;
 //   · fase 3, consolas: se piden aparte y una por solicitud; las atiende
 //     quien crea las consolas y las verifica Recepción; el usuario y la clave
 //     quedan CIFRADOS en la bóveda (ni en la solicitud, ni en el correo, ni
@@ -40,7 +45,8 @@ const ADMIN = { uid: "u-admin", email: "admin@empresa.com", rol: "administrador"
 const VENDEDOR = { uid: "u-ventas", email: "ventas@empresa.com", rol: "vendedor", nombre: "Elvia" };
 const GENTE = [BRENDA, VICTOR, MARCOS, SOLANGEL, ADMIN, VENDEDOR];
 
-const COLS = ["solicitudes_plataforma", "poc_devices", "clientes", "empresa", "usuarios", "mail_queue", "contadores",
+const SOLIS = { uid: "u-solis", email: "inventario@empresa.com", rol: "inventario", nombre: "Jose Solis" };
+const COLS = ["solicitudes_plataforma", "poc_devices", "poc_logs", "clientes", "empresa", "usuarios", "mail_queue", "contadores",
   "poc_consolas_credenciales", "poc_claves_audit", "poc_claves_limite"];
 async function limpiar() {
   // recursiveDelete: la bóveda de consolas guarda sus versiones en una subcolección.
@@ -291,9 +297,31 @@ async function reglas() {
   await vaciarCorreos();
   await db.collection("poc_devices").doc("d1").update({ sim_number: "89507010000000001" });
   await rechaza(llamar(MARCOS, "pedir", { tipo: "desconectar", device_ids: ["d1"] }), "permission-denied");
-  const b1 = await llamar(BRENDA, "pedir", { tipo: "desconectar", device_ids: ["d1", "d2"], nota: "Falta de pago — factura 11234" });
+  const ficha = async (id) => (await db.collection("poc_devices").doc(id).get()).data();
+  const rastro = async (id) => (await db.collection("poc_logs").where("equipo_id", "==", id).get()).docs.map((x) => x.data());
+  // Lo rechazado no cambia el estado de nadie.
+  await rechaza(llamar(BRENDA, "pedir", { tipo: "desconectar", device_ids: ["d1", "d-otro"], nota: "x" }), "invalid-argument", /un solo cliente/);
+  assert.equal((await ficha("d1")).activo, true);
+  assert.equal((await db.collection("poc_logs").get()).size, 0);
+  const b1 = await llamar(BRENDA, "pedir", { tipo: "desconectar", device_ids: ["d1", "d2"], nota: "Falta de pago — factura 11234", baja: { motivo: "falta_pago", detalle: "factura 11234" } });
   assert.match(b1.numero, /^PL-\d{4}$/);
   assert.deepEqual([b1.canceladas, b1.ya], [[], []]);
+  // Brenda, 2026-12-11: pidió desconectar dos radios (PL-0012) y siguieron en
+  // verde. Ahora quedan inactivos en el mismo paso, con el sello de la baja.
+  assert.deepEqual([...b1.estado_cambiado].sort(), ["d1", "d2"]);
+  for (const id of ["d1", "d2"]) {
+    const f = await ficha(id);
+    assert.equal(f.activo, false, `${id} sigue activo después de pedir su desconexión`);
+    assert.equal(f.inactivo_motivo, "falta_pago");
+    assert.equal(f.inactivo_detalle, "factura 11234");
+    assert.equal(f.inactivo_por, "recepcion@empresa.com");
+    assert.ok(f.inactivo_desde && typeof f.inactivo_desde.toMillis === "function");
+    assert.equal(f.updated_by, "u-brenda");
+    const l = await rastro(id);
+    assert.equal(l.length, 1);
+    assert.deepEqual([l[0].accion, l[0].origen, l[0].motivo, l[0].cambios], ["baja", "plataforma", "Falta de pago — factura 11234", { antes: { activo: true }, despues: { activo: false } }]);
+  }
+  assert.equal((await ficha("d3")).activo, true, "los que no se pidieron no se tocan");
   s = await sol(b1.id);
   assert.equal(s.tipo, "desconectar");
   assert.equal(s.estado, "pendiente");
@@ -306,7 +334,9 @@ async function reglas() {
   assert.match(q[0].bodyContent, /Motivo: Falta de pago — factura 11234/);
   assert.match(q[0].bodyContent, /89507010000000001/);
   assert.doesNotMatch(q[0].bodyContent, /Grupos/, "para desconectar los grupos no cuentan");
+  assert.equal(q[0].cc, null, "una desconexión no es de quien prepara los SIM");
   ok("dar de baja pide la desconexión: una solicitud con el Unit ID, el nombre y el SIM, y el aviso a plataforma");
+  ok("pedir la desconexión deja los radios inactivos en la Base PoC, con el motivo, la fecha, quién y su rastro");
 
   // Pedir lo mismo otra vez no crea nada.
   await vaciarCorreos();
@@ -315,11 +345,21 @@ async function reglas() {
   assert.deepEqual([b1b.id, b1b.numero, b1b.ya], [null, null, [b1.numero]]);
   assert.equal((await db.collection("solicitudes_plataforma").get()).size, antes);
   assert.equal((await correos()).length, 0);
+  assert.deepEqual(b1b.estado_cambiado, [], "ya estaban inactivos: no se sella dos veces");
+  assert.equal((await rastro("d1")).length, 1);
 
   // El cliente pagó antes de que plataforma los desconectara: la reconexión
   // cancela la baja y no pide nada. Los radios quedan como estaban.
   const rc = await llamar(BRENDA, "pedir", { tipo: "reconectar", device_ids: ["d1", "d2"] });
   assert.deepEqual([rc.id, rc.canceladas], [null, [b1.numero]]);
+  // …y vuelven a activo, sin el sello de la baja.
+  assert.deepEqual([...rc.estado_cambiado].sort(), ["d1", "d2"]);
+  for (const id of ["d1", "d2"]) {
+    const f = await ficha(id);
+    assert.equal(f.activo, true);
+    for (const k of ["inactivo_desde", "inactivo_por", "inactivo_motivo", "inactivo_detalle"]) assert.ok(!(k in f), `${id} conserva ${k} después de reconectarse`);
+    assert.deepEqual((await rastro(id)).map((l) => l.accion).sort(), ["baja", "reconexion"]);
+  }
   assert.equal((await db.collection("solicitudes_plataforma").get()).size, antes);
   s = await sol(b1.id);
   assert.equal(s.estado, "cancelada");
@@ -335,8 +375,12 @@ async function reglas() {
 
   // A medias: la baja sigue y la reconexión de uno se pide, dejándolo dicho.
   await vaciarCorreos();
+  // Sin motivo aparte (una versión vieja de la pantalla): la nota es el detalle.
   const b2 = await llamar(BRENDA, "pedir", { tipo: "desconectar", device_ids: ["d1", "d2"], nota: "Falta de pago" });
+  assert.deepEqual([(await ficha("d2")).inactivo_motivo, (await ficha("d2")).inactivo_detalle], ["otro", "Falta de pago"]);
   const rc2 = await llamar(BRENDA, "pedir", { tipo: "reconectar", device_ids: ["d1"] });
+  assert.deepEqual(rc2.estado_cambiado, ["d1"]);
+  assert.deepEqual([(await ficha("d1")).activo, (await ficha("d2")).activo], [true, false], "uno vuelve; el otro sigue de baja");
   assert.ok(rc2.id && rc2.numero !== b2.numero);
   assert.deepEqual(rc2.canceladas, []);
   assert.equal((await sol(b2.id)).estado, "pendiente");
@@ -359,12 +403,22 @@ async function reglas() {
   assert.equal(q[0].to, "recepcion@empresa.com");
   assert.equal(q[0].cc, null);
   assert.equal(q[0].subject, `${b2.numero} · INSTITUTO PANAMENO DE DEPORTES: desconectados en plataforma`);
+  // Brenda, 2026-12-11: "ya desconectó el radio de SEPROSA" no decía cuál.
+  // El aviso de lo procesado lleva la tabla, quién la pidió y por qué.
+  for (const dato of [/24522A0601/, /24522A0602/, /275901/, /BRAVO\*2/, /HYTERA PNC360S-R/, /89507010000000001/, /Pidió: Brenda Martinez/, /Motivo de la desconexión: Falta de pago/]) {
+    assert.match(q[0].bodyContent, dato, `al aviso de "hecha" le falta ${dato}`);
+  }
+  for (const dato of [/24522A0601/, /275902/, /89507010000000001/]) assert.match(q[0].text, dato, "la versión de texto también lleva los equipos");
   for (const [quien, accion] of [[MARCOS, "verificar"], [MARCOS, "devolver"], [VICTOR, "procesar"], [BRENDA, "cancelar"]]) {
     await rechaza(llamar(quien, accion, { id: b2.id, diferencias: { nota: "x" } }), "failed-precondition", /ya está cerrada/);
   }
   await llamar(VICTOR, "procesar", { id: rc2.id });
   assert.equal((await sol(rc2.id)).estado, "hecha");
   ok("plataforma la marca hecha y queda cerrada: el taller no interviene y el aviso le llega a quien la pidió");
+
+  // El cliente se puso al día con el otro: d2 vuelve antes del reemplazo.
+  await llamar(BRENDA, "pedir", { tipo: "reconectar", device_ids: ["d2"] }).then((r) => llamar(VICTOR, "procesar", { id: r.id }));
+  assert.equal((await ficha("d2")).activo, true);
 
   // ══ Fase 2: el app pide desconectar el radio que sale en un reemplazo ════
   const PA = require("../src/lib/plataformaAuto");
@@ -387,6 +441,7 @@ async function reglas() {
   assert.equal(q.length, 1);
   assert.equal(q[0].to, "victor@empresa.com");
   assert.match(q[0].subject, /desconectar 1 radio$/);
+  assert.equal((await ficha("d2")).activo, true, "lo que pide el app solo no cambia el estado: eso es de quien cierra la ficha");
   // El trigger corre dos veces: no se pide dos veces (ni después de hecha).
   assert.equal(await PA.desconectarSalientes("GR20261207-01", g, "2026120705"), null);
   await vaciarCorreos();
@@ -631,6 +686,90 @@ async function reglas() {
   await llamarC(BRENDA, "cancelar", { id: radBaja.id, motivo: "prueba" });
   await db.collection("empresa").doc("config").set({ plataforma_responsables: ["Victor@Empresa.com"] });
   ok("consola: desconectarla o reconectarla le llega a quien crea las consolas, con su recordatorio; no se mezcla con radios");
+
+  // ══ Mejoras del 2026-12-11: el SIM de cada radio y los avisos con detalle ══
+  // Una programación de radios que ya traen SIM en la Base PoC: quien prepara
+  // los SIM Cards recibe copia del pedido, con la tabla que dice cuál lleva
+  // cada radio (antes era un correo aparte).
+  await db.collection("usuarios").doc(SOLIS.uid).set({ rol: SOLIS.rol, email: SOLIS.email, nombre: SOLIS.nombre, activo: true });
+  await db.collection("empresa").doc("config").set({ plataforma_responsables: ["Victor@Empresa.com"] });
+  await db.collection("poc_devices").doc("d-s1").set(dev(71, { radio_name: "WPB18", operador: "TIGO", sim_number: "8950702902419318338", sim_phone: "68203368", notas: "Entregar con clip" }));
+  await db.collection("poc_devices").doc("d-s2").set(dev(72, { radio_name: "WPB17", operador: "+MOVIL", sim_number: "8950701000000000072" }));
+  await db.collection("poc_devices").doc("d-s3").set(dev(73, { radio_name: "WPB16" }));
+  await vaciarCorreos();
+  const ps1 = await llamar(BRENDA, "pedir", { tipo: "crear", device_ids: ["d-s1", "d-s2", "d-s3"], nota: "Orden 2026121004" });
+  assert.deepEqual(ps1.estado_cambiado, [], "crear IDs no cambia el estado de nadie");
+  s = await sol(ps1.id);
+  assert.deepEqual(s.equipos.map((e) => [e.serial, e.sim, e.operador, e.telefono, e.notas]), [
+    ["24522A0671", "8950702902419318338", "TIGO", "68203368", "Entregar con clip"],
+    ["24522A0672", "8950701000000000072", "+MOVIL", "", ""],
+    ["24522A0673", "", "", "", ""],
+  ], "la foto guarda el SIM, la telefónica, el teléfono y las notas");
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.equal(q[0].to, "victor@empresa.com");
+  assert.equal(q[0].cc, "inventario@empresa.com", "sin nadie configurado, quien tenga el rol de inventario");
+  assert.match(q[0].bodyContent, /SIM Cards: la tabla dice cuál lleva cada radio\./);
+  assert.match(q[0].bodyContent, /SIM Card<\/th>/);
+  assert.match(q[0].bodyContent, /Telefónica<\/th>/);
+  for (const dato of [/8950702902419318338/, /TIGO/, /8950701000000000072/, /\+MOVIL/, /WPB18/]) assert.match(q[0].bodyContent, dato);
+  ok("crear IDs de radios con SIM: la foto guarda SIM, telefónica y notas, y el aviso va con copia a quien prepara los SIM Cards");
+
+  // Con la lista configurada, a esa persona (y no a todo el rol).
+  await llamar(BRENDA, "cancelar", { id: ps1.id });
+  await db.collection("empresa").doc("config").set({ plataforma_responsables: ["Victor@Empresa.com"], plataforma_sims: [" Bodega@Empresa.com "] });
+  await vaciarCorreos();
+  const ps2 = await llamar(BRENDA, "pedir", { tipo: "crear", device_ids: ["d-s1", "d-s2", "d-s3"], nota: "Orden 2026121004" });
+  q = await correos();
+  assert.equal(q[0].cc, "bodega@empresa.com");
+  // Sin SIM en la Base PoC no hay nada que preparar.
+  await db.collection("poc_devices").doc("d-s4").set(dev(74));
+  await vaciarCorreos();
+  const ps3 = await llamar(BRENDA, "pedir", { tipo: "crear", device_ids: ["d-s4"] });
+  q = await correos();
+  assert.equal(q[0].cc, null);
+  assert.doesNotMatch(q[0].bodyContent, /SIM Card<\/th>/);
+  await llamar(BRENDA, "cancelar", { id: ps3.id });
+  ok("quién prepara los SIM sale de la configuración; sin SIM en la Base PoC no se le escribe");
+
+  // Los avisos de lo procesado, lo devuelto y lo cancelado llevan TODO: la
+  // tabla con cada radio, quién la pidió y su nota (es el respaldo de Recepción).
+  await vaciarCorreos();
+  await llamar(VICTOR, "procesar", { id: ps2.id });
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.ok(q[0].to, "el aviso de procesada va a Taller");
+  for (const dato of [/24522A0671/, /24522A0672/, /24522A0673/, /275971/, /WPB17/, /HYTERA PNC360S-R/, /8950702902419318338/, /TIGO/, /GENERAL PD|GENERAL \(Pan-Deportes\)/,
+    /Pidió: Brenda Martinez/, /Nota de quien la pidió: Orden 2026121004/]) {
+    assert.match(q[0].bodyContent, dato, `al aviso de "procesada" le falta ${dato}`);
+  }
+  for (const dato of [/24522A0671/, /275972/, /8950701000000000072/]) assert.match(q[0].text, dato);
+  await vaciarCorreos();
+  await llamar(MARCOS, "devolver", { id: ps2.id, diferencias: { nota: "WPB17 no entra al grupo" } });
+  q = await correos();
+  for (const dato of [/24522A0672/, /WPB17/, /Pidió: Brenda Martinez/]) assert.match(q[0].bodyContent, dato, `al aviso de "devuelta" le falta ${dato}`);
+  await vaciarCorreos();
+  await llamar(BRENDA, "cancelar", { id: ps2.id });
+  q = await correos();
+  assert.equal(q.length, 1);
+  for (const dato of [/24522A0671/, /275973/]) assert.match(q[0].bodyContent, dato, `al aviso de "cancelada" le falta ${dato}`);
+  ok("los avisos de procesada, devuelta y cancelada llevan la tabla completa, quién la pidió y su nota");
+
+  // Muchos radios: el correo de respaldo no se corta (antes, 40 filas).
+  const muchos = [];
+  for (let i = 0; i < 45; i++) {
+    const id = `d-m${i}`;
+    muchos.push(id);
+    await db.collection("poc_devices").doc(id).set(dev(i, { serial: `25219B${String(1000 + i)}`, unit_id: String(280000 + i), radio_name: `HOTEL*${i}` }));
+  }
+  await vaciarCorreos();
+  const psm = await llamar(BRENDA, "pedir", { tipo: "crear", device_ids: muchos });
+  q = await correos();
+  assert.match(q[0].bodyContent, /25219B1000/);
+  assert.match(q[0].bodyContent, /25219B1044/, "el radio 45 también va en el correo");
+  assert.doesNotMatch(q[0].bodyContent, /y \d+ más/);
+  await llamar(BRENDA, "cancelar", { id: psm.id });
+  ok("una solicitud de 45 radios lleva los 45 en el correo");
 
   // ── Las reglas ──
   await reglas();

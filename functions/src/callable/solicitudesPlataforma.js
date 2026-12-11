@@ -14,6 +14,11 @@
 //       con un correo prearmado. No pasan por el taller: al procesarlas quedan
 //       hechas. Si lo contrario seguía sin atender, aquella se cancela sola y
 //       no se pide nada (id: null) — ver P.cruzar.
+//       Pedir una desconexión deja INACTIVOS en la Base PoC los radios que
+//       seguían activos, con su sello de baja (baja?: { motivo, detalle });
+//       pedir una reconexión los vuelve a activo. Va en la misma transacción
+//       y la respuesta trae `estado_cambiado`: los device_ids que cambiaron
+//       (Brenda, 2026-12-11: pidió PL-0012 y los radios seguían en verde).
 //   { accion: "procesar",   id, correccion? }   plataforma: ya está hecho
 //       correccion = { nota, renombres: [{ de, a }] }: el nombre correcto de
 //       un grupo cambia la foto, los radios en la Base PoC y el catálogo.
@@ -55,7 +60,9 @@ const COL = "solicitudes_plataforma";
 const col = () => db.collection(COL);
 const idOk = (x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(x);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MAX_FILAS_CORREO = 40;
+// El correo es también el respaldo de lo que se pidió: lleva todos los
+// equipos de la solicitud (hasta el tope de una solicitud).
+const MAX_FILAS_CORREO = P.MAX_EQUIPOS;
 
 // ── a quién se le avisa ────────────────────────────────────────────────────
 async function correosDeRol(roles) {
@@ -87,6 +94,12 @@ async function correosDe(papel, s, cfg) {
     const { tallerEmailTo } = require("../lib/mailRecipients");
     const jefe = String((await tallerEmailTo()) || "").split(",").map(P.correo).filter((e) => EMAIL_RE.test(e));
     return [...jefe, ...(await correosDeRol(["tecnico"]))];
+  }
+  if (papel === "sims") {
+    // Quien prepara los SIM Cards de una programación. Sin nadie configurado,
+    // quien tenga el rol de inventario.
+    const r = P.responsablesSims(cfg);
+    return r.length ? r : correosDeRol(["inventario"]);
   }
   if (papel === "pidio") {
     const uid = s.pedida && s.pedida.por_uid;
@@ -151,25 +164,51 @@ function tablaEquipos(s) {
     ${resto > 0 ? `<p style="margin:4px 0 8px;font:13px Arial,sans-serif;color:#6b7280;">… y ${resto} más: la lista completa está en el app.</p>` : ""}`;
   }
   const mismos = P.gruposIguales(s);
+  // El SIM Card y la telefónica de cada radio: lo que consulta quien prepara
+  // los SIM y lo que va en la etiqueta de entrega.
+  const conSim = eq.some((e) => e.sim);
+  const conTel = eq.some((e) => e.operador);
   const filas = eq.map((e) => `<tr>
       <td style="${td}white-space:nowrap;">${escapeHtml(e.serial)}</td>
       <td style="${td}white-space:nowrap;"><b>${escapeHtml(e.unit_id)}</b></td>
       <td style="${td}">${escapeHtml(e.radio_name)}</td>
       <td style="${td}">${escapeHtml(e.modelo)}</td>
       <td style="${td}">${e.gps ? "Sí" : "No"}</td>
+      ${conSim ? `<td style="${td}white-space:nowrap;">${escapeHtml(e.sim || "")}</td>` : ""}
+      ${conTel ? `<td style="${td}">${escapeHtml(e.operador || "")}</td>` : ""}
       ${mismos ? "" : `<td style="${td}">${escapeHtml((e.grupos || []).join(", "))}</td>`}
     </tr>`).join("");
   const grupos = P.gruposDe(s);
   return `
     <table role="presentation" style="border-collapse:collapse;font:13px Arial,sans-serif;margin:8px 0 4px;">
-      <tr><th style="${th}">Serial</th><th style="${th}">Unit ID</th><th style="${th}">Nombre</th><th style="${th}">Modelo</th><th style="${th}">GPS</th>${mismos ? "" : `<th style="${th}">Grupos</th>`}</tr>
+      <tr><th style="${th}">Serial</th><th style="${th}">Unit ID</th><th style="${th}">Nombre</th><th style="${th}">Modelo</th><th style="${th}">GPS</th>${conSim ? `<th style="${th}">SIM Card</th>` : ""}${conTel ? `<th style="${th}">Telefónica</th>` : ""}${mismos ? "" : `<th style="${th}">Grupos</th>`}</tr>
       ${filas}
     </table>
     ${resto > 0 ? `<p style="margin:4px 0 8px;font:13px Arial,sans-serif;color:#6b7280;">… y ${resto} más: la lista completa está en el app.</p>` : ""}
     ${mismos && grupos.length ? `<p style="margin:8px 0;font:13px/1.5 Arial,sans-serif;"><b>Grupos (${grupos.length}), los mismos en todos los radios:</b><br>${escapeHtml(grupos.join(", "))}</p>` : ""}`;
 }
 
-// UN correo corto por paso. Que falle no deshace el paso.
+// La misma tabla para la versión de texto del correo (una línea por equipo).
+function tablaTexto(s) {
+  const eq = (s.equipos || []).slice(0, MAX_FILAS_CORREO);
+  if (!eq.length) return [];
+  const consolas = P.paraConsolas(s);
+  const taller = P.vaATaller(s);
+  const filas = eq.map((e) => (consolas
+    ? [e.unit_id || "—", e.radio_name, e.ip]
+    : taller
+      ? [e.serial, e.unit_id, e.radio_name, e.modelo, e.gps ? "GPS sí" : "GPS no", e.sim ? `SIM ${e.sim}` : "", e.operador || ""]
+      : [e.unit_id || "—", e.radio_name, e.serial, e.modelo, e.sim ? `SIM ${e.sim}` : ""]
+  ).filter(Boolean).join(" · "));
+  const grupos = taller || P.esDeConsola(s) ? P.gruposDe(s) : [];
+  return [
+    consolas ? "Unit ID · Nombre de la consola · Servidor" : taller ? "Serial · Unit ID · Nombre · Modelo · GPS · SIM Card · Telefónica" : "Unit ID · Nombre · Serial · Modelo · SIM",
+    ...filas,
+    ...(grupos.length ? ["", `Grupos (${grupos.length}): ${grupos.join(", ")}`] : []),
+  ];
+}
+
+// UN correo por paso, con la tabla de lo pedido. Que falle no deshace el paso.
 async function avisar(paso, s, actor, cfg) {
   try {
     const av = P.aviso(paso, s, actor.nombre);
@@ -201,7 +240,7 @@ async function avisar(paso, s, actor, cfg) {
       bodyContent,
       ctaUrl: url,
       ctaLabel: av.cta.label,
-      text: [av.intro, "", ...lineas, "", `${av.cta.label}: ${url}`].join("\n"),
+      text: [av.intro, "", ...lineas, ...(av.tabla ? ["", ...tablaTexto(s)] : []), "", `${av.cta.label}: ${url}`].join("\n"),
       meta: { created_at: FieldValue.serverTimestamp(), source: "solicitudes_plataforma", aviso: paso, id: s.id },
       status: "queued",
     });
@@ -228,6 +267,10 @@ async function pedir(actor, d, { sistema = false } = {}) {
     const snaps = await tx.getAll(...ids.map((id) => db.collection("poc_devices").doc(id)));
     if (snaps.some((s) => !s.exists)) throw new HttpsError("not-found", "Uno de los radios ya no está en la Base PoC. Recarga la lista.");
     let devices = snaps.map((s) => ({ id: s.id, ...s.data() }));
+    // Pedir una desconexión (o una reconexión) cambia también el estado en la
+    // Base PoC: cuentan TODOS los radios marcados, también los que ya
+    // estaban pedidos. Lo que pide el app solo (fichas ya cerradas) no.
+    const cambian = sistema ? [] : P.cambianDeEstado(tipo, devices);
 
     // Lo que plataforma todavía no ha atendido no se pide dos veces. Se leen
     // solo las que esperan a plataforma: las "procesadas" que el taller no ha
@@ -274,9 +317,33 @@ async function pedir(actor, d, { sistema = false } = {}) {
         });
       }
     };
+    const sello = P.baja(d.baja && typeof d.baja === "object" ? d.baja : { detalle: d.nota });
+    const cambiarEstado = () => {
+      const quien = { updated_at: FieldValue.serverTimestamp(), updated_by: actor.uid || null, updated_by_email: actor.email || null };
+      const baja = tipo === "desconectar";
+      const motivo = baja
+        ? [P.motivoBaja(sello.motivo), sello.detalle].filter(Boolean).join(" — ")
+        : "Reconexión pedida a plataforma";
+      for (const x of cambian) {
+        tx.update(db.collection("poc_devices").doc(x.id), baja
+          ? { activo: false, inactivo_desde: ahora, inactivo_por: actor.email || null, inactivo_motivo: sello.motivo, inactivo_detalle: sello.detalle, ...quien }
+          : { activo: true, inactivo_desde: FieldValue.delete(), inactivo_por: FieldValue.delete(), inactivo_motivo: FieldValue.delete(), inactivo_detalle: FieldValue.delete(), ...quien });
+        tx.set(db.collection("poc_logs").doc(), {
+          equipo_id: x.id,
+          fecha: FieldValue.serverTimestamp(),
+          usuario: actor.email || null,
+          accion: baja ? "baja" : "reconexion",
+          origen: "plataforma",
+          motivo,
+          cambios: { antes: { activo: x.activo !== false }, despues: { activo: !baja } },
+        });
+      }
+    };
+    const estado = cambian.map((x) => x.id);
     if (deCruce && !devices.length) {
       cancelar();
-      return { nueva: null, canceladas, ya: cruce.ya };
+      cambiarEstado();
+      return { nueva: null, canceladas, ya: cruce.ya, estado };
     }
 
     const cosas = devices.length && devices.every(P.esConsola) ? ["una consola sigue", "consolas siguen"] : ["un radio sigue", "radios siguen"];
@@ -310,9 +377,10 @@ async function pedir(actor, d, { sistema = false } = {}) {
       updated_at: FieldValue.serverTimestamp(),
     };
     cancelar();
+    cambiarEstado();
     tx.set(cRef, { ultimo: n, updated_at: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(ref, nuevo);
-    return { nueva: { ...nuevo, id: ref.id }, canceladas, ya: cruce.ya };
+    return { nueva: { ...nuevo, id: ref.id }, canceladas, ya: cruce.ya, estado };
   });
 }
 
@@ -439,8 +507,8 @@ async function ejecutar({ actor, accion, datos, secreto }) {
     const s = r.nueva;
     if (s) await avisar("pedida", s, yo, cfg);
     for (const c of r.canceladas) await avisar("cancelada", c, yo, cfg);
-    logger.info("[solicitudesPlataforma]", { accion, tipo: d.tipo, id: s && s.id, numero: s && s.numero, n: s && s.n_equipos, canceladas: r.canceladas.length, por: yo.uid });
-    return { id: s ? s.id : null, numero: s ? s.numero : null, canceladas: r.canceladas.map((c) => c.numero), ya: r.ya };
+    logger.info("[solicitudesPlataforma]", { accion, tipo: d.tipo, id: s && s.id, numero: s && s.numero, n: s && s.n_equipos, canceladas: r.canceladas.length, estado_cambiado: r.estado.length, por: yo.uid });
+    return { id: s ? s.id : null, numero: s ? s.numero : null, canceladas: r.canceladas.map((c) => c.numero), ya: r.ya, estado_cambiado: r.estado };
   }
   if (accion === "ver_consola") {
     const r = await verConsola(yo, d, cfg, C.llaveDesde(secreto));

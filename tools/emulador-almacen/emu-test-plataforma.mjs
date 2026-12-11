@@ -18,6 +18,12 @@
 //      crea las consolas; él la marca procesada dejando el usuario y la clave
 //      (a la bóveda, cifrados: ni en la solicitud ni en el correo); Recepción
 //      los ve desde la solicitud, con su rastro, y la verifica.
+//   7. Mejoras del 2026-12-11 (Brenda): cada tipo con su color en la lista;
+//      "Pedir a plataforma → Desconectar" deja los radios inactivos; la orden
+//      trae un renglón con «Programación» y el detalle se abre aparte, con
+//      el SIM y la telefónica; las etiquetas de entrega salen llenas; los
+//      avisos llevan la tabla; quien prepara los SIM recibe copia y entra a
+//      Plataforma PoC.
 //
 // La callable no corre en el emulador de functions (levantarlo dispara todos
 // los triggers): este script sirve el protocolo con el núcleo REAL
@@ -87,7 +93,7 @@ const sinErrores = (s, donde) => {
   const e = s.errores.filter(x => !/favicon|ERR_BLOCKED|net::ERR_FAILED.*fonts|preload|status of 409|already-exists/i.test(x));
   ok(!e.length, `${donde}: sin errores de consola${e.length ? ' → ' + e.slice(0, 3).join(' | ') : ''}`);
 };
-const hoja = (p) => p.evaluate(() => document.querySelector('.modal-backdrop.open .modal')?.innerText || '');
+const hoja = (p) => p.evaluate(() => [...document.querySelectorAll('.modal-backdrop.open .modal')].pop()?.innerText || '');
 const pulsar = (p, accion) => p.evaluate((a) => { const m = [...document.querySelectorAll('.modal-backdrop.open')].pop(); m.querySelector(`[data-sheet-action="${a}"]`).click(); }, accion);
 const sol = async (id) => (await db.collection('solicitudes_plataforma').doc(id).get()).data();
 const correos = async (id) => (await db.collection('mail_queue').where('meta.id', '==', id).get()).docs.map(d => d.data());
@@ -105,7 +111,12 @@ await db.collection('empresa').doc('config').set({ plataforma_responsables: [VIC
 // ── 1. Recepción, Base PoC ────────────────────────────────────────────────
 let s = await abrir({ email: USUARIOS.recepcion, carpeta: 'plataforma' });
 let p = s.page;
-p.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) console.log('       HTTP', r.status(), r.url().slice(0, 140)); });
+p.on('response', async r => {
+  if (r.status() < 400 || /favicon/.test(r.url())) return;
+  console.log('       HTTP', r.status(), r.url().slice(0, 140));
+  // Un 400 de Firestore: qué escritura fue y por qué (para no adivinar).
+  if (r.status() === 400) { try { console.log('         ←', decodeURIComponent(r.request().postData() || '').slice(0, 700), '→', (await r.text()).slice(0, 300)); } catch (_) { /* sin cuerpo */ } }
+});
 await s.ir('/POC/index.html', { esperar: 1500 });
 await apuntar(s);
 ok(await p.evaluate(() => !!document.getElementById('btnPedirPlataforma')), 'Recepción: la Base PoC trae el botón "Pedir a plataforma"');
@@ -139,7 +150,17 @@ if (elegidos.length < 2) { console.error('no hay dos radios con Unit ID para', C
 const antes = Object.fromEntries(await Promise.all(elegidos.map(async e => [e.id, (await db.collection('poc_devices').doc(e.id).get()).data().grupos || []])));
 // Un grupo "mal escrito" en los dos, para que plataforma lo corrija.
 for (const e of elegidos) await db.collection('poc_devices').doc(e.id).update({ grupos: [...antes[e.id].filter(g => !/^ZZ-EMU/.test(g)), GRUPO_MAL] });
-const restaurar = async () => { for (const e of elegidos) await db.collection('poc_devices').doc(e.id).update({ grupos: antes[e.id] }); };
+// Un radio con SIM, telefónica, teléfono y notas: lo que lleva la etiqueta
+// de entrega y lo que consulta quien prepara los SIM Cards.
+const SIM_EMU = '8950799000000000991';
+const FVD = admin.firestore.FieldValue;
+const CAMPOS_SIM = ['operador', 'sim_number', 'sim_phone', 'notas'];
+const simAntes = (await db.collection('poc_devices').doc(elegidos[0].id).get()).data();
+await db.collection('poc_devices').doc(elegidos[0].id).update({ operador: 'TIGO', sim_number: SIM_EMU, sim_phone: '60000991', notas: 'Entregar con clip (emulador)' });
+const restaurar = async () => {
+  for (const e of elegidos) await db.collection('poc_devices').doc(e.id).update({ grupos: antes[e.id] });
+  await db.collection('poc_devices').doc(elegidos[0].id).update(Object.fromEntries(CAMPOS_SIM.map(k => [k, simAntes[k] === undefined ? FVD.delete() : simAntes[k]])));
+};
 
 await p.evaluate((ids) => {
   document.querySelectorAll('#devicesTable tr[data-id]').forEach(r => { const cb = r.querySelector('.seleccion-sim'); if (cb) cb.checked = ids.includes(r.dataset.id); });
@@ -167,6 +188,10 @@ ok(q1.size === 1 && d.estado === 'pendiente' && d.n_equipos === 2 && d.nota === 
 let m = await correos(ID);
 ok(m.length === 1 && m[0].to === VICTOR && /PL-0001 · .*: crear 2 IDs/.test(m[0].subject) && elegidos.every(e => m[0].bodyContent.includes(e.unit_id)),
   `el aviso va a quien atiende la plataforma, con la tabla (${m[0]?.subject})`);
+ok(/jose\.solis/.test(m[0]?.cc || '') && m[0].bodyContent.includes(SIM_EMU) && /TIGO/.test(m[0].bodyContent) && /SIM Card<\/th>/.test(m[0].bodyContent),
+  `quien prepara los SIM Cards recibe copia, y la tabla dice qué SIM lleva cada radio (cc: ${m[0]?.cc})`);
+ok(d.equipos?.[0]?.sim === SIM_EMU && d.equipos[0].operador === 'TIGO' && d.equipos[0].telefono === '60000991' && /clip/.test(d.equipos[0].notas || ''),
+  'la foto guarda el SIM, la telefónica, el teléfono y las notas del radio');
 
 await p.click('#btnPedirPlataforma');
 await p.waitForSelector('.modal-backdrop.open #plPedNota', { timeout: 10000 });
@@ -187,6 +212,11 @@ ok(/Se entrega el miércoles/.test(txt) && elegidos.every(e => txt.includes(e.se
   'con la nota, la tabla de radios y los grupos');
 const botones = await p.evaluate(() => [...document.querySelectorAll('.pl-card.is-open [data-pl-accion]')].map(b => b.dataset.plAccion));
 ok(botones.join() === 'procesar,no_procede,cancelar', `sus acciones: ${botones.join(', ')}`);
+const colorTipo = (sel) => p.evaluate((x) => { const t = document.querySelector(x); return t ? { cls: t.className, txt: t.textContent.trim(), bg: getComputedStyle(t).backgroundColor, fg: getComputedStyle(t).color } : null; }, sel);
+let tt = await colorTipo('.pl-card.is-open .pl-tt');
+ok(!!tt && /pl-tt--crear/.test(tt.cls) && tt.txt === 'Crear 2 IDs' && tt.bg === 'rgb(220, 252, 231)', `"Crear 2 IDs" sale en verde en la lista (${tt?.txt} · ${tt?.bg})`);
+ok(new RegExp('SIM Card', 'i').test(txt) && txt.includes(SIM_EMU) && /TIGO/.test(txt), 'la tabla de la solicitud trae el SIM Card y la telefónica de cada radio');
+ok(await p.evaluate(() => !!document.querySelector('.pl-card.is-open [data-pl-etiquetas]')), 'y el botón "Etiquetas"');
 await foto(s, '02-bandeja-plataforma');
 
 await p.click('.pl-card.is-open [data-pl-accion="procesar"]');
@@ -220,17 +250,51 @@ await db.collection('ordenes_de_servicio').doc(ORDEN).set({
   fecha_creacion: admin.firestore.Timestamp.now(), observaciones: 'Prueba emulador: solicitudes a plataforma',
   equipos: elegidos.map((e, i) => ({ id: `emu-pl-${i}`, numero_de_serie: e.serial, serial: e.serial, modelo: 'PNC360', bateria: true })),
 });
+// Como una solicitud anterior al 2026-12-11: su foto no traía la telefónica,
+// el teléfono ni las notas. "Programación" y las etiquetas los traen de la Base PoC.
+d = await sol(ID);
+await db.collection('solicitudes_plataforma').doc(ID).update({ equipos: d.equipos.map(({ operador, telefono, notas, ...resto }) => resto) });
 s = await abrir({ email: USUARIOS.tecnico, carpeta: 'plataforma' }); p = s.page;
 await s.ir(`/ordenes/index.html?ficha=${ORDEN}`, { esperar: 2500 });
 await apuntar(s);
 await p.waitForSelector('.of-drawer [data-pl-hoja]:not([hidden])', { timeout: 20000 }).catch(() => {});
 txt = await p.evaluate(() => document.querySelector('.of-drawer [data-pl-hoja]')?.innerText || '');
-ok(/Hoja de programación/.test(txt), 'técnico: la ficha de la orden trae la hoja de programación');
-ok(elegidos.every(e => txt.includes(e.serial) && txt.includes(e.unit_id)) && txt.includes(GRUPO_BIEN), 'con el Unit ID de cada radio y los grupos ya corregidos');
+ok(/Programación/.test(txt) && await p.evaluate(() => !!document.querySelector('.of-drawer [data-pl-hoja] [data-pl-programacion]')), 'técnico: la ficha de la orden trae el botón «Programación»');
+ok(!elegidos.some(e => txt.includes(e.unit_id)) && !/Unit ID/i.test(txt) && /2 radios/.test(txt), 'en la orden queda un renglón: los datos de programación ya no van mezclados con los del taller');
 ok(/ya procesó la solicitud PL-0001/.test(txt) && /Corrección de plataforma/.test(txt), 'dice en qué va la solicitud y la corrección de plataforma');
+const altoHoja = await p.evaluate(() => document.querySelector('.of-drawer [data-pl-hoja]').getBoundingClientRect().height);
+ok(altoHoja > 0 && altoHoja < 170, `y ocupa un renglón, no media orden (${Math.round(altoHoja)} px)`);
 let acc = await p.evaluate(() => [...document.querySelectorAll('.of-drawer [data-pl-accion]')].map(b => b.dataset.plAccion));
 ok(acc.join() === 'verificar,devolver', `sus acciones con el radio en mano: ${acc.join(', ')}`);
 await foto(s, '04-hoja-en-la-orden');
+
+// «Programación»: la hoja completa, como la tabla que antes iba por correo.
+await p.click('.of-drawer [data-pl-programacion]');
+await p.waitForSelector('.modal-backdrop.open .pl-prog', { timeout: 15000 });
+await s.quieto(400);
+txt = await hoja(p);
+ok(/Programación/.test(txt) && txt.includes(d.cliente_nombre) && /PL-0001/.test(txt), `«Programación» abre la hoja con el nombre del cliente (${d.cliente_nombre})`);
+ok(elegidos.every(e => txt.includes(e.serial) && txt.includes(e.unit_id)) && txt.includes(GRUPO_BIEN), 'con el serial y el Unit ID de cada radio y los grupos ya corregidos');
+ok(/SIM Card/i.test(txt) && txt.includes(SIM_EMU) && /Telef[oó]nica/i.test(txt) && /TIGO/.test(txt) && txt.includes('60000991') && /Entregar con clip/.test(txt),
+  'el SIM Card, la telefónica, el teléfono y las notas (en una solicitud anterior al cambio salen de la Base PoC)');
+ok(/Se entrega el miércoles/.test(txt) && /Corrección de plataforma/.test(txt), 'la nota de quien la pidió y la corrección de plataforma');
+const medidas = await p.evaluate(() => {
+  const m = document.querySelector('.modal-backdrop.open .pl-prog').closest('.modal'), w = m.querySelector('.pl-tabla-wrap');
+  const r = m.getBoundingClientRect();
+  return { ancho: r.width, dentro: r.left >= 0 && r.right <= innerWidth, desborda: w.scrollWidth - w.clientWidth };
+});
+ok(medidas.ancho >= 1000 && medidas.dentro && medidas.desborda <= 1, `la hoja es ancha y la tabla cabe sin recortarse (${Math.round(medidas.ancho)} px, sobran ${medidas.desborda})`);
+await foto(s, '04b-programacion');
+// "Etiquetas" abre las de ESTA orden en otra pestaña (aquí se atrapa la dirección).
+await p.evaluate(() => { window.__abierto = []; window.open = (u) => { window.__abierto.push(String(u)); return null; }; });
+await pulsar(p, 'etiquetas');
+const URL_ETIQUETAS = await p.evaluate(() => window.__abierto[0] || '');
+ok(URL_ETIQUETAS.startsWith(`/POC/etiquetas.html?s=${ID}&seriales=`) && elegidos.every(e => decodeURIComponent(URL_ETIQUETAS).includes(e.serial)),
+  `"Etiquetas" abre las etiquetas de los radios de esta orden (${URL_ETIQUETAS.slice(0, 60)}…)`);
+ok(await p.evaluate(() => !!document.querySelector('.modal-backdrop.open .pl-prog')), 'y la hoja sigue abierta');
+await pulsar(p, 'cerrar');
+await p.click('.of-drawer [data-pl-etiquetas]');
+ok((await p.evaluate(() => window.__abierto.length)) === 2, 'el renglón de la orden también trae "Etiquetas"');
 
 await p.click('.of-drawer [data-pl-accion="devolver"]');
 await p.waitForSelector('.modal-backdrop.open #plDevNota', { timeout: 10000 });
@@ -267,8 +331,14 @@ if (!fila) {
 } else {
   await p.waitForSelector(`tr.filaDetalle[data-orden-id="${ORDEN}"] [data-pl-hoja]:not([hidden])`, { timeout: 20000 }).catch(() => {});
   txt = await p.evaluate((id) => document.querySelector(`tr.filaDetalle[data-orden-id="${id}"] [data-pl-hoja]`)?.innerText || '', ORDEN);
-  ok(/Hoja de programación/.test(txt) && elegidos.every(e => txt.includes(e.unit_id)), 'la fila desplegada de la orden trae la misma hoja');
+  ok(/Programación/.test(txt) && /ya procesó la solicitud PL-0001/.test(txt), 'la fila desplegada de la orden trae el mismo renglón');
   await foto(s, '06-hoja-en-la-fila');
+  await p.click(`tr.filaDetalle[data-orden-id="${ORDEN}"] [data-pl-programacion]`);
+  await p.waitForSelector('.modal-backdrop.open .pl-prog', { timeout: 15000 });
+  txt = await hoja(p);
+  ok(elegidos.every(e => txt.includes(e.unit_id)) && txt.includes(SIM_EMU) && /Ya quedó el grupo en los dos/.test(txt), 'y «Programación» abre desde ahí la misma hoja, sin plegar la fila');
+  await pulsar(p, 'cerrar');
+  ok(await p.evaluate((id) => !!document.querySelector(`tr.filaDetalle[data-orden-id="${id}"] [data-pl-hoja]`), ORDEN), 'la fila sigue desplegada');
   await p.click(`tr.filaDetalle[data-orden-id="${ORDEN}"] [data-pl-accion="verificar"]`);
   await p.waitForSelector('.overlay [data-action="confirm"]', { timeout: 10000 });
   await p.click('.overlay [data-action="confirm"]');
@@ -281,6 +351,75 @@ if (!fila) {
   ok(/Verificada por Marcos/.test(txt), 'la hoja de la orden queda en "Verificada por…"');
 }
 sinErrores(s, 'Órdenes (técnico)');
+
+// ── 3b. Las etiquetas de entrega, con la plantilla del taller ─────────────
+const PX_MM = 96 / 25.4;
+const leerEtiquetas = () => p.evaluate(() => [...document.querySelectorAll('.et')].map(x => {
+  const r = x.getBoundingClientRect();
+  return { serial: x.dataset.etSerial, txt: x.innerText.replace(/\s+/g, ' '), w: r.width, h: r.height,
+    campos: [...x.querySelectorAll('dt')].map(t => t.textContent).join(),
+    valores: [...x.querySelectorAll('dd')].map(t => t.textContent.trim()),
+    desborda: [...x.querySelectorAll('.et-f:not(.et-f--2) dd')].some(dd => dd.scrollWidth > dd.clientWidth + 1) || x.scrollHeight > x.clientHeight + 1,
+    logo: !!x.querySelector('.et-cab img')?.naturalWidth };
+}));
+const paginasPdf = async () => { const b = Buffer.from(await p.pdf({ preferCSSPageSize: true, printBackground: true })); return { n: (b.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length, b }; };
+await s.ir(URL_ETIQUETAS, { esperar: 2000 });
+await p.waitForSelector('.et', { timeout: 20000 }).catch(() => {});
+await s.quieto(600);
+let ets = await leerEtiquetas();
+ok(ets.length === 2 && ets.every(e => e.campos === 'Empresa,Serial,Nombre,Telefónica,SIM Card') && ets.every(e => /QC:/.test(e.txt) && /Fecha:/.test(e.txt) && /CECOMUNICA/.test(e.txt)),
+  `una etiqueta por radio, con los campos de la plantilla (${ets.length}: ${ets[0]?.campos})`);
+const et0 = ets.find(e => e.serial === elegidos[0].serial) || { valores: [] };
+ok(et0.valores[0] === d.cliente_nombre && et0.valores[1] === elegidos[0].serial && et0.valores[3] === 'TIGO' && et0.valores[4] === SIM_EMU && !!et0.valores[2],
+  `ya llena: ${et0.valores.join(' | ')}`);
+ok(ets.every(e => Math.abs(e.w - 80.8 * PX_MM) < 1.5 && Math.abs(e.h - 58.3 * PX_MM) < 1.5), `del tamaño de la plantilla, 80,8 × 58,3 mm (${(ets[0]?.w / PX_MM).toFixed(1)} × ${(ets[0]?.h / PX_MM).toFixed(1)} mm)`);
+ok(ets.every(e => !e.desborda && e.logo), 'nada se sale de su casilla y el logo carga');
+const [ya, ym, yd] = HOY.split('-');
+const hoyEt = `${+yd} ${['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][+ym - 1]} ${ya}`;
+ok(ets.every(e => e.txt.includes(hoyEt)), `con la fecha de hoy (${hoyEt}), que se puede cambiar`);
+ok(await p.evaluate(() => [...document.querySelectorAll('.et-fecha')].every(x => x.scrollWidth <= x.clientWidth + 1)), 'y la fecha cabe en su casilla');
+await p.evaluate(() => { const i = document.getElementById('etFecha'); i.value = ''; i.dispatchEvent(new Event('change')); });
+ok(await p.evaluate(() => [...document.querySelectorAll('.et-fecha')].every(x => /^[_ \/]+$/.test(x.textContent))), 'sin fecha queda la raya para escribirla a mano');
+await p.evaluate((h) => { const i = document.getElementById('etFecha'); i.value = h; i.dispatchEvent(new Event('change')); }, HOY);
+let pdf = await paginasPdf();
+ok(pdf.n === 1, `al imprimir, las 2 caben en una hoja carta (${pdf.n} página)`);
+if (CAPTURAS) { fs.writeFileSync(`${CAPTURAS}/10-etiquetas.pdf`, pdf.b); }
+await foto(s, '10-etiquetas');
+sinErrores(s, 'Etiquetas');
+
+// Muchos radios (Brenda: "¿cómo se vería con muchos?"): 12 radios, como un hotel.
+const MUCHOS = 'emu-muchos-radios';
+await db.collection('solicitudes_plataforma').doc(MUCHOS).set({
+  ...d, numero: 'PL-9999', estado: 'procesada', abierta: true, cliente_nombre: 'EUROLATIN HOTELS PANAMA, S.A. - THE WESTIN PLAYA BONITA', n_equipos: 12,
+  nota: 'Orden 2026121004', correccion: null,
+  equipos: Array.from({ length: 12 }, (_, i) => ({ device_id: `emu-m${i}`, serial: `25219A09${String(40 + i)}`, unit_id: String(279100 + i), radio_name: `WPB${i + 1}`,
+    modelo: 'HYTERA PNC460', ip: 'main.cecomunica.net', gps: i % 2 === 0, grupos: ['WESTIN GENERAL', 'SEGURIDAD', 'AMA DE LLAVES'], sim: `89507029024193183${String(40 + i)}`,
+    operador: i % 3 ? 'TIGO' : '+MOVIL', telefono: `682033${String(40 + i)}`, notas: i === 3 ? 'Con audífono' : '' })),
+  device_ids: Array.from({ length: 12 }, (_, i) => `emu-m${i}`), seriales_norm: Array.from({ length: 12 }, (_, i) => `25219A09${String(40 + i)}`),
+});
+await s.ir(`/POC/etiquetas.html?s=${MUCHOS}`, { esperar: 2000 });
+await p.waitForSelector('.et', { timeout: 20000 }).catch(() => {});
+await s.quieto(600);
+ets = await leerEtiquetas();
+pdf = await paginasPdf();
+ok(ets.length === 12 && (await p.evaluate(() => document.querySelectorAll('.et-hoja').length)) === 2 && pdf.n === 2, `12 radios: 12 etiquetas en 2 hojas carta, 8 por hoja (${ets.length} etiquetas, ${pdf.n} páginas)`);
+ok(ets.every(e => !e.desborda) && /WESTIN PLAYA BONITA/.test(ets[0]?.valores[0] || ''), 'un nombre de empresa largo cabe en sus dos renglones');
+if (CAPTURAS) { fs.writeFileSync(`${CAPTURAS}/11-etiquetas-12.pdf`, pdf.b); }
+await foto(s, '11-etiquetas-12');
+await s.ir(`/POC/plataforma.html?s=${MUCHOS}`, { esperar: 1500 });
+await p.evaluate(async (id) => { PlataformaUI.programacion(await PlataformaService.get(id), { origen: 'bandeja' }); }, MUCHOS);
+await p.waitForSelector('.modal-backdrop.open .pl-prog [data-pl-filtro]', { timeout: 15000 }).catch(() => {});
+await s.quieto(400);
+const filas = () => p.evaluate(() => [...document.querySelectorAll('.modal-backdrop.open [data-pl-fila]')].filter(f => !f.hidden).length);
+const alto = await p.evaluate(() => { const m = document.querySelector('.modal-backdrop.open .pl-prog').closest('.modal').getBoundingClientRect(); return m.bottom <= innerHeight + 1 && m.top >= -1; });
+ok((await filas()) === 12 && alto, 'con 12 radios «Programación» los lista todos y la hoja cabe en la pantalla (la tabla tiene su propio scroll)');
+await foto(s, '12-programacion-12');
+await p.type('.modal-backdrop.open [data-pl-filtro]', 'wpb12');
+ok((await filas()) === 1 && /1 de 12 radios/.test(await hoja(p)), 'y el filtro deja solo el radio que se busca');
+await pulsar(p, 'cerrar');
+await db.collection('solicitudes_plataforma').doc(MUCHOS).delete();
+sinErrores(s, 'Programación con muchos radios');
+
 await s.ir('/POC/plataforma.html', { esperar: 1500 });
 ok(/Plataforma PoC/.test(await s.texto('body')) && !/login/.test(p.url()), 'el técnico entra a Plataforma PoC');
 sinErrores(s, 'Plataforma PoC (técnico)');
@@ -381,6 +520,9 @@ txt = await s.texto('.pl-card.is-open');
 ok(/Motivo:\s*Falta de pago — prueba emulador/.test(txt) && elegidos.every(e => txt.includes(e.unit_id)) && !/Grupos \(/.test(txt), 'la tarjeta trae el motivo y el Unit ID de cada radio, sin grupos');
 const etiquetas = await p.evaluate(() => [...document.querySelectorAll('.pl-card.is-open [data-pl-accion]')].map(b => b.textContent.trim()));
 ok(etiquetas[0] === 'Marcar hecha', `su acción es "Marcar hecha" (${etiquetas.join(', ')})`);
+tt = await p.evaluate(() => { const t = document.querySelector('.pl-card.is-open .pl-tt'); return t ? { cls: t.className, txt: t.textContent.trim(), bg: getComputedStyle(t).backgroundColor } : null; });
+ok(!!tt && /pl-tt--desconectar/.test(tt.cls) && tt.txt === 'Desconectar 2 radios' && tt.bg === 'rgb(254, 226, 226)', `"Desconectar 2 radios" sale en rojo (${tt?.txt} · ${tt?.bg})`);
+ok(!(await p.evaluate(() => document.querySelector('.pl-card.is-open [data-pl-etiquetas]'))), 'una desconexión no ofrece etiquetas');
 await foto(s, '09-desconexion-en-la-bandeja');
 await p.click('.pl-card.is-open [data-pl-accion="procesar"]');
 await p.waitForSelector('.modal-backdrop.open #plHechaNota', { timeout: 8000 });
@@ -393,6 +535,10 @@ d = await sol(BAJA2.id);
 ok(d.estado === 'hecha' && d.abierta === false && /Victor/.test(d.procesada?.por_nombre || '') && d.correccion?.nota === 'Listo', `queda hecha y cerrada, sin pasar por el taller (${d.estado} · ${d.procesada?.por_nombre} · nota "${d.correccion?.nota ?? ''}")`);
 m = (await correos(BAJA2.id)).filter(x => x.meta.aviso === 'hecha');
 ok(m.length === 1 && /cecrecep/.test(m[0].to) && !/marcos|solangel/.test(m[0].to) && /desconectados en plataforma/.test(m[0].subject), `el aviso le llega a quien la pidió, no al taller (${m[0]?.subject})`);
+// Brenda, 2026-12-11: "ya desconectó el radio de SEPROSA" no decía cuál.
+ok(m.length === 1 && elegidos.every(e => m[0].bodyContent.includes(e.serial) && m[0].bodyContent.includes(e.unit_id)) && m[0].bodyContent.includes(SIM_EMU)
+  && /Pidió: /.test(m[0].bodyContent) && /Motivo de la desconexión: Falta de pago — prueba emulador/.test(m[0].bodyContent) && elegidos.every(e => m[0].text.includes(e.serial)),
+  'y lleva el detalle como respaldo: cada serial, su Unit ID y su SIM, quién la pidió y el motivo');
 txt = (await s.texto('.pl-wrap')).replace(/\n/g, ' ');
 ok(/Me tocan\s*0/.test(txt), 'sale de "Me tocan"');
 try { await p.waitForFunction(() => { const b = document.querySelector('[data-rail-badge="plataforma"]'); return b && b.style.display === 'none'; }, { timeout: 15000 }); ok(true, 'y el contador del menú se apaga'); }
@@ -402,7 +548,72 @@ await s.quieto(500);
 ok(/Hecha en plataforma/.test(await s.texto('.pl-wrap')), 'en "Cerradas" figura como "Hecha en plataforma"');
 sinErrores(s, 'Plataforma PoC (desconexión)');
 await s.cerrar();
+// ── 5b. "Pedir a plataforma → Desconectar" deja los radios inactivos ──────
+// (Brenda, 2026-12-11: pidió la desconexión de dos radios y siguieron en verde)
+for (const e of elegidos) await db.collection('poc_devices').doc(e.id).update({ activo: true, ...SELLO });
+const fichas = () => Promise.all(elegidos.map(async e => (await db.collection('poc_devices').doc(e.id).get()).data()));
+const enPantalla = () => p.evaluate((ids) => ids.map(id => PocList._docsPorId.get(id)?.activo), elegidos.map(e => e.id));
+s = await abrir({ email: USUARIOS.recepcion, carpeta: 'plataforma' }); p = s.page;
+await s.ir('/POC/index.html', { esperar: 1500 });
+await apuntar(s);
+await p.type('#filtroValor', CLIENTE);
+await p.waitForFunction(() => /en la búsqueda/.test(document.getElementById('resumenEquiposTop')?.textContent || ''), { timeout: 90000 });
+await s.quieto(800);
+ok((await marcar()) === 2, 'los dos radios, activos, están en la lista');
+await p.click('#btnPedirPlataforma');
+await p.waitForSelector('.modal-backdrop.open #plPedNota', { timeout: 10000 });
+ok(await p.evaluate(() => document.querySelector('.modal-backdrop.open [data-pl-baja]').hidden), 'al pedir crear IDs no se pregunta el motivo de la baja');
+await p.evaluate(() => { document.querySelector('input[name="plTipo"][value="desconectar"]').click(); });
+txt = await hoja(p);
+ok(await p.evaluate(() => !document.querySelector('.modal-backdrop.open [data-pl-baja]').hidden) && /Motivo de la baja/.test(txt) && /Los 2 pasan a inactivo en la Base PoC/.test(txt.replace(/\s+/g, ' ')),
+  'al elegir "Desconectar" pide el motivo de la baja y avisa que los 2 pasan a inactivo');
+await foto(s, '13-pedir-desconectar');
+await p.select('.modal-backdrop.open #plPedMotivo', 'falta_pago');
+await p.type('.modal-backdrop.open #plPedNota', 'prueba pedir');
+await pulsar(p, 'ok');
+ok(await esperarToast(p, 'Pedido a plataforma: PL-0004\\. 2 radios pasaron a inactivo en la Base PoC'), 'se pide (PL-0004) y avisa que los 2 radios pasaron a inactivo');
+// SIM del radio que quedó inactivo: la misma pregunta de "Dar de baja" (aquí, conservarlo).
+let preguntoSim = false;
+try { await p.waitForSelector('.overlay [data-action="cancel"]', { timeout: 8000 }); preguntoSim = /SIM/.test(await p.evaluate(() => document.querySelector('.overlay')?.innerText || '')); await p.click('.overlay [data-action="cancel"]'); } catch (_) { /* sin pregunta */ }
+ok(preguntoSim, 'y pregunta qué hacer con el SIM del radio, como "Dar de baja"');
+await s.quieto(1200);
+let fx = await fichas();
+ok(fx.every(x => x.activo === false && x.inactivo_motivo === 'falta_pago' && x.inactivo_detalle === 'prueba pedir' && /cecrecep/.test(x.inactivo_por || '') && !!x.inactivo_desde),
+  `en la Base PoC quedan inactivos, con el motivo, la fecha y quién (${fx.map(x => x.activo + '/' + x.inactivo_motivo).join(', ')})`);
+ok((await enPantalla()).every(a => a === false) && await p.evaluate(() => document.getElementById('soloRecientes').checked) && (await marcar()) === 2,
+  'la lista los muestra inactivos, en "Baja reciente", sin recargar la página');
+const PED = (await todas()).find(x => x.numero === 'PL-0004') || {};
+ok(PED.tipo === 'desconectar' && PED.estado === 'pendiente' && PED.nota === 'Falta de pago — prueba pedir', `la solicitud lleva el motivo (${PED.nota})`);
+const logs = (await db.collection('poc_logs').where('origen', '==', 'plataforma').get()).docs.map(x => x.data()).filter(l => elegidos.some(e => e.id === l.equipo_id));
+ok(logs.length === 2 && logs.every(l => l.accion === 'baja' && l.motivo === 'Falta de pago — prueba pedir' && l.cambios?.despues?.activo === false), 'y cada ficha guarda el rastro de la baja');
+await foto(s, '14-inactivos-tras-pedir');
+
+// El camino de vuelta: pedir la reconexión los devuelve a activo.
+await p.click('#btnPedirPlataforma');
+await p.waitForSelector('.modal-backdrop.open #plPedNota', { timeout: 10000 });
+await p.evaluate(() => { document.querySelector('input[name="plTipo"][value="reconectar"]').click(); });
+ok(/Los 2 vuelven a activo en la Base PoC/.test((await hoja(p)).replace(/\s+/g, ' ')), 'al elegir "Reconectar" avisa que los 2 vuelven a activo');
+await pulsar(p, 'ok');
+ok(await esperarToast(p, 'PL-0004\\): se canceló.*2 radios volvieron a activo en la Base PoC'), 'reconectar antes de que plataforma atienda cancela la desconexión y los devuelve a activo');
+await s.quieto(1200);
+fx = await fichas();
+ok(fx.every(x => x.activo === true && !('inactivo_motivo' in x) && !('inactivo_desde' in x)), 'en la Base PoC vuelven a activo, sin el sello de la baja');
+ok((await enPantalla()).every(a => a === true), 'y la lista los muestra activos');
+for (const x of (await db.collection('poc_logs').where('origen', '==', 'plataforma').get()).docs) await x.ref.delete();
+sinErrores(s, 'Base PoC (pedir desconectar / reconectar)');
+await s.cerrar();
 for (const e of elegidos) await db.collection('poc_devices').doc(e.id).update({ activo: activoAntes[e.id] !== false, ...SELLO });
+
+// ── 5c. Quien prepara los SIM Cards consulta en Plataforma PoC ────────────
+s = await abrir({ email: USUARIOS.inventario, carpeta: 'plataforma' }); p = s.page;
+await s.ir(`/POC/plataforma.html?s=${ID}`, { esperar: 2000 });
+txt = await s.texto('body');
+ok(/POC\/plataforma/.test(p.url()) && /Plataforma PoC/.test(txt) && txt.includes(SIM_EMU), 'inventario (quien prepara los SIM) entra a Plataforma PoC y ve qué SIM lleva cada radio');
+ok(!(await p.evaluate(() => document.querySelectorAll('.pl-card.is-open [data-pl-accion]').length)), 'solo consulta: sin acciones');
+ok(await p.evaluate(() => !!document.querySelector('[data-rail-id="plataforma"], a[href*="POC/plataforma.html"]')), 'y lo tiene en su menú');
+await foto(s, '15-inventario-consulta-sim');
+sinErrores(s, 'Plataforma PoC (inventario)');
+await s.cerrar();
 
 s = await abrir({ email: USUARIOS.vendedor, carpeta: 'plataforma' }); p = s.page;
 await s.ir('/POC/plataforma.html', { esperar: 2500 });
@@ -414,6 +625,7 @@ s = await abrir({ email: USUARIOS.admin, carpeta: 'plataforma' }); p = s.page;
 await s.ir('/admin/config.html', { esperar: 2000 });
 txt = await s.texto();
 ok(/Atiende la plataforma PoC/.test(txt) && /Recordatorio diario de plataforma PoC/.test(txt) && /Crea las consolas de despacho PoC/.test(txt), 'Configuración trae quién atiende la plataforma, quién crea las consolas y quién recibe copia del recordatorio');
+ok(/Prepara los SIM Cards de una programación/.test(txt), 'y quién prepara los SIM Cards de una programación');
 await s.ir('/POC/nuevo-batch.html', { esperar: 2000 });
 ok(await p.evaluate(() => !!(window.PlataformaUI && window.PlataformaService && window.SolicitudPlataforma)), 'el alta de lotes carga lo necesario para "Pedir a plataforma" al guardar');
 sinErrores(s, 'Alta de lotes');
@@ -601,7 +813,7 @@ await db.collection('empresa').doc('config').set({
 const acciones = ((await db.collection('uso_diario').doc(HOY).get()).data() || {}).acciones || {};
 const SONDAS = ['base.como-funciona', 'base.pedir', 'base.pedir-crear:ok', 'bandeja.desde-correo', 'bandeja.procesar', 'bandeja.procesar:ok',
   'orden.hoja', 'orden.devolver:ok', 'orden.verificar:ok', 'auto.desconectar', 'auto.consola', 'bandeja.abrir', 'bandeja.filtro.cerradas',
-  'consola.generar', 'ver-consola', 'bandeja.verificar:ok'];
+  'consola.generar', 'ver-consola', 'bandeja.verificar:ok', 'orden.programacion', 'orden.etiquetas', 'base.pedir-desconectar:ok', 'base.pedir-reconectar:ya'];
 const sinSonda = SONDAS.filter(k => !(acciones[`plataforma.${k}`] > 0));
 ok(!sinSonda.length, `las sondas de uso contaron el recorrido (${SONDAS.length - sinSonda.length} de ${SONDAS.length}${sinSonda.length ? '; faltan: ' + sinSonda.join(', ') : ''})`);
 ok(Object.keys(acciones).filter(k => k.startsWith('plataforma.')).every(k => /^[a-z0-9._:#/-]{1,60}$/i.test(k)), 'y todas con un nombre que el contador acepta');

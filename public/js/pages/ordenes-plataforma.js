@@ -11,6 +11,14 @@
 // Unit ID, el nombre y los grupos de cada radio, y dos botones con el radio
 // en mano: "Coincide" o "No coincide" (que va directo a plataforma).
 //
+// 2026-12-11 (Brenda): la hoja completa ocupaba la orden entera y mezclaba
+// los datos de programación con los seriales que trabaja el taller. Ahora la
+// orden trae UN RENGLÓN por solicitud —en qué va, y los botones— y el detalle
+// se abre con "Programación" (PlataformaUI.programacion): el cliente, cada
+// radio con su Unit ID, nombre, SIM Card y telefónica, los grupos y las
+// notas, como la tabla que antes viajaba por correo. "Etiquetas" abre las de
+// entrega, ya llenas (POC/etiquetas.html).
+//
 // La hoja se busca por serial, una vez al abrir la orden, y se guarda cinco
 // minutos: el listado se repinta con cada cambio y no debe volver a leer.
 window.OrdenPlataforma = (() => {
@@ -56,30 +64,30 @@ window.OrdenPlataforma = (() => {
     }
     if (!porSol.size) return '';
     const esc = U().esc;
-    const bloques = [...porSol.values()].map(({ sol, norms, seriales }) => {
+    const plural = P().plural;
+    // Un renglón por solicitud: el botón que abre la programación completa,
+    // en qué va, y lo que se hace con el radio en mano.
+    return [...porSol.values()].map(({ sol, norms, seriales }) => {
       const t = P().paraTaller(sol);
       const deAqui = { equipos: (sol.equipos || []).filter(e => norms.has(P().serialNorm(e.serial))) };
-      const grupos = P().gruposDe(deAqui);
-      const iguales = P().gruposIguales(deAqui);
+      const g = P().gruposDe(deAqui).length;
       const c = P().textoCorreccion(sol.correccion);
-      const faltan = sol.estado === 'devuelta' && sol.diferencias ? (sol.diferencias.faltan || []) : [];
-      const otros = (sol.equipos || []).length - deAqui.equipos.length;
+      const extra = sol.estado === 'devuelta' && sol.diferencias ? `No coincidió: ${P().textoDiferencias(sol.diferencias)}`
+        : c && ['procesada', 'verificada'].includes(sol.estado) ? `Corrección de plataforma: ${c}` : '';
       return `<div class="pl-hoja-sol" data-pl-seriales="${esc(seriales.join(','))}">
-        <p class="pl-nota pl-nota--${t.tono}">${esc(t.texto)}</p>
-        ${sol.estado === 'devuelta' && sol.diferencias ? `<p class="pl-nota pl-nota--alerta"><b>No coincidió:</b> ${esc(P().textoDiferencias(sol.diferencias))}</p>` : ''}
-        ${c && ['procesada', 'verificada'].includes(sol.estado) ? `<p class="pl-nota pl-nota--info"><b>Corrección de plataforma:</b> ${esc(c)}</p>` : ''}
-        ${iguales && grupos.length ? `<div class="pl-bloque">
-          <div class="pl-bloque-t"><span>Grupos (${grupos.length})${deAqui.equipos.length > 1 ? ', los mismos en todos' : ''}</span>
-            <button type="button" class="pl-link" data-pl-copiar="grupos" data-pl-id="${esc(sol.id)}" data-stop-propagation="true"><i data-lucide="copy"></i> Copiar</button></div>
-          ${U().gruposHtml(grupos, { faltan })}
-        </div>` : ''}
-        ${U().equiposHtml(sol, { solo: norms })}
-        ${otros > 0 ? `<p class="pl-mas">La solicitud ${esc(sol.numero || '')} trae ${otros} radio${otros === 1 ? '' : 's'} más, que no ${otros === 1 ? 'está' : 'están'} en esta orden.</p>` : ''}
-        <div class="pl-acciones">${U().botonesHtml(sol, yo(), window.EMPRESA_CONFIG || {}, { solo: ['verificar', 'devolver'] })}</div>
+        <button type="button" class="btn btn-sm btn-secondary pl-hoja-abrir" data-pl-programacion data-pl-id="${esc(sol.id)}" data-stop-propagation="true"
+          title="Abre la programación completa: cliente, Unit ID, nombre, SIM Card, grupos y notas de cada radio"><i data-lucide="folder-open"></i> Programación</button>
+        <span class="pl-hoja-txt">
+          <span class="pl-hoja-estado pl-hoja-estado--${t.tono}">${esc(t.texto)}</span>
+          <span class="pl-hoja-sub">${esc(plural(deAqui.equipos.length, 'radio', 'radios'))} · ${g ? esc(plural(g, 'grupo', 'grupos')) : 'sin grupos'}${extra ? ` · ${esc(extra)}` : ''}</span>
+        </span>
+        <span class="pl-hoja-btns">
+          <button type="button" class="btn btn-sm btn-ghost" data-pl-etiquetas data-pl-id="${esc(sol.id)}" data-stop-propagation="true"
+            title="Las etiquetas de entrega de estos radios, listas para imprimir"><i data-lucide="tags"></i> Etiquetas</button>
+          ${U().botonesHtml(sol, yo(), window.EMPRESA_CONFIG || {}, { solo: ['verificar', 'devolver'] })}
+        </span>
       </div>`;
     }).join('');
-    return `<div class="pl-hoja-t"><i data-lucide="network"></i> Hoja de programación
-        <a class="pl-link" href="../POC/plataforma.html" target="_blank" rel="noopener" data-stop-propagation="true">Plataforma PoC</a></div>${bloques}`;
   }
 
   // Pinta la hoja en el hueco de `raiz` (la fila desplegada o la ficha).

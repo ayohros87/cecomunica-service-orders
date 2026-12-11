@@ -109,13 +109,7 @@
   font-size: 14px; font-weight: 400; line-height: 1.45; color: var(--fg-1, #0E1418); text-align: left; white-space: normal;
   border: 1px solid var(--border-default, #DDE4EB); border-left: 3px solid var(--accent, #0091D7); border-radius: var(--radius-md, 6px); }
 .pl-hoja:empty { display: none; }
-.pl-hoja-t { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; font-size: 14px; font-weight: 700; }
-.pl-hoja-t svg { width: 16px; height: 16px; color: var(--accent-press, #005781); }
-.pl-hoja-t .pl-link { margin-left: auto; font-weight: 600; }
 .pl-hoja-sol + .pl-hoja-sol { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-default, #DDE4EB); }
-.pl-hoja .pl-nota { margin-bottom: 8px; }
-.pl-hoja .pl-bloque { margin-bottom: 8px; }
-.pl-hoja .pl-acciones { justify-content: flex-start; margin-top: 10px; }
 
 @media (max-width: 640px) {
   .pl-card-h { flex-wrap: wrap; gap: 6px 10px; }
@@ -165,3 +159,48 @@
 .pl-como ol { margin: 0 0 8px; padding-left: 18px; }
 .pl-como li { margin: 4px 0; }
 .pl-como-pie { margin: 0; padding-top: 8px; border-top: 1px solid #EEF2F6; font-size: 12px; color: var(--fg-3, #6B7884); }
+
+/* ── Mejoras de la primera semana (Brenda, 2026-12-11) ─────────────────────── */
+
+/* El tipo de solicitud, con su color: en la lista todo salia en gris y habia
+   que leer cada una. Crear verde, cambio violeta, desconectar rojo,
+   reconectar azul (domain/solicitudPlataforma.js: TIPOS[..].tono). */
+.pl-tt { display: inline-block; margin-right: 4px; padding: 0 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+  line-height: 1.55; white-space: nowrap; vertical-align: baseline; }
+.pl-tt--crear { background: #DCFCE7; color: #166534; }
+.pl-tt--cambio { background: #EDE9FE; color: #5B21B6; }
+.pl-tt--desconectar { background: #FEE2E2; color: #991B1B; }
+.pl-tt--reconectar { background: #DBEAFE; color: #1E40AF; }
+
+/* La orden de taller: un renglon por solicitud. El detalle se abre con
+   "Programacion" (antes la hoja completa ocupaba la orden). */
+.pl-hoja { padding: 8px 12px; }
+.pl-hoja-sol { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.pl-hoja-sol + .pl-hoja-sol { margin-top: 8px; padding-top: 8px; }
+.pl-hoja-abrir { flex: none; font-weight: 600; }
+.pl-hoja-txt { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pl-hoja-estado { font-size: 14px; overflow-wrap: anywhere; }
+.pl-hoja-estado--aviso { color: #92400E; }
+.pl-hoja-estado--alerta { color: #991B1B; }
+.pl-hoja-estado--info { color: #1E3A8A; }
+.pl-hoja-estado--listo { color: #065F46; }
+.pl-hoja-estado--neutro { color: var(--fg-2, #2F3942); }
+.pl-hoja-sub { font-size: 13px; color: var(--fg-3, #6B7884); overflow-wrap: anywhere; }
+.pl-hoja-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+
+/* "Programacion": la hoja completa, en su propia ventana. Con muchos radios
+   la tabla tiene su scroll, el encabezado se queda arriba y hay un filtro. */
+.pl-prog-cab { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: 0 0 8px; }
+.pl-prog-quien { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; }
+.pl-prog-k { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3, #6B7884); }
+.pl-prog-quien b { font-size: 18px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.pl-prog .pl-tabla-wrap { max-height: 52vh; overflow: auto; }
+.pl-prog .pl-th { position: sticky; top: 0; z-index: 1; }
+.pl-prog-filtro { flex: 0 1 240px; margin-left: auto; height: 30px; padding: 2px 10px; font-size: 13px; font-weight: 400;
+  letter-spacing: 0; text-transform: none; }
+.pl-tr[hidden] { display: none; }
+
+@media (max-width: 640px) {
+  .pl-hoja-btns { margin-left: 0; }
+  .pl-hoja-btns .btn { flex: 1 1 auto; justify-content: center; }
+}

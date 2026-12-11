@@ -32,14 +32,14 @@ test("S2 — todos los nombres posibles de las sondas pasan el filtro del contad
   const TIPOS = Object.keys(P.TIPOS || {}).length ? Object.keys(P.TIPOS) : ["crear", "cambio", "desconectar", "reconectar", "consola", "consola_cambio"];
   const nombres = [];
   for (const o of ORIGENES) {
-    nombres.push(`${o}.pedir`, `${o}.copiar-tabla`, `${o}.copiar-grupos`);
+    nombres.push(`${o}.pedir`, `${o}.copiar-tabla`, `${o}.copiar-grupos`, `${o}.programacion`, `${o}.etiquetas`);
     for (const a of ACCIONES) nombres.push(`${o}.${a}`, `${o}.${a}:ok`);
     for (const t of TIPOS) nombres.push(`${o}.pedir-${t}:ok`, `${o}.pedir-${t}:ya`);
   }
   for (const t of ["desconectar", "reconectar", "consola"]) nombres.push(`auto.${t}`, `auto.${t}:no`);
   for (const f of ["mias", "plataforma", "taller", "cerradas"]) nombres.push(`bandeja.filtro.${f}`);
   nombres.push("bandeja.abrir", "bandeja.buscar", "bandeja.desde-correo", "orden.hoja", "lote.sin-pedir", "base.como-funciona",
-    "ver-consola", "consola.copiar-usuario", "consola.copiar-clave", "consola.generar");
+    "ver-consola", "consola.copiar-usuario", "consola.copiar-clave", "consola.generar", "etiquetas.imprimir");
   for (const n of nombres) assert.ok(re.test(`plataforma.${n}`), `"plataforma.${n}" no pasa el filtro de Uso.accion: se perdería sin avisar`);
 });
 

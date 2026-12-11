@@ -45,6 +45,18 @@
 // técnico ve en su orden. Si plataforma corrige el nombre de un grupo, la
 // corrección cambia la foto y la Base PoC a la vez.
 //
+// Mejoras tras la primera semana de uso (Brenda, 2026-12-11):
+//   · cada tipo tiene su color en la lista (TIPOS[..].tono): crear verde,
+//     cambio violeta, desconectar rojo, reconectar azul;
+//   · pedir una desconexión deja inactivos en la Base PoC los radios que
+//     seguían activos (y reconectar, activos los inactivos): `cambianDeEstado`.
+//     Antes había que darlos de baja a mano primero, o quedaban en verde;
+//   · la foto guarda también la telefónica, el teléfono del SIM y las notas:
+//     es lo que lleva la etiqueta de entrega (`etiquetas`) y lo que consulta
+//     quien prepara los SIM Cards (papel "sims" en los avisos);
+//   · todos los avisos llevan la tabla y lo que se pidió: el correo vuelve a
+//     servir de respaldo, como el de antes.
+//
 // El navegador no escribe solicitudes_plataforma: cada paso entra por la
 // callable solicitudesPlataforma, que usa ESTAS funciones (copia idéntica en
 // functions/src/domain/; un test exige que no diverjan).
@@ -65,15 +77,17 @@
 
   // taller:false → no hay nada que programar ni verificar con el radio en
   // mano: al procesarla queda hecha.
+  // tono: el color con que la lista distingue el trabajo de un vistazo.
   const TIPOS = {
-    crear:       { label: "Crear IDs", taller: true },
-    cambio:      { label: "Cambio en plataforma", taller: true },
-    desconectar: { label: "Desconectar", taller: false },
-    reconectar:  { label: "Reconectar", taller: false },
+    crear:       { label: "Crear IDs", taller: true, tono: "crear" },
+    cambio:      { label: "Cambio en plataforma", taller: true, tono: "cambio" },
+    desconectar: { label: "Desconectar", taller: false, tono: "desconectar" },
+    reconectar:  { label: "Reconectar", taller: false, tono: "reconectar" },
     // consola:true → la atiende quien crea las consolas y la verifica Recepción.
-    consola:        { label: "Crear consola", taller: false, consola: true },
-    consola_cambio: { label: "Cambio en consola", taller: false, consola: true },
+    consola:        { label: "Crear consola", taller: false, consola: true, tono: "crear" },
+    consola_cambio: { label: "Cambio en consola", taller: false, consola: true, tono: "cambio" },
   };
+  const tonoTipo = (s) => (s && TIPOS[s.tipo] && TIPOS[s.tipo].tono) || "crear";
   const OPUESTO = { desconectar: "reconectar", reconectar: "desconectar" };
   const vaATaller = (s) => !s || !TIPOS[s.tipo] || TIPOS[s.tipo].taller !== false;
   const esDeConsola = (s) => !!s && !!TIPOS[s.tipo] && TIPOS[s.tipo].consola === true;
@@ -130,6 +144,30 @@
   }
   const grupos = (v) => lista(v, MAX_GRUPOS, 60);
 
+  // ── pedir cambia el estado en la Base PoC ───────────────────────────────
+  // Desconectar deja el radio inactivo; reconectar, activo. Los motivos son
+  // los de "Dar de baja" (js/pages/poc-baja.js; un test exige que coincidan).
+  const MOTIVOS_BAJA = [
+    { v: "falta_pago", t: "Falta de pago" },
+    { v: "devolucion", t: "Devolución o cierre del servicio" },
+    { v: "cambio_equipo", t: "Cambio de equipo" },
+    { v: "otro", t: "Otro" },
+  ];
+  const motivoBaja = (v) => (MOTIVOS_BAJA.find((m) => m.v === v) || {}).t || "";
+  // El sello de la baja, limpio: { motivo, detalle }.
+  function baja(b) {
+    const x = b || {};
+    return { motivo: MOTIVOS_BAJA.some((m) => m.v === x.motivo) ? x.motivo : "otro", detalle: texto(x.detalle, 120) };
+  }
+  const ACTIVO_AL_PEDIR = { desconectar: false, reconectar: true };
+  // Los radios (o consolas) que cambian de estado al pedirse: los de ficha
+  // abierta que todavía no están como van a quedar.
+  function cambianDeEstado(tipo, devices) {
+    const va = ACTIVO_AL_PEDIR[tipo];
+    if (va === undefined) return [];
+    return (Array.isArray(devices) ? devices : []).filter((d) => d && d.deleted !== true && (d.activo !== false) !== va);
+  }
+
   // ── quién ───────────────────────────────────────────────────────────────
   // Los correos que atienden la plataforma. Una lista mal guardada (un texto
   // en vez de un arreglo) no habilita a nadie.
@@ -149,6 +187,12 @@
     return [...new Set(l.map(correo).filter((e) => EMAIL_RE.test(e)))];
   }
   const esDeConsolas = (yo, config) => !!yo && !!correo(yo.email) && responsablesConsolas(config).includes(correo(yo.email));
+  // Quién prepara los SIM Cards de una programación
+  // (empresa/config.plataforma_sims). Vacío = quien tenga el rol de inventario.
+  function responsablesSims(config) {
+    const l = config && Array.isArray(config.plataforma_sims) ? config.plataforma_sims : [];
+    return [...new Set(l.map(correo).filter((e) => EMAIL_RE.test(e)))];
+  }
   // ¿Puede esta persona atender (procesar, responder "no procede") ESTA solicitud?
   const atiende = (s, yo, config) => (paraConsolas(s)
     ? !!yo && (yo.rol === "administrador" || esDeConsolas(yo, config))
@@ -199,6 +243,11 @@
       grupos: grupos(d.grupos),
       // Una ficha cerrada ya soltó el SIM: queda el que tenía al cerrarse.
       sim: texto(d.sim_number || (d.cierre && d.cierre.sim_number), 30),
+      // La telefónica y el teléfono del SIM (la etiqueta de entrega, y quien
+      // prepara los SIM Cards), y las notas de la ficha.
+      operador: texto(d.operador || (d.cierre && d.cierre.operador), 30),
+      telefono: texto(d.sim_phone || (d.cierre && d.cierre.sim_phone), 20),
+      notas: texto(d.notas, 300),
     };
   }
 
@@ -587,13 +636,29 @@
     return mapa;
   }
 
+  // ── las etiquetas de entrega ────────────────────────────────────────────
+  // Una por radio, con los campos de la plantilla del taller (Empresa, Serial,
+  // Nombre, Telefónica, SIM Card). `solo`: los seriales de una orden.
+  function etiquetas(s, solo) {
+    const set = Array.isArray(solo) && solo.length ? new Set(solo.map(serialNorm)) : null;
+    return ((s && s.equipos) || [])
+      .filter((e) => !esConsola(e) && (!set || set.has(serialNorm(e.serial))))
+      .map((e) => ({
+        empresa: texto(s.cliente_nombre, 160), serial: e.serial || "", nombre: e.radio_name || "",
+        telefonica: e.operador || "", sim: e.sim || "", unit_id: e.unit_id || "",
+      }));
+  }
+
   // ── el correo ───────────────────────────────────────────────────────────
-  // Un aviso corto con el enlace: el trabajo se hace en el app.
+  // Un aviso con el enlace: el trabajo se hace en el app, pero el correo
+  // queda de respaldo. Por eso TODOS llevan la tabla de equipos, quién la
+  // pidió y qué dijo (Brenda, 2026-12-11: "Víctor ya desconectó el radio de
+  // SEPROSA" no decía cuál).
   //   paso: "pedida" | "procesada" | "hecha" | "devuelta" | "no_procede" | "cancelada"
-  //   → { para: [..], cc: [..], asunto, intro, lineas: [..], cta } | null
-  // `para`/`cc` son papeles ("plataforma", "consolas", "taller", "pidio"): el
-  // servidor los convierte en correos. El usuario y la clave de una consola
-  // NUNCA entran aquí.
+  //   → { para: [..], cc: [..], asunto, intro, lineas: [..], tabla, cta } | null
+  // `para`/`cc` son papeles ("plataforma", "consolas", "taller", "pidio",
+  // "sims"): el servidor los convierte en correos. El usuario y la clave de
+  // una consola NUNCA entran aquí.
   function aviso(paso, s, quien) {
     if (!s) return null;
     const cliente = s.cliente_nombre || "cliente sin nombre";
@@ -603,6 +668,12 @@
     const cta = { label: "Abrir la solicitud", path: `/POC/plataforma.html?s=${encodeURIComponent(s.id || "")}` };
     const lineas = [resumen(s)];
     if (ref) lineas.push(ref);
+    // Después del primer aviso: quién la pidió y qué dijo, para que cada
+    // correo se lea solo.
+    if (paso !== "pedida") {
+      if (s.pedida && s.pedida.por_nombre) lineas.push(`Pidió: ${s.pedida.por_nombre}`);
+      if (s.nota) lineas.push(`${s.tipo === "desconectar" ? "Motivo de la desconexión" : "Nota de quien la pidió"}: ${s.nota}`);
+    }
     // A quién le toca atenderla.
     const A = paraConsolas(s) ? "consolas" : "plataforma";
 
@@ -621,12 +692,12 @@
         if (nota) lineas.push(`Nota: ${nota}`);
         return { para: ["pidio"], cc: [], asunto: `${base}: ${cambio ? "cambio hecho en la consola" : "consola creada"}, falta verificar`,
           intro: `${por} ya ${cambio ? "hizo el cambio en la consola" : "creó la consola"} en plataforma. El usuario y la clave no van en este correo: están en la solicitud, botón "Ver usuario y clave". Entra a la consola y confirma en el app que ve los grupos.`,
-          lineas, tabla: false, cta };
+          lineas, tabla: true, cta };
       }
       lineas.push(textoDiferencias(s.diferencias));
       return { para: [A], cc: ["pidio"], asunto: `${base}: la consola no coincide`,
         intro: `${por} entró a la consola y no coincide con lo pedido. Corrige en plataforma y vuelve a marcarla como procesada.`,
-        lineas, tabla: false, cta };
+        lineas, tabla: true, cta };
     }
 
     if (!vaATaller(s) && (paso === "pedida" || paso === "hecha")) {
@@ -646,12 +717,16 @@
       const cuales = con ? (n === 1 ? "la consola" : `las ${n} consolas`) : (n === 1 ? "el radio" : `los ${n} radios`);
       return { para: ["pidio"], cc: [], asunto: `${base}: ${hecho} en plataforma`,
         intro: `${por} ya ${re ? "reconectó" : "desconectó"} en plataforma ${cuales} de ${cliente}.`,
-        lineas, tabla: false, cta };
+        lineas, tabla: true, cta };
     }
     if (paso === "pedida") {
       if (s.nota) lineas.push(`Nota: ${s.nota}`);
       const t = titulo(s);
-      return { para: ["plataforma"], cc: [], asunto: `${base}: ${t.charAt(0).toLowerCase()}${t.slice(1)}`,
+      // Radios nuevos que ya traen SIM: quien prepara los SIM Cards recibe
+      // copia, con la tabla que dice cuál va en cada radio.
+      const conSim = s.tipo === "crear" && (s.equipos || []).some((e) => e.sim);
+      if (conSim) lineas.push("SIM Cards: la tabla dice cuál lleva cada radio.");
+      return { para: ["plataforma"], cc: conSim ? ["sims"] : [], asunto: `${base}: ${t.charAt(0).toLowerCase()}${t.slice(1)}`,
         intro: `${por} pide ${s.tipo === "cambio" ? "un cambio en plataforma" : `crear ${plural(nEquipos(s), "ID", "IDs")}`} para ${cliente}. Cuando esté, márcala como procesada en el app: eso le avisa a Taller y a Recepción.`,
         lineas, tabla: true, cta };
     }
@@ -660,30 +735,31 @@
       if (c) lineas.push(`Corrección de plataforma: ${c}`);
       return { para: ["taller", "pidio"], cc: [], asunto: `${base}: procesada, ya se puede programar`,
         intro: `${por} ya procesó la solicitud en plataforma. Taller: la hoja de programación está en la orden; con el radio en mano, confirma que coincide.`,
-        lineas, tabla: false, cta };
+        lineas, tabla: true, cta };
     }
     if (paso === "devuelta") {
       lineas.push(textoDiferencias(s.diferencias));
       return { para: ["plataforma"], cc: ["pidio"], asunto: `${base}: no coincide con el radio`,
         intro: `${por} revisó con el radio en mano y no coincide con lo pedido. Corrige en plataforma y vuelve a marcarla como procesada.`,
-        lineas, tabla: false, cta };
+        lineas, tabla: true, cta };
     }
     if (paso === "no_procede") {
       if (s.no_procede_motivo) lineas.push(`Motivo: ${s.no_procede_motivo}`);
       return { para: ["pidio"], cc: [], asunto: `${base}: ${esDeConsola(s) ? "la consola no procede" : "plataforma dice que no procede"}`,
-        intro: `${por} respondió que la solicitud no procede.`, lineas, tabla: false, cta };
+        intro: `${por} respondió que la solicitud no procede.`, lineas, tabla: true, cta };
     }
     if (paso === "cancelada") {
       if (s.cancelada_motivo) lineas.push(`Motivo: ${s.cancelada_motivo}`);
       return { para: [A], cc: [], asunto: `${base}: cancelada, ya no hay que hacerla`,
-        intro: `${por} canceló la solicitud. No hay que hacer nada en plataforma.`, lineas, tabla: false, cta };
+        intro: `${por} canceló la solicitud. No hay que hacer nada en plataforma.`, lineas, tabla: true, cta };
     }
     return null;
   }
 
   const API = {
     ESTADOS, ABIERTAS, DE_PLATAFORMA, TIPOS, OPUESTO, ROLES_PIDE, ROLES_TALLER, MAX_EQUIPOS,
-    vaATaller, cruzar, motivoCruce,
+    vaATaller, cruzar, motivoCruce, tonoTipo,
+    MOTIVOS_BAJA, motivoBaja, baja, ACTIVO_AL_PEDIR, cambianDeEstado, responsablesSims, etiquetas,
     SERIAL_CONSOLA, CLAVE_MIN, CLAVE_MAX, esConsola, esDeConsola, paraConsolas, seVerifica,
     responsablesConsolas, esDeConsolas, atiende, puedeVerCredencial, credencial,
     texto, correo, serialNorm, clave, plural, grupos,

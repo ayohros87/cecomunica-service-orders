@@ -14,6 +14,16 @@
 //   P6 — La hoja de programación de una orden: por serial, la más reciente.
 //   P7 — Los avisos: a quién le toca, corto y con el enlace.
 //   P8 — El servidor usa la misma lógica que la pantalla.
+//
+// Mejoras de la primera semana (Brenda, 2026-12-11; correo "RE: Desde hoy, lo
+// de plataforma PoC se pide en el app"):
+//   P16 — Cada tipo tiene su color en la lista.
+//   P17 — Pedir la desconexión deja inactivos los radios (y reconectar, activos).
+//   P18 — La foto guarda la telefónica, el teléfono del SIM y las notas.
+//   P19 — Las etiquetas de entrega salen de la solicitud.
+//   P20 — Todos los avisos llevan la tabla y lo que se pidió; el de crear IDs
+//         con SIM va con copia a quien prepara los SIM Cards.
+//   P21 — La orden trae un renglón con "Programación"; el detalle se abre aparte.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -50,7 +60,8 @@ test("P1 — armar: la foto sale de la Base PoC", () => {
   assert.deepEqual(doc.device_ids, ["d1", "d2"]);
   assert.deepEqual(doc.seriales_norm, ["24522A0601", "24522A0602"]);
   assert.deepEqual(doc.equipos[0], { device_id: "d1", serial: "24522A0601", unit_id: "275901", radio_name: "BRAVO*1",
-    modelo: "HYTERA P50", ip: "main.cecomunica.net", gps: true, grupos: ["GENERAL", "SEGURIDAD"], sim: "" });
+    modelo: "HYTERA P50", ip: "main.cecomunica.net", gps: true, grupos: ["GENERAL", "SEGURIDAD"], sim: "",
+    operador: "", telefono: "", notas: "" });
   assert.equal(P.titulo(doc), "Crear 2 IDs");
   assert.equal(P.titulo({ ...doc, equipos: [doc.equipos[0]] }), "Crear 1 ID");
   assert.equal(P.resumen(doc), "2 radios · HYTERA P50 · 2 grupos · main.cecomunica.net");
@@ -547,4 +558,157 @@ test("P8 — el servidor usa la misma lógica que la pantalla", () => {
   assert.equal(servidor, pantalla, "functions/src/domain/solicitudPlataforma.js tiene que ser copia exacta de public/js/domain/solicitudPlataforma.js");
   // El módulo siempre publica en window (el navegador) y en module.exports (functions).
   assert.match(pantalla, /window\.SolicitudPlataforma = API/);
+});
+
+// ── Mejoras de la primera semana (Brenda, 2026-12-11) ──────────────────────
+const PUB = path.join(__dirname, "..", "..", "public");
+const lee = (...p) => fs.readFileSync(path.join(PUB, ...p), "utf8");
+
+test("P16 — cada tipo tiene su color en la lista", () => {
+  assert.equal(P.tonoTipo({ tipo: "crear" }), "crear");
+  assert.equal(P.tonoTipo({ tipo: "cambio" }), "cambio");
+  assert.equal(P.tonoTipo({ tipo: "desconectar" }), "desconectar");
+  assert.equal(P.tonoTipo({ tipo: "reconectar" }), "reconectar");
+  assert.equal(P.tonoTipo({ tipo: "consola" }), "crear", "crear una consola es crear");
+  assert.equal(P.tonoTipo({ tipo: "consola_cambio" }), "cambio");
+  // Cuatro colores distintos: desconectar y crear no se confunden.
+  assert.equal(new Set(["crear", "cambio", "desconectar", "reconectar"].map((t) => P.tonoTipo({ tipo: t }))).size, 4);
+  const css = lee("css", "plataforma.css");
+  for (const t of new Set(Object.values(P.TIPOS).map((x) => x.tono))) assert.match(css, new RegExp(`\\.pl-tt--${t} \\{`), `falta el color de "${t}" en plataforma.css`);
+  assert.match(lee("js", "ui", "plataforma-ui.js"), /class="pl-tt pl-tt--\$\{P\(\)\.tonoTipo\(s\)\}"/);
+  assert.match(lee("js", "pages", "plataforma-bandeja.js"), /U\(\)\.tipoHtml\(s\)/, "la tarjeta de la bandeja pinta el tipo con su color");
+});
+
+test("P17 — pedir la desconexión deja inactivos los radios; reconectar, activos", () => {
+  const radios = [dev(1, { activo: true }), dev(2), dev(3, { activo: false }), dev(4, { activo: true, deleted: true })];
+  // Sin el campo, un radio cuenta como activo (así lo lee la Base PoC).
+  assert.deepEqual(P.cambianDeEstado("desconectar", radios).map((d) => d.id), ["d1", "d2"], "los activos de ficha abierta");
+  assert.deepEqual(P.cambianDeEstado("reconectar", radios).map((d) => d.id), ["d3"], "los inactivos");
+  assert.deepEqual(P.cambianDeEstado("crear", radios), [], "crear o cambiar no toca el estado");
+  assert.deepEqual(P.cambianDeEstado("cambio", radios), []);
+  assert.deepEqual(P.cambianDeEstado("desconectar", null), []);
+  // El sello de la baja: un motivo de la lista, y el detalle recortado.
+  assert.deepEqual(P.baja({ motivo: "falta_pago", detalle: "  factura   11234 " }), { motivo: "falta_pago", detalle: "factura 11234" });
+  assert.deepEqual(P.baja({ motivo: "inventado" }), { motivo: "otro", detalle: "" });
+  assert.deepEqual(P.baja(null), { motivo: "otro", detalle: "" });
+  assert.equal(P.baja({ detalle: "x".repeat(300) }).detalle.length, 120);
+  assert.equal(P.motivoBaja("falta_pago"), "Falta de pago");
+  // Los mismos motivos que "Dar de baja" de la Base PoC.
+  const baja = lee("js", "pages", "poc-baja.js");
+  for (const m of P.MOTIVOS_BAJA) assert.ok(baja.includes(`v: '${m.v}',`) && baja.includes(`t: '${m.t}'`), `poc-baja.js no trae el motivo "${m.v}" / "${m.t}"`);
+  assert.equal((baja.match(/\{ v: '[a-z_]+',\s+t: '/g) || []).length, P.MOTIVOS_BAJA.length, "poc-baja.js tiene un motivo que la solicitud no conoce");
+  // El servidor lo hace en la misma transacción que el pedido, y deja el log.
+  const srv = fs.readFileSync(path.join(__dirname, "..", "src", "callable", "solicitudesPlataforma.js"), "utf8");
+  assert.match(srv, /const cambian = sistema \? \[\] : P\.cambianDeEstado\(tipo, devices\);/, "lo que pide el app solo no cambia el estado");
+  assert.match(srv, /activo: false, inactivo_desde: ahora, inactivo_por: actor\.email \|\| null, inactivo_motivo: sello\.motivo, inactivo_detalle: sello\.detalle/);
+  assert.match(srv, /tx\.set\(db\.collection\("poc_logs"\)\.doc\(\)/);
+  assert.match(srv, /estado_cambiado: r\.estado/);
+  // La pantalla: el diálogo pide el motivo y la Base PoC pregunta por los SIM.
+  const ui = lee("js", "ui", "plataforma-ui.js");
+  assert.match(ui, /id="plPedMotivo"/);
+  assert.match(ui, /\.\.\.\(baja \? \{ baja \} : \{\}\)/);
+  assert.match(lee("js", "pages", "poc-plataforma.js"), /SimLiberar\.procesarDesactivados\(cambios\)/);
+});
+
+test("P18 — la foto guarda la telefónica, el teléfono del SIM y las notas", () => {
+  const e = P.equipo({ id: "d1", serial: "24813A0555", unit_id: "275992", operador: " TIGO ", sim_number: "8950702902419318338", sim_phone: 68203368, notas: "  Entregar   con clip " });
+  assert.equal(e.operador, "TIGO");
+  assert.equal(e.telefono, "68203368", "el teléfono puede venir como número");
+  assert.equal(e.notas, "Entregar con clip");
+  assert.equal(e.sim, "8950702902419318338");
+  // Una ficha cerrada ya soltó el SIM: queda lo que tenía al cerrarse.
+  const c = P.equipo({ id: "d2", serial: "X", deleted: true, operador: "", sim_number: "", cierre: { operador: "+MOVIL", sim_number: "8950701", sim_phone: "60001111" } });
+  assert.deepEqual([c.operador, c.sim, c.telefono], ["+MOVIL", "8950701", "60001111"]);
+  // Las solicitudes viejas se completan con la Base PoC, sin tocar la solicitud.
+  const svc = lee("js", "services", "plataformaService.js");
+  assert.match(svc, /e\.operador === undefined/);
+  assert.match(svc, /completar, llamar/);
+});
+
+test("P19 — las etiquetas de entrega salen de la solicitud", () => {
+  const { doc } = P.armar({ tipo: "crear" }, [
+    dev(1, { operador: "TIGO", sim_number: "8950701", radio_name: "WPB18" }),
+    dev(2, { operador: "+MOVIL", sim_number: "8950702", radio_name: "WPB17" }),
+    dev(3),
+  ]);
+  const s = { ...doc, id: "s1", numero: "PL-0004" };
+  const todas = P.etiquetas(s);
+  assert.equal(todas.length, 3, "una por radio");
+  assert.deepEqual(todas[0], { empresa: "SHEBANDOWAN", serial: "24522A0601", nombre: "WPB18", telefonica: "TIGO", sim: "8950701", unit_id: "275901" });
+  assert.deepEqual([todas[2].telefonica, todas[2].sim], ["", ""], "sin SIM todavía: la etiqueta sale con el campo vacío");
+  // Desde una orden: solo sus seriales, se escriban como se escriban.
+  assert.deepEqual(P.etiquetas(s, ["24522a06-02"]).map((e) => e.serial), ["24522A0602"]);
+  assert.deepEqual(P.etiquetas(s, []).length, 3, "sin seriales = todos");
+  assert.deepEqual(P.etiquetas(null), []);
+  // Una consola no lleva etiqueta.
+  const con = P.armar({ tipo: "consola" }, [dev(9, { serial: "CONSOLA" })]).doc;
+  assert.deepEqual(P.etiquetas(con), []);
+  // La página usa los campos de la plantilla del taller.
+  const pag = lee("js", "pages", "poc-etiquetas.js");
+  for (const campo of ["Empresa", "Serial", "Nombre", "Telefónica", "SIM Card"]) assert.ok(pag.includes(`fila('${campo}'`), `a la etiqueta le falta "${campo}"`);
+  assert.match(pag, /QC:/);
+  assert.match(pag, /P\(\)\.etiquetas\(s, seriales\)/);
+  assert.ok(fs.existsSync(path.join(PUB, "POC", "etiquetas.html")) && fs.existsSync(path.join(PUB, "js", "entry", "POC-etiquetas.js")));
+  assert.match(lee("js", "ui", "plataforma-ui.js"), /\/POC\/etiquetas\.html\?/);
+});
+
+test("P20 — todos los avisos llevan la tabla y lo que se pidió", () => {
+  const s = sol({ nota: "Entrega el miércoles" });
+  const d = desc();
+  const consola = { ...P.armar({ tipo: "consola" }, [dev(9, { serial: "CONSOLA" })]).doc, id: "s3", numero: "PL-0003", estado: "pendiente", pedida: { por_uid: "bre", por_nombre: "Brenda Martinez" } };
+  const casos = [
+    ["pedida", s], ["procesada", sol({ estado: "procesada" })],
+    ["devuelta", sol({ estado: "devuelta", diferencias: { seriales: [], faltan: ["COCINA"], sobran: [], nota: "" } })],
+    ["no_procede", sol({ no_procede_motivo: "El cliente desistió" })], ["cancelada", s],
+    ["pedida", d], ["hecha", { ...d, estado: "hecha" }], ["cancelada", d],
+    ["pedida", consola], ["procesada", { ...consola, estado: "procesada" }], ["devuelta", { ...consola, estado: "devuelta", diferencias: { seriales: [], faltan: [], sobran: [], nota: "no entra" } }],
+  ];
+  for (const [paso, x] of casos) {
+    const av = P.aviso(paso, x, "Victor Mariche");
+    assert.equal(av.tabla, true, `el aviso "${paso}" de ${x.tipo} va sin la tabla de equipos`);
+    if (paso !== "pedida") assert.ok(av.lineas.includes("Pidió: Brenda Martinez"), `el aviso "${paso}" de ${x.tipo} no dice quién la pidió`);
+  }
+  // El caso del correo: "ya desconectó el radio de SEPROSA" no decía cuál ni por qué.
+  const hecha = P.aviso("hecha", { ...d, estado: "hecha" }, "Victor Mariche");
+  assert.ok(hecha.lineas.includes("Motivo de la desconexión: Falta de pago — factura 11234"));
+  assert.ok(P.aviso("procesada", sol({ estado: "procesada", nota: "Entrega el miércoles" }), "Victor").lineas.includes("Nota de quien la pidió: Entrega el miércoles"));
+  // El primer aviso no repite a quien la pidió (ya lo dice la entrada).
+  assert.ok(!P.aviso("pedida", s, "Brenda Martinez").lineas.some((l) => /^Pidió:/.test(l)));
+
+  // Crear IDs de radios que ya traen SIM: copia a quien prepara los SIM Cards.
+  const conSim = { ...s, ...P.armar({ tipo: "crear" }, [dev(1, { sim_number: "8950701", operador: "TIGO" }), dev(2)]).doc };
+  const av = P.aviso("pedida", conSim, "Brenda Martinez");
+  assert.deepEqual(av.cc, ["sims"]);
+  assert.ok(av.lineas.includes("SIM Cards: la tabla dice cuál lleva cada radio."));
+  assert.deepEqual(P.aviso("pedida", s, "Brenda").cc, [], "sin SIM en la Base PoC no hay nada que preparar");
+  assert.deepEqual(P.aviso("pedida", { ...conSim, tipo: "cambio", nota: "agregar grupo" }, "Brenda").cc, [], "un cambio en un radio que ya tiene el cliente sigue por correo");
+  assert.deepEqual(P.aviso("pedida", { ...d }, "Brenda").cc, [], "una desconexión no es de quien prepara los SIM");
+  // Quién es: la lista de configuración; mal guardada no habilita a nadie.
+  assert.deepEqual(P.responsablesSims({ plataforma_sims: [" Jose.Solis@Empresa.com ", "", null, "sin-arroba"] }), ["jose.solis@empresa.com"]);
+  assert.deepEqual(P.responsablesSims({ plataforma_sims: "jose@empresa.com" }), []);
+  assert.deepEqual(P.responsablesSims({}), []);
+  // El servidor: sin nadie configurado, el rol de inventario; y la tabla con el SIM.
+  const srv = fs.readFileSync(path.join(__dirname, "..", "src", "callable", "solicitudesPlataforma.js"), "utf8");
+  assert.match(srv, /return r\.length \? r : correosDeRol\(\["inventario"\]\);/);
+  assert.match(srv, /SIM Card<\/th>/);
+  assert.match(srv, /const MAX_FILAS_CORREO = P\.MAX_EQUIPOS;/, "el correo de respaldo lleva todos los equipos");
+  assert.match(srv, /\.\.\.\(av\.tabla \? \["", \.\.\.tablaTexto\(s\)\] : \[\]\)/, "y la versión de texto también");
+  assert.match(lee("js", "core", "modulos.js"), /inventario:\s+\[[^\]]*"plataforma"/, "quien prepara los SIM entra a Plataforma PoC");
+  assert.match(lee("js", "pages", "admin-config.js"), /key: 'plataforma_sims'/);
+});
+
+test("P21 — la orden trae un renglón con \"Programación\"; el detalle se abre aparte", () => {
+  const orden = lee("js", "pages", "ordenes-plataforma.js");
+  assert.match(orden, /data-pl-programacion data-pl-id=/, "el botón Programación");
+  assert.match(orden, /<i data-lucide="folder-open"><\/i> Programación<\/button>/);
+  assert.match(orden, /data-pl-etiquetas data-pl-id=/, "y el de Etiquetas");
+  assert.doesNotMatch(orden, /U\(\)\.equiposHtml\(/, "la tabla de radios ya no va dentro de la orden");
+  assert.doesNotMatch(orden, /U\(\)\.gruposHtml\(/, "ni los grupos");
+  assert.match(orden, /solo: \['verificar', 'devolver'\]/, "\"Coincide\" y \"No coincide\" siguen a la mano");
+  const ui = lee("js", "ui", "plataforma-ui.js");
+  assert.match(ui, /async function programacion\(s0, \{ seriales = \[\], origen = 'orden' \} = \{\}\)/);
+  assert.match(ui, /equiposHtml\(deAqui, \{ completa: true \}\)/, "la hoja completa: SIM, telefónica, teléfono y notas");
+  assert.match(ui, /e\.target\.closest\('\[data-pl-programacion\], \[data-pl-etiquetas\]'\)/);
+  assert.match(ui, /data-pl-filtro/, "con muchos radios, un filtro");
+  assert.match(ui, /programacion, etiquetas, urlEtiquetas, cablear, iconos, esc, uso \}/);
 });

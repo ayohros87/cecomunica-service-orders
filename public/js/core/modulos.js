@@ -54,7 +54,9 @@ window.MODULOS = (() => {
     gerente:       ["ordenes", "poc", "plataforma", "almacen", "inventario", "equipos", "centro", "contratos", "cotizaciones", "firma"],
     // inventario perdió "centro" el 2026-09-03: bodega asigna los seriales de
     // las gestiones desde Almacén · Asignar, ya no desde la ficha del cliente.
-    inventario:    ["almacen", "inventario", "equipos", "pendientes", "piezas", "firma"],
+    // + "plataforma" el 2026-12-11 (Brenda): quien prepara los SIM Cards de
+    // una programación consulta ahí cuál lleva cada radio. Solo lectura.
+    inventario:    ["almacen", "inventario", "equipos", "pendientes", "piezas", "plataforma", "firma"],
     // contratos: archivo de CONSULTA (Alberto 2026-09-28). centro (D17, Alberto
     // 2026-10-01): contabilidad ve Finanzas, Centro de gestión y Clientes — el
     // Centro ES la entrada a clientes; ahí entra de consulta (sin gestiones).

@@ -69,7 +69,7 @@
         <span class="pl-card-num">${esc(s.numero || '')}</span>
         <span class="pl-card-main">
           <b>${esc(s.cliente_nombre || 'Cliente sin nombre')}</b>
-          <span class="pl-card-sub">${esc(P().titulo(s))} · ${esc(P().resumen(s))}${s.gestion_id ? ` · ${esc(s.gestion_id)}` : ''}</span>
+          <span class="pl-card-sub">${U().tipoHtml(s)} ${esc(P().resumen(s))}${s.gestion_id ? ` · ${esc(s.gestion_id)}` : ''}</span>
           ${esperaHtml(s)}
         </span>
         ${(Number(s.vueltas) || 0) > 0 && P().ABIERTAS.includes(s.estado) ? `<span class="bj-chip bj-chip--neutro" title="Veces que se devolvió porque no coincidía">${s.vueltas === 1 ? '1 vuelta' : `${s.vueltas} vueltas`}</span>` : ''}

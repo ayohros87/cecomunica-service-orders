@@ -63,6 +63,29 @@ window.PlataformaService = (() => {
     return [...porId.values()];
   }
 
+  // Las solicitudes anteriores al 2026-12-11 no guardaban en su foto la
+  // telefónica, el teléfono del SIM ni las notas (lo que lleva la etiqueta de
+  // entrega y la hoja "Programación"): se completan con la ficha de la Base
+  // PoC. Las nuevas ya los traen y no leen nada. No cambia la solicitud.
+  async function completar(s) {
+    const eq = (s && s.equipos) || [];
+    const ids = [...new Set(eq.filter(e => e.device_id && e.operador === undefined).map(e => e.device_id))];
+    if (!ids.length) return s;
+    const fichas = new Map();
+    const porId = firebase.firestore.FieldPath.documentId();
+    const tandas = [];
+    for (let i = 0; i < ids.length; i += 30) tandas.push(ids.slice(i, i + 30));
+    const snaps = await Promise.all(tandas.map(t => db().collection('poc_devices').where(porId, 'in', t).get()));
+    for (const sn of snaps) sn.forEach(d => fichas.set(d.id, P().equipo({ id: d.id, ...d.data() })));
+    return {
+      ...s,
+      equipos: eq.map(e => {
+        const f = e.operador === undefined ? fichas.get(e.device_id) : null;
+        return f ? { ...e, sim: e.sim || f.sim, operador: f.operador, telefono: f.telefono, notas: f.notas } : e;
+      }),
+    };
+  }
+
   // ── El servidor ─────────────────────────────────────────────────────────
   async function llamar(accion, datos = {}) {
     const fn = firebase.functions().httpsCallable('solicitudesPlataforma');
@@ -70,5 +93,5 @@ window.PlataformaService = (() => {
     return r.data;
   }
 
-  return { config, get, lista, abiertas, porSeriales, llamar, ms };
+  return { config, get, lista, abiertas, porSeriales, completar, llamar, ms };
 })();

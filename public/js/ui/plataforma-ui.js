@@ -37,6 +37,8 @@ window.PlataformaUI = (() => {
   //   <origen>.copiar-tabla · -grupos
   //   bandeja.filtro.<id> · bandeja.abrir · bandeja.buscar · bandeja.desde-correo
   //   orden.hoja                     una orden mostró su hoja de programación
+  //   <origen>.programacion          abrió "Programación" (la hoja completa)
+  //   <origen>.etiquetas             abrió las etiquetas de entrega
   //   base.como-funciona             vio la tarjeta "cómo funciona" del botón nuevo
   //   ver-consola · consola.copiar-usuario · consola.copiar-clave · consola.generar
   const uso = (slug) => { try { window.Uso?.accion(`plataforma.${slug}`); } catch (_) { /* telemetría: nunca estorba */ } };
@@ -67,6 +69,13 @@ window.PlataformaUI = (() => {
     return `<span class="bj-chip bj-chip--${e.tono}">${esc(e.label)}</span>`;
   }
 
+  // El tipo de solicitud, con su color (Brenda, 2026-12-11: en la lista todo
+  // salía en gris y había que leer cada una): crear verde, cambio violeta,
+  // desconectar rojo, reconectar azul.
+  function tipoHtml(s) {
+    return `<span class="pl-tt pl-tt--${P().tonoTipo(s)}">${esc(P().titulo(s))}</span>`;
+  }
+
   function gruposHtml(lista, { faltan = [] } = {}) {
     const f = new Set(faltan.map(P().clave));
     if (!lista.length) return '<span class="pl-nada">Sin grupos</span>';
@@ -76,7 +85,9 @@ window.PlataformaUI = (() => {
 
   // Tabla de radios. `solo`: Set de seriales normalizados (la orden muestra
   // solo los suyos). Los grupos van por fila únicamente si difieren.
-  function equiposHtml(s, { solo = null, max = 0 } = {}) {
+  //   sim:false      sin el SIM ni la telefónica (el diálogo de pedir, que es angosto)
+  //   completa:true  también el teléfono del SIM y las notas ("Programación")
+  function equiposHtml(s, { solo = null, max = 0, sim = true, completa = false } = {}) {
     let eq = s.equipos || [];
     if (solo) eq = eq.filter(e => solo.has(P().serialNorm(e.serial)));
     const total = eq.length;
@@ -107,15 +118,32 @@ window.PlataformaUI = (() => {
     }
     const iguales = P().gruposIguales({ equipos: eq });
     const variosServ = new Set(eq.map(e => e.ip)).size > 1;
-    // Rejilla de <div>, no <table>: dentro de la fila desplegada de una orden
-    // los estilos de la tabla de órdenes se meterían en una tabla anidada.
-    const cols = ['minmax(104px,1.1fr)', 'minmax(70px,.7fr)', 'minmax(90px,1.2fr)', 'minmax(110px,1.4fr)', '44px',
-      ...(variosServ ? ['minmax(120px,1.3fr)'] : []), ...(iguales ? [] : ['minmax(180px,2.4fr)'])].join(' ');
     const th = (t) => `<span role="columnheader">${t}</span>`;
     const td = (h, cls = '') => `<span role="cell"${cls ? ` class="${cls}"` : ''}>${h}</span>`;
-    return `<div class="pl-tabla-wrap"><div class="pl-tabla" role="table" style="--pl-cols:${cols}">
-      <div class="pl-tr pl-th" role="row">${th('Serial')}${th('Unit ID')}${th('Nombre')}${th('Modelo')}${th('GPS')}${variosServ ? th('Servidor') : ''}${iguales ? '' : th('Grupos')}</div>
-      ${eq.map(e => `<div class="pl-tr" role="row">${td(esc(e.serial), 'pl-mono')}${td(`<b>${esc(e.unit_id) || '—'}</b>`, 'pl-mono')}${td(esc(e.radio_name))}${td(esc(e.modelo))}${td(e.gps ? 'Sí' : 'No')}${variosServ ? td(esc(e.ip)) : ''}${iguales ? '' : td(gruposHtml(e.grupos || []))}</div>`).join('')}
+    // Rejilla de <div>, no <table>: dentro de la fila desplegada de una orden
+    // los estilos de la tabla de órdenes se meterían en una tabla anidada.
+    // Cada columna: [título, ancho de rejilla, mínimo en px, celda].
+    const columnas = [
+      ['Serial', 'minmax(104px,1.1fr)', 104, e => td(esc(e.serial), 'pl-mono')],
+      ['Unit ID', 'minmax(70px,.7fr)', 70, e => td(`<b>${esc(e.unit_id) || '—'}</b>`, 'pl-mono')],
+      ['Nombre', 'minmax(90px,1.2fr)', 90, e => td(esc(e.radio_name))],
+      ['Modelo', 'minmax(110px,1.4fr)', 110, e => td(esc(e.modelo))],
+      ['GPS', '44px', 44, e => td(e.gps ? 'Sí' : 'No')],
+      variosServ && ['Servidor', 'minmax(120px,1.3fr)', 120, e => td(esc(e.ip))],
+      // El SIM Card y la telefónica de cada radio: quien prepara los SIM lo
+      // consulta aquí, y es lo que lleva la etiqueta de entrega.
+      sim && eq.some(e => e.sim) && ['SIM Card', 'minmax(160px,1.5fr)', 160, e => td(esc(e.sim || ''), 'pl-mono')],
+      sim && eq.some(e => e.operador) && ['Telefónica', 'minmax(76px,.8fr)', 76, e => td(esc(e.operador || ''))],
+      completa && eq.some(e => e.telefono) && ['Teléfono', 'minmax(80px,.8fr)', 80, e => td(esc(e.telefono || ''), 'pl-mono')],
+      !iguales && ['Grupos', 'minmax(180px,2.4fr)', 180, e => td(gruposHtml(e.grupos || []))],
+      completa && eq.some(e => e.notas) && ['Notas', 'minmax(140px,1.6fr)', 140, e => td(esc(e.notas || ''))],
+    ].filter(Boolean);
+    const ancho = columnas.reduce((a, c) => a + c[2] + 12, 20);
+    // data-pl-fila: lo que busca el filtro de "Programación".
+    const pajar = (e) => esc([e.serial, e.unit_id, e.radio_name, e.sim, e.modelo].filter(Boolean).join(' ').toLowerCase());
+    return `<div class="pl-tabla-wrap"><div class="pl-tabla" role="table" style="--pl-cols:${columnas.map(c => c[1]).join(' ')};min-width:${Math.max(520, ancho)}px">
+      <div class="pl-tr pl-th" role="row">${columnas.map(c => th(c[0])).join('')}</div>
+      ${eq.map(e => `<div class="pl-tr" role="row" data-pl-fila="${pajar(e)}">${columnas.map(c => c[3](e)).join('')}</div>`).join('')}
     </div></div>${max && total > max ? `<p class="pl-mas">… y ${total - max} más.</p>` : ''}`;
   }
 
@@ -247,7 +275,7 @@ window.PlataformaUI = (() => {
           <button type="button" class="pl-link" data-pl-copiar="tabla" data-pl-id="${esc(s.id)}"><i data-lucide="copy"></i> Copiar la tabla</button></div>
         ${equiposHtml(s)}
       </div>
-      <div class="pl-acciones">${botonesHtml(s, yo, cfg)}</div>
+      <div class="pl-acciones">${botonesHtml(s, yo, cfg)}${taller ? `<button type="button" class="btn btn-sm btn-ghost" data-pl-etiquetas data-pl-id="${esc(s.id)}" title="Las etiquetas de entrega de estos radios, listas para imprimir"><i data-lucide="tags"></i> Etiquetas</button>` : ''}</div>
       <details class="pl-hist"><summary>Historial (${(s.historial || []).length})</summary>${historialHtml(s)}</details>
     </div>`;
   }
@@ -263,13 +291,107 @@ window.PlataformaUI = (() => {
       txt = ['Unit ID\tNombre\tSerial\tModelo\tSIM',
         ...(s.equipos || []).map(e => [e.unit_id, e.radio_name, e.serial, e.modelo, e.sim || ''].join('\t'))].join('\n');
     } else {
-      txt = ['Serial\tUnit ID\tNombre\tModelo\tGPS\tServidor\tGrupos',
-        ...(s.equipos || []).map(e => [e.serial, e.unit_id, e.radio_name, e.modelo, e.gps ? 'Sí' : 'No', e.ip, (e.grupos || []).join(', ')].join('\t'))].join('\n');
+      // Las columnas de siempre primero (quien pega en plataforma no pierde
+      // el orden); después el SIM, la telefónica, el teléfono y las notas.
+      txt = ['Serial\tUnit ID\tNombre\tModelo\tGPS\tServidor\tGrupos\tSIM Card\tTelefónica\tTeléfono\tNotas',
+        ...(s.equipos || []).map(e => [e.serial, e.unit_id, e.radio_name, e.modelo, e.gps ? 'Sí' : 'No', e.ip, (e.grupos || []).join(', '),
+          e.sim || '', e.operador || '', e.telefono || '', e.notas || ''].join('\t'))].join('\n');
     }
     try {
       await navigator.clipboard.writeText(txt);
       aviso(que === 'grupos' ? 'Grupos copiados.' : 'Tabla copiada.');
     } catch (e) { aviso('No se pudo copiar.', 'bad'); }
+  }
+
+  // ── las etiquetas de entrega ────────────────────────────────────────────
+  // La plantilla que el taller llenaba a mano copiando de la tabla del correo
+  // (Empresa, Serial, Nombre, Telefónica, SIM Card): POC/etiquetas.html la
+  // arma sola. `seriales`: solo los radios de una orden.
+  function urlEtiquetas(s, seriales = []) {
+    const q = new URLSearchParams({ s: s.id });
+    if (seriales.length) q.set('seriales', seriales.join(','));
+    return `/POC/etiquetas.html?${q}`;
+  }
+  function etiquetas(s, { seriales = [], origen = 'bandeja' } = {}) {
+    uso(`${origen}.etiquetas`);
+    window.open(urlEtiquetas(s, seriales), '_blank', 'noopener');
+  }
+
+  // ── "Programación": la hoja completa (Brenda, 2026-12-11) ───────────────
+  // En la orden queda un renglón con el botón; aquí se abre todo lo que antes
+  // viajaba en la tabla del correo: el cliente, cada radio con su Unit ID,
+  // nombre, modelo, SIM Card, telefónica y teléfono, los grupos y las notas.
+  // `seriales`: los de la orden desde la que se abrió (vacío = todos).
+  // Con muchos radios la tabla se recorre con su propio scroll y un filtro.
+  async function programacion(s0, { seriales = [], origen = 'orden' } = {}) {
+    let s = s0;
+    // Las solicitudes anteriores no guardaban telefónica, teléfono ni notas:
+    // salen de la Base PoC.
+    try { s = await S().completar(s0); } catch (e) { console.warn('[plataforma] completar', e); }
+    const solo = seriales.length ? new Set(seriales.map(P().serialNorm)) : null;
+    const eq = (s.equipos || []).filter(e => !solo || solo.has(P().serialNorm(e.serial)));
+    const deAqui = { ...s, equipos: eq };
+    const grupos = P().gruposDe(deAqui);
+    const iguales = P().gruposIguales(deAqui);
+    const faltan = s.estado === 'devuelta' && s.diferencias ? (s.diferencias.faltan || []) : [];
+    const otros = (s.equipos || []).length - eq.length;
+    const ref = [
+      `Solicitud <b>${esc(s.numero || '')}</b>`,
+      s.gestion_id ? `Gestión <b>${esc(s.gestion_id)}</b>` : '',
+      s.contrato_id ? `Contrato <b>${esc(s.contrato_id)}</b>` : '',
+      P().servidores(deAqui).length ? `Servidor <b>${esc(P().servidores(deAqui).join(' y '))}</b>` : '',
+      s.pedida?.por_nombre ? `Pidió ${esc(s.pedida.por_nombre)}, ${esc(fecha(s.pedida.at))}` : '',
+    ].filter(Boolean).join(' · ');
+    uso(`${origen}.programacion`);
+    return Modal.sheet({
+      title: 'Programación', icon: 'folder-open', size: 'xl',
+      html: `<div class="pl-dlg pl-prog" data-pl-prog="${esc(s.id)}">
+        <div class="pl-prog-cab">
+          <div class="pl-prog-quien"><span class="pl-prog-k">Cliente</span><b>${esc(s.cliente_nombre || 'Cliente sin nombre')}</b></div>
+          ${tipoHtml(deAqui)} ${chip(s)}
+        </div>
+        <p class="pl-ref">${ref}</p>
+        ${notasHtml(s)}
+        ${iguales && grupos.length ? `<div class="pl-bloque">
+          <div class="pl-bloque-t"><span>Grupos (${grupos.length})${eq.length > 1 ? ', los mismos en todos los radios' : ''}</span>
+            <button type="button" class="pl-link" data-pl-copiar="grupos" data-pl-id="${esc(s.id)}"><i data-lucide="copy"></i> Copiar</button></div>
+          ${gruposHtml(grupos, { faltan })}
+        </div>` : ''}
+        <div class="pl-bloque">
+          <div class="pl-bloque-t"><span>Radios (${eq.length})</span>
+            ${eq.length > 8 ? '<input type="search" class="form-input pl-prog-filtro" data-pl-filtro placeholder="Serial, Unit ID, nombre, SIM…" aria-label="Filtrar los radios">' : ''}
+            <button type="button" class="pl-link" data-pl-copiar="tabla" data-pl-id="${esc(s.id)}"><i data-lucide="copy"></i> Copiar la tabla</button></div>
+          ${equiposHtml(deAqui, { completa: true })}
+          <p class="pl-mas" data-pl-filtro-n hidden></p>
+        </div>
+        ${otros > 0 ? `<p class="pl-mas">La solicitud ${esc(s.numero || '')} trae ${otros} radio${otros === 1 ? '' : 's'} más, que no ${otros === 1 ? 'está' : 'están'} en esta orden.</p>` : ''}
+      </div>`,
+      buttons: [{ action: 'etiquetas', label: 'Etiquetas', icon: 'tags' }, { action: 'cerrar', label: 'Cerrar', primary: true }],
+      onMount: (root) => {
+        // Hoja ancha: caben el SIM, la telefónica y las notas sin recortar.
+        const caja = root.querySelector('.modal');
+        if (caja) caja.style.maxWidth = 'min(1180px, 96vw)';
+        cablear(root, { origen, buscar: () => deAqui });
+        root.addEventListener('input', (e) => {
+          if (!e.target.matches('[data-pl-filtro]')) return;
+          const t = e.target.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+          let n = 0;
+          root.querySelectorAll('[data-pl-fila]').forEach(f => {
+            const ve = t.every(x => f.dataset.plFila.includes(x));
+            f.hidden = !ve;
+            if (ve) n++;
+          });
+          const pie = root.querySelector('[data-pl-filtro-n]');
+          pie.hidden = !t.length;
+          pie.textContent = n ? `${n} de ${eq.length} radios.` : 'Ningún radio coincide.';
+        });
+      },
+      onAction: (action) => {
+        if (action !== 'etiquetas') return null;
+        etiquetas(s, { seriales: solo ? eq.map(e => e.serial) : [], origen });
+        return false;   // la hoja sigue abierta
+      },
+    });
   }
 
   // ── los diálogos de cada paso ───────────────────────────────────────────
@@ -533,6 +655,14 @@ window.PlataformaUI = (() => {
     return Promise.resolve(null);
   }
 
+  // " 2 radios pasaron a inactivo en la Base PoC." — lo que el pedido cambió allá.
+  function textoEstado(tipo, r, cosa = ['radio', 'radios']) {
+    const n = (r?.estado_cambiado || []).length;
+    if (!n) return '';
+    const baja = tipo === 'desconectar';
+    return ` ${n === 1 ? `1 ${cosa[0]} ${baja ? 'pasó a inactivo' : 'volvió a activo'}` : `${n} ${cosa[1]} ${baja ? 'pasaron a inactivo' : 'volvieron a activo'}`} en la Base PoC.`;
+  }
+
   // ── pedir (desde la Base PoC o al guardar un lote) ──────────────────────
   //   devices: registros de poc_devices ({ id, serial, unit_id, grupos, … })
   // Devuelve { id, numero } o null.
@@ -567,7 +697,7 @@ window.PlataformaUI = (() => {
         </div>
         ${P().gruposIguales(s) && grupos.length ? `<div class="pl-bloque"><div class="pl-bloque-t"><span>Grupos que debe ver (${grupos.length})</span></div>${gruposHtml(grupos)}</div>`
           : (!grupos.length ? '<p class="pl-nota pl-nota--aviso">La consola no tiene grupos en la Base PoC: no va a escuchar a nadie. Si debe verlos, ponlos antes de pedirla.</p>' : '')}
-        ${equiposHtml(s, { max: 8 })}
+        ${equiposHtml(s, { max: 8, sim: false })}
         <label class="form-label" for="plPedNota">Nota <span class="optional" data-pl-nota-op>opcional</span></label>
         <textarea class="form-textarea" id="plPedNota" rows="2" maxlength="600" placeholder="Ej.: se instala el lunes en la PC de garita"></textarea>
         <p class="pl-ayuda" data-pl-ayuda></p></div>`,
@@ -604,11 +734,11 @@ window.PlataformaUI = (() => {
           // Lo que sí alcanzó a pedirse ya está pedido: se cierra para no repetirlo.
           if (!numeros.length) { ocupado(root, false); return false; }
         }
-        aviso(numeros.length ? `Pedido a plataforma: ${numeros.join(', ')}.`
+        aviso((numeros.length ? `Pedido a plataforma: ${numeros.join(', ')}.`
           : (ultima?.canceladas || []).length ? `No se había atendido lo contrario (${ultima.canceladas.join(', ')}): se canceló y no hay nada que hacer allá.`
-          : 'Eso ya estaba pedido a plataforma.', numeros.length ? 'ok' : 'warn');
+          : 'Eso ya estaba pedido a plataforma.') + textoEstado(t, ultima, ['consola', 'consolas']), numeros.length ? 'ok' : 'warn');
         uso(`${origen}.pedir-${t}:${numeros.length ? 'ok' : 'ya'}`);
-        return { ...(ultima || {}), numeros };
+        return { ...(ultima || {}), numeros, tipo: t };
       },
     });
   }
@@ -625,6 +755,15 @@ window.PlataformaUI = (() => {
     const s = previa.doc;
     const n = s.equipos.length;
     const sinId = s.equipos.filter(e => !e.unit_id).length;
+    // Pedir la desconexión deja inactivos en la Base PoC los que seguían
+    // activos (y reconectar, activos los inactivos): ya no hay que darlos de
+    // baja a mano antes (Brenda, 2026-12-11).
+    const nBaja = P().cambianDeEstado('desconectar', lista).length;
+    const nAlta = P().cambianDeEstado('reconectar', lista).length;
+    const AYUDA = {
+      desconectar: `Plataforma recibe el aviso con los radios. ${nBaja ? `${nBaja === 1 ? (n === 1 ? 'El radio pasa' : 'El que sigue activo pasa') : (nBaja === n ? `Los ${n} pasan` : `Los ${nBaja} que siguen activos pasan`)} a inactivo en la Base PoC, con la fecha y el motivo.` : 'En la Base PoC ya están inactivos.'} Cuando la marque hecha, te llega el aviso a ti.`,
+      reconectar: `Plataforma recibe el aviso con los radios. ${nAlta ? `${nAlta === 1 ? (n === 1 ? 'El radio vuelve' : 'El que está inactivo vuelve') : (nAlta === n ? `Los ${n} vuelven` : `Los ${nAlta} inactivos vuelven`)} a activo en la Base PoC.` : 'En la Base PoC ya están activos.'} Cuando la marque hecha, te llega el aviso a ti.`,
+    };
     uso(`${origen}.pedir`);
     return Modal.sheet({
       title: 'Pedir a plataforma', icon: 'send', size: 'lg',
@@ -635,12 +774,16 @@ window.PlataformaUI = (() => {
           <label class="pl-tipo"><input type="radio" name="plTipo" value="cambio"${tipo === 'cambio' ? ' checked' : ''}>
             <span><b>Cambiar algo en ${n === 1 ? 'un radio que ya existe' : 'radios que ya existen'}</b><small>Grupos, selector, GPS, nombre. Primero deja la Base PoC como debe quedar.</small></span></label>
           <label class="pl-tipo"><input type="radio" name="plTipo" value="desconectar"${tipo === 'desconectar' ? ' checked' : ''}>
-            <span><b>Desconectar ${n === 1 ? 'el radio' : `los ${n} radios`}</b><small>Quitarle el servicio en plataforma. "Dar de baja" ya lo pide solo: esto es para lo que quedó por fuera.</small></span></label>
+            <span><b>Desconectar ${n === 1 ? 'el radio' : `los ${n} radios`}</b><small>Quitarle el servicio en plataforma. En la Base PoC ${n === 1 ? 'queda inactivo' : 'quedan inactivos'}, igual que con "Dar de baja".</small></span></label>
           <label class="pl-tipo"><input type="radio" name="plTipo" value="reconectar"${tipo === 'reconectar' ? ' checked' : ''}>
-            <span><b>Reconectar ${n === 1 ? 'el radio' : `los ${n} radios`}</b><small>Devolverle el servicio. "Reconectar" ya lo pide solo.</small></span></label>
+            <span><b>Reconectar ${n === 1 ? 'el radio' : `los ${n} radios`}</b><small>Devolverle el servicio. En la Base PoC ${n === 1 ? 'vuelve' : 'vuelven'} a activo.</small></span></label>
         </div>
         ${P().gruposIguales(s) && P().gruposDe(s).length ? `<div class="pl-bloque"><div class="pl-bloque-t"><span>Grupos (${P().gruposDe(s).length})</span></div>${gruposHtml(P().gruposDe(s))}</div>` : ''}
-        ${equiposHtml(s, { max: 8 })}
+        ${equiposHtml(s, { max: 8, sim: false })}
+        <div data-pl-baja hidden>
+          <label class="form-label" for="plPedMotivo">Motivo de la baja</label>
+          <select class="form-select" id="plPedMotivo">${P().MOTIVOS_BAJA.map(m => `<option value="${esc(m.v)}">${esc(m.t)}</option>`).join('')}</select>
+        </div>
         ${sinId ? `<p class="pl-nota pl-nota--alerta" data-pl-sin-id>${sinId === 1 ? 'Un radio no tiene' : `${sinId} radios no tienen`} Unit ID en la Base PoC: para crear IDs hay que ponerlo primero.</p>` : ''}
         <label class="form-label" for="plPedNota">Nota para plataforma <span class="optional" data-pl-nota-op>opcional</span></label>
         <textarea class="form-textarea" id="plPedNota" rows="2" maxlength="600" placeholder="Ej.: se entrega el miércoles; reemplaza al radio 24220A2188, que se desactiva al entregar"></textarea>
@@ -650,11 +793,11 @@ window.PlataformaUI = (() => {
         const pinta = () => {
           const t = root.querySelector('input[name="plTipo"]:checked')?.value;
           const op = root.querySelector('[data-pl-nota-op]');
-          op.textContent = t === 'cambio' ? 'di qué hay que cambiar' : t === 'desconectar' ? 'el motivo' : 'opcional';
+          op.textContent = t === 'cambio' ? 'di qué hay que cambiar' : t === 'desconectar' ? 'el detalle, si hace falta' : 'opcional';
+          root.querySelector('[data-pl-baja]').hidden = t !== 'desconectar';
           const ay = root.querySelector('[data-pl-ayuda]');
-          if (ay) ay.textContent = t === 'desconectar' || t === 'reconectar'
-            ? 'Plataforma recibe el aviso con los radios. Cuando la marque hecha, te llega el aviso a ti.'
-            : 'Plataforma recibe el aviso con esta tabla. Cuando la marque procesada, Taller la ve en la orden y confirma, con el radio en mano, que coincide.';
+          if (ay) ay.textContent = AYUDA[t]
+            || 'Plataforma recibe el aviso con esta tabla. Cuando la marque procesada, Taller la ve en la orden y confirma, con el radio en mano, que coincide.';
           const al = root.querySelector('[data-pl-sin-id]');
           if (al) al.hidden = t !== 'crear';
         };
@@ -664,17 +807,21 @@ window.PlataformaUI = (() => {
       onAction: async (action, root) => {
         if (action !== 'ok') return null;
         const t = root.querySelector('input[name="plTipo"]:checked')?.value || 'crear';
-        const nota = root.querySelector('#plPedNota').value;
+        const escrito = root.querySelector('#plPedNota').value;
+        // La desconexión lleva el motivo de la baja, como "Dar de baja": es
+        // el sello que queda en la ficha y lo que lee plataforma.
+        const baja = t === 'desconectar' ? P().baja({ motivo: root.querySelector('#plPedMotivo').value, detalle: escrito }) : null;
+        const nota = baja ? [P().motivoBaja(baja.motivo), escrito.trim()].filter(Boolean).join(' — ') : escrito;
         const { errores } = P().armar({ tipo: t, nota }, lista);
         if (errores.length) { aviso(errores[0], 'warn'); return false; }
         ocupado(root, true);
         try {
-          const r = await S().llamar('pedir', { tipo: t, device_ids: lista.map(d => d.id), nota });
-          aviso(r.numero ? `Pedido a plataforma: ${r.numero}.`
+          const r = await S().llamar('pedir', { tipo: t, device_ids: lista.map(d => d.id), nota, ...(baja ? { baja } : {}) });
+          aviso((r.numero ? `Pedido a plataforma: ${r.numero}.`
             : (r.canceladas || []).length ? `Plataforma no había atendido lo contrario (${r.canceladas.join(', ')}): se canceló y no hay nada que hacer allá.`
-            : `Eso ya estaba pedido a plataforma${(r.ya || []).length ? ` (${r.ya.join(', ')})` : ''}.`, r.numero ? 'ok' : 'warn');
+            : `Eso ya estaba pedido a plataforma${(r.ya || []).length ? ` (${r.ya.join(', ')})` : ''}.`) + textoEstado(t, r), r.numero ? 'ok' : 'warn');
           uso(`${origen}.pedir-${t}:${r.numero ? 'ok' : 'ya'}`);
-          return r;
+          return { ...r, tipo: t, baja };
         } catch (e) { fallo(e); ocupado(root, false); return false; }
       },
     });
@@ -698,6 +845,15 @@ window.PlataformaUI = (() => {
         if (s) { copiar(cp.dataset.plCopiar, s); uso(`${origen}.copiar-${cp.dataset.plCopiar}`); }
         return;
       }
+      const pg = e.target.closest('[data-pl-programacion], [data-pl-etiquetas]');
+      if (pg && root.contains(pg)) {
+        const s = await buscar(pg.dataset.plId);
+        if (!s) { aviso('Esa solicitud ya no está. Recarga la lista.', 'warn'); return; }
+        const de = { seriales: seriales ? seriales(pg) : [], origen };
+        if (pg.hasAttribute('data-pl-etiquetas')) etiquetas(s, de);
+        else programacion(s, de);
+        return;
+      }
       const b = e.target.closest('[data-pl-accion]');
       if (!b || !root.contains(b) || b.disabled) return;
       const s = await buscar(b.dataset.plId);
@@ -712,5 +868,6 @@ window.PlataformaUI = (() => {
     });
   }
 
-  return { chip, gruposHtml, equiposHtml, historialHtml, botonesHtml, notasHtml, detalleHtml, credencialHtml, fecha, hace, accion, pedir, pedirConsolas, copiar, cablear, iconos, esc, uso };
+  return { chip, tipoHtml, gruposHtml, equiposHtml, historialHtml, botonesHtml, notasHtml, detalleHtml, credencialHtml, fecha, hace, accion, pedir, pedirConsolas, copiar,
+    programacion, etiquetas, urlEtiquetas, cablear, iconos, esc, uso };
 })();

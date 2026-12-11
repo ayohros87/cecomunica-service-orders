@@ -1,5 +1,45 @@
 # Changelog
 
+## [Plataforma PoC: mejoras de la primera semana] — 2026-12-11
+
+> Seis peticiones de Brenda (correo del 2026-12-11, respuesta a "Desde hoy, lo
+> de plataforma PoC se pide en el app").
+>
+> - **Cada tipo de solicitud con su color** en la lista de Plataforma PoC:
+>   crear en verde, cambio en violeta, desconectar en rojo, reconectar en azul
+>   (`TIPOS[..].tono` → `.pl-tt--*`). Antes todo salía en gris.
+> - **Pedir la desconexión deja el radio inactivo.** "Pedir a plataforma →
+>   Desconectar" desde la Base PoC creaba la solicitud pero el radio seguía en
+>   verde. Ahora el servidor lo pasa a inactivo en la misma transacción, con
+>   el motivo de la baja (el diálogo lo pregunta), la fecha, quién y su rastro
+>   en `poc_logs`; la pantalla hace después la pregunta de los SIM, igual que
+>   "Dar de baja". "Reconectar" hace el camino de vuelta. Lo que pide el app
+>   solo (el radio que sale en un reemplazo) no cambia el estado.
+> - **«Programación» en la orden.** La hoja de programación ocupaba la orden
+>   entera. Ahora queda un renglón (en qué va la solicitud, Coincide / No
+>   coincide) con el botón «Programación», que abre la hoja completa: cliente,
+>   cada radio con su Unit ID, nombre, modelo, SIM Card, telefónica y teléfono,
+>   los grupos y las notas. Con muchos radios la tabla tiene su propio scroll y
+>   un filtro. Las solicitudes anteriores traen la telefónica y las notas de
+>   la Base PoC (`PlataformaService.completar`).
+> - **Etiquetas de entrega.** Nueva página `POC/etiquetas.html` con la
+>   plantilla del taller (Empresa, Serial, Nombre, Telefónica, SIM Card, QC y
+>   fecha; 80,8 × 58,3 mm, 8 por hoja carta), ya llena. Se abre con
+>   "Etiquetas" desde la orden, desde «Programación» o desde Plataforma PoC.
+> - **El SIM de cada radio, a la vista.** La foto de la solicitud guarda
+>   también la telefónica, el teléfono y las notas; las tablas y los correos
+>   llevan SIM Card y Telefónica. Al pedir crear IDs de radios con SIM, quien
+>   prepara los SIM Cards recibe copia (`plataforma_sims` en Admin ·
+>   Configuración; vacío = el rol de inventario), y ese rol ahora entra a
+>   Plataforma PoC a consultar. Cambiar el SIM de un radio que ya tiene el
+>   cliente sigue por correo.
+> - **Avisos con el detalle.** Los correos de procesada, hecha, devuelta, no
+>   procede y cancelada llevan la tabla completa de equipos (sin tope de 40),
+>   quién la pidió y su nota o motivo: sirven de respaldo.
+>
+> No migra datos: los radios que se pidieron desconectar antes de este cambio
+> y siguen activos (PL-0012) se pasan a inactivo con "Dar de baja".
+
 ## [Base PoC: todo el botonerío se cuenta; los botones de fila no se pierden] — 2026-12-11
 
 > Repaso de los botones de la Base PoC con los tres primeros días de sondas

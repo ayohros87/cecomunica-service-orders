@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link rel="preconnect" href="https://www.gstatic.com">
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="dns-prefetch" href="https://securetoken.googleapis.com">
+  <link rel="icon" type="image/svg+xml" href="/brand/cecomunica-monogram.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0B2A47">
+  <meta charset="UTF-8">
+  <title>Etiquetas de entrega - Cecomunica</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="../css/ceco-ui.css?v=7172a2e9">
+  <link rel="stylesheet" href="../css/etiquetas.css?v=527782b0">
+
+  <script src="../js/core/modulos.js?v=5e358248"></script>
+  <script type="module" src="/js/entry/POC-etiquetas.js"></script>
+</head>
+<body class="et-pag">
+
+<!-- Etiquetas de entrega (Brenda, 2026-12-11). La plantilla que el taller
+     llenaba a mano copiando de la tabla del correo "CREAR IDS": una etiqueta
+     por radio con Empresa, Serial, Nombre, Telefónica y SIM Card, y el
+     recuadro de QC. Se abre desde la orden de programación o desde Plataforma
+     PoC (botón "Etiquetas"): ?s=<solicitud>&seriales=<los de la orden>. -->
+<header class="et-barra no-print">
+  <div class="et-barra-t">
+    <h1>Etiquetas de entrega</h1>
+    <p id="etSub">Cargando…</p>
+  </div>
+  <label for="etFecha">Fecha de la etiqueta <input type="date" id="etFecha"></label>
+  <button type="button" id="etImprimir" class="btn btn-primary" disabled><i data-lucide="printer"></i> Imprimir</button>
+</header>
+<p class="et-ayuda no-print" id="etAyuda" hidden>Papel carta, 8 etiquetas por hoja, a tamaño real (escala 100 %, sin "ajustar a la página"). El borde punteado es la guía para recortar. El recuadro de QC se firma a mano.</p>
+<main id="etHojas" class="et-hojas"></main>
+
+</body>
+</html>

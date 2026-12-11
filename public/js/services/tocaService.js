@@ -41,7 +41,7 @@ window.TocaService = (() => {
   // En las páginas de caja y de pagos el dominio ya viene en su paquete; en
   // las demás se trae aquí (dos archivos chicos, sin dependencias).
   async function _dominios(caja, pagos, compras, plataforma) {
-    if (plataforma && !window.SolicitudPlataforma) await _script('/js/domain/solicitudPlataforma.js?v=toca4');
+    if (plataforma && !window.SolicitudPlataforma) await _script('/js/domain/solicitudPlataforma.js?v=toca5');
     if (caja && !window.CajaMenuda) await _script('/js/domain/cajaMenuda.js?v=toca1');
     if (pagos && !window.SolicitudesPago) await _script('/js/domain/solicitudesPago.js?v=toca2');
     if (compras && !window.Compras) await _script('/js/domain/compras.js?v=toca2');
