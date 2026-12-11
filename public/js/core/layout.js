@@ -116,7 +116,7 @@ const Layout = (() => {
     </div>`
       : '';
     const homeBtn    = showHome
-      ? `<a href="${homeHref}" class="btn btn-ghost topbar-dup"><i data-lucide="home"></i> Menú principal</a>`
+      ? `<a href="${homeHref}" class="btn btn-ghost topbar-dup" data-sonda="menu-principal"><i data-lucide="home"></i> Menú principal</a>`
       : '';
     const logoutBtn  = showLogout
       ? `<button class="btn btn-ghost topbar-dup" onclick="cerrarSesion()" data-action="logout"><i data-lucide="log-out"></i> Cerrar sesión</button>`

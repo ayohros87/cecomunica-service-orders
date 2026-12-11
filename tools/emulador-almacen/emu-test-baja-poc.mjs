@@ -3,7 +3,7 @@
 //      → "N de N seleccionados";
 //   2. Más → "Dar de baja (desconexión)…" → motivo "Falta de pago" → los N
 //      quedan inactivos con sello, el chip "Baja reciente" se prende solo y la
-//      lista muestra SOLO esos N con "desde dd/mm/aaaa · Falta de pago";
+//      lista muestra SOLO esos N con "desde dd/mm/aaaa" y, debajo, "Falta de pago";
 //   3. Firestore: inactivo_desde / inactivo_por / inactivo_motivo en la ficha
 //      y un poc_log con accion 'baja' por radio;
 //   4. edición en masa: reactivar 2 → pierden el sello y salen del chip;
@@ -107,7 +107,7 @@ ok(await p.evaluate(() => document.getElementById('soloRecientes').checked), 'el
 ok(await p.evaluate(() => document.querySelector('input[name="pocEstadoActivo"][value="todos"]').checked), 'el segmento volvió a "Todos"');
 lista = await filas();
 ok(lista.length === idsBaja.length && lista.every(f => idsBaja.includes(f.id)), `la lista muestra SOLO los ${idsBaja.length} dados de baja (${lista.length} filas)`);
-ok(lista.every(f => !f.activo && /desde \d{2}\/\d{2}\/\d{4} · Falta de pago/.test(f.sub)), 'cada fila dice "desde dd/mm/aaaa · Falta de pago": ' + JSON.stringify(lista[0]?.sub));
+ok(lista.every(f => !f.activo && /desde \d{2}\/\d{2}\/\d{4}\s*Falta de pago/.test(f.sub)), 'cada fila dice "desde dd/mm/aaaa" y el motivo "Falta de pago": ' + JSON.stringify(lista[0]?.sub));
 await s.captura('03-baja-reciente');
 
 // ── 3. Firestore ──────────────────────────────────────────────────────────

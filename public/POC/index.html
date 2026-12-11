@@ -68,16 +68,16 @@
   <div class="app-wrap app-wrap--full">
 
     <!-- Primary actions toolbar (sticky above the card) -->
-    <div class="poc-sticky-controls">
+    <div class="poc-sticky-controls sin-seleccion">
       <div class="app-toolbar poc-toolbar">
         <!-- Oculto: no se está utilizando. Restaurar descomentando esta línea.
         <button id="btnSim" class="btn btn-secondary btn-sm" onclick="PocSim.abrir()"><i data-lucide="smartphone"></i> SIM/Teléfono</button>
         -->
-        <button id="btnSimPool" class="btn btn-secondary btn-sm" title="Asigna SIMs disponibles del pool a los equipos seleccionados" onclick="PocSimPool.abrir()"><i data-lucide="credit-card"></i> Asignar del pool</button>
-        <button id="btnImprimir" class="btn btn-secondary btn-sm" onclick="PocList.irAImpresion()"><i data-lucide="printer"></i> Imprimir</button>
-        <button id="btnCopiarSeriales" class="btn btn-secondary btn-sm" title="Copia los seriales de los equipos seleccionados (uno por línea)" onclick="PocList.copiarSerialesSeleccionados()"><i data-lucide="clipboard"></i> Copiar seriales</button>
-        <button id="btnPedirPlataforma" class="btn btn-secondary btn-sm" title="Le pide a plataforma crear los IDs (o un cambio) de los radios seleccionados. Reemplaza el correo &quot;CREAR IDS&quot;"><i data-lucide="send"></i> Pedir a plataforma</button>
-        <button id="btnEditarMasivo" class="btn btn-secondary btn-sm" title="Máximo 25 equipos por edición masiva" onclick="PocBulk.activar()"><i data-lucide="pencil"></i> Editar en masa</button>
+        <button id="btnSimPool" class="btn btn-secondary btn-sm necesita-sel" title="Asigna SIMs disponibles del pool a los equipos seleccionados" onclick="PocSimPool.abrir()"><i data-lucide="credit-card"></i> Asignar del pool</button>
+        <button id="btnImprimir" class="btn btn-secondary btn-sm necesita-sel" onclick="PocList.irAImpresion()"><i data-lucide="printer"></i> Imprimir</button>
+        <button id="btnCopiarSeriales" class="btn btn-secondary btn-sm necesita-sel" title="Copia los seriales de los equipos seleccionados (uno por línea)" onclick="PocList.copiarSerialesSeleccionados()"><i data-lucide="clipboard"></i> Copiar seriales</button>
+        <button id="btnPedirPlataforma" class="btn btn-secondary btn-sm necesita-sel" title="Le pide a plataforma crear los IDs (o un cambio) de los radios seleccionados. Reemplaza el correo &quot;CREAR IDS&quot;"><i data-lucide="send"></i> Pedir a plataforma</button>
+        <button id="btnEditarMasivo" class="btn btn-secondary btn-sm necesita-sel" title="Máximo 25 equipos por edición masiva" onclick="PocBulk.activar()"><i data-lucide="pencil"></i> Editar en masa</button>
         <button id="btnGuardarMasivo" class="btn btn-primary btn-sm" onclick="PocBulk.guardar()" style="display:none;"><i data-lucide="save"></i> Guardar</button>
         <button id="btnCancelarMasivo" class="btn btn-ghost btn-sm" onclick="PocBulk.cancelar()" style="display:none;"><i data-lucide="x"></i> Cancelar</button>
 
@@ -90,14 +90,14 @@
             <!-- Baja con fecha y motivo (Brenda, 2026-10-16): pasa a inactivo los
                  radios ACTIVOS seleccionados sin el tope de 25 de la edición en
                  masa, copia los seriales y arma el correo de desconexión. -->
-            <button id="btnDarDeBaja" class="overflow-menu-item" onclick="PocBaja.darDeBaja()" title="Pasa a inactivo los radios activos seleccionados, con fecha y motivo; copia los seriales y le pide la desconexión a plataforma"><i data-lucide="power-off"></i> Dar de baja (desconexión)…</button>
+            <button id="btnDarDeBaja" class="overflow-menu-item necesita-sel" onclick="PocBaja.darDeBaja()" title="Pasa a inactivo los radios activos seleccionados, con fecha y motivo; copia los seriales y le pide la desconexión a plataforma"><i data-lucide="power-off"></i> Dar de baja (desconexión)…</button>
             <!-- El camino de vuelta (Brenda, 2026-11-18): el cliente pagó y los
                  mismos radios vuelven a activo en una sola gestión. -->
-            <button id="btnReconectar" class="overflow-menu-item" onclick="PocBaja.reconectar()" title="Vuelve a activo los radios inactivos seleccionados y les quita la fecha de baja; copia los seriales y le pide la reconexión a plataforma"><i data-lucide="power"></i> Reconectar…</button>
+            <button id="btnReconectar" class="overflow-menu-item necesita-sel" onclick="PocBaja.reconectar()" title="Vuelve a activo los radios inactivos seleccionados y les quita la fecha de baja; copia los seriales y le pide la reconexión a plataforma"><i data-lucide="power"></i> Reconectar…</button>
             <!-- Sumar grupos del catálogo a varios radios del mismo cliente sin
                  entrar a cada ficha (Brenda / MENZIES, 2026-11-18). -->
-            <button id="btnAgregarGrupos" class="overflow-menu-item" onclick="PocGruposMasa.abrir()" title="Agrega o quita grupos del catálogo del cliente en los radios seleccionados, sin tocar los demás grupos de cada uno"><i data-lucide="tags"></i> Agregar o quitar grupos…</button>
-            <button id="btnExportar" class="overflow-menu-item" onclick="PocList.exportarExcelSeleccionados()"><i data-lucide="upload"></i> Exportar a Excel</button>
+            <button id="btnAgregarGrupos" class="overflow-menu-item necesita-sel" onclick="PocGruposMasa.abrir()" title="Agrega o quita grupos del catálogo del cliente en los radios seleccionados, sin tocar los demás grupos de cada uno"><i data-lucide="tags"></i> Agregar o quitar grupos…</button>
+            <button id="btnExportar" class="overflow-menu-item necesita-sel" onclick="PocList.exportarExcelSeleccionados()"><i data-lucide="upload"></i> Exportar a Excel</button>
             <a id="btnAdminGrupos" class="overflow-menu-item" href="../admin/grupos.html" title="Catálogo de grupos por empresa: agregar, renombrar, fusionar y eliminar"><i data-lucide="tags"></i> Administrar grupos</a>
           </div>
         </div>
@@ -135,9 +135,9 @@
         <!-- Un solo segmento en vez de dos casillas excluyentes (auditoría UX
              2026-09-28). Las casillas ocultas siguen siendo lo que lee poc-list. -->
         <div class="poc-seg" role="radiogroup" aria-label="Estado del equipo">
-          <label><input type="radio" name="pocEstadoActivo" value="todos" checked onchange="PocList.cambiarEstadoActivo(this.value)"> Todos</label>
-          <label><input type="radio" name="pocEstadoActivo" value="activos" onchange="PocList.cambiarEstadoActivo(this.value)"><span class="status-dot status-activo" aria-hidden="true"></span> Activos</label>
-          <label><input type="radio" name="pocEstadoActivo" value="inactivos" onchange="PocList.cambiarEstadoActivo(this.value)"><span class="status-dot status-inactivo" aria-hidden="true"></span> Inactivos</label>
+          <label><input type="radio" id="pocEstadoTodos" name="pocEstadoActivo" value="todos" checked onchange="PocList.cambiarEstadoActivo(this.value)"> Todos</label>
+          <label><input type="radio" id="pocEstadoActivos" name="pocEstadoActivo" value="activos" onchange="PocList.cambiarEstadoActivo(this.value)"><span class="status-dot status-activo" aria-hidden="true"></span> Activos</label>
+          <label><input type="radio" id="pocEstadoInactivos" name="pocEstadoActivo" value="inactivos" onchange="PocList.cambiarEstadoActivo(this.value)"><span class="status-dot status-inactivo" aria-hidden="true"></span> Inactivos</label>
         </div>
         <input type="checkbox" id="soloActivos" hidden aria-hidden="true">
         <input type="checkbox" id="soloInactivos" hidden aria-hidden="true">
@@ -191,7 +191,7 @@
               <th>Operador</th>
               <!-- Casilla junto a "Activo" (Brenda, 2026-10-17): marca SOLO los
                    radios activos de la lista, sin cambiar el segmento. -->
-              <th style="white-space:nowrap;"><label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" class="check-activos" onclick="PocList.seleccionarActivos(this.checked)" aria-label="Seleccionar solo los radios activos" title="Seleccionar solo los radios activos de la lista"> Activo</label></th>
+              <th style="white-space:nowrap;"><label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" class="check-activos" data-sonda="check-activos" onclick="PocList.seleccionarActivos(this.checked)" aria-label="Seleccionar solo los radios activos" title="Seleccionar solo los radios activos de la lista"> Activo</label></th>
               <th>Serial</th>
               <th>IP</th>
               <th class="sortable" onclick="PocList.ordenarPor('unit_id')">Unit ID</th>

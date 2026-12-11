@@ -1,5 +1,44 @@
 # Changelog
 
+## [Base PoC: todo el botonerío se cuenta; los botones de fila no se pierden] — 2026-12-11
+
+> Repaso de los botones de la Base PoC con los tres primeros días de sondas
+> automáticas (125 vistas, 320 clics, 283 de ellos de recepción).
+>
+> - **Lo que no se contaba, ahora sí.** Los botones de cada fila (llave, lápiz,
+>   cerrar ficha, reabrir), la casilla de cada radio, los enlaces al contrato y
+>   a la gestión, el segmento Todos/Activos/Inactivos, "Mostrar N más", "Ver el
+>   histórico", los contratos del menú "Contratos recientes", los botones de la
+>   vista de duplicados, Guardar y Operador del editor de SIM en la fila, la
+>   casilla de cada SIM del pool y el "Menú principal" del topbar (en toda la
+>   app) no tenían nombre para `uso-auto.js`. Llevan `data-sonda` o `id`.
+> - **Tres sondas con el porqué.** `poc.buscar-por.<campo>` (por cuál campo se
+>   busca), `poc.busca-cero.<campo>` (búsqueda que no encontró nada, una por
+>   intento) y `poc.sin-seleccion.<botón>` (se pulsó un botón que exige
+>   selección sin nada marcado). De lo escrito no se guarda nada.
+> - **Los chips de grupo ya no dejan el nombre del grupo en el contador.** Salían
+>   como `grupo:<NOMBRE>.tienen`; ahora `grupo-chip` y `masa-grupo-chip`.
+> - **La columna de acciones queda pegada a la derecha.** Con el menú lateral
+>   desplegado, a 1920 la tabla pasaba 97 px de su marco y "Editar equipo" y
+>   "Cerrar ficha" quedaban fuera; a 1366 siempre estuvieron detrás del scroll
+>   de lado. Una fila con campos abiertos (editor de SIM, edición en masa) no
+>   se pega, para no tapar sus botones. El sello de baja va en dos renglones y
+>   la columna "Activo" deja de medir 212 px.
+> - **Cambiar el campo con texto ya escrito vuelve a buscar.** Antes había que
+>   tocar el texto para que "Serial" hiciera efecto.
+> - **Sin nada seleccionado, los botones que exigen selección se ven apagados**
+>   (siguen dando su aviso al pulsarlos).
+> - **"Mostrar todo" ya no le pone un "Restaurar" a cada ficha viva**: era un
+>   cuarto botón que reabría lo que ya estaba abierto.
+>
+> Prueba: `tools/emulador-almacen/emu-test-poc-sondas.mjs`.
+>
+> **Pendiente, a decidir con dos semanas de datos:** una búsqueda que mire
+> todas las columnas (el selector de campo se cambió 30 veces por 34
+> búsquedas); si "Copiar seriales", "Contratos recientes", "Duplicados",
+> "Importar" y "SIM cards" siguen en cero, pasarlos a un menú; "Mostrar todo"
+> pinta las ~4,000 fichas de una vez y nadie lo pulsó.
+
 ## [Aspecto unificado: botones, topbar, anchos, filas y letra] — 2026-12-11
 
 > Repaso visual de las pantallas más usadas (Órdenes, Centro, Base PoC,

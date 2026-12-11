@@ -86,7 +86,7 @@ window.PocGruposMasa = {
     const n = radios.length;
     const chips = universo.map(g => {
       const t = tienen(g);
-      return `<button type="button" class="grupo-chip ${catNorms.has(norm(g)) ? '' : 'is-extra'}" data-grupo="${esc(g)}" data-tienen="${t}"
+      return `<button type="button" class="grupo-chip ${catNorms.has(norm(g)) ? '' : 'is-extra'}" data-sonda="masa-grupo-chip" data-grupo="${esc(g)}" data-tienen="${t}"
                 title="${t === n ? 'Lo tienen todos los seleccionados' : `Lo ${t === 1 ? 'tiene' : 'tienen'} ${t} de ${n}`}">${esc(g)} <span style="opacity:.7;font-weight:400;">${t === n ? '· todos' : `· ${t}/${n}`}</span></button>`;
     }).join('');
     const btnModo = (modo, icono, texto) => `<button type="button" class="btn ${modo === 'agregar' ? 'btn-primary' : 'btn-secondary'} btn-sm" data-modo="${modo}" aria-pressed="${modo === 'agregar'}"><i data-lucide="${icono}"></i> ${texto}</button>`;

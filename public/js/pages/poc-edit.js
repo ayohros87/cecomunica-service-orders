@@ -159,7 +159,7 @@ window.PocEdit = {
       const activo = selNorms.has(FMT.normalize(g));
       const extra  = !catNorms.has(FMT.normalize(g));
       const safe = (g || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-      return `<button type="button" class="grupo-chip ${activo ? 'is-active' : ''} ${extra ? 'is-extra' : ''}" data-grupo="${safe}">${safe}${activo ? ' ✓' : ''}</button>`;
+      return `<button type="button" class="grupo-chip ${activo ? 'is-active' : ''} ${extra ? 'is-extra' : ''}" data-sonda="grupo-chip" data-grupo="${safe}">${safe}${activo ? ' ✓' : ''}</button>`;
     }).join('');
     cont.querySelectorAll('.grupo-chip').forEach(btn => {
       btn.addEventListener('click', () => this.toggleGrupoChip(btn.dataset.grupo));

@@ -32,13 +32,13 @@ window.PocSimInline = {
       <form class="sim-inline" autocomplete="off">
         <input type="text" class="table-input sim-inline-iccid" inputmode="numeric" placeholder="ICCID (SIM)" list="simInlinePool" value="${esc(d.sim_number || '')}" aria-label="SIM (ICCID)">
         <input type="text" class="table-input sim-inline-tel" inputmode="tel" placeholder="Teléfono" value="${esc(d.sim_phone || '')}" aria-label="Teléfono">
-        <select class="table-input table-select sim-inline-op" aria-label="Operador">
+        <select class="table-input table-select sim-inline-op" data-sonda="sim-operador" aria-label="Operador">
           <option value="">Operador…</option>
           ${ops.map(o => `<option value="${esc(o)}"${o === d.operador ? ' selected' : ''}>${esc(o)}</option>`).join('')}
         </select>
         <span class="sim-inline-btns">
           ${puedeEscanear ? '<button type="button" class="btn btn-ghost btn-icon btn-sm" data-sim="escanear" title="Leer el código de barras del SIM con la cámara" aria-label="Escanear SIM"><i data-lucide="camera"></i></button>' : ''}
-          <button type="submit" class="btn btn-primary btn-icon btn-sm" title="Guardar (Enter)" aria-label="Guardar SIM"><i data-lucide="check"></i></button>
+          <button type="submit" class="btn btn-primary btn-icon btn-sm" data-sim="guardar" title="Guardar (Enter)" aria-label="Guardar SIM"><i data-lucide="check"></i></button>
           <button type="button" class="btn btn-ghost btn-icon btn-sm" data-sim="cancelar" title="Cancelar (Esc)" aria-label="Cancelar"><i data-lucide="x"></i></button>
         </span>
       </form>`;

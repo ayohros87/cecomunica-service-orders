@@ -84,7 +84,7 @@ window.PocSimPool = {
     const tbody = document.getElementById('poolTabla');
     tbody.innerHTML = lista.length ? lista.map(s => `
       <tr>
-        <td style="width:34px;"><input type="checkbox" class="pool-check" value="${esc(s.id)}"
+        <td style="width:34px;"><input type="checkbox" class="pool-check" data-sonda="pool-marcar" value="${esc(s.id)}"
           ${this._marcados.has(s.id) ? 'checked' : ''} onchange="PocSimPool.toggle(this.value, this.checked)"></td>
         <td class="td-mono">${esc(s.sim_number)}</td>
         <td class="td-mono">${esc(s.sim_phone || '—')}</td>

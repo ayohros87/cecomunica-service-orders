@@ -93,7 +93,7 @@ window.PocBaja = {
       motivo ? `· ${motivo}` : '',
       d.inactivo_detalle ? `· ${d.inactivo_detalle}` : '',
     ].filter(Boolean).join(' ');
-    return `<span class="poc-inactivo-sub" title="${FMT.esc(titulo)}">desde ${FMT.esc(fecha)}${motivo ? ' · ' + FMT.esc(motivo) : ''}</span>`;
+    return `<span class="poc-inactivo-sub" title="${FMT.esc(titulo)}">desde ${FMT.esc(fecha)}${motivo ? '<br>' + FMT.esc(motivo) : ''}</span>`;
   },
 
   // Hoja única para pedir el motivo. Sirve también de confirmación (la

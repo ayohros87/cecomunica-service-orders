@@ -180,6 +180,32 @@ table.app-table[aria-label="Base PoC"] td:nth-child(9) { white-space: nowrap; }
 table.app-table[aria-label="Base PoC"] td:nth-child(10) { min-width: 150px; }
 table.app-table[aria-label="Base PoC"] td:nth-child(11) { min-width: 215px; }
 table.app-table[aria-label="Base PoC"] td:nth-child(11) > .lucide { width: 14px; height: 14px; vertical-align: -2px; }
+/* ── Botones de fila siempre a la vista (2026-12-11) ──────────────────────
+   Con el menú lateral desplegado el marco de la tabla mide 1635 px a 1920 y
+   la tabla 1732: "Editar equipo" y "Cerrar ficha" quedaban fuera, detrás de
+   un scroll de lado. La columna de acciones se queda pegada a la derecha del
+   marco (igual a 1366, donde la tabla siempre corrió de lado). La celda toma
+   el fondo de su fila, así que las filas sin cebra necesitan uno propio.
+   Selector de baja especificidad a propósito: cebra, hover y fila en edición
+   siguen ganando. */
+[aria-label="Base PoC"] tbody tr { background: var(--surface-card, #fff); }
+table.app-table[aria-label="Base PoC"] td.poc-acciones { position: sticky; right: 0; z-index: 1; background: inherit; box-shadow: inset 1px 0 0 var(--border-subtle, #EEF2F6); }
+/* Una fila con campos abiertos (el editor de SIM en la fila, la edición en
+   masa) se ensancha y hay que correrla de lado: ahí la celda no se pega, o
+   taparía los botones Guardar / Cancelar del editor. */
+table.app-table[aria-label="Base PoC"] tr:has(td:not(:first-child) :is(input, select)) td.poc-acciones { position: static; }
+/* El encabezado va por posición y no por clase: PocList.actualizarFlechitas
+   le reescribe la clase a cada <th> al ordenar. */
+table.app-table[aria-label="Base PoC"] thead th:last-child { position: sticky; right: 0; z-index: 11; }
+/* El sello de baja (.poc-inactivo-sub) va en dos renglones, fecha y motivo
+   (PocBaja.subtextoHtml): en uno solo hacía la columna "Activo" de 212 px. */
+
+/* Sin nada seleccionado, los botones que exigen selección se ven apagados.
+   No se desactivan: al pulsarlos sale el aviso de siempre. */
+.poc-sticky-controls.sin-seleccion .necesita-sel { opacity: .55; }
+.poc-sticky-controls.sin-seleccion .necesita-sel:hover,
+.poc-sticky-controls.sin-seleccion .necesita-sel:focus-visible { opacity: 1; }
+
 /* La SIM SÍ parte línea (ICCID / teléfono). En una línea medía 338 px y, con
    los datos reales, la tabla pasaba 48 px del marco a 1920: "Cerrar ficha"
    quedaba fuera de la vista. Visto en producción al publicar (2026-12-11). */

@@ -235,6 +235,7 @@ window.PocList = {
     b.className = 'btn btn-ghost btn-icon btn-sm solo-clave-poc';
     b.title = 'Clave PoC del cliente';
     b.setAttribute('aria-label', 'Clave PoC del cliente');
+    b.dataset.sonda = 'fila-clave';
     b.innerHTML = '<i data-lucide="key"></i>';
     b.onclick = (e) => {
       e.stopPropagation();
@@ -301,6 +302,12 @@ window.PocList = {
     const cb   = document.createElement('input');
     cb.type = 'checkbox';
     cb.className = 'seleccion-sim';
+    // Sondas de fila (2026-12-11): los botones de cada radio se arman con
+    // .onclick, sin id ni data-action, así que js/core/uso-auto.js no podía
+    // nombrarlos y no se contaban. data-sonda les pone nombre sin datos de la
+    // fila. "fila-marcar" dice cuánto se selecciona radio por radio frente a
+    // "Seleccionar los N".
+    cb.dataset.sonda = 'fila-marcar';
     tdCh.appendChild(cb);
     row.appendChild(tdCh);
 
@@ -315,6 +322,7 @@ window.PocList = {
       const sub = document.createElement('a');
       sub.className = 'eq-link';
       sub.href = `../contratos/index.html?buscar=${encodeURIComponent(d.contrato_id || d.contrato_doc_id)}`;
+      sub.dataset.sonda = 'fila-contrato';
       sub.title = 'Contrato vinculado — buscar en la lista de contratos';
       sub.textContent = d.contrato_id || 'contrato';
       sub.style.cssText = 'display:inline-block;font-size:11px;color:var(--fg-3);font-family:var(--font-mono,monospace);margin-top:2px;';
@@ -337,6 +345,7 @@ window.PocList = {
       const sub = document.createElement('a');
       sub.className = 'eq-link';
       sub.href = `../clientes/centro.html?id=${encodeURIComponent(d.cliente_id || '')}&g=${encodeURIComponent(d.gestion_id)}`;
+      sub.dataset.sonda = 'fila-gestion';
       const tipo = { reemplazo: 'Reemplazo', demo: 'Demo', aumento: 'Aumento', renovacion: 'Renovación' }[d.gestion_tipo] || 'Gestión';
       sub.title = `${tipo} ${d.gestion_id} — abrir el expediente en el Centro de gestión`;
       sub.textContent = `${tipo} ${d.gestion_id}`;
@@ -432,6 +441,7 @@ window.PocList = {
 
     // acciones (11)
     const actionCell = document.createElement('td');
+    actionCell.className = 'poc-acciones';
     actionCell.style.whiteSpace = 'nowrap';
     // Clave PoC del cliente (2026-12-07): la llave va en toda ficha viva con
     // cliente, también para los roles de solo lectura (el técnico la necesita
@@ -447,6 +457,7 @@ window.PocList = {
         restBtn.className = 'btn btn-ghost btn-icon btn-sm';
         restBtn.title = 'Reabrir la ficha (el equipo volvió a estar con el cliente)';
         restBtn.setAttribute('aria-label', 'Reabrir ficha');
+        restBtn.dataset.sonda = 'fila-reabrir';
         restBtn.innerHTML = '<i data-lucide="rotate-ccw"></i>';
         restBtn.onclick = async () => {
           if (!await Modal.confirm({ message: '¿Reabrir esta ficha de POC? Vuelve a la lista como <b>inactiva</b>; actívala cuando el equipo esté en servicio con el cliente.' })) return;
@@ -462,6 +473,7 @@ window.PocList = {
       editBtn.className = 'btn btn-ghost btn-icon btn-sm';
       editBtn.title = 'Editar equipo';
       editBtn.setAttribute('aria-label', 'Editar equipo');
+      editBtn.dataset.sonda = 'fila-editar';
       editBtn.innerHTML = '<i data-lucide="pencil"></i>';
       editBtn.onclick = () => PocEdit.abrir(row, docId, d);
       actionCell.appendChild(editBtn);
@@ -472,6 +484,7 @@ window.PocList = {
       delBtn.className = 'btn btn-ghost btn-icon btn-sm btn-fila-peligro';
       delBtn.title = 'Cerrar ficha (el equipo ya no está con el cliente)';
       delBtn.setAttribute('aria-label', 'Cerrar ficha');
+      delBtn.dataset.sonda = 'fila-cerrar';
       delBtn.innerHTML = '<i data-lucide="archive"></i>';
       delBtn.onclick = async () => {
         if (await this.cerrarFicha(docId, d)) this.refresh();
@@ -939,6 +952,7 @@ window.PocList = {
         // en POC", y muchas veces es al revés: la devolución CERRÓ la ficha
         // (Brenda, 2026-09-16). Si el histórico lo tiene, se dice aquí mismo.
         if (!total && !incluirCerradas && valor) this._ofrecerCerradas(ejecucionID, campo, valor);
+        if (!total) this._contarBusquedaVacia(campo, valor);
         this.actualizarFlechitas();
         if (window.Icons) Icons.pintar(tbody);
         else if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -950,6 +964,20 @@ window.PocList = {
           'Error al buscar en la base POC',
           'Revisa tu conexión e intenta de nuevo.');
       });
+  },
+
+  // Sonda (2026-12-11): búsqueda que no encontró nada, por campo
+  // ("poc.busca-cero.serial"). En tres días el selector de campo se cambió 30
+  // veces por 34 búsquedas: esto dice cuántas fallan por tener el campo
+  // equivocado. Una por intento — seguir tecleando o borrando sobre el mismo
+  // texto no suma otra — y de lo escrito no se guarda nada, solo el campo.
+  _ceroPrevio: null,
+  _contarBusquedaVacia(campo, valor) {
+    if (!valor || valor.length < 3) return;
+    const prev = this._ceroPrevio;
+    this._ceroPrevio = { campo, valor };
+    if (prev && prev.campo === campo && (valor.startsWith(prev.valor) || prev.valor.startsWith(valor))) return;
+    if (window.Uso) Uso.accion(`poc.busca-cero.${campo}`);
   },
 
   _TOPE_FILAS: 200,
@@ -965,6 +993,7 @@ window.PocList = {
       const btn = document.createElement('button');
       btn.className = 'btn btn-secondary btn-sm';
       btn.textContent = `Mostrar ${Math.min(faltan, this._TOPE_FILAS)} más (quedan ${faltan})`;
+      btn.dataset.sonda = 'mostrar-mas';
       btn.onclick = () => {
         this._pintarTanda(tbody, lista, hasta);
         if (window.Icons) Icons.pintar(tbody);
@@ -997,6 +1026,7 @@ window.PocList = {
         const btn = document.createElement('button');
         btn.className = 'btn btn-secondary btn-sm';
         btn.innerHTML = '<i data-lucide="archive"></i> Ver el histórico';
+        btn.dataset.sonda = 'ver-historico';
         btn.onclick = () => {
           const chk = document.getElementById('incluirCerradas');
           if (chk) chk.checked = true;
@@ -1136,22 +1166,11 @@ window.PocList = {
         if (soloInactivos && d.activo) return;
         if (soloSinContrato && (d.contrato_id || d.contrato_doc_id || d.venta_factura)) return;
         if (soloIncompletos && !this._incompleta(d)) return;
-        const row = this._buildRow(d.id, d);
-        if (!PocState.esLectura()) {
-          const ac = row.querySelector('td:last-child');
-          if (ac && !ac.querySelector('button[title="Restaurar"]')) {
-            const restBtn = document.createElement('button');
-            restBtn.className = 'btn btn-ghost btn-icon btn-sm';
-            restBtn.title = 'Restaurar';
-            restBtn.setAttribute('aria-label', 'Restaurar equipo');
-            restBtn.innerHTML = '<i data-lucide="rotate-ccw"></i>';
-            restBtn.onclick = () => PocService.restorePocDevice(d.id, {
-              antes: d, user: firebase.auth().currentUser, origen: 'poc-lista',
-            }).then(() => this.mostrarTodo());
-            ac.appendChild(restBtn);
-          }
-        }
-        tbody.appendChild(row);
+        // Aquí se le sumaba un botón "Restaurar" a CADA fila. getAll() solo
+        // trae fichas vivas, así que era un cuarto botón que no hacía nada
+        // (reabría lo que ya estaba abierto y dejaba una línea "restaurar" en
+        // la bitácora). Las cerradas ya traen su "Reabrir" desde _buildRow.
+        tbody.appendChild(this._buildRow(d.id, d));
       });
 
       const total = tbody.rows.length;
@@ -1178,6 +1197,7 @@ window.PocList = {
       const tdCh = document.createElement('td');
       const cb   = document.createElement('input');
       cb.type = 'checkbox'; cb.className = 'seleccion-sim';
+      cb.dataset.sonda = 'fila-marcar';
       tdCh.appendChild(cb);
       row.appendChild(tdCh);
 
@@ -1221,6 +1241,7 @@ window.PocList = {
       row.appendChild(tdSimF);
 
       const acciones = document.createElement('td');
+      acciones.className = 'poc-acciones';
       acciones.style.whiteSpace = 'nowrap';
       if (!d.deleted && d.cliente_id && window.ClavePoc) {
         acciones.appendChild(this.botonClavePoc(d.cliente_id, d.cliente || ''));
@@ -1230,6 +1251,7 @@ window.PocList = {
         btnEditar.className = 'btn btn-ghost btn-icon btn-sm';
         btnEditar.title = 'Editar equipo';
         btnEditar.setAttribute('aria-label', 'Editar equipo');
+        btnEditar.dataset.sonda = 'fila-editar';
         btnEditar.innerHTML = '<i data-lucide="pencil"></i>';
         btnEditar.onclick = () => PocEdit.abrir(row, d.id, d);
         acciones.appendChild(btnEditar);
@@ -1238,6 +1260,7 @@ window.PocList = {
         btnElim.className = 'btn btn-ghost btn-icon btn-sm btn-fila-peligro';
         btnElim.title = 'Cerrar ficha (el equipo ya no está con el cliente)';
         btnElim.setAttribute('aria-label', 'Cerrar ficha');
+        btnElim.dataset.sonda = 'fila-cerrar';
         btnElim.innerHTML = '<i data-lucide="archive"></i>';
         // refresh() (no cargar(true)): la vista de duplicados se rearma desde
         // la memoria sin volver a la página 1 (auditoría de módulos 2026-10-01).
@@ -1251,6 +1274,7 @@ window.PocList = {
           btnRest.className = 'btn btn-ghost btn-icon btn-sm';
           btnRest.title = 'Restaurar';
           btnRest.setAttribute('aria-label', 'Restaurar equipo');
+          btnRest.dataset.sonda = 'fila-reabrir';
           btnRest.innerHTML = '<i data-lucide="rotate-ccw"></i>';
           btnRest.onclick = () => PocService.restorePocDevice(d.id, {
             antes: d, user: firebase.auth().currentUser, origen: 'poc-lista',
@@ -1452,6 +1476,7 @@ window.PocList = {
         const btn = document.createElement('button');
         btn.className = 'btn btn-secondary btn-sm';
         btn.textContent = `Mostrar ${Math.min(faltan, this._DUP_GRUPOS_TANDA)} seriales más (quedan ${faltan})`;
+        btn.dataset.sonda = 'dup-mostrar-mas';
         btn.onclick = () => pintarTanda(hasta);
         tr.firstChild.appendChild(btn);
         tbody.appendChild(tr);
@@ -1489,6 +1514,7 @@ window.PocList = {
       btn.className = 'btn btn-ghost btn-sm';
       btn.style.marginLeft = '8px';
       btn.innerHTML = `<i data-lucide="archive"></i> Cerrar ${g.sobrantes.length === 1 ? 'la sobrante' : 'las ' + g.sobrantes.length + ' sobrantes'}`;
+      btn.dataset.sonda = 'dup-cerrar-sobrantes';
       btn.onclick = () => this.cerrarSobrantesDuplicados([g]);
       td.appendChild(btn);
     }
@@ -1732,6 +1758,9 @@ window.PocList = {
       el.textContent = todas.length && n ? `${n} de ${todas.length} seleccionados` : `${n} ${n === 1 ? 'seleccionado' : 'seleccionados'}`;
     }
     el.classList.toggle('recibido', n > 0);
+    // Sin nada marcado, los botones que exigen selección se ven apagados
+    // (poc-index.css, .sin-seleccion). Siguen respondiendo con su aviso.
+    document.querySelector('.poc-sticky-controls')?.classList.toggle('sin-seleccion', n === 0);
     // Las casillas del encabezado reflejan la selección (todo, nada o parte).
     const master = document.querySelector('#encabezadoTabla .check-all');
     if (master) {
@@ -1771,6 +1800,7 @@ window.PocList = {
         const btn = document.createElement('button');
         btn.className = 'overflow-menu-item';
         btn.title = `Seleccionar los ${c.count} equipos del contrato ${ref}`;
+        btn.dataset.sonda = 'contrato-reciente';
         btn.innerHTML =
           '<i data-lucide="file-check"></i>'
           + '<span style="flex:1;min-width:0;">'
@@ -1933,6 +1963,24 @@ window.PocList = {
     if (tbody) tbody.addEventListener('change', (e) => {
       if (e.target?.classList?.contains('seleccion-sim')) self.actualizarSeleccion();
     });
+
+    // Cambiar el campo con texto ya escrito no volvía a buscar: había que
+    // tocar el texto para que "Serial" hiciera efecto. Ahora busca de una vez.
+    // Sonda: por cuál campo se busca ("poc.buscar-por.serial"); el automático
+    // "sel:filtroCampo" solo dice que el selector cambió, no a qué.
+    const campo = document.getElementById('filtroCampo');
+    if (campo) campo.addEventListener('change', () => {
+      if (window.Uso) Uso.accion(`poc.buscar-por.${campo.value}`);
+      if (document.getElementById('filtroValor')?.value.trim()) self.filtrar();
+    });
+
+    // Sonda: clic en un botón que exige selección sin nada marcado (el aviso
+    // "Selecciona al menos un equipo"), por botón: "poc.sin-seleccion.btnImprimir".
+    const barra = document.querySelector('.poc-sticky-controls');
+    if (barra) barra.addEventListener('click', (e) => {
+      const b = e.target?.closest?.('.necesita-sel');
+      if (b && b.id && !self.obtenerSeleccionados().length && window.Uso) Uso.accion(`poc.sin-seleccion.${b.id}`);
+    }, true);
   }
 };
 
