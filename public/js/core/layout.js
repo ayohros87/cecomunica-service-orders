@@ -124,9 +124,10 @@ const Layout = (() => {
     // El Ctrl+K existía en 62 páginas sin que nada en pantalla lo dijera (y en
     // móvil no hay teclado): botón visible que abre el mismo palette.
     // .topbar-dup (2026-12-11): Buscar, Menú principal y Cerrar sesión repiten
-    // lo que ya trae el rail. Con el rail a la vista (escritorio) se ocultan
+    // lo que ya trae el rail. Con el rail DESPLEGADO (escritorio) se ocultan
     // por CSS (ceco-rail.css) y el topbar queda para las acciones de la
-    // página; en móvil, donde el rail es un cajón, siguen a un toque.
+    // página. Con el rail contraído (iconos sin rótulo) y en móvil (cajón)
+    // siguen arriba.
     const searchBtn  = showSearch
       ? `<button type="button" class="btn btn-ghost topbar-search topbar-dup" data-cc-buscar title="Buscar cliente, orden, contrato, serial… (${_ATAJO})" aria-label="Buscar"><i data-lucide="search"></i> <span class="topbar-search__txt">Buscar</span> <kbd class="topbar-search__kbd">${_ATAJO}</kbd></button>`
       : '';

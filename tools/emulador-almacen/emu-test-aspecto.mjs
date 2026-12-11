@@ -1,7 +1,8 @@
 // Aspecto unificado (2026-12-11): lo que cambió de comportamiento, con el app
 // real en el emulador.
-//   A · el topbar de escritorio ya no repite Buscar / Menú principal / Cerrar
-//       sesión (están en el rail) y los <a class="btn"> no salen subrayados;
+//   A · con el rail desplegado el topbar no repite Buscar / Menú principal /
+//       Cerrar sesión (con el rail contraído sí, porque ahí son iconos sin
+//       rótulo) y los <a class="btn"> no salen subrayados;
 //   B · en móvil esos tres siguen en el topbar y el cajón trae Cerrar sesión;
 //   C · Cotizaciones: una "Nueva cotización" (en el topbar), chips de estado en
 //       una línea, y "Avanzado" que guarda fechas y eliminadas y las cuenta;
@@ -38,6 +39,11 @@ const visibles = (page, sel) => page.evaluate((s) => [...document.querySelectorA
       ok(r.desb <= 2, `A ${url}: sin barra horizontal (${r.desb} px)`);
     }
     ok(s.errores.length === 0, 'A sin errores ' + s.errores.slice(0, 2).join(' | '));
+    // Con el rail contraído (iconos sin rótulo) los tres vuelven al topbar.
+    await s.page.evaluateOnNewDocument(() => { try { localStorage.setItem('cc_rail_mini', '1'); } catch { /* sin storage */ } });
+    await s.ir('/clientes/centro.html', { esperar: 1500 });
+    const mini = (await visibles(s.page, '.topbar-actions > *')).filter(t => /^(Buscar|Menú principal|Cerrar sesión)/.test(t));
+    ok(mini.length === 3, `A rail contraído: Buscar, Menú principal y Cerrar sesión siguen en el topbar (${mini.length} de 3)`);
   } finally { await s.cerrar(); }
 }
 

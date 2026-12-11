@@ -52,8 +52,12 @@ html[data-cc-rail="mini"]{--cc-rail-cur:var(--cc-rail-mini-w)}
 @media (min-width:1025px){
   .cc-work .topbar-brand{display:none}
   /* Buscar, Menú principal y Cerrar sesión ya están en el rail: el topbar
-     queda para las acciones de la página (Layout.renderTopbar, .topbar-dup). */
-  .cc-work .topbar-dup{display:none}
+     queda para las acciones de la página (Layout.renderTopbar, .topbar-dup).
+     SOLO con el rail desplegado, que los muestra con su nombre. Con el rail
+     contraído son iconos sin rótulo, y quitarlos del topbar dejó a quien lo
+     usa así sin un "Menú principal" ni un "Cerrar sesión" a la vista
+     (Alberto, 2026-12-11, el mismo día): ahí se quedan arriba. */
+  html[data-cc-rail="full"] .cc-work .topbar-dup{display:none}
 }
 
 /* ---- Rail ---- */

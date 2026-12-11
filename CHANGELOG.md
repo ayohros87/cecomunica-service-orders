@@ -10,11 +10,12 @@
 >   de enlace ("Menú principal", "Volver", "Cancelar", "Nueva cotización",
 >   "Devolver a bodega"…): 346 a la vista en un barrido de 85 pantallas, 0 ahora.
 >   Una regla en `ceco-ui.css`.
-> - **El topbar ya no repite el rail.** Buscar, Menú principal y Cerrar sesión
->   se ocultan en escritorio (`.topbar-dup`); el topbar queda para las acciones
->   de la página. **Cerrar sesión pasa al pie del rail** (junto al nombre; en el
->   rail contraído, bajo el avatar). En móvil, donde el rail es un cajón, los
->   tres siguen arriba.
+> - **El topbar ya no repite el rail cuando está desplegado.** Buscar, Menú
+>   principal y Cerrar sesión se ocultan (`.topbar-dup`) y el topbar queda para
+>   las acciones de la página. **Cerrar sesión también está en el pie del
+>   rail.** Con el rail contraído (iconos sin rótulo) y en móvil los tres
+>   siguen arriba — corregido el mismo día: al principio se ocultaban siempre
+>   en escritorio y quien usa el rail contraído se quedó sin botones con nombre.
 > - **Dos anchos de página** en vez de seis: listas, tablas y bandejas a todo
 >   el ancho (Centro, Cotizaciones y las pantallas de administración ya no van
 >   centradas con márgenes); formularios y fichas a 1120 px, como el Inicio.
