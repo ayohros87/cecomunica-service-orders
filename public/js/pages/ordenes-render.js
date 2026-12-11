@@ -227,6 +227,9 @@ function renderizarOrdenYEquipos(ordenId, ordenData, equipos, contenedor) {
   // the `initOrdenRowDelegation` IIFE at the bottom of this file.
   // Marker attribute identifies rows that should toggle on click/Enter.
   filaOrden.setAttribute("data-orden-row", "1");
+  // Nombre para las sondas automáticas (uso-auto.js): sin esto el clic en la
+  // fila salía como "estado.orden-row", el control más pulsado y el menos claro.
+  filaOrden.setAttribute("data-sonda", "fila-orden");
 
   contenedor.appendChild(filaOrden);
   // Fila de detalle LAZY (auditoría P3.17): antes se construía aquí, EAGER,
@@ -1201,10 +1204,10 @@ function _btnQcRechazo(ordenId, od) {
   // técnico qué quedó pendiente").
   const denegados = Array.isArray(od?.qc?.equipos_denegados) ? od.qc.equipos_denegados : [];
   const n = denegados.length;
-  const etiqueta = n ? `Corregir ${n}` : 'Rechazo QC';
+  const etiqueta = n ? `Corregir ${n}` : 'Devuelta por QC';
   const detalle = n
     ? `Control de calidad denegó ${n} equipo${n === 1 ? '' : 's'}: ${denegados.join(', ')}. Click para ver qué falló en cada uno.`
-    : 'Ver motivo del rechazo de control de calidad';
+    : 'Ver por qué control de calidad devolvió la orden para corregir';
   return `<button class="btn-flujo btn-flujo--qc-rechazo" title="${escapeHtml(detalle)}" data-action="qc-orden" data-stop-propagation="true" data-orden-id="${ordenId}"><i data-lucide="clipboard-x"></i> ${escapeHtml(etiqueta)}</button>`;
 }
 

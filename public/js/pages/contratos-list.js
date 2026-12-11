@@ -157,7 +157,7 @@ window.ContratosLista = {
 
     const chip = `<span class="chip-estado" style="${css}" title="${title}"><i data-lucide="${icon}" style="width:12px;height:12px;"></i> ${label}</span>`;
     return href
-      ? `<a href="${href}" style="text-decoration:none;" title="${title}">${chip}</a>`
+      ? `<a href="${href}" data-sonda="chip-devolucion" style="text-decoration:none;" title="${title}">${chip}</a>`
       : chip;
   },
 
@@ -248,11 +248,13 @@ window.ContratosLista = {
     const items = [];
     const I = (icon, label, onclick, cls = '') =>
       `<button class="overflow-menu-item ${cls}" onclick="${onclick}"><i data-lucide="${icon}"></i> ${label}</button>`;
-    const A = (icon, label, href, cls = '') =>
-      `<a class="overflow-menu-item ${cls}" href="${href}" target="_blank" rel="noopener"><i data-lucide="${icon}"></i> ${label}</a>`;
+    // `sonda`: el nombre con que uso-auto.js cuenta el clic (un <a> sin id no
+    // tiene de dónde sacarlo, y estos dos eran invisibles en admin/uso).
+    const A = (icon, label, href, sonda) =>
+      `<a class="overflow-menu-item" href="${href}" data-sonda="${sonda}" target="_blank" rel="noopener"><i data-lucide="${icon}"></i> ${label}</a>`;
 
-    items.push(A('user', 'Ficha del cliente', urlFicha));
-    if (data.firmado_url) items.push(A('file-check', 'Ver el firmado (PDF)', data.firmado_url));
+    items.push(A('user', 'Ficha del cliente', urlFicha, 'ficha-cliente'));
+    if (data.firmado_url) items.push(A('file-check', 'Ver el firmado (PDF)', data.firmado_url, 'ver-firmado'));
     if ((data.equipos || []).length) items.push(I('package', 'Equipos del contrato', `ContratosEquipos.abrirModal('${id}')`));
     // Contratos del corte histórico ('legacy'): fuera del flujo automático.
     // Registrar sus seriales para referencia sigue siendo válido y NO reenvía

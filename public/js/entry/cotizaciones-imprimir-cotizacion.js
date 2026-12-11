@@ -17,4 +17,5 @@ import '/js/ui/modal.js'; // cot-editor-state usa Modal en rutas compartidas (au
 import '/js/pages/cot-editor-state.js';
 import '/js/vendor/lucide.min.js';
 import '/js/core/icons.js';
+import '/js/ui/auto-imprimir.js';
 import '/js/pages/imprimir-cotizacion.js';

@@ -887,6 +887,7 @@ function syncMobileAdvancedFiltersToDesktop() {
   const dHasta = document.getElementById("filtroHasta");
   if (dDesde) dDesde.value = document.getElementById("mobileFiltroDesde")?.value || "";
   if (dHasta) dHasta.value = document.getElementById("mobileFiltroHasta")?.value || "";
+  recordarFiltroOrdenes();   // "Solo mías" del cajón móvil cuenta como elegido
 }
 
 // Buscar (avanzado) y Buscar (rápido) comparten _buscarEnServidor: la misma
@@ -915,9 +916,77 @@ window.toggleFiltrosAvanzados = function () {
   }
 };
 
+// ── Filtro recordado (2026-12-11, revisión de uso) ─────────────────────────
+// Ningún rol abría con un chip puesto y la URL solo guarda los filtros hasta
+// que se sale de la página: en 52 días un técnico tocó un chip de estado 125
+// veces en 70 visitas y otro cambió "Mías" 38 veces. Se recuerda, por usuario y
+// en este navegador, el último chip de trabajo y "Mías" que la persona ELIGIÓ
+// (no lo que trajo un enlace). Vale solo al abrir la bandeja sin parámetros:
+// un enlace (?estado=, ?ids=, ?qc=…) manda siempre. Los estados cerrados no se
+// recuerdan — son una consulta, no una cola — y "Limpiar" lo olvida.
+const _RECORDADO_PREFIJO = 'ordenes:filtro-recordado:v1:';
+function _claveRecordado() {
+  const uid = APP.state.userId;
+  return uid ? _RECORDADO_PREFIJO + uid : null;
+}
+function recordarFiltroOrdenes({ cerrado = false } = {}) {
+  const clave = _claveRecordado();
+  if (!clave) return;
+  try {
+    const estado = cerrado ? '' : (document.getElementById('filtroEstado')?.value || '');
+    const mias = !!document.getElementById('toggleMisOrdenes')?.checked;
+    localStorage.setItem(clave, JSON.stringify({ estado, mias }));
+  } catch (_) { /* sin almacenamiento: la bandeja abre como siempre */ }
+}
+function olvidarFiltroOrdenes() {
+  const clave = _claveRecordado();
+  if (!clave) return;
+  try { localStorage.removeItem(clave); } catch (_) { /* idem */ }
+}
+// Pone en los controles lo recordado. Se llama ANTES de la primera carga (la
+// consulta del técnico depende de "Mías") y solo sin parámetros en la URL.
+// Devuelve true si cambió algo.
+function aplicarFiltroRecordado() {
+  const clave = _claveRecordado();
+  if (!clave || location.search) return false;
+  let r = null;
+  try { r = JSON.parse(localStorage.getItem(clave) || 'null'); } catch (_) { r = null; }
+  if (!r || typeof r !== 'object') return false;
+  let cambio = false;
+  if (typeof r.mias === 'boolean') {
+    const t = document.getElementById('toggleMisOrdenes');
+    const m = document.getElementById('mobileSoloMias');
+    if (t && t.checked !== r.mias) { t.checked = r.mias; cambio = true; }
+    if (m) m.checked = r.mias;
+  }
+  if (r.estado && typeof r.estado === 'string') {
+    const sel = document.getElementById('filtroEstado');
+    if (sel) {
+      sel.value = r.estado;
+      // Un estado que ya no existe en la lista se descarta solo.
+      if (sel.value === r.estado) cambio = true; else sel.value = '';
+    }
+  }
+  if (cambio && typeof syncEstadoChipsFromSelect === 'function') syncEstadoChipsFromSelect();
+  return cambio;
+}
+window.recordarFiltroOrdenes = recordarFiltroOrdenes;
+window.aplicarFiltroRecordado = aplicarFiltroRecordado;
+
 window.limpiarFiltros = function () {
   const filtroRapido = document.getElementById("filtroRapido");
   if (filtroRapido) filtroRapido.value = "";
+  // "Limpiar" es volver a la bandeja entera: también suelta el recorte de un
+  // enlace (?orden= al volver de crear una orden, ?ids= de un correo) y la
+  // cola de QC. Antes los dejaba puestos y la lista seguía en una sola orden;
+  // era el botón más pulsado de la bandeja (38 veces en tres días).
+  if (_idsCorreo) {
+    _idsCorreo = null;
+    document.getElementById('avisoDeepLinkCorreo')?.remove();
+  }
+  const filtroQc = document.getElementById("filtroQcPendiente");
+  if (filtroQc) filtroQc.checked = false;
+  olvidarFiltroOrdenes();
 
   document.getElementById("filtroOrden").value = "";
   document.getElementById("filtroCliente").value = "";
@@ -1125,6 +1194,8 @@ window.filtrarPorChipEstado = function (el) {
     chip.setAttribute('aria-selected', isActive ? 'true' : 'false');
   });
   _pintarChipCerradas(next);
+  // El chip que la persona eligió es el que se recuerda para la próxima vez.
+  recordarFiltroOrdenes({ cerrado: Object.prototype.hasOwnProperty.call(CHIP_CERRADAS, next) });
 
   // Con una BÚSQUEDA en pantalla el chip no la tira (auditoría UX 2026-09-28,
   // 4.2 #6) y ahora re-consulta EN EL SERVIDOR con el estado (4.2 #16): antes

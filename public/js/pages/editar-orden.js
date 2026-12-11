@@ -356,6 +356,29 @@
     // esa ventana repetía el merge y el borrado de caché de contrato.
     let guardandoEdicion = false;
 
+    // ── Qué se corrige al editar (2026-12-11, revisión de uso) ──
+    // La cabecera se guarda con merge y no deja historial: se sabía CUÁNTAS
+    // órdenes se editan (62 de 341 en dos meses) pero no QUÉ campo. Al guardar
+    // se cuenta cada campo que cambió (`ordenes.editar:<campo>` en uso_diario).
+    // Solo el nombre del campo: nunca el valor de antes ni el de después.
+    function camposCambiados(antes, despues) {
+      const txt = (v) => String(v == null ? '' : v).trim();
+      const ctr = (c) => (c && typeof c.aplica === 'boolean')
+        ? { base: `${c.aplica}|${c.contrato_doc_id || ''}`, motivo: txt(c.motivo_no_aplica) }
+        : { base: '', motivo: '' };       // sin contrato, o el borrado (FieldValue.delete())
+      const a = antes || {}, d = despues || {};
+      const cambios = [];
+      if (txt(a.tipo_de_servicio) !== txt(d.tipo_de_servicio)) cambios.push('tipo');
+      if (txt(a.vendedor_asignado) !== txt(d.vendedor_asignado)) cambios.push('vendedor');
+      if (txt(a.tecnico_asignado) !== txt(d.tecnico_asignado)) cambios.push('tecnico');
+      if (txt(a.estado_reparacion || 'POR ASIGNAR') !== txt(d.estado_reparacion || 'POR ASIGNAR')) cambios.push('estado');
+      if (txt(a.observaciones) !== txt(d.observaciones)) cambios.push('observaciones');
+      const ca = ctr(a.contrato), cd = ctr(d.contrato);
+      if (ca.base !== cd.base) cambios.push('contrato');
+      else if (ca.motivo !== cd.motivo) cambios.push('contrato-motivo');
+      return cambios.length ? cambios : ['sin-cambios'];
+    }
+
     // Guardado (formato único): lo invoca la barra de FormKit. Lanza en todo
     // camino que NO guarda, para que la barra no marque los campos como
     // limpios; los errores de negocio se marcan JUNTO AL CAMPO (.has-error)
@@ -460,6 +483,7 @@
         }
         
         await OrdenesService.mergeOrder(ordenId, data);
+        try { camposCambiados(datosActuales, data).forEach(c => window.Uso?.accion(`ordenes.editar:${c}`)); } catch (_) { /* contar nunca frena el guardado */ }
 
         mostrarToast("Orden actualizada.", "ok");
         // Volver A LA ORDEN en la lista (no al index pelado): conserva la fila

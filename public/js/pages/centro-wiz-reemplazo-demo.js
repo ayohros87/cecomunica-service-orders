@@ -238,6 +238,15 @@ Object.assign(window.Centro, {
       <div class="cg-twrap" style="max-height:44vh; overflow:auto;"><table class="cg-tabla"><thead><tr>
         <th style="width:34px;"></th><th>Serial</th><th>Modelo</th><th>Contrato</th><th>Elegibilidad</th>
         </tr></thead><tbody id="wrCuerpo" data-sscuerpo="wr">${filas}</tbody></table></div>
+      <div id="wrMotivoTodos" hidden>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:13px;">
+          <label for="wrMotivoComun" style="color:var(--fg-3);">Mismo motivo para los marcados que no lo tienen:</label>
+          <select class="form-select" id="wrMotivoComun" style="max-width:300px;" onchange="Centro._wrMotivoATodos()">
+            <option value="">— Elegir —</option>
+            ${this.MOTIVOS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}
+          </select>
+        </div>
+      </div>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px;">
         <input class="form-input" id="wrSerialNuevo" style="max-width:230px;" aria-label="Serial a declarar"
           placeholder="Serial dañado que no aparece…"
@@ -372,13 +381,66 @@ Object.assign(window.Centro, {
 
   _wizFila(ix, on) {
     document.getElementById(`wcfg-${ix}`)?.classList.toggle('hidden', !on);
+    // Con un motivo común ya elegido, el radio recién marcado lo trae puesto.
+    if (on) {
+      const comun = document.getElementById('wrMotivoComun')?.value || '';
+      const sel = document.querySelector(`select[data-wmot="${ix}"]`);
+      if (comun && sel && !sel.value) sel.value = comun;
+    }
+    this._wrMotivoComunVer();
+  },
+
+  // "Mismo motivo para los marcados" (2026-12-11, revisión de uso). El motivo
+  // se elige radio por radio y el envío frenaba en el primero que faltaba: el
+  // 3 de diciembre fueron 4 y 6 envíos frenados seguidos en un minuto, uno por
+  // serial. Con dos o más radios marcados aparece un selector que pone el
+  // motivo a todos los que aún no lo tienen (los ya elegidos no se pisan) y
+  // queda como motivo de los que se marquen después.
+  _wrMarcados() {
+    return [...document.querySelectorAll('input[data-wsel]:checked')].map(i => Number(i.dataset.wsel));
+  },
+  _wrMotivoComunVer() {
+    const caja = document.getElementById('wrMotivoTodos');
+    if (caja) caja.hidden = this._wrMarcados().length < 2;
+  },
+  _wrMotivoATodos() {
+    const comun = document.getElementById('wrMotivoComun')?.value || '';
+    if (!comun) return;
+    for (const ix of this._wrMarcados()) {
+      const sel = document.querySelector(`select[data-wmot="${ix}"]`);
+      if (!sel || sel.value) continue;
+      sel.value = comun;
+      // Quita el borde rojo que haya dejado un envío frenado (_faltaCampo).
+      try { sel.dispatchEvent(new Event('change', { bubbles: true })); } catch (_) { /* jsdom */ }
+    }
+  },
+
+  // Lo que le falta a la solicitud, de TODOS los radios marcados a la vez.
+  // Devuelve { sinMotivo, sinModelo }: listas de { ix, serial, el }.
+  _wrFaltantes(seleccion) {
+    const sinMotivo = [], sinModelo = [];
+    for (const ix of seleccion) {
+      const e = this._wrUnidad(ix);
+      if (!e) continue;
+      const serial = e.serial || e.id;
+      const selMotivo = document.querySelector(`select[data-wmot="${ix}"]`);
+      if (!(selMotivo?.value || '')) sinMotivo.push({ ix, serial, el: selMotivo });
+      const selModelo = document.querySelector(`select[data-wmod="${ix}"]`);
+      if (!this._modeloDeSelect(selModelo)) sinModelo.push({ ix, serial, el: selModelo });
+    }
+    return { sinMotivo, sinModelo };
+  },
+  // "B5100042, B5100043 y 3 más": los nombra sin llenar el aviso.
+  _wrListaSeriales(faltan) {
+    const s = faltan.slice(0, 4).map(f => f.serial).join(', ');
+    return faltan.length > 4 ? `${s} y ${faltan.length - 4} más` : s;
   },
 
   // Señala el campo que frenó el envío: borde rojo y foco, hasta que se toca
   // (Zuleika 2026-12-03). "— Motivo —" parece un campo ya lleno: escribió el
   // detalle, dejó el motivo sin elegir y "no identificó ningún campo
   // pendiente". El aviso dice qué falta; esto dice DÓNDE.
-  _faltaCampo(el) {
+  _faltaCampo(el, { foco = true } = {}) {
     if (!el) return;
     el.style.borderColor = 'var(--bad, #D24545)';
     el.style.boxShadow = '0 0 0 3px rgba(210, 69, 69, .18)';
@@ -389,6 +451,7 @@ Object.assign(window.Centro, {
     };
     el.addEventListener('change', limpiar);
     el.addEventListener('input', limpiar);
+    if (!foco) return;   // marcado junto con otros: el foco va solo al primero
     try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); el.focus({ preventScroll: true }); } catch (_) { /* jsdom */ }
   },
 
@@ -400,6 +463,23 @@ Object.assign(window.Centro, {
   async _crearReemplazo() {
     const seleccion = [...document.querySelectorAll('input[data-wsel]:checked')].map(i => Number(i.dataset.wsel));
     if (!seleccion.length) { Toast.show('Marca al menos un serial', 'warn'); return; }
+    // Todo lo que falta, de una vez (antes: un envío frenado por cada serial).
+    // Quedan en rojo todos los campos; el foco va al primero.
+    const { sinMotivo, sinModelo } = this._wrFaltantes(seleccion);
+    if (sinMotivo.length || sinModelo.length) {
+      [...sinMotivo, ...sinModelo].forEach((f, i) => this._faltaCampo(f.el, { foco: i === 0 }));
+      if (sinMotivo.length === 1) {
+        Toast.show(`Elige el motivo del serial ${sinMotivo[0].serial} en la lista "— Motivo —" (el detalle escrito no lo reemplaza)`, 'warn');
+      } else if (sinMotivo.length) {
+        Toast.show(`Falta el motivo de ${sinMotivo.length} seriales (${this._wrListaSeriales(sinMotivo)}): elígelo en cada lista "— Motivo —" o usa "Mismo motivo para los marcados", debajo de la tabla (el detalle escrito no lo reemplaza)`, 'warn');
+      }
+      if (sinModelo.length === 1) {
+        Toast.show(`Elige el modelo de reemplazo del serial ${sinModelo[0].serial} (lista de modelos)`, 'warn');
+      } else if (sinModelo.length) {
+        Toast.show(`Falta el modelo de reemplazo de ${sinModelo.length} seriales (${this._wrListaSeriales(sinModelo)})`, 'warn');
+      }
+      return;
+    }
     const items = [];
     for (const ix of seleccion) {
       const e = this._wrUnidad(ix);
@@ -408,15 +488,9 @@ Object.assign(window.Centro, {
       const el = e.sin_ficha ? { code: 'alquiler' } : this._eleg(e);
       const selMotivo = document.querySelector(`select[data-wmot="${ix}"]`);
       const motivo = selMotivo?.value || '';
-      if (!motivo) {
-        this._faltaCampo(selMotivo);
-        Toast.show(`Elige el motivo del serial ${e.serial || e.id} en la lista "— Motivo —" (el detalle escrito no lo reemplaza)`, 'warn');
-        return;
-      }
       const contrato = this.contratos.find(c => c.id === e.asignacion?.contrato_doc_id);
       const selModelo = document.querySelector(`select[data-wmod="${ix}"]`);
       const modeloSel = this._modeloDeSelect(selModelo);
-      if (!modeloSel) { this._faltaCampo(selModelo); Toast.show(`Elige el modelo de reemplazo del serial ${e.serial || e.id} (lista de modelos)`, 'warn'); return; }
       items.push({
         serial_saliente: e.serial || e.id,
         pool_doc_id_saliente: e.sin_ficha ? null : e.id,

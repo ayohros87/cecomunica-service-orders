@@ -4,3 +4,4 @@
 // orden importa igual que antes. Vite lo empaqueta y le pone hash.
 import '/js/vendor/lucide.min.js';
 import '/js/core/icons.js';
+import '/js/ui/auto-imprimir.js';

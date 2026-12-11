@@ -25,6 +25,17 @@ window.OrdenesFicha = (() => {
     return (window.APP?.state?.orders || []).find(o => o.ordenId === ordenId) || null;
   }
 
+  // Los demás data-* del ítem del menú viajan con el botón: "Ver cotización"
+  // lee data-cotizacion-id y "Clave PoC del cliente" data-cliente-id. Al copiar
+  // solo data-orden-id, esos dos botones de la ficha no hacían nada
+  // (2026-12-11, revisión de uso).
+  const _YA_PUESTOS = new Set(['data-action', 'data-orden-id', 'data-stop-propagation']);
+  function _datosDe(b) {
+    return [...b.attributes]
+      .filter(a => a.name.startsWith('data-') && !_YA_PUESTOS.has(a.name))
+      .map(a => ` ${a.name}="${esc(a.value)}"`).join('');
+  }
+
   // Los verbos de la fila, aplanados: el botón de flujo tal cual y los ítems
   // del menú ⋯ como botones de texto. Reusa botonesFlujo/botonesGestion para
   // que rol y estado decidan exactamente lo mismo que en la bandeja.
@@ -38,7 +49,7 @@ window.OrdenesFicha = (() => {
     try { tmp2.innerHTML = botonesGestion(ordenId, estado); } catch { tmp2.innerHTML = ''; }
     const items = [...tmp2.querySelectorAll('.overflow-menu-item[data-action]')]
       .filter(b => !b.disabled && b.dataset.action && b.dataset.action !== 'eliminar-orden')
-      .map(b => `<button type="button" class="btn btn-ghost btn-sm" data-action="${esc(b.dataset.action)}" data-orden-id="${esc(ordenId)}" data-stop-propagation="true">${b.innerHTML}</button>`);
+      .map(b => `<button type="button" class="btn btn-ghost btn-sm" data-action="${esc(b.dataset.action)}" data-orden-id="${esc(ordenId)}"${_datosDe(b)} data-stop-propagation="true">${b.innerHTML}</button>`);
     const eliminar = tmp2.querySelector('.overflow-menu-item[data-action="eliminar-orden"]');
     return { flujo, items: items.join(''), eliminar: eliminar
       ? `<button type="button" class="btn btn-ghost btn-sm of-eliminar" data-action="eliminar-orden" data-orden-id="${esc(ordenId)}" data-stop-propagation="true">${eliminar.innerHTML}</button>` : '' };

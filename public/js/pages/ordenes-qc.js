@@ -37,6 +37,12 @@
 
   // Categorías de motivo de rechazo — chips de un tap; alimentan las
   // métricas de rechazo por motivo (fase 2).
+  // VOCABULARIO (2026-12-11): en pantalla y en el correo esto se llama
+  // «devolver para corregir», no «rechazar». La jefatura de taller evitaba
+  // usarlo (7 devoluciones en 230 revisiones, y problemas anotados en
+  // observaciones de órdenes aprobadas): «rechazado» se lee como una
+  // acusación al técnico. Los datos NO cambian: qc.resultado sigue siendo
+  // 'rechazado', el log QC_RECHAZADO y las reglas igual.
   const MOTIVOS_RECHAZO = [
     { key: 'programacion', label: 'Programación' },
     { key: 'grupos',       label: 'Grupos' },
@@ -102,7 +108,7 @@
 
   // Correo de rechazo al técnico asignado — best-effort: si falla (sin
   // email, sin permisos, red) el rechazo ya quedó guardado y el técnico
-  // igual lo ve en su cola (botón "Rechazo QC" en ASIGNADO).
+  // igual lo ve en su cola (botón "Corregir N" / "Devuelta por QC" en ASIGNADO).
   async function _notificarRechazo(ordenId, orden, { motivos, observaciones, equipos }) {
     try {
       if (!orden.tecnico_uid || typeof MailService === 'undefined') return;
@@ -128,14 +134,14 @@
 
       await MailService.enqueue({
         to: email,
-        subject: `QC rechazado — Orden ${ordenId}`,
+        subject: `Orden ${ordenId} devuelta para corregir — control de calidad`,
         preheader: denegados.length
           ? `${denegados.length} equipo(s) por corregir en la orden ${ordenId}`
           : `La orden ${ordenId} volvió a tu cola por control de calidad`,
         bodyContent: `
           <p>Hola ${escapeHtml(orden.tecnico_asignado || '')},</p>
-          <p>El control de calidad de la orden <strong>${escapeHtml(ordenId)}</strong> fue
-          <strong>rechazado</strong> y la orden volvió a tu cola (ASIGNADO) para corrección.</p>
+          <p>Control de calidad <strong>devolvió para corregir</strong> la orden
+          <strong>${escapeHtml(ordenId)}</strong>: ya está de nuevo en tu cola (ASIGNADO).</p>
           ${listaHtml(denegados, 'Equipos por corregir:', '#991B1B')}
           ${listaHtml(descartados, 'Equipos descartados (no los trabajes, ya salieron de circulación):', '#991B1B')}
           ${motivosLbl ? `<p><strong>Motivo:</strong> ${escapeHtml(motivosLbl)}</p>` : ''}
@@ -443,7 +449,7 @@
     if (detallePorEquipo) {
       return `
       ${detallePorEquipo}
-      ${motivosLbl ? `<div style="margin-bottom:8px;color:#991b1b;"><b>Motivo del rechazo:</b> ${esc(motivosLbl)}</div>` : ''}
+      ${motivosLbl ? `<div style="margin-bottom:8px;color:#991b1b;"><b>Motivo de la devolución:</b> ${esc(motivosLbl)}</div>` : ''}
       ${qc.observaciones ? `<div class="muted" style="margin-bottom:8px;"><b>Observaciones:</b> ${esc(qc.observaciones)}</div>` : ''}
       <div class="muted" style="font-size:12px;">Revisado por ${esc(qc.por_email || '')}${fecha ? ` · ${esc(fecha)}` : ''}</div>`;
     }
@@ -451,7 +457,7 @@
       <div style="border:1px solid var(--line,#eee);border-radius:8px;padding:10px 12px;margin-bottom:10px;">
         ${filas}
       </div>
-      ${motivosLbl ? `<div style="margin-bottom:8px;color:#991b1b;"><b>Motivo del rechazo:</b> ${esc(motivosLbl)}</div>` : ''}
+      ${motivosLbl ? `<div style="margin-bottom:8px;color:#991b1b;"><b>Motivo de la devolución:</b> ${esc(motivosLbl)}</div>` : ''}
       ${qc.observaciones ? `<div class="muted" style="margin-bottom:8px;"><b>Observaciones:</b> ${esc(qc.observaciones)}</div>` : ''}
       ${seriales.length ? `<div class="muted" style="margin-bottom:8px;font-size:12px;">
         <b>Equipos cubiertos (${seriales.length}):</b> ${esc(seriales.join(', '))}</div>` : ''}
@@ -470,7 +476,7 @@
         .map(k => (MOTIVOS_RECHAZO.find(m => m.key === k) || { label: k }).label)
         .join(', ');
       return `<div style="padding:6px 0;border-bottom:1px solid var(--line,#eee);font-size:12px;">
-          <b>${h.resultado === 'aprobado' ? '✅ Aprobado' : '❌ Rechazado'}</b>
+          <b>${h.resultado === 'aprobado' ? '✅ Aprobado' : '↩️ Devuelta para corregir'}</b>
           <span class="muted"> · ${esc(f)} · ${esc(h.por_email || '')}</span>
           ${motivos ? `<div style="color:#991b1b;">${esc(motivos)}</div>` : ''}
           ${h.observaciones ? `<div class="muted">${esc(h.observaciones)}</div>` : ''}
@@ -593,7 +599,7 @@
 
           ${soloLectura && qcPrev ? `
             <div style="margin-bottom:8px;font-weight:600;">
-              Resultado: ${qcPrev.resultado === 'aprobado' ? '✅ Aprobado' : '❌ Rechazado'}
+              Resultado: ${qcPrev.resultado === 'aprobado' ? '✅ Aprobado' : '↩️ Devuelta para corregir'}
               ${caducado ? ' <span style="color:#92400e;">(caducado — cambiaron los equipos)</span>' : ''}
             </div>
             ${_resumenQcHtml(qcPrev)}
@@ -609,7 +615,7 @@
               </div>` : ''}
             ${rechazoPrevio ? `
               <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13px;">
-                <b>Rechazada anteriormente</b>${qcPrev.observaciones ? `: ${esc(qcPrev.observaciones)}` : ''}.
+                <b>Devuelta para corregir anteriormente</b>${qcPrev.observaciones ? `: ${esc(qcPrev.observaciones)}` : ''}.
                 Verifique de nuevo el checklist completo.
               </div>` : ''}
 
@@ -633,7 +639,7 @@
             <div id="qcResumenSel" class="muted" style="font-size:12.5px;margin-top:2px;"></div>
 
             <div class="form-field" style="margin-top:12px;">
-              <label class="form-label">Motivo del rechazo <span class="muted" style="font-weight:400;">(solo si rechaza)</span></label>
+              <label class="form-label">Motivo de la devolución <span class="muted" style="font-weight:400;">(solo si la devuelve para corregir)</span></label>
               <div id="qcMotivos" style="display:flex;gap:6px;flex-wrap:wrap;">
                 ${MOTIVOS_RECHAZO.map(m => `
                   <button type="button" class="btn btn-secondary qc-motivo-chip" data-motivo="${m.key}"
@@ -644,7 +650,7 @@
             <div class="form-field" style="margin-top:10px;">
               <label class="form-label" for="qcObservaciones">Observaciones</label>
               <textarea class="form-input form-textarea" id="qcObservaciones" rows="3"
-                placeholder="Observaciones para el técnico o para el registro (obligatorias al rechazar si no marca motivo)"></textarea>
+                placeholder="Observaciones para el técnico o para el registro (obligatorias al devolver si no marca motivo)"></textarea>
             </div>
           `}`,
       footerHtml: `
@@ -653,7 +659,7 @@
             <button class="btn btn-secondary" id="qcRepetirBtn"><i data-lucide="rotate-ccw"></i> Repetir QC</button>
           ` : ''}
           ${soloLectura ? '' : `
-            <button class="btn btn-danger" id="qcRechazarBtn"><i data-lucide="x-circle"></i> Rechazar</button>
+            <button class="btn btn-danger" id="qcRechazarBtn"><i data-lucide="undo-2"></i> Devolver para corregir</button>
             <button class="btn btn-primary" id="qcAprobarBtn" disabled
                     title="Marque todos los puntos (OK o N/A) para aprobar">
               <i data-lucide="check-circle"></i> Aprobar QC
@@ -775,7 +781,7 @@
         // Los descartados NO bloquean — ese equipo ya no vuelve al técnico.
         btnOk.disabled = pendientes > 0 || denegados > 0;
         btnOk.title = denegados
-          ? 'Hay equipos denegados: la orden tiene que volver al técnico (Rechazar)'
+          ? 'Hay equipos denegados: la orden tiene que volver al técnico (Devolver para corregir)'
           : (pendientes ? 'Resuelva todos los equipos para aprobar' : 'Firmar el control de calidad');
       }
       if (btnNo) {
@@ -1071,6 +1077,7 @@
         const fallos = pe ? await _registrarDescartes(ordenId, orden, pe.por_equipo) : [];
         const fallosCond = pe ? await _registrarCondiciones(ordenId, orden, pe.por_equipo) : [];
         cleanup();
+        window.Uso?.accion('ordenes.qc-orden:ok');   // resultado del paso (ver ordenes-flujo.js)
         if (fallos.length) {
           Toast.show(`QC aprobado, pero NO se registró el descarte de ${fallos.join(', ')}. Regístrelo a mano en Inventario · Descartados.`, 'bad');
         } else if (fallosCond.length) {
@@ -1096,7 +1103,7 @@
       // denegado; exigir además un motivo de orden sería pedirlo dos veces.
       const hayMotivoPorEquipo = !!(pe && pe.denegados.length);
       if (!motivosSel.size && !obs && !hayMotivoPorEquipo) {
-        Toast.show('Indique el motivo del rechazo (marque los equipos denegados, o use los chips/observaciones)', 'bad');
+        Toast.show('Indique el motivo de la devolución (marque los equipos denegados, o use los chips/observaciones)', 'bad');
         return;
       }
       const detalle = pe && pe.denegados.length
@@ -1105,7 +1112,7 @@
         ? `<br><br>Además se descartarán ${pe.descartados.length} equipo(s): <b>${esc(pe.descartados.join(', '))}</b> — quedarán registrados por serial con alerta al reingresarlos.`
         : '';
       const ok = await Modal.confirm({
-        message: `¿Rechazar el QC de la orden ${ordenId}? Volverá al técnico${orden.tecnico_asignado ? ` (${orden.tecnico_asignado})` : ''} para corrección.${detalle}${detalleDesc}`,
+        message: `¿Devolver la orden ${ordenId} para corregir? Volverá al técnico${orden.tecnico_asignado ? ` (${orden.tecnico_asignado})` : ''} para corrección.${detalle}${detalleDesc}`,
         danger: true
       });
       if (!ok) return;
@@ -1126,18 +1133,19 @@
         const fallosCond = pe ? await _registrarCondiciones(ordenId, orden, pe.por_equipo) : [];
         await _notificarRechazo(ordenId, orden, payload);
         cleanup();
+        window.Uso?.accion('ordenes.qc-orden:rechazo');
         if (fallos.length) {
           Toast.show(`Orden devuelta al técnico, pero NO se registró el descarte de ${fallos.join(', ')}. Regístrelo a mano en Inventario · Descartados.`, 'bad');
         } else if (fallosCond.length) {
           Toast.show(`Orden devuelta al técnico, pero NO se registró la condición de ${fallosCond.join(', ')}. Regístrala a mano desde la ficha del equipo.`, 'bad');
         } else {
-          Toast.show('Orden devuelta al técnico con el motivo del rechazo', 'ok');
+          Toast.show('Orden devuelta al técnico para corregir, con el motivo', 'ok');
         }
       } catch (err) {
         console.error('[OrdenesQC] rechazar', err);
-        Toast.show('❌ Error al guardar el rechazo: ' + err.message, 'bad');
+        Toast.show('❌ Error al guardar la devolución: ' + err.message, 'bad');
         btnRechazar.disabled = false;
-        btnRechazar.innerHTML = '<i data-lucide="x-circle"></i> Rechazar';
+        btnRechazar.innerHTML = '<i data-lucide="undo-2"></i> Devolver para corregir';
         APP.utils.lucideRefresh(btnRechazar);
       }
     };

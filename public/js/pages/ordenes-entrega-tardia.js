@@ -139,6 +139,7 @@
     });
     if (!res || res === 'cerrar' || typeof res !== 'object') return;
     const n = res.movidos.length;
+    window.Uso?.accion('ordenes.entrega-tardia:ok');   // resultado del paso (ver ordenes-flujo.js)
     Toast.show(`✅ Orden ${ordenId} entregada · ${n} radio${n === 1 ? '' : 's'} pasaron al cliente`, 'ok');
     if (res.omitidos.length) {
       await Modal.alert({

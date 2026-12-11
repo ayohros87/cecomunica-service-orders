@@ -34,6 +34,82 @@
 >   `functions/test-emulator/rules.js` (ruleset completo, 30 equipos). No se
 >   probó en un navegador.
 
+## [Revisión de uso: lo que los clics pedían] — 2026-12-11
+
+> Se leyeron los contadores de uso (`uso_diario`, 52 días: 13,948 vistas, 15
+> personas) y los envíos frenados (`intentos_fallidos`, 58). Lo que sigue es lo
+> que esos números señalaron y se podía resolver en pantalla. Lo que es de
+> proceso (entregas tardías, quién firma el QC, el ir y venir Órdenes ↔ PoC)
+> no se tocó: es conversación, no código.
+>
+> **Órdenes**
+>
+> - **Imprimir es un clic, no dos.** "Imprimir orden", "Guardar e imprimir" y
+>   la nota de entrega abren la hoja y el diálogo de impresión sale solo
+>   (`?imprimir=1`, `js/ui/auto-imprimir.js`); al terminar, esa pestaña se
+>   cierra. La hoja de la orden se abrió 555 veces y cada una pedía un segundo
+>   clic. Un enlace sin el parámetro (correo, dirección pegada) se comporta
+>   como antes. La cotización también imprime sola desde su botón, pero no se
+>   cierra; la vista previa del editor y la hoja de PoC no cambian.
+> - **La bandeja se abre como la dejaste**: el chip de estado y "Mías" se
+>   recuerdan por usuario en ese navegador. Un enlace con filtros manda
+>   siempre, los estados cerrados no se recuerdan y "Limpiar" lo olvida.
+> - **"Limpiar" limpia todo**: también el recorte que deja un enlace
+>   (`?orden=` al volver de crear una orden — 38 clics en tres días a un botón
+>   que no lo quitaba) y la cola de QC.
+> - **Dos botones de la ficha lateral no hacían nada**: "Ver cotización" y
+>   "Clave PoC" perdían el dato que necesitan al pasar del menú a la ficha.
+>
+> **Cotizaciones**
+>
+> - **Volver del detalle deja la lista donde estaba**: búsqueda, estado,
+>   fechas, orden y posición. Solo al volver de una cotización o con Atrás;
+>   entrar desde el inicio abre la lista de siempre.
+>
+> **Centro del cliente**
+>
+> - **El contrato dice todo lo que falta de una vez.** "Guardar contrato"
+>   frenaba con un motivo por clic (un episodio: 24 envíos en 53 minutos). Ahora
+>   junta todo lo que aplica, la lista queda fija encima del botón
+>   (`IntentoEnvio.frenar`) y la pantalla va al primero. El aviso del serial
+>   sin línea nombra el botón que lo resuelve. La pregunta del contrato
+>   duplicado se hace después de las comprobaciones, no antes.
+> - **Reemplazo: todos los seriales en un envío**, y un selector "Mismo motivo
+>   para los marcados que no lo tienen" cuando hay dos o más. Igual en
+>   "Corregir reemplazo".
+> - **Barra de acciones: Temporal en lugar de Demo.** Demo se usó 5 veces desde
+>   la barra; "Contrato temporal" se buscó 15 veces dentro de "Más". Demo sigue
+>   en Más acciones › Dar equipos.
+>
+> **Sondas** (`js/core/uso-auto.js`, `admin/uso.html`)
+>
+> - **Los errores dicen dónde**: `error.<pantalla>.js:<archivo>:<línea>:<columna>`
+>   (el archivo servido; con `vite build --sourcemap` del mismo commit se llega
+>   al fuente). Sigue sin guardarse el mensaje.
+> - **Los pasos de la orden dejan su resultado**: `ordenes.<paso>:ok` al
+>   guardarse recibir, asignar, reasignar, completar, QC (y `:rechazo`),
+>   entregar y entrega tardía. Antes solo se contaba el clic que abre el diálogo.
+> - **"Confirmar" ya dice qué se confirmó**: los botones de los diálogos
+>   compartidos llevan delante el control que se pulsó antes
+>   (`eliminar-orden#confirm`). Eran 1 de cada 5 clics contados.
+> - Nombre propio para la fila de la orden, la fila de la cotización y dos
+>   enlaces del archivo de contratos; las acciones de nombre largo ya no salen
+>   como "action".
+> - **Qué se corrige al editar una orden**: al guardar la cabecera se cuenta
+>   qué campo cambió (`ordenes.editar:<campo>`), nunca su valor. De 341 órdenes
+>   se editaron 62, y 31 de las 58 que nacen de una gestión.
+>
+> **Control de calidad**
+>
+> - **«Devolver para corregir» en lugar de «Rechazar»**, en el botón, la
+>   confirmación, el historial, la fila de la orden, la tabla de progreso y el
+>   correo al técnico. En 230 revisiones hubo 7 devoluciones, y problemas
+>   anotados en observaciones de órdenes aprobadas. Los datos no cambian
+>   (`qc.resultado: 'rechazado'`, log `QC_RECHAZADO`, reglas).
+>
+> - Verificado: `functions/test/revisionUso.test.js`,
+>   `functions/test/usoAuto.test.js` (A8–A10). No se probó en un navegador.
+
 ## [Renovación a la vista en el documento · entrega con la firma del contrato pendiente] — 2026-11-11
 
 > Dos pedidos de Brenda (correos del 2-nov).

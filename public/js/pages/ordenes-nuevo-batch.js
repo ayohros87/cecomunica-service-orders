@@ -982,7 +982,7 @@ window.guardarBatch = async ({ recibir = false, imprimir = false } = {}) => {
     // clic. imprimir-orden.html la lee de Firestore por ?id=.
     if (ventanaHoja) {
       try {
-        ventanaHoja.location.href = new URL(`imprimir-orden.html?id=${encodeURIComponent(ordenId)}`, location.href).href;
+        ventanaHoja.location.href = new URL(`imprimir-orden.html?id=${encodeURIComponent(ordenId)}&imprimir=1`, location.href).href;
         if (window.Uso) Uso.accion('ordenes.guardar-e-imprimir');
       } catch (e) { console.warn('[nuevo-batch] no se pudo abrir la hoja:', e); }
     }

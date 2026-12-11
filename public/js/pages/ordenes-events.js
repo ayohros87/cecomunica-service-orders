@@ -721,7 +721,7 @@ function abrirImpresionOrden(ordenId) {
       }))
     }));
   }
-  window.open(BASE + `imprimir-orden.html?id=${ordenId}`, '_blank');
+  window.open(BASE + `imprimir-orden.html?id=${ordenId}&imprimir=1`, '_blank');
 }
 window.abrirImpresionOrden = abrirImpresionOrden;
 

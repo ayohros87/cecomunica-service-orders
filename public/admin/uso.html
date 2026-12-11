@@ -84,14 +84,14 @@
         <span class="spacer" style="flex:1;"></span>
         <select id="selPantallaClics" class="form-input" style="width:auto; max-width:100%;"><option value="">Todas las pantallas</option></select>
       </div>
-      <p class="ts" style="margin:0 0 8px;">Se cuenta solo: cada botón, pestaña, filtro o enlace con nombre. <code>sel:</code> es una lista desplegable que se cambió, <code>chk:</code> una casilla y <code>busca:</code> un buscador en el que se escribió (una vez por visita). Un botón que nunca aparece aquí es uno que nadie pulsa.</p>
+      <p class="ts" style="margin:0 0 8px;">Se cuenta solo: cada botón, pestaña, filtro o enlace con nombre. <code>sel:</code> es una lista desplegable que se cambió, <code>chk:</code> una casilla y <code>busca:</code> un buscador en el que se escribió (una vez por visita). Con <code>#</code>, el botón de un diálogo compartido y, delante, el control que se pulsó antes: <code>eliminar-orden#confirm</code> es el «Confirmar» que siguió a «Eliminar orden». Un botón que nunca aparece aquí es uno que nadie pulsa.</p>
       <div id="usoClics"><div class="uso-vacio">Cargando…</div></div>
     </div>
 
     <div class="uso-grid" style="margin-bottom:var(--sp-4);">
       <div class="uso-card">
         <h3>Acciones más usadas</h3>
-        <p class="ts" style="margin:0 0 8px;">Lo que se pulsa dentro de la pantalla. Con <code>:off</code> es un verbo apagado que alguien intentó igual.</p>
+        <p class="ts" style="margin:0 0 8px;">Lo que se pulsa dentro de la pantalla. Con <code>:off</code> es un verbo apagado que alguien intentó igual. En Órdenes, <code>:ok</code> es el paso que sí se guardó (recibir, asignar, completar, QC, entregar): la diferencia con el mismo nombre sin <code>:ok</code> son los diálogos que se abrieron y se cerraron sin terminar.</p>
         <div id="usoAcciones"><div class="uso-vacio">Cargando…</div></div>
       </div>
       <div>
@@ -123,7 +123,7 @@
     <div class="uso-grid" style="margin-bottom:var(--sp-4);">
       <div class="uso-card">
         <h3>Errores de JavaScript</h3>
-        <p class="ts" style="margin:0 0 8px;">Errores que nadie atrapó, por pantalla. <code>js</code> es un error del código; lo demás es el código de una promesa rechazada (<code>permission-denied</code>, <code>unavailable</code>…). Hasta 3 por visita. No guarda el mensaje: dice dónde mirar.</p>
+        <p class="ts" style="margin:0 0 8px;">Errores que nadie atrapó, por pantalla. <code>js</code> es un error del código; lo demás es el código de una promesa rechazada (<code>permission-denied</code>, <code>unavailable</code>…). Hasta 3 por visita. No guarda el mensaje: dice dónde mirar — desde el 11 de diciembre de 2026, con el archivo servido, la línea y la columna (<code>js:archivo.js:1:45678</code>).</p>
         <div id="usoErrores"><div class="uso-vacio">Cargando…</div></div>
       </div>
       <div class="uso-card">

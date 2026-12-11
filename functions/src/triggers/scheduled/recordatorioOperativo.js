@@ -396,7 +396,10 @@ module.exports = onSchedule(
           cliente: o.cliente_nombre || o.cliente || "—",
           tipo: o.tipo_de_servicio || "—",
           tecnico: o.tecnico_asignado || "—",
-          estadoQc: PEND.qcCaducado(o) ? "Caducado" : (o.qc?.resultado === "rechazado" ? "Rechazado" : "Sin revisar"),
+          // «Devuelta», no «Rechazado» (2026-12-11, mismo vocabulario que
+          // ordenes-qc.js). La orden está otra vez en COMPLETADO: el técnico ya
+          // la corrigió y espera la segunda revisión.
+          estadoQc: PEND.qcCaducado(o) ? "Caducado" : (o.qc?.resultado === "rechazado" ? "Devuelta, por revisar de nuevo" : "Sin revisar"),
           dias: Math.floor(edad),
         });
       });

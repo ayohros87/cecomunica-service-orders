@@ -1745,13 +1745,30 @@ Object.assign(window.Centro, {
     } else if (g.tipo === 'reemplazo') {
       const sel = [...document.querySelectorAll('input[data-gesel]:checked')].map(i => Number(i.dataset.gesel));
       if (!sel.length) { Toast.show('Deja al menos un radio en la solicitud', 'warn'); return; }
+      // Todo lo que falta, de una vez y señalado (2026-12-11, revisión de uso):
+      // antes frenaba en el primer serial sin motivo y no marcaba el campo.
+      const faltaMot = [], faltaMod = [];
+      for (const i of sel) {
+        const selMot = document.querySelector(`select[data-gemot="${i}"]`);
+        if (!(selMot?.value || '')) faltaMot.push({ serial: g.items[i].serial_saliente, el: selMot });
+        const selMod = document.querySelector(`select[data-gemod="${i}"]`);
+        if (!this._modeloDeSelect(selMod)) faltaMod.push({ serial: g.items[i].serial_saliente, el: selMod });
+      }
+      if (faltaMot.length || faltaMod.length) {
+        [...faltaMot, ...faltaMod].forEach((f, n) => this._faltaCampo(f.el, { foco: n === 0 }));
+        if (faltaMot.length) Toast.show(faltaMot.length === 1
+          ? `Elige el motivo del serial ${faltaMot[0].serial} en la lista de motivos`
+          : `Falta el motivo de ${faltaMot.length} seriales (${this._wrListaSeriales(faltaMot)})`, 'warn');
+        if (faltaMod.length) Toast.show(faltaMod.length === 1
+          ? `Elige el modelo de reemplazo del serial ${faltaMod[0].serial}`
+          : `Falta el modelo de reemplazo de ${faltaMod.length} seriales (${this._wrListaSeriales(faltaMod)})`, 'warn');
+        return;
+      }
       const nuevos = [];
       for (const i of sel) {
         const it = g.items[i];
         const motivo = document.querySelector(`select[data-gemot="${i}"]`)?.value || '';
-        if (!motivo) { Toast.show(`Indica el motivo del serial ${it.serial_saliente}`, 'warn'); return; }
         const m = this._modeloDeSelect(document.querySelector(`select[data-gemod="${i}"]`));
-        if (!m) { Toast.show(`Elige el modelo de reemplazo del serial ${it.serial_saliente}`, 'warn'); return; }
         nuevos.push({ ...it,
           motivo_codigo: motivo,
           motivo_detalle: document.querySelector(`input[data-gedet="${i}"]`)?.value.trim() || '',

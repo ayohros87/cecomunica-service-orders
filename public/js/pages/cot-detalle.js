@@ -493,7 +493,7 @@
     if (btnSolBloq) btnSolBloq.addEventListener('click', solicitarAprobacion);
     const btnEd = $('btnEditar');
     if (btnEd) btnEd.addEventListener('click', () => { location.href = 'editar-cotizacion.html?id=' + encodeURIComponent(cot._docId); });
-    $('btnImprimir').addEventListener('click', () => { window.open('imprimir-cotizacion.html?id=' + encodeURIComponent(cot._docId), '_blank'); });
+    $('btnImprimir').addEventListener('click', () => { window.open('imprimir-cotizacion.html?id=' + encodeURIComponent(cot._docId) + '&imprimir=1', '_blank'); });
 
     renderTransiciones();
     if (typeof lucide !== 'undefined') lucide.createIcons();

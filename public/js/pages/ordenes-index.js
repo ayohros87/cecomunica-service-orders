@@ -52,6 +52,7 @@ document.addEventListener("DOMContentLoaded", function () {
   if (filtroTecnicoEl) filtroTecnicoEl.addEventListener("change", () => aplicarFiltrosCombinados());
   const toggleMisOrdenes = document.getElementById("toggleMisOrdenes");
   if (toggleMisOrdenes) toggleMisOrdenes.addEventListener("change", () => {
+    if (typeof recordarFiltroOrdenes === 'function') recordarFiltroOrdenes();
     // Para el rol técnico el toggle cambia la QUERY (P1.10): re-suscribir
     // trae sus órdenes del servidor (o vuelve a la general para ver POR
     // ASIGNAR). Para los demás roles sigue siendo filtro en cliente.
@@ -116,6 +117,10 @@ document.addEventListener("DOMContentLoaded", function () {
       // Side effect only: writes any URL filter/sort state onto the inputs
       // so the live listener's first render picks them up (see note below).
       if (typeof _applyURLToFilters === 'function') _applyURLToFilters();
+      // Sin parámetros en la URL: el último chip y "Mías" que esta persona
+      // eligió (ordenes-filters.js, "Filtro recordado"). asegurarEstadoDeURL,
+      // más abajo, hace la consulta del chip como si viniera de un enlace.
+      if (typeof aplicarFiltroRecordado === 'function') aplicarFiltroRecordado();
       await cargarOrdenesYEquipos();
       aplicarRestriccionesPorRol(rol);
       // NOTE: do NOT call aplicarFiltrosCombinados() here. cargarOrdenesYEquipos

@@ -399,6 +399,11 @@
         </tr>
       `;
     }
+
+    // Con ?imprimir=1 (botón "Nota de entrega" de la bandeja) la nota se manda
+    // sola a la impresora y la pestaña se cierra al terminar. AutoImprimir
+    // llega con el módulo de la página, que corre antes de `load`.
+    window.addEventListener('load', () => { if (window.AutoImprimir) AutoImprimir.listo({ cerrar: true }); });
   </script>
 </body>
 </html>

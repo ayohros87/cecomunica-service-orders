@@ -88,8 +88,11 @@ test("P4 — declarar: sin la casilla (radios que siguen en otro contrato) no la
 
 test("P5 — los dos guardados del paso 2 lo usan", () => {
   const src = fuenteCentro();
-  assert.equal((src.match(/this\._wcSenalarSinDestino\(\);\s+Toast\.show\(`⚠️ Faltan \$\{conc\.sinDestino\} serial\(es\) por decidir/g) || []).length, 2,
-    "el contrato nuevo y \"Guardar seriales\" de un contrato ya aprobado");
-  assert.match(src, /if \(!plan && !this\._wcPlanState\.sinSeriales\) \{\s+Toast\.show\(this\._wcSenalarDeclarar\(\), 'warn'\);/);
+  // "Guardar seriales" de un contrato ya aprobado: señala y avisa, como antes.
+  assert.equal((src.match(/this\._wcSenalarSinDestino\(\);\s+Toast\.show\(`⚠️ Faltan \$\{conc\.sinDestino\} serial\(es\) por decidir/g) || []).length, 1);
+  // El contrato nuevo junta todo lo que falta (2026-12-11, revisionUso.test.js
+  // R7): señalar es el `ir` de esa falta, y corre solo si es la primera.
+  assert.match(src, /falta\(`⚠️ Faltan \$\{conc\.sinDestino\} serial\(es\) por decidir[^\n]*\n\s+\(\) => this\._wcSenalarSinDestino\(\)\);/);
+  assert.match(src, /\} else if \(!plan && !this\._wcPlanState\.sinSeriales\) \{\s+falta\(this\._wcMsgDeclarar\(\), \(\) => this\._wcSenalarDeclarar\(\)\);/);
   assert.doesNotMatch(src, /Toast\.show\('⚠️ Declara los seriales de la cuenta/, "el texto viejo no vuelve");
 });

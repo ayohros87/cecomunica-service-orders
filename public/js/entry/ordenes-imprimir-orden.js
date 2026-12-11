@@ -8,4 +8,5 @@ import '/js/services/ordenesService.js';
 import '/js/domain/descarteEntrega.js';
 import '/js/vendor/lucide.min.js';
 import '/js/core/icons.js';
+import '/js/ui/auto-imprimir.js';
 import '/js/pages/imprimir-orden.js';

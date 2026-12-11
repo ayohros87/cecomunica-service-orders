@@ -114,7 +114,10 @@ test("los wizards sin pie del Centro pasan el botón (sin él no hay dónde ancl
   for (const acc of ["crearReemplazo", "crearDemo", "crearCambioSerial"]) {
     assert.match(src, new RegExp(`onclick="Centro\\.${acc}\\(this\\)"`), `${acc} recibe el botón`);
   }
-  assert.match(src, /if \(!motivo\) \{\s*this\._faltaCampo\(selMotivo\);/, "el reemplazo señala el motivo que falta");
+  // El reemplazo señala TODOS los motivos que faltan, con el foco en el
+  // primero (2026-12-11, revisionUso.test.js R6); el cambio de serial, el suyo.
+  assert.match(src, /\[\.\.\.sinMotivo, \.\.\.sinModelo\]\.forEach\(\(f, i\) => this\._faltaCampo\(f\.el, \{ foco: i === 0 \}\)\);/, "el reemplazo señala lo que falta");
+  assert.match(src, /if \(!motivo\) \{\s*this\._faltaCampo\(selMotivo\);/, "el cambio de serial señala el motivo que falta");
 });
 
 // La otra mitad del mismo reporte: el toast SÍ salía, pero detrás del fondo

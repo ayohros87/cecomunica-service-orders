@@ -30,8 +30,13 @@
 //   clic.<pantalla>.sel:<id>    cambió un <select>      (no el valor)
 //   clic.<pantalla>.chk:<id>    marcó una casilla o radio con id estable
 //   clic.<pantalla>.busca:<id>  escribió en un buscador (una vez por carga)
-//   error.<pantalla>.<tipo>     error de JavaScript sin atrapar (js) o promesa
-//                               rechazada (su `code`, o "promesa"); 3 por carga
+//   error.<pantalla>.<tipo>:<archivo>:<línea>:<columna>
+//                               error de JavaScript sin atrapar (js) o promesa
+//                               rechazada (su `code`, o "promesa"); 3 por carga.
+//                               El lugar es el del archivo servido (en
+//                               producción, el paquete con hash y su columna:
+//                               con `vite build --sourcemap` del mismo commit
+//                               se llega a la línea del fuente). Sin mensaje.
 //
 // Las sondas puestas a mano siguen valiendo y son las que dicen el RESULTADO
 // (":ok", ":off", "auto."): esto solo dice que se pulsó.
@@ -43,11 +48,22 @@
   const TOPE_POR_CARGA = 300;
   const TOPE_ERRORES = 3;
   const NOMBRE_OK = /^[A-Za-z0-9._:#/-]{1,100}$/;
+  // Botones de los diálogos compartidos (Modal.confirm, Modal.sheet): su
+  // nombre es el mismo en toda pantalla y solo no dice QUÉ se confirmó. En los
+  // primeros tres días fueron 1 de cada 5 clics contados. Se les antepone el
+  // último control con nombre propio que se pulsó — casi siempre el que abrió
+  // el diálogo — con "#": "eliminar-orden#confirm", "entregar-orden#sheet-action:ok".
+  const GENERICO = /^(confirm|cancel|action|sheet-action)(?:[.:]|$)/;
+  const ABRIDOR_VALE_MS = 10 * 60 * 1000;
 
   // Una palabra de código: "imprimir", "en_bodega", "blkResumen". Un id de
   // Firestore (20 caracteres con mayúsculas y dígitos) no lo es.
   function palabra(v) {
     const s = String(v == null ? '' : v);
+    // Minúsculas con guiones, aunque sea largo: "confirmar-asignacion-tecnico"
+    // (28) no pasaba el tope de 24 y el botón salía como "action" a secas. Un
+    // id de documento nunca es solo minúsculas y guiones.
+    if (/^[a-z][a-z-]{0,39}$/.test(s)) return true;
     if (!/^[A-Za-z][A-Za-z_-]{0,23}$/.test(s)) return false;
     return s.length < 16 || s === s.toLowerCase();
   }
@@ -124,6 +140,29 @@
     return null;
   }
 
+  // "https://app/assets/clientes-centro-B1x.js?v=2" → "clientes-centro-B1x.js".
+  // Solo el nombre del archivo: ni host, ni ruta, ni parámetros.
+  function archivoDe(url) {
+    const s = String(url || '').split(/[?#]/)[0];
+    const base = s.slice(s.lastIndexOf('/') + 1).replace(/[^A-Za-z0-9._-]/g, '');
+    return /\.m?js$/.test(base) ? base.slice(-48) : '';
+  }
+
+  // ":<archivo>:<línea>:<columna>" o "" si no hay archivo. Es código, no datos:
+  // el mensaje del error (que puede traer un nombre o un serial) no se guarda.
+  function lugar(archivo, linea, col) {
+    const a = archivoDe(archivo);
+    if (!a) return '';
+    const n = (x) => { const v = Math.floor(Number(x)); return v > 0 && v < 1e7 ? v : 0; };
+    return n(linea) ? `:${a}:${n(linea)}:${n(col)}` : `:${a}`;
+  }
+
+  // El primer renglón de una pila que apunte a un .js: "at f (https://…/x.js:10:5)".
+  function lugarDePila(pila) {
+    const m = /((?:https?|file):\/\/[^\s)]+?\.m?js)(?:\?[^\s):]*)?:(\d+):(\d+)/.exec(String(pila || ''));
+    return m ? lugar(m[1], m[2], m[3]) : '';
+  }
+
   function esBuscador(el) {
     const tipo = String(el.type || '').toLowerCase();
     if (tipo === 'search') return true;
@@ -167,6 +206,8 @@
 
     let cuenta = 0;
     let errores = 0;
+    let abridor = '';      // último clic con nombre propio (ver GENERICO)
+    let abridorT = 0;
     const tecleados = new Set();
     const anotar = (prefijo, nombre) => {
       if (!nombre || cuenta >= TOPE_POR_CARGA) return;
@@ -183,7 +224,14 @@
         if (!t || typeof t.closest !== 'function') return;
         const el = t.closest(SELECTOR);
         if (!el || apagado(el)) return;
-        anotar('clic', nombreDe(el));
+        let nombre = nombreDe(el);
+        if (nombre && GENERICO.test(nombre)) {
+          if (abridor && Date.now() - abridorT < ABRIDOR_VALE_MS) nombre = `${abridor}#${nombre}`;
+        } else if (nombre) {
+          abridor = nombre.slice(0, 44);
+          abridorT = Date.now();
+        }
+        anotar('clic', nombre);
       } catch (_) { /* telemetría: nunca estorba */ }
     }, true);
 
@@ -210,11 +258,14 @@
     }, true);
 
     if (win && typeof win.addEventListener === 'function') {
-      const error = (tipo) => {
+      const error = (tipo, donde) => {
         if (errores >= TOPE_ERRORES) return;
         errores++;
-        const slug = `error.${pagina}.${tipo}`;
-        if (NOMBRE_OK.test(slug)) sumar(slug);
+        const corto = `error.${pagina}.${tipo}`;
+        const slug = `${corto}${donde || ''}`;
+        // Si el lugar no cabe o trae algo raro, queda el conteo de siempre.
+        if (slug.length <= 100 && NOMBRE_OK.test(slug)) sumar(slug);
+        else if (NOMBRE_OK.test(corto)) sumar(corto);
       };
       win.addEventListener('error', (e) => {
         try {
@@ -222,21 +273,21 @@
           // o de un recurso (imagen que no carga) no dicen nada de la pantalla.
           const archivo = String((e && e.filename) || '');
           if (!archivo || /^(chrome|moz|safari)-extension:/.test(archivo)) return;
-          error('js');
+          error('js', lugar(archivo, e.lineno, e.colno));
         } catch (_) { /* telemetría */ }
       });
       win.addEventListener('unhandledrejection', (e) => {
         try {
           const r = e && e.reason;
           const code = r && typeof r.code === 'string' ? r.code.toLowerCase().replace(/[^a-z0-9/-]/g, '-').slice(0, 32) : '';
-          error(code || 'promesa');
+          error(code || 'promesa', lugarDePila(r && r.stack));
         } catch (_) { /* telemetría */ }
       });
     }
     return { contados: () => cuenta };
   }
 
-  const API = { nombreDe, deOnclick, deId, palabra, estable, esBuscador, clase, partir, instalar, SELECTOR, TOPE_POR_CARGA };
+  const API = { nombreDe, deOnclick, deId, palabra, estable, esBuscador, clase, partir, instalar, archivoDe, lugar, lugarDePila, GENERICO, SELECTOR, TOPE_POR_CARGA };
   if (typeof window !== 'undefined') window.UsoAuto = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })();

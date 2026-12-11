@@ -125,7 +125,7 @@ window.AdminUso = (() => {
     pintarClics();
 
     // Errores de JavaScript por pantalla (desde 2026-12-09).
-    $('usoErrores').innerHTML = tabla(grupos.error, '<th>Pantalla</th><th>Tipo</th>',
+    $('usoErrores').innerHTML = tabla(grupos.error, '<th>Pantalla</th><th>Tipo · archivo:línea:columna</th>',
       'Ningún error de JavaScript en este rango. Se cuentan desde el 9 de diciembre de 2026.',
       (slug) => { const p = partir(slug); return `<td>${esc(p.pagina)}</td><td>${esc(p.nombre)}</td>`; });
 

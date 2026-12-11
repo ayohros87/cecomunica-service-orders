@@ -16,6 +16,14 @@
 
    info: { accion, etiqueta, btn?, contexto?: () => ({ cliente_id, cliente_nombre, ... }) }
    withBusy lo usa solo cuando recibe opts.intento.
+
+   frenar(mensajes, { para }) — VARIOS motivos a la vez (2026-12-11, revisión
+   de uso). Los wizards validaban en fila y frenaban en lo primero que
+   faltaba: cada clic en "Guardar" descubría un motivo más (un contrato del
+   18 de noviembre: 24 envíos frenados en 53 minutos; los 58 del registro
+   traen un solo mensaje cada uno). El wizard junta todo lo que falta y lo
+   pasa aquí: la lista entera queda en el aviso fijo y en el registro (hasta
+   5), y en pantalla sale UN aviso, no uno por motivo.
    ============================================================= */
 (function () {
   const COL = 'intentos_fallidos';
@@ -95,6 +103,27 @@
     }
   }
 
+  // La vigilancia en curso: frenar() le suma mensajes sin pasar por un toast
+  // cada uno. Se guarda la anterior por si un vigilar corre dentro de otro.
+  let _activa = null;
+
+  function frenar(mensajes, opts) {
+    const lista = (Array.isArray(mensajes) ? mensajes : [mensajes])
+      .map((m) => String(m == null ? '' : m).trim()).filter(Boolean);
+    if (!lista.length) return;
+    const T = window.Toast;
+    if (!_activa) {              // sin vigilancia (wizard sin aviso fijo): como siempre
+      if (T) lista.forEach((m) => T.show(m, 'warn'));
+      return;
+    }
+    lista.forEach((m) => _activa.capt.push({ msg: m, type: 'warn' }));
+    if (!T || !_activa.showOrig) return;
+    const para = (opts && opts.para) || 'enviar';
+    _activa.showOrig.call(T, lista.length === 1
+      ? lista[0]
+      : `Faltan ${lista.length} cosas para ${para}: están en la lista de abajo, encima del botón`, 'warn');
+  }
+
   async function vigilar(info, fn) {
     const btn = info.btn || null;
     const capt = [];
@@ -128,12 +157,15 @@
       return consoleOrig.apply(this, args);
     };
     limpiarAviso(btn);
+    const previa = _activa;
+    _activa = { capt, showOrig };
     try {
       return await fn();
     } catch (e) {
       errorLanzado = e;
       throw e;
     } finally {
+      _activa = previa;
       if (T) { T.show = showOrig; if (persistOrig) T.persist = persistOrig; }
       console.error = consoleOrig;
       const exito = capt.some((c) => c.type === 'ok');
@@ -152,5 +184,5 @@
     }
   }
 
-  window.IntentoEnvio = { vigilar, limpiarAviso, COL };
+  window.IntentoEnvio = { vigilar, frenar, limpiarAviso, COL };
 })();

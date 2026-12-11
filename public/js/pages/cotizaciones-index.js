@@ -26,6 +26,62 @@
 
   const $ = (id) => document.getElementById(id);
 
+  // ── Volver a la lista como se dejó (2026-12-11, revisión de uso) ──
+  // La lista y el detalle se abren en la misma pestaña y la única vuelta es la
+  // miga "Cotizaciones": 522 idas al detalle y 442 vueltas en 52 días, y cada
+  // vuelta era una lista nueva — sin la búsqueda, el segmento, "Mías", las
+  // fechas, el orden ni la altura a la que se iba. Solo sobrevivía el tipo.
+  // Al salir se guarda la vista (sessionStorage: esta pestaña) y se repone
+  // SOLO cuando se vuelve de una cotización (detalle, editor, nueva, hoja) o
+  // con Atrás/Adelante, y sin parámetros en la URL: quien llega del inicio,
+  // del menú o de un enlace ve la lista de siempre.
+  const VISTA_KEY = 'cotVistaLista';
+  const ESTADOS_EXTRA = ['todas', 'activas', 'por_facturar', 'facturadas'];
+  function guardarVista() {
+    try {
+      sessionStorage.setItem(VISTA_KEY, JSON.stringify({
+        texto: $('filtroTexto')?.value || '',
+        estado: filtroEstado, mias: soloMias,
+        desde: $('filtroDesde')?.value || '', hasta: $('filtroHasta')?.value || '',
+        sortKey, sortDir,
+        y: Math.round((document.scrollingElement || document.documentElement).scrollTop || 0),
+      }));
+    } catch (_) { /* sin storage: la lista abre como siempre */ }
+  }
+  function vistaGuardada() {
+    if (location.search) return null;
+    let vuelve = false;
+    try { vuelve = performance.getEntriesByType('navigation')[0]?.type === 'back_forward'; } catch (_) { /* navegador viejo */ }
+    if (!vuelve) {
+      try {
+        const r = new URL(document.referrer);
+        vuelve = r.origin === location.origin
+          && /\/cotizaciones\/(detalle|editar|nueva|imprimir)-cotizacion(\.html)?$/.test(r.pathname);
+      } catch (_) { /* sin referrer */ }
+    }
+    if (!vuelve) return null;
+    try {
+      const v = JSON.parse(sessionStorage.getItem(VISTA_KEY) || 'null');
+      return v && typeof v === 'object' ? v : null;
+    } catch (_) { return null; }
+  }
+  // Pone la vista guardada en las variables y los controles, ANTES de la carga.
+  function aplicarVista(v, { miasForzado }) {
+    if (typeof v.texto === 'string') $('filtroTexto').value = v.texto.slice(0, 120);
+    if (ESTADOS_EXTRA.includes(v.estado) || CotState.ESTADO_ORDEN.includes(v.estado)) filtroEstado = v.estado;
+    // Un segmento de facturación no existe en Ventas (misma regla que el clic).
+    if (filtroTipo === 'ventas' && ['por_facturar', 'facturadas'].includes(filtroEstado)) filtroEstado = 'todas';
+    if (!miasForzado) { soloMias = !!v.mias; $('toggleMias').checked = soloMias; }
+    const fecha = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(String(x || '')) ? x : '');
+    if ($('filtroDesde')) $('filtroDesde').value = fecha(v.desde);
+    if ($('filtroHasta')) $('filtroHasta').value = fecha(v.hasta);
+    const orden = String(v.sortKey || '').replace(/[^a-z_]/gi, '');
+    if (orden && document.querySelector(`th.sortable[data-sort="${orden}"]`)) {
+      sortKey = orden;
+      sortDir = v.sortDir === 'asc' ? 'asc' : 'desc';
+    }
+  }
+
   // ── Fecha helpers ─────────────────────────────────────────────
   function fechaIso(c) {
     // Esquema kit: campo `fecha` ISO YYYY-MM-DD.
@@ -361,7 +417,7 @@
         </tr>`;
       }
       return `
-        <tr data-id="${c.id}">
+        <tr data-id="${c.id}" data-sonda="fila-cotizacion">
           <td><span class="cc-cell-num">${id}</span></td>
           <td>
             <div class="cc-cell-cliente">${c.cliente_nombre ? FMT.esc(c.cliente_nombre) : '—'}</div>
@@ -438,7 +494,7 @@
     if (!cot) return;
     if (action === 'detalle')  { location.href = `detalle-cotizacion.html?id=${encodeURIComponent(docId)}`; return; }
     if (action === 'editar')   { location.href = `editar-cotizacion.html?id=${encodeURIComponent(docId)}`; return; }
-    if (action === 'imprimir') { window.open(`imprimir-cotizacion.html?id=${encodeURIComponent(docId)}`, '_blank'); return; }
+    if (action === 'imprimir') { window.open(`imprimir-cotizacion.html?id=${encodeURIComponent(docId)}&imprimir=1`, '_blank'); return; }
     if (action === 'duplicar') { return await duplicar(cot); }
     if (action === 'rehacer')  { return await CotState.rehacer({ raw: cot, rol: userRol, policy: policyCfg }); }
     if (action === 'eliminar') { return await eliminar(cot); }
@@ -738,6 +794,8 @@
     $('toggleEliminadas').addEventListener('change', render);
     $('toggleMias').addEventListener('change', (e) => { soloMias = e.target.checked; render(); });
     $('btnCargarMas').addEventListener('click', () => cargarCotizaciones(false));
+    // La vista se guarda al salir de la página, por donde sea que se salga.
+    window.addEventListener('pagehide', guardarVista);
     // Los botones del modal de aprobación los enlaza cot-aprobacion.js.
     const btnVerTodas = $('btnQuitarPorAprobar');
     if (btnVerTodas) btnVerTodas.addEventListener('click', () => {
@@ -843,10 +901,24 @@
         filtroEstado = estadoParam;
       }
 
+      // Vuelta de una cotización: la lista como se dejó (ver guardarVista).
+      const vista = vistaGuardada();
+      if (vista) aplicarVista(vista, { miasForzado: rol === ROLES.VENDEDOR && !esSupervisor });
+
       bindEvents();
       await cargarCotizaciones(true);
       // La señal S7 promete TODAS las activas: se completan tras la primera página.
       if (filtroEstado === 'activas') await cargarActivas();
+      if (vista) {
+        // La búsqueda repuesta vuelve a pedir al servidor lo que no cabe en el
+        // alcance cargado (una cotización vieja), igual que al teclearla.
+        if (($('filtroTexto').value || '').trim().length >= 2) {
+          lookupPorNumero();
+          await buscarEnServidor();
+        }
+        const y = Number(vista.y) || 0;
+        if (y > 0) requestAnimationFrame(() => { (document.scrollingElement || document.documentElement).scrollTop = y; });
+      }
 
       // Manejo de ?aprobar=<docId> (CTA desde correo de solicitud). El permiso se
       // valida dentro de openAprobacion según el tipo de cotización (servicio vs

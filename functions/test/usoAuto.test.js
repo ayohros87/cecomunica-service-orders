@@ -71,6 +71,11 @@ test("A2 — un id de documento, un serial o un número de orden no pasan al nom
 test("A3 — palabra, id estable y buscador", () => {
   assert.ok(U.palabra("imprimir") && U.palabra("en_bodega") && U.palabra("blkDocumentos") && U.palabra("pendiente_aprobacion"));
   assert.ok(!U.palabra("") && !U.palabra("a b") && !U.palabra("abc123") && !U.palabra("AbCdEfGhIjKlMnOpQrSt"));
+  // Minúsculas con guiones pasan aunque sean largas (2026-12-11): el botón
+  // "confirmar-asignacion-tecnico" salía como "action" a secas.
+  assert.ok(U.palabra("confirmar-asignacion-tecnico") && U.palabra("abrir-intervencion-desktop"));
+  assert.ok(!U.palabra("confirmarAsignacionDelTecnicoNuevo") && !U.palabra("a".repeat(41)) && !U.palabra("orden-2026111905"));
+  assert.equal(U.nombreDe(el({ "data-action": "confirmar-asignacion-tecnico", "data-modo": "asignar" })), "confirmar-asignacion-tecnico.modo:asignar");
   assert.ok(U.estable("btnCopiarSeriales") && U.estable("filtroTexto") && U.estable("paso2") && U.estable("btnExportarCsv"));
   assert.ok(!U.estable("x") && !U.estable("orden-2026111905") && !U.estable("kJ8sL2pQ9xYzAb3De5Fg"));
   assert.ok(U.esBuscador(el({ id: "filtroTexto", type: "text" })) && U.esBuscador(el({ id: "q", type: "" })));
@@ -134,21 +139,81 @@ test("A5 — instalar cuenta clics, listas, casillas, buscadores y errores, con 
   ]);
 
   vistos.length = 0;
-  win.emitir("error", { filename: "https://app.cecomunica.net/assets/x.js", message: "boom" });
+  win.emitir("error", { filename: "https://app.cecomunica.net/assets/x-B1a_9.js?v=3", lineno: 1, colno: 45678, message: "boom ACME S.A." });
   win.emitir("error", { filename: "chrome-extension://abc/content.js" });                    // de una extensión
   win.emitir("error", { filename: "" });                                                     // recurso o script ajeno
   win.emitir("unhandledrejection", { reason: { code: "permission-denied" } });
-  win.emitir("unhandledrejection", { reason: new Error("x") });
+  win.emitir("unhandledrejection", { reason: { stack: "Error: x\n    at guardar (https://app.cecomunica.net/js/core/layout.js?v=ab12:120:9)\n    at otro (https://app.cecomunica.net/assets/y.js:1:2)" } });
   win.emitir("unhandledrejection", { reason: { code: "functions/internal" } });              // ya van 3
   assert.deepEqual(vistos, [
-    "error.cotizaciones/index.js",
-    "error.cotizaciones/index.permission-denied",
-    "error.cotizaciones/index.promesa",
+    "error.cotizaciones/index.js:x-B1a_9.js:1:45678",     // archivo servido, línea y columna; nunca el mensaje
+    "error.cotizaciones/index.permission-denied",          // sin pila no hay lugar: el conteo de siempre
+    "error.cotizaciones/index.promesa:layout.js:120:9",    // el primer renglón de la pila
   ]);
 
   vistos.length = 0;
   for (let i = 0; i < U.TOPE_POR_CARGA + 50; i++) doc.emitir("click", { target: nodo({ "data-action": "imprimir" }) });
   assert.equal(vistos.length, U.TOPE_POR_CARGA - 4, "una carga no pasa del tope aunque el clic se repita");
+});
+
+test("A8 — el lugar del error es código: archivo, línea y columna, y nada más", () => {
+  assert.equal(U.lugar("https://app.cecomunica.net/assets/clientes-centro-B1x.js?v=2#x", 1, 45678), ":clientes-centro-B1x.js:1:45678");
+  assert.equal(U.lugar("https://app.cecomunica.net/js/core/layout.js", 0, 0), ":layout.js", "sin línea queda el archivo");
+  assert.equal(U.lugar("", 3, 4), "", "sin archivo no hay lugar");
+  assert.equal(U.lugar("https://app.cecomunica.net/clientes/centro.html", 3, 4), "", "un error del HTML no nombra archivo");
+  assert.equal(U.archivoDe("https://x/y/ñandú (1).js"), "and1.js", "solo el alfabeto del contador");
+  assert.equal(U.lugarDePila("TypeError: Juan Pérez no tiene serial 514TVK1234\n    at f (https://x/assets/chunk-AbC.js:1:2345)"), ":chunk-AbC.js:1:2345");
+  assert.equal(U.lugarDePila("sin pila"), "");
+  assert.equal(U.lugarDePila(null), "");
+  // Cabe en el contador y admin/uso lo parte bien.
+  const slug = "error.clientes/centro.js" + U.lugar("https://x/assets/clientes-centro-B1x.js", 1, 45678);
+  assert.match(slug, /^[A-Za-z0-9._:#/-]{1,100}$/);
+  assert.deepEqual(U.partir(slug), { pagina: "clientes/centro", nombre: "js:clientes-centro-B1x.js:1:45678" });
+  assert.equal(U.clase(slug), "error");
+});
+
+test("A9 — el botón de un diálogo compartido lleva delante el control que se pulsó antes", () => {
+  const doc = domFalso();
+  const vistos = [];
+  U.instalar({ sumar: (s) => vistos.push(s), pagina: "ordenes/index", document: doc, window: domFalso() });
+  doc.emitir("click", { target: nodo({ "data-action": "confirm" }) });                        // sin nada antes: tal cual
+  doc.emitir("click", { target: nodo({ "data-action": "eliminar-orden" }) });
+  doc.emitir("click", { target: nodo({ "data-action": "confirm" }) });
+  doc.emitir("click", { target: nodo({ "data-action": "entregar-orden" }) });
+  doc.emitir("click", { target: nodo({ "data-sheet-action": "otra" }) });
+  doc.emitir("click", { target: nodo({ "data-sheet-action": "ok" }) });                       // el genérico no pisa al abridor
+  doc.emitir("click", { target: nodo({ "data-action": "cancel" }) });
+  doc.emitir("click", { target: nodo({ "data-action": "cancel-paste" }) });                   // nombre propio: no es genérico
+  assert.deepEqual(vistos.map((s) => s.replace("clic.ordenes/index.", "")), [
+    "confirm",
+    "eliminar-orden",
+    "eliminar-orden#confirm",
+    "entregar-orden",
+    "entregar-orden#sheet-action:otra",
+    "entregar-orden#sheet-action:ok",
+    "entregar-orden#cancel",
+    "cancel-paste",
+  ]);
+  for (const s of vistos) assert.match(s, /^[A-Za-z0-9._:#/-]{1,100}$/);
+  assert.deepEqual(U.partir("clic.ordenes/index.eliminar-orden#confirm"), { pagina: "ordenes/index", nombre: "eliminar-orden#confirm" });
+  // Las filas de las dos listas más usadas tienen nombre propio.
+  assert.match(lee("js", "pages", "ordenes-render.js"), /setAttribute\("data-sonda", "fila-orden"\)/);
+  assert.match(lee("js", "pages", "cotizaciones-index.js"), /<tr data-id="\$\{c\.id\}" data-sonda="fila-cotizacion">/);
+});
+
+test("A10 — los pasos de la orden dejan su resultado (:ok), no solo el clic", () => {
+  const flujo = lee("js", "pages", "ordenes-flujo.js");
+  for (const paso of ["asignar-tecnico", "reasignar-tecnico", "completar-orden", "recibir-mostrador", "entregar-orden"]) {
+    assert.ok(flujo.includes(`window.Uso?.accion('ordenes.${paso}:ok');`), `${paso}:ok`);
+  }
+  const qc = lee("js", "pages", "ordenes-qc.js");
+  assert.ok(qc.includes("window.Uso?.accion('ordenes.qc-orden:ok');") && qc.includes("window.Uso?.accion('ordenes.qc-orden:rechazo');"));
+  assert.ok(lee("js", "pages", "ordenes-entrega-tardia.js").includes("window.Uso?.accion('ordenes.entrega-tardia:ok');"));
+  // El nombre cabe en lo que acepta Uso.accion y cae en "acciones puestas a mano".
+  for (const s of ["ordenes.recibir-mostrador:ok", "ordenes.qc-orden:rechazo"]) {
+    assert.match(s, /^[a-z0-9._:#/-]{1,60}$/i);
+    assert.equal(U.clase(s), "accion");
+  }
 });
 
 test("A6 — nada de esto puede romper una pantalla", () => {

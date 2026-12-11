@@ -274,6 +274,11 @@
         tabla += `</tbody></table>`;
         tablaContainer.innerHTML = tabla;
       }
+      // Con ?imprimir=1 (botón Imprimir de la bandeja, "Guardar e imprimir")
+      // la hoja se manda sola a la impresora y la pestaña se cierra al
+      // terminar. `consumos === undefined` es la pintada provisional de una
+      // visita (las piezas aún vienen): se espera a la definitiva.
+      if (consumos !== undefined && window.AutoImprimir) AutoImprimir.listo({ cerrar: true });
     }
 
     function cargarOrden() {

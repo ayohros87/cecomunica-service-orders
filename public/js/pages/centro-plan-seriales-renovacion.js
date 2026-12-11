@@ -478,7 +478,12 @@ Object.assign(window.Centro, {
     this._faltaCampo(chk ? (chk.closest('label') || chk) : inp);
     this._wcAlCentro(chk || inp);
     if (chk) { try { chk.focus({ preventScroll: true }); } catch (_) { /* jsdom */ } }
-    return chk
+    return this._wcMsgDeclarar();
+  },
+  // El texto solo, sin mover la pantalla: cuando faltan varias cosas se listan
+  // todas y se señala únicamente la primera.
+  _wcMsgDeclarar() {
+    return document.getElementById('wcSinSeriales')
       ? '⚠️ Paso 2: agrega los seriales que el cliente tiene o marca “Confirmo que el cliente no tiene equipos con serial que declarar”'
       : '⚠️ Paso 2: ningún radio entra en esta renovación — usa “Incluirlo en la renovación” en el contrato que toca, o agrega el serial que el cliente tiene';
   },
@@ -875,27 +880,35 @@ Object.assign(window.Centro, {
     const durN = parseInt(document.getElementById('wcMeses')?.value || '0', 10);
     const durUnidad = (tipo === 'TEMP' && document.getElementById('wcDurUnidad')?.value === 'dias') ? 'dias' : 'meses';
     const meses = durUnidad === 'meses' ? durN : 0;
-    if (!tipo) { Toast.show('Elige el tipo de contrato', 'warn'); return; }
-    if (!(durN > 0)) { Toast.show(`Indica la duración en ${durUnidad === 'dias' ? 'días' : 'meses'}`, 'warn'); return; }
+    // TODO lo que falta, de una vez (2026-12-11, revisión de uso). Estas
+    // comprobaciones iban en fila y cada una cortaba con su aviso: el botón
+    // está habilitado, así que cada clic en "Guardar contrato" descubría UN
+    // motivo más (58 envíos frenados en 13 episodios; uno de 24 en 53
+    // minutos). Ahora se juntan todas las que aplican, la lista queda fija
+    // encima del botón (IntentoEnvio.frenar) y la pantalla va a la primera.
+    //   falta(msg, ir)  — `ir` lleva al control; solo corre el de la primera.
+    const faltas = [];
+    const falta = (msg, ir) => faltas.push({ msg, ir });
+    if (!tipo) falta('Elige el tipo de contrato', () => document.getElementById('wcTipo')?.focus());
+    if (!(durN > 0)) falta(`Indica la duración en ${durUnidad === 'dias' ? 'días' : 'meses'}`, () => document.getElementById('wcMeses')?.focus());
     // Contrato nuevo con cuenta vigente (decisión 6, 1-oct-2026): la razón de
     // no hacerlo por anexo o renovación es obligatoria y queda en el contrato.
     const nuevoConVigente = !!this._wcOpts?.nuevoConVigente;
     const motivoNuevo = (document.getElementById('wcMotivoNuevo')?.value || '').trim();
     if (nuevoConVigente && motivoNuevo.length < 10) {
-      Toast.show('Escribe por qué va un contrato nuevo y no un anexo o renovación (mínimo 10 caracteres)', 'warn');
-      document.getElementById('wcMotivoNuevo')?.focus();
-      return;
+      falta('Escribe por qué va un contrato nuevo y no un anexo o renovación (mínimo 10 caracteres)',
+        () => document.getElementById('wcMotivoNuevo')?.focus());
     }
 
     const lineas = this._lineasModelo('wcm');
-    if (!lineas.length) { Toast.show('Indica al menos un modelo (de la lista)', 'warn'); return; }
-    if (['SERV', 'ALQ', 'PROP'].includes(tipo) && lineas.some(l => !(l.precio > 0))) {
-      Toast.show('Cada línea necesita su precio mensual', 'warn'); return;
-    }
-    if (['SERV', 'ALQ', 'PROP'].includes(tipo) && this._lineasSinModalidad(lineas)) {
-      Toast.show(this.MSG_SIN_MODALIDAD, 'warn');
-      document.querySelector('select[data-wcm-modalidad]:not([disabled])')?.focus();
-      return;
+    const conPrecio = ['SERV', 'ALQ', 'PROP'].includes(tipo);
+    if (!lineas.length) {
+      falta('Indica al menos un modelo (de la lista)');
+    } else {
+      if (conPrecio && lineas.some(l => !(l.precio > 0))) falta('Cada línea necesita su precio mensual');
+      if (conPrecio && this._lineasSinModalidad(lineas)) {
+        falta(this.MSG_SIN_MODALIDAD, () => document.querySelector('select[data-wcm-modalidad]:not([disabled])')?.focus());
+      }
     }
 
     const candidatos = this._wcCandidatos();
@@ -911,11 +924,60 @@ Object.assign(window.Centro, {
       }),
       candidatos: candidatos.length,
     };
-    const vOrigen = OrigenContrato.validar(origenSel);
-    if (!vOrigen.ok) { Toast.show(`⚠️ ${vOrigen.mensaje}`, 'warn'); return; }
+    // El origen y el paso de seriales dependen del tipo: sin tipo no se sabe
+    // si aplican, así que no se opina de ellos todavía.
+    let plan = null;
+    let modalidad = null;
+    if (tipo) {
+      const vOrigen = OrigenContrato.validar(origenSel);
+      if (!vOrigen.ok) {
+        falta(`⚠️ ${vOrigen.mensaje}`, () => {
+          const ref = document.getElementById('wcLegacyRef');
+          if (ref && !ref.value.trim() && ref.offsetParent !== null) { this._faltaCampo(ref); this._wcAlCentro(ref); }
+        });
+      } else if (TransicionPlan.aplica(origenSel)) {
+        // Paso OBLIGATORIO en toda renovación (Alberto 2026-09-04): cada
+        // serial con destino, o la confirmación explícita de que no hay.
+        const conc = this._wcConciliar();
+        plan = conc.plan || null;
+        if (conc.sinDestino) {
+          falta(`⚠️ Faltan ${conc.sinDestino} serial(es) por decidir — elige el destino de cada uno (paso 2${faltas.length ? '' : '; te llevé al primero'})`,
+            () => this._wcSenalarSinDestino());
+        } else if (!plan && !this._wcPlanState.sinSeriales) {
+          falta(this._wcMsgDeclarar(), () => this._wcSenalarDeclarar());
+        }
+        if (plan) {
+          // Lo que sigue ya está a la vista en el aviso del paso 2 (con sus
+          // botones "+ Agregar la línea…" y "Cuadrar cantidades"): `ir` lleva ahí.
+          const alAviso = () => this._wcAlCentro(document.getElementById('wcPlanConc'));
+          if (!conc.sinDestino) {
+            const vPlan = TransicionPlan.validar(plan);
+            if (!vPlan.ok) falta(`⚠️ ${vPlan.mensaje}`, alAviso);
+          }
+          if (conc.faltaModelo) falta('⚠️ Elige el modelo de cada serial agregado sin ficha', alAviso);
+          if (conc.sinLinea.length) {
+            const sm = conc.sinLinea.filter(u => this._wcEsSinModelo(u)).length;
+            falta(sm === conc.sinLinea.length
+              ? `⚠️ ${sm} serial(es) sin modelo — elige qué modelo es cada uno en el aviso del paso 2`
+              : `⚠️ ${conc.sinLinea.length} serial(es) sin línea en el contrato — usa “+ Agregar la línea…” en el aviso del paso 2 (o agrega su modelo en “Equipos y tarifas”), o cámbiales el destino`, alAviso);
+          }
+          if (conc.desajuste) falta('⚠️ Alguna línea trae menos unidades que los seriales que continúan más los reemplazos — usa “Cuadrar cantidades”', alAviso);
+          modalidad = conc.modalidad;
+        }
+      }
+    }
+    if (faltas.length) {
+      try { faltas[0].ir?.(); } catch (_) { /* señalar es una ayuda: nunca frena el aviso */ }
+      const msgs = faltas.map(f => f.msg);
+      if (window.IntentoEnvio?.frenar) window.IntentoEnvio.frenar(msgs, { para: 'guardar el contrato' });
+      else msgs.forEach(m => Toast.show(m, 'warn'));
+      return;
+    }
 
     // B1 (2026-10-07): un contrato NUEVO (sin origen declarado) con los mismos
-    // equipos que uno vivo de la cuenta. Aviso con decisión, no bloqueo.
+    // equipos que uno vivo de la cuenta. Aviso con decisión, no bloqueo. Va
+    // después de las comprobaciones: no se pregunta por un duplicado de algo
+    // que todavía no se puede guardar.
     if (accion === 'Nuevo' && !origenIds.length && !this._wcDuplicadoVisto && this._wcContratoVivoIgual) {
       const dup = this._wcContratoVivoIgual(lineas);
       if (dup) {
@@ -923,38 +985,6 @@ Object.assign(window.Centro, {
         if (!r || r === 'cancelar') return;
         this._wcDuplicadoVisto = true;
         this._wcSustituyeA = r === 'sustituye' ? dup : null;
-      }
-    }
-
-    let plan = null;
-    let modalidad = null;
-    if (TransicionPlan.aplica(origenSel)) {
-      // Paso OBLIGATORIO en toda renovación (Alberto 2026-09-04): cada
-      // serial con destino, o la confirmación explícita de que no hay.
-      const conc = this._wcConciliar();
-      plan = conc.plan || null;
-      if (conc.sinDestino) {
-        this._wcSenalarSinDestino();
-        Toast.show(`⚠️ Faltan ${conc.sinDestino} serial(es) por decidir — elige el destino de cada uno (paso 2; te llevé al primero)`, 'warn');
-        return;
-      }
-      if (!plan && !this._wcPlanState.sinSeriales) {
-        Toast.show(this._wcSenalarDeclarar(), 'warn');
-        return;
-      }
-      if (plan) {
-        const vPlan = TransicionPlan.validar(plan);
-        if (!vPlan.ok) { Toast.show(`⚠️ ${vPlan.mensaje}`, 'warn'); return; }
-        if (conc.faltaModelo) { Toast.show('⚠️ Elige el modelo de cada serial agregado sin ficha', 'warn'); return; }
-        if (conc.sinLinea.length) {
-          const sm = conc.sinLinea.filter(u => this._wcEsSinModelo(u)).length;
-          Toast.show(sm === conc.sinLinea.length
-            ? `⚠️ ${sm} serial(es) sin modelo — elige qué modelo es cada uno en el aviso del paso 2`
-            : `⚠️ ${conc.sinLinea.length} serial(es) sin línea en el contrato — agrega su modelo (o el del reemplazo) o cámbiales el destino`, 'warn');
-          return;
-        }
-        if (conc.desajuste) { Toast.show('⚠️ Alguna línea trae menos unidades que los seriales que continúan más los reemplazos — usa “Cuadrar cantidades”', 'warn'); return; }
-        modalidad = conc.modalidad;
       }
     }
 

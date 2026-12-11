@@ -136,6 +136,7 @@ window.confirmarAsignarTecnico = async function (ordenId) {
         prevNombre: orden.tecnico_asignado || ""
       });
       Toast.show("✅ Técnico cambiado correctamente", "ok");
+      window.Uso?.accion('ordenes.reasignar-tecnico:ok');
     } else {
       // Si la orden sigue en POR ASIGNAR, esta asignación se salta la
       // recepción en mostrador — va marcado a os_logs (auditoría P2).
@@ -151,6 +152,9 @@ window.confirmarAsignarTecnico = async function (ordenId) {
         && (ordenPrev.estado_reparacion || "POR ASIGNAR").toUpperCase() === "POR ASIGNAR";
       await OrdenesService.assignTechnician(ordenId, tecnicoUid, tecnicoNombre, { saltoRecepcion });
       Toast.show("✅ Técnico asignado correctamente", "ok");
+      // Resultado del paso (2026-12-11): `ordenes.<accion>` cuenta el clic que
+      // abre el diálogo; `:ok` cuenta que se guardó. La resta son los abandonos.
+      window.Uso?.accion('ordenes.asignar-tecnico:ok');
     }
 
     cerrarModalAsignar();
@@ -231,7 +235,7 @@ window.completarOrden = async function (ordenId) {
   if (sinIntervencion > 0) {
     msg += esEntrada
       ? ` ⚠️ ${sinIntervencion} de ${equiposActivos.length} equipo(s) aún no tienen la revisión registrada — la inspección quedaría sin documentar.`
-      : ` ⚠️ ${sinIntervencion} de ${equiposActivos.length} equipo(s) aún no tienen intervención registrada — el control de calidad puede rechazarla.`;
+      : ` ⚠️ ${sinIntervencion} de ${equiposActivos.length} equipo(s) aún no tienen intervención registrada — el control de calidad puede devolverla para corregir.`;
   }
   if (!await Modal.confirm({ message: msg })) return;
 
@@ -239,6 +243,7 @@ window.completarOrden = async function (ordenId) {
     await OrdenesService.completeOrder(ordenId, { qcRequerido: !esEntrada });
 
     Toast.show("✅ Orden completada", "ok");
+    window.Uso?.accion('ordenes.completar-orden:ok');
     // Live snapshot picks up the change — no manual reload.
 
     // ENTRADA: encadenar el modal de cierre — completar y cerrar son casi
@@ -1056,8 +1061,8 @@ window.generarNotaEntregaIntervenciones = async function (ordenId) {
   };
 
   localStorage.setItem("notaEntregaData", JSON.stringify(data));
-  if (win) { win.location = BASE + "nota-entrega-intervenciones.html"; }
-  else { window.open(BASE + "nota-entrega-intervenciones.html", "_blank"); }
+  if (win) { win.location = BASE + "nota-entrega-intervenciones.html?imprimir=1"; }
+  else { window.open(BASE + "nota-entrega-intervenciones.html?imprimir=1", "_blank"); }
 
   // Sello de la impresión (2026-11-11). La nota es el papel que el cliente
   // firma al llevarse los radios y no dejaba rastro: la orden seguía en
@@ -1889,6 +1894,7 @@ window.copiarSeriales = function (ordenId) {
 
       cerrarModalEntrega();
       Toast.show('✅ Recepción registrada correctamente', 'ok');
+      window.Uso?.accion('ordenes.recibir-mostrador:ok');
     } catch (err) {
       console.error('[confirmarRecepcion]', err);
       Toast.show('❌ Error al registrar la recepción: ' + err.message, 'bad');
@@ -2177,6 +2183,7 @@ window.copiarSeriales = function (ordenId) {
 
       cerrarModalEntrega();
       Toast.show('✅ Entrega registrada correctamente', 'ok');
+      window.Uso?.accion('ordenes.entregar-orden:ok');
       // Live snapshot picks up the estado_reparacion + fecha_entrega
       // write — no manual reload.
 

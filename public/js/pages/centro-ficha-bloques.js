@@ -242,11 +242,16 @@ Object.assign(window.Centro, {
       motivo: `${m.contrato_id || 'El contrato'} todavía no entra en ventana de renovación${v && v.dias != null ? ` (vence en ${v.dias} días)` : ''}. Para agregar radios usa Agregar equipos.` };
   },
 
-  // Barra de verbos: Cotizar · Agregar equipos · Reemplazar · Demo · [cuenta]
-  // · Más acciones. SIEMPRE los mismos, en el mismo orden; lo que no aplica
-  // sale en gris con el motivo (title y toast), nunca escondido. La sugerida
-  // se marca, no se mueve. Quien no inicia gestiones (bodega, contabilidad)
-  // ve solo Cotizar (si puede) y Más acciones.
+  // Barra de verbos: Cotizar · Agregar equipos · Reemplazar · Temporal ·
+  // [cuenta] · Más acciones. SIEMPRE los mismos, en el mismo orden; lo que no
+  // aplica sale en gris con el motivo (title y toast), nunca escondido. La
+  // sugerida se marca, no se mueve. Quien no inicia gestiones (bodega,
+  // contabilidad) ve solo Cotizar (si puede) y Más acciones.
+  //
+  // El cuarto puesto era Demo (2026-12-11, revisión de uso): en 52 días se
+  // pulsó 5 veces, mientras "Contrato temporal" —que solo estaba en Más
+  // acciones— se eligió 15. La barra es para lo frecuente: entra Temporal y
+  // Demo sigue en Más acciones › Dar equipos, donde ya estaba.
   pintarVerbos() {
     const cont = document.getElementById('cgVerbos');
     const c = this.cliente;
@@ -277,7 +282,7 @@ Object.assign(window.Centro, {
         motivo: tram ? 'Hay una renovación en trámite: los equipos nuevos entran por ahí.' : 'La cuenta no tiene contrato vigente donde colgar el anexo: empieza por Nuevo contrato.' } : null,
       puedeG ? { id: 'reemplazar', icono: 'repeat', label: 'Reemplazar', onclick: 'Centro.wizReemplazo()', hint: 'un radio dañado por otro; el taller propone y administración aprueba',
         ok: hayRadios, motivo: 'El cliente no tiene radios en campo que reemplazar.' } : null,
-      puedeG ? { id: 'demo', icono: 'radio', label: 'Demo', onclick: 'Centro.wizDemo()', hint: 'prueba sin cargo, termina con la devolución' } : null,
+      puedeG ? { id: 'temporal', icono: 'calendar', label: 'Temporal', onclick: 'Centro.wizContrato({temporal:true})', hint: 'contrato temporal: por evento, días o meses · no toca la cuenta ni la renueva' } : null,
       this._verboCuenta(est, tram, puedeG),
       { id: 'mas', icono: 'more-horizontal', label: 'Más acciones', onclick: 'Centro.abrirMenu()', hint: 'todas las acciones de la cuenta', cls: 'cg-verbo--mas' },
     ];

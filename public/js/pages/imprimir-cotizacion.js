@@ -248,5 +248,10 @@
     const ej = catalogos.ejecutivos.find(e => e.id === cot.ejecutivoId)
       || { nombre: doc.ejecutivo_nombre || '—', rol: doc.ejecutivo_cargo || '', email: doc.ejecutivo_email || '', tel: '' };
     render(cot, cli, ej, catalogos.emisor, doc);
+    // Con ?imprimir=1 ("Imprimir / PDF" de la lista y del detalle) el diálogo
+    // de impresión abre solo. La pestaña NO se cierra: esta hoja también se
+    // usa para mirar la cotización y tiene Volver / Editar. La vista previa
+    // del editor (?preview=1) no imprime sola.
+    if (window.AutoImprimir) AutoImprimir.listo();
   });
 })();
