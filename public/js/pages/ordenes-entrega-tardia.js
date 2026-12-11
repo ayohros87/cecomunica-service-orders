@@ -22,6 +22,10 @@
    a recepción) y la constancia es la nota firmada en papel, que se sube aquí
    mismo. El contrato queda «entregado con firma pendiente» igual que siempre.
 
+   ANEXO de un aumento sin firmar (2026-12-11, Brenda, SHEBANDOWAN): misma
+   puerta y misma mecánica, con la marca `entrega_anexo_sin_firma` (nombra la
+   gestión) en lugar de la del contrato.
+
    Diferido (CargaDiferida.entregaTardia). Expone window.abrirEntregaTardia.
    ============================================================= */
 (function () {
@@ -62,7 +66,7 @@
     return { url: await ref.getDownloadURL(), path };
   }
 
-  async function abrirHoja(orden, ordenId, { contratoSinFirma = null } = {}) {
+  async function abrirHoja(orden, ordenId, { contratoSinFirma = null, anexoSinFirma = null } = {}) {
     const equipos = (typeof EntregaTandas !== 'undefined')
       ? EntregaTandas.equiposPendientes(orden)
       : (orden.equipos || []).filter(e => e && !e.eliminado);
@@ -96,6 +100,9 @@
         ${contratoSinFirma ? `<div style="margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:13px;line-height:1.45;">
           <b>Entrega con la firma del contrato pendiente.</b> El contrato <b>${esc(contratoSinFirma.contrato_id || orden.contrato?.contrato_id || '')}</b>
           todavía no está firmado: esto <b>no lo firma</b>. Queda marcado y el vendedor recibe un recordatorio diario hasta que el contrato firmado esté en la plataforma.</div>` : ''}
+        ${anexoSinFirma ? `<div style="margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:13px;line-height:1.45;">
+          <b>Entrega con la firma del anexo pendiente.</b> El anexo del aumento <b>${esc(anexoSinFirma.gestion_id || orden.gestion?.id || '')}</b>
+          todavía no está firmado: esto <b>no lo firma</b>. Queda marcado y el vendedor recibe un recordatorio diario hasta que el anexo firmado esté en la plataforma.</div>` : ''}
         <div id="etAviso" role="alert" style="display:none;margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:13px;"></div>`,
       buttons: [
         { action: 'cerrar', label: 'Cancelar' },
@@ -121,7 +128,7 @@
         try {
           // La nota primero: si no sube, no se movió nada todavía.
           const notaFirmada = fileNota ? await subirNotaFirmada(ordenId, fileNota) : null;
-          const r = await OrdenesService.registrarEntregaTardia(ordenId, { fecha, receptor, notas, contratoSinFirma, notaFirmada });
+          const r = await OrdenesService.registrarEntregaTardia(ordenId, { fecha, receptor, notas, contratoSinFirma, anexoSinFirma, notaFirmada });
           return r;
         } catch (err) {
           console.error('[entrega-tardia]', err);

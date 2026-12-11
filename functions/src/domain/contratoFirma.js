@@ -60,6 +60,29 @@ function diasEntregadoSinFirma(c, now = new Date()) {
   return Math.max(0, dia(now) - dia(f));
 }
 
+// ── ANEXO de aumento entregado con la firma pendiente (2026-12-11) ────────
+// Brenda, SHEBANDOWAN (orden 2026120304, aumento GA20261202-01): la puerta de
+// arriba solo cubría el CONTRATO y el anexo de un aumento seguía con su
+// candado, así que al vendedor que entregaba en el cliente le quedaba la nota
+// en papel. Mismo trato: se entrega con la firma digital de quien recibe, la
+// GESTIÓN queda marcada (`entrega_sin_firma`, la estampa onOrdenWriteGestion) y
+// el vendedor recibe el recordatorio diario hasta que el anexo se firme.
+
+/** ¿Este aumento está saliendo (o salió) sin la firma del anexo? Para decidir la marca. */
+function anexoSaleSinFirma(g) {
+  const x = g || {};
+  return x.tipo === "aumento" && x.deleted !== true && !x.entrega_sin_firma
+    && x.cierre?.firma !== true
+    && x.aumento?.es_regularizacion !== true && x.aumento?.es_ajuste !== true;
+}
+
+// El estado se DERIVA igual que en el contrato: se apaga solo cuando entra la
+// firma (cierre.firma), o si la gestión se anula. Sin la marca no cuenta.
+function anexoEntregadoSinFirma(g) {
+  return !!(g && g.entrega_sin_firma) && g.tipo === "aumento" && g.deleted !== true
+    && g.cierre?.firma !== true && !["anulada", "cerrada"].includes(g.estado);
+}
+
 /** Cómo llamarlo en una frase ("tu demo fue aprobado"). */
 function nombreContrato(c) { return SIN_FIRMA[codigoTipo(c)]?.nombre || "contrato"; }
 
@@ -88,4 +111,5 @@ function requisitoFormalizacion(c) {
 
 module.exports = { SIN_FIRMA, codigoTipo, llevaFirma, esperandoFirma, nombreContrato, porQueSinFirma,
   entregadoSinFirma, fechaEntregaSinFirma, diasEntregadoSinFirma,
+  anexoSaleSinFirma, anexoEntregadoSinFirma,
   DIAS_DORMIDO_OC, formalizaConOC, esOCGobierno, requisitoFormalizacion };

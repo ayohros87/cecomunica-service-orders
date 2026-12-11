@@ -1,5 +1,39 @@
 # Changelog
 
+## [Entregar con la firma del anexo pendiente] — 2026-12-11
+
+> Pedido de Brenda (correo del 11-dic, SHEBANDOWAN — orden 2026120304, aumento
+> GA20261202-01 al contrato PROP20260731-01). La puerta "Entregar con la firma
+> del contrato pendiente" (11-nov; vendedores desde el 9-dic) solo cubría el
+> contrato: la hoja "Falta la firma del anexo" de un **aumento** no la ofrecía.
+>
+> - La hoja "Falta la firma del anexo" le ofrece a **recepción y al vendedor**
+>   "Entregar con la firma del anexo pendiente": la entrega de siempre, con la
+>   firma **digital** de quien recibe. El write declara la excepción
+>   (`entrega_anexo_sin_firma`, nombra la gestión) y las rules la aceptan solo
+>   a esos dos roles, solo al entregar y solo para esa gestión. El override de
+>   admin también deja la marca. También por "Registrar entrega tardía"
+>   (recepción, con la nota en papel).
+> - Saltar la firma del anexo **no salta la factura de la venta**: la hoja la
+>   revisa antes de abrir la entrega.
+> - **No firma el anexo.** `onOrdenWriteGestion` marca la gestión
+>   (`entrega_sin_firma`) y el Centro la muestra como **Entregado · firma del
+>   anexo pendiente**. Las líneas entran al contrato cuando el cliente firme.
+> - **Recordatorio diario al vendedor** (recordatorioOperativo, sección M) con
+>   cliente, aumento, fecha de entrega y días; se apaga solo al firmarse. El
+>   aviso de cada 5 días (sección J, "equipos apartados") salta estos casos.
+> - **Corregido de paso:** un anexo que se firmaba *después* de entregado
+>   (antes solo pasaba con el override de admin) dejaba sus líneas en
+>   `pendiente_entrega` para siempre. Ahora entran vigentes, con el tramo
+>   contado desde la fecha de la entrega.
+> - Un aumento ya entregado no se duerme a los 45 días (su enlace de firma
+>   sigue vivo), y el aviso a Facturación de "aumento entregado" dice que el
+>   anexo salió sin firmar.
+> - Verificado: `functions/test/entregaFirmaPendiente.test.js` (P4, P13–P18),
+>   `functions/test-emulator/rules-entrega-anexo-firma-pendiente.js` y
+>   `functions/test-emulator/rules.js` (ruleset completo, 30 equipos). No se
+>   probó en un navegador.
+
 ## [Renovación a la vista en el documento · entrega con la firma del contrato pendiente] — 2026-11-11
 
 > Dos pedidos de Brenda (correos del 2-nov).

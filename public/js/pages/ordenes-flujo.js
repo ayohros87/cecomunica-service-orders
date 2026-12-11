@@ -338,7 +338,8 @@ function abrirModalFirmaPendiente(orden, contrato, opts = {}) {
   // firma DIGITAL de quien recibe; la orden y el contrato quedan marcados y al
   // vendedor le llega un recordatorio diario hasta que entre la firma del
   // contrato (recordatorioOperativo, sección L). NO firma ni activa el
-  // contrato. Solo el contrato: el anexo de un aumento sigue con su candado.
+  // contrato. El anexo de un aumento tiene la misma puerta en su propia hoja
+  // desde 2026-12-11 (abrirModalFirmaAnexoPendiente).
   // El vendedor también (2026-12-09, Brenda): cuando él mismo entrega en el
   // cliente, la entrega queda firmada en la plataforma en el momento y no en
   // una nota de papel que se registraba semanas después. La entrega TARDÍA
@@ -579,9 +580,37 @@ async function anexoSinFirmarParaEntrega(orden) {
 
 function abrirModalFirmaAnexoPendiente(orden, gestion, opts = {}) {
   const seguir = _seguirEntrega(orden, opts);
-  const esAdmin = (APP.state.userRole || '') === (typeof ROLES !== 'undefined' ? ROLES.ADMIN : 'administrador');
+  const rolActual = APP.state.userRole || '';
+  const esAdmin = rolActual === (typeof ROLES !== 'undefined' ? ROLES.ADMIN : 'administrador');
   const clienteId = orden.cliente_id || gestion.cliente_id || '';
   const url = `../clientes/centro.html?id=${encodeURIComponent(clienteId)}&g=${encodeURIComponent(gestion.id || '')}`;
+  // Entrega con la firma del ANEXO pendiente (2026-12-11, pedido de Brenda,
+  // caso SHEBANDOWAN — orden 2026120304, aumento GA20261202-01): la puerta del
+  // contrato (arriba) no cubría el anexo de un aumento, y al vendedor que
+  // entrega en el cliente le quedaba otra vez la nota en papel. Mismo trato:
+  // recepción y el vendedor entregan dejando la firma DIGITAL de quien recibe;
+  // la orden lleva la marca (`entrega_anexo_sin_firma`, las rules la exigen),
+  // onOrdenWriteGestion marca la gestión y el vendedor recibe un recordatorio
+  // diario hasta que entre la firma (recordatorioOperativo, sección M). NO
+  // firma el anexo: sus líneas entran al contrato cuando el cliente firme.
+  const esRecepcion = rolActual === (typeof ROLES !== 'undefined' ? ROLES.RECEPCION : 'recepcion');
+  const esVendedor = rolActual === (typeof ROLES !== 'undefined' ? ROLES.VENDEDOR : 'vendedor');
+  const puedePendiente = esRecepcion || esVendedor;
+  const marca = {
+    gestion_id: gestion.id || '',
+    contrato_id: gestion.aumento?.contrato_id || orden.contrato?.contrato_id || '',
+  };
+  // Saltar este candado no salta el siguiente: antes de abrir la entrega se
+  // revisa la factura de la venta (puedeEntregar se cortó en esta hoja). Si
+  // falta, su hoja sigue por aquí mismo sin perder la marca del anexo.
+  const seguirConMarca = async (extra) => {
+    const sinFactura = await contratoSinFacturaParaEntrega(orden);
+    if (sinFactura) {
+      abrirModalFacturaPendiente(orden, sinFactura, { ...opts, continuar: (e2) => seguir({ ...extra, ...(e2 || {}) }) });
+      return;
+    }
+    seguir(extra);
+  };
   Modal.sheet({
     title: 'Falta la firma del anexo', icon: 'pen-line', size: 'md',
     html: `
@@ -596,14 +625,26 @@ function abrirModalFirmaAnexoPendiente(orden, gestion, opts = {}) {
         Desde el expediente del cliente se le puede <b>reenviar el enlace de firma
         digital</b> (firma desde su celular, en minutos) o <b>subir el anexo firmado</b>
         si ya firmó en papel. Apenas quede firmado, esta entrega sale sin más trámite.
-      </p>`,
+      </p>
+      ${!puedePendiente ? '' : opts.tardia ? `<p style="margin:8px 0 4px;font-size:13.5px;color:var(--fg-2,#374151);">
+        <b>¿El cliente ya se llevó los radios?</b> Puedes registrar la entrega con la firma del anexo
+        pendiente: indicas la fecha real y subes la <b>nota que firmó en papel</b>. El aumento queda marcado
+        como «entregado con la firma del anexo pendiente» y al vendedor le llega un recordatorio diario
+        hasta que el anexo firmado esté en la plataforma.</p>` : `<p style="margin:8px 0 4px;font-size:13.5px;color:var(--fg-2,#374151);">
+        <b>¿El cliente ya está recibiendo los radios?</b> Puedes entregar con la firma del anexo
+        pendiente: quien recibe deja su <b>firma digital de recibido</b>, el aumento queda marcado
+        como «entregado con la firma del anexo pendiente» y al vendedor le llega un recordatorio diario
+        hasta que el anexo firmado esté en la plataforma.</p>`}`,
     buttons: [
       ...(esAdmin ? [{ action: 'override', label: 'Entregar sin firma (admin)' }] : []),
+      ...(puedePendiente ? [{ action: 'pendiente', label: 'Entregar con la firma del anexo pendiente' }] : []),
       { action: 'cerrar', label: 'Cerrar' },
       ...(clienteId ? [{ action: 'ficha', label: 'Abrir el expediente y gestionar la firma', primary: true, icon: 'pen-line' }] : []),
     ],
     onAction: (a) => {
-      if (a === 'override') { setTimeout(() => seguir(), 0); return 'override'; }
+      // El override de admin también deja la marca (antes no dejaba rastro).
+      if (a === 'override') { setTimeout(() => seguirConMarca({ anexoSinFirma: { ...marca, via: 'admin' } }), 0); return 'override'; }
+      if (a === 'pendiente') { setTimeout(() => seguirConMarca({ anexoSinFirma: { ...marca, via: esVendedor ? 'vendedor' : 'recepcion' } }), 0); return 'pendiente'; }
       if (a === 'ficha') { location.href = url; return 'ficha'; }
       return null;
     },
@@ -1442,6 +1483,18 @@ window.copiarSeriales = function (ordenId) {
     if (_contratoSinFirma && _contratoSinFirma.via !== 'admin') {
       document.getElementById('modalEntrega')?.querySelector('.modal-entrega__alert')?.classList.add('hidden');
     }
+    // Lo mismo para el ANEXO de un aumento (ver abrirModalFirmaAnexoPendiente,
+    // 2026-12-11): la marca nombra la gestión y viaja en el write.
+    _anexoSinFirma = (opts.anexoSinFirma && opts.anexoSinFirma.gestion_id) ? opts.anexoSinFirma : null;
+    const avisoAF = document.getElementById('entregaAvisoAnexoSinFirma');
+    if (avisoAF) {
+      avisoAF.classList.toggle('hidden', !_anexoSinFirma);
+      const numA = document.getElementById('entregaAvisoAnexoSinFirmaNum');
+      if (numA) numA.textContent = _anexoSinFirma?.gestion_id || '';
+    }
+    if (_anexoSinFirma && _anexoSinFirma.via !== 'admin') {
+      document.getElementById('modalEntrega')?.querySelector('.modal-entrega__alert')?.classList.add('hidden');
+    }
 
     const orden = APP.state.orders.find(o => o.ordenId === ordenId) || {};
     _renderResumenEntrega(orden);
@@ -1491,6 +1544,7 @@ window.copiarSeriales = function (ordenId) {
     _tabletReset(true);
     _ordenId = null;
     _contratoSinFirma = null;
+    _anexoSinFirma = null;
     // Reset modo so the next open defaults to 'entrega' even if the
     // modal was last used for recepción.
     _modo = 'entrega';
@@ -1515,6 +1569,8 @@ window.copiarSeriales = function (ordenId) {
   // Marca de "entrega con la firma del contrato pendiente" del modal abierto
   // ({contrato_doc_id, contrato_id, via}) o null en una entrega normal.
   let _contratoSinFirma = null;
+  // Ídem para el anexo de un aumento: {gestion_id, contrato_id, via} o null.
+  let _anexoSinFirma = null;
   let _solTablet = null;    // id de la solicitud pendiente en firmas_tablet
   let _unsubTablet = null;
   let _firmaTablet = null;  // {url, nombre} cuando la tablet ya firmó
@@ -1901,6 +1957,23 @@ window.copiarSeriales = function (ordenId) {
           contrato_doc_id: _contratoSinFirma.contrato_doc_id,
           contrato_id: _contratoSinFirma.contrato_id || null,
           via: _contratoSinFirma.via || 'recepcion',
+          por_uid: user.uid,
+          por_email: user.email || null,
+          at: firebase.firestore.FieldValue.serverTimestamp(),
+        };
+      }
+      // Entrega con la firma del ANEXO pendiente (aumento): misma mecánica —
+      // las rules aceptan esta marca en lugar de cierre.firma y
+      // onOrdenWriteGestion la lleva a la gestión.
+      if (_anexoSinFirma) {
+        if (noRecibido && _anexoSinFirma.via !== 'admin') {
+          Toast.show('Con la firma del anexo pendiente, quien recibe firma digitalmente', 'bad');
+          return;
+        }
+        firestoreData.entrega_anexo_sin_firma = {
+          gestion_id: _anexoSinFirma.gestion_id,
+          contrato_id: _anexoSinFirma.contrato_id || null,
+          via: _anexoSinFirma.via || 'recepcion',
           por_uid: user.uid,
           por_email: user.email || null,
           at: firebase.firestore.FieldValue.serverTimestamp(),

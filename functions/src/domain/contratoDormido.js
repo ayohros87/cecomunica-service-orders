@@ -104,6 +104,11 @@ function anexoEsperaFirmaViva(g) {
     && x.dormido !== true
     && x.aumento?.es_regularizacion !== true
     && x.cierre?.firma !== true
+    // Ya entregado con la firma pendiente (2026-12-11): igual que el contrato
+    // entregado, deja de ser un trámite que se duerme — lo persigue el
+    // recordatorio diario al vendedor (recordatorioOperativo, sección M) y su
+    // enlace de firma tiene que seguir vivo.
+    && x.cierre?.entrega !== true
     && x.firma_pendiente_validacion !== true;
 }
 

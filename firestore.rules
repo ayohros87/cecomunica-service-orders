@@ -594,13 +594,23 @@ service cloud.firestore {
       // (onFirmaContrato) y la subida del PDF firmado. Reemplazo y demo no
       // llevan anexo — pasan de largo. Fail-open con vínculo roto y admin
       // exento por el OR de isAdmin() del allow, igual que sus hermanos.
+      //
+      // Entrega con la firma del ANEXO pendiente (2026-12-11, Brenda, caso
+      // SHEBANDOWAN GA20261202-01): la misma puerta que ya tenía el contrato
+      // (arriba), para recepción y el vendedor. El MISMO write que entrega
+      // declara la excepción con la gestión a la que aplica; no firma nada:
+      // onOrdenWriteGestion marca la gestión y el cron persigue al vendedor a
+      // diario. Va de ÚLTIMA para que la entrega normal corte antes.
       function anexoFirmadoParaEntregar() {
         let ge = resource.data.get("gestion", {});
         let gid = ge.get("id", "");
         return ge.get("tipo", "") != "aumento"
           || !(gid is string) || gid == ""
           || !exists(/databases/$(database)/documents/gestiones/$(gid))
-          || get(/databases/$(database)/documents/gestiones/$(gid)).data.get("cierre", {}).get("firma", false) == true;
+          || get(/databases/$(database)/documents/gestiones/$(gid)).data.get("cierre", {}).get("firma", false) == true
+          || (userRole() in ["recepcion", "vendedor"]
+              && request.resource.data.get("estado_reparacion", "") == "ENTREGADO AL CLIENTE"
+              && request.resource.data.get("entrega_anexo_sin_firma", {}).get("gestion_id", "") == gid);
       }
       // Entregar radios VENDIDOS exige la factura registrada (2026-09-03,
       // decisión de Zuleika): un contrato "Propio" vende los equipos, y la

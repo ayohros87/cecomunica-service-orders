@@ -8,11 +8,14 @@
 // Ahora recepción puede entregar dejando la firma digital de quien recibe. Eso
 // NO firma ni activa el contrato: lo marca (`entrega_sin_firma`), lo deja a la
 // vista como "Entregado · firma pendiente" y le manda al vendedor un
-// recordatorio DIARIO hasta que el contrato firmado esté en la plataforma. El
-// candado del ANEXO de un aumento no se toca.
+// recordatorio DIARIO hasta que el contrato firmado esté en la plataforma.
+//
+// El ANEXO de un aumento tiene la misma puerta desde 2026-12-11 (Brenda,
+// SHEBANDOWAN — orden 2026120304, aumento GA20261202-01): P4 y P13–P17.
 //
 // Las rules se prueban contra el emulador en
-// functions/test-emulator/rules-entrega-firma-pendiente.js.
+// functions/test-emulator/rules-entrega-firma-pendiente.js (contrato) y
+// functions/test-emulator/rules-entrega-anexo-firma-pendiente.js (anexo).
 //
 // Corre con `npm test` (node --test). Sin navegador ni red.
 const { test } = require("node:test");
@@ -123,13 +126,35 @@ test("P3 · la hoja del candado ofrece la entrega a recepción y al vendedor, y 
   assert.match(leer("public", "ordenes", "index.html"), /id="entregaAvisoContratoSinFirma" class="hidden"/);
 });
 
-test("P4 · el candado del ANEXO de un aumento no se tocó", () => {
+test("P4 · el ANEXO de un aumento tiene su propia puerta, con su propia marca", () => {
   const flujo = leer("public", "js", "pages", "ordenes-flujo.js");
   const anexo = flujo.slice(flujo.indexOf("function abrirModalFirmaAnexoPendiente"), flujo.indexOf("async function contratoSinFacturaParaEntrega"));
-  assert.ok(!/contratoSinFirma|'pendiente'/.test(anexo), "la hoja del anexo no ofrece la excepción");
+  // Recepción y el vendedor; la marca nombra la GESTIÓN, no el contrato.
+  assert.match(anexo, /const puedePendiente = esRecepcion \|\| esVendedor;/);
+  assert.match(anexo, /puedePendiente \? \[\{ action: 'pendiente', label: 'Entregar con la firma del anexo pendiente' \}\]/);
+  assert.match(anexo, /const marca = \{\s*gestion_id: gestion\.id \|\| '',/);
+  assert.match(anexo, /anexoSinFirma: \{ \.\.\.marca, via: esVendedor \? 'vendedor' : 'recepcion' \}/);
+  assert.match(anexo, /anexoSinFirma: \{ \.\.\.marca, via: 'admin' \}/, "el override de admin deja rastro");
+  assert.ok(!/contratoSinFirma/.test(anexo), "no se mezcla con la marca del contrato");
+  // Saltar la firma del anexo no salta la factura de la venta.
+  assert.match(anexo, /const sinFactura = await contratoSinFacturaParaEntrega\(orden\);/);
+  assert.match(anexo, /continuar: \(e2\) => seguir\(\{ \.\.\.extra, \.\.\.\(e2 \|\| \{\}\) \}\)/);
+  // La variante tardía (nota en papel) también se explica.
+  assert.match(anexo, /opts\.tardia \? `[\s\S]{0,200}¿El cliente ya se llevó los radios\?/);
+  // El write de la entrega lleva la marca, y por esta puerta la firma es digital.
+  assert.match(flujo, /firestoreData\.entrega_anexo_sin_firma = \{\s*gestion_id: _anexoSinFirma\.gestion_id/);
+  assert.match(flujo, /if \(noRecibido && _anexoSinFirma\.via !== 'admin'\)/);
+  const cerrar = flujo.slice(flujo.indexOf("window.cerrarModalEntrega"), flujo.indexOf("window.abrirModalRecepcion"));
+  assert.match(cerrar, /_anexoSinFirma = null;/);
+  assert.match(leer("public", "ordenes", "index.html"), /id="entregaAvisoAnexoSinFirma" class="hidden"/);
+  // Rules: recepción o vendedor, solo al ENTREGAR y solo para ESA gestión.
   const rules = leer("firestore.rules");
   const fn = rules.slice(rules.indexOf("function anexoFirmadoParaEntregar()"), rules.indexOf("function facturaVentaParaEntregar()"));
-  assert.ok(!/entrega_contrato_sin_firma/.test(fn), "rules: el anexo sigue exigiendo cierre.firma");
+  assert.match(fn, /userRole\(\) in \["recepcion", "vendedor"\]/);
+  assert.match(fn, /request\.resource\.data\.get\("estado_reparacion", ""\) == "ENTREGADO AL CLIENTE"/);
+  assert.match(fn, /request\.resource\.data\.get\("entrega_anexo_sin_firma", \{\}\)\.get\("gestion_id", ""\) == gid/);
+  assert.ok(!/entrega_contrato_sin_firma/.test(fn), "la marca del contrato no abre el candado del anexo");
+  assert.ok(fn.indexOf('get("firma", false) == true') < fn.indexOf("entrega_anexo_sin_firma"), "va de última");
 });
 
 test("P5 · rules: recepción o vendedor, solo al ENTREGAR y solo para ESE contrato", () => {
@@ -167,7 +192,7 @@ test("P8 · recordatorio DIARIO al vendedor, que se apaga solo", () => {
   const cron = leer("functions", "src", "triggers", "scheduled", "recordatorioOperativo.js");
   const i = cron.indexOf("── L) Entregado con la firma del contrato pendiente");
   assert.ok(i > 0, "la sección L está en el cron");
-  const bloque = cron.slice(i);
+  const bloque = cron.slice(i, cron.indexOf("── M) Aumento entregado con la firma del ANEXO pendiente"));
   assert.match(bloque, /\.where\("estado", "==", "aprobado"\)/);
   assert.match(bloque, /if \(!CF\.entregadoSinFirma\(c\)\) continue;/);
   // Diario: no hay contador ni "último aviso" que lo espacie o que limpiar.
@@ -326,4 +351,233 @@ test("P12 · los candados de la entrega siguen por donde diga quien los llamó",
   assert.match(fn, /contratoSinFirma\?\.contrato_doc_id \? \{ entrega_contrato_sin_firma: \{\s*contrato_doc_id: contratoSinFirma\.contrato_doc_id/);
   assert.match(fn, /nota_firmada_url: notaFirmada\.url/);
   assert.match(fn, /estado_reparacion: 'ENTREGADO AL CLIENTE'/);
+});
+
+// ── Entrega con la firma del ANEXO pendiente (2026-12-11) ───────────────────
+// Brenda, SHEBANDOWAN (orden 2026120304, aumento GA20261202-01 al contrato
+// PROP20260731-01): la puerta solo cubría el contrato. Ahora el anexo de un
+// aumento tiene la suya; la marca vive en la GESTIÓN.
+const ENTREGA_A = new Date("2026-12-11T11:40:00-05:00");
+const AUMENTO = { id: "GA20261202-01", tipo: "aumento", estado: "pendiente_firma", cliente_id: "cli1",
+  cliente_nombre: "SHEBANDOWAN", responsable_email: "ventas@c.com",
+  aumento: { contrato_id: "PROP20260731-01", contrato_doc_id: "cP", duracion_meses: 12,
+    lineas: [{ cantidad: 2, modelo: "PNC360S-R", precio: 22 }] },
+  cierre: { aprobacion: true, asignacion: true } };
+const MARCA_A = { orden_id: "2026120304", fecha_entrega: ENTREGA_A, via: "vendedor", por_email: "ventas@c.com" };
+const AUMENTO_ENTREGADO = { ...AUMENTO, cierre: { ...AUMENTO.cierre, programacion: true, entrega: true }, entrega_sin_firma: MARCA_A };
+
+test("P13 · anexo: la marca se decide mirando la gestión y el estado se deriva", () => {
+  const F = front();
+  // ¿Sale sin firma? (para estampar la marca, una sola vez)
+  assert.equal(back.anexoSaleSinFirma(AUMENTO), true);
+  assert.equal(back.anexoSaleSinFirma({ ...AUMENTO, cierre: { firma: true } }), false, "anexo firmado: entrega normal");
+  assert.equal(back.anexoSaleSinFirma(AUMENTO_ENTREGADO), false, "ya está marcada");
+  assert.equal(back.anexoSaleSinFirma({ ...AUMENTO, tipo: "reemplazo" }), false, "solo aumentos");
+  assert.equal(back.anexoSaleSinFirma({ ...AUMENTO, aumento: { es_regularizacion: true } }), false);
+  assert.equal(back.anexoSaleSinFirma({ ...AUMENTO, aumento: { es_ajuste: true } }), false);
+  assert.equal(back.anexoSaleSinFirma(null), false);
+  // Entregado con la firma pendiente: igual en la pantalla y en el cron.
+  for (const es of [F.anexoEntregadoSinFirma.bind(F), back.anexoEntregadoSinFirma]) {
+    assert.equal(es(AUMENTO_ENTREGADO), true);
+    assert.equal(es({ ...AUMENTO_ENTREGADO, cierre: { ...AUMENTO_ENTREGADO.cierre, firma: true } }), false, "entró la firma");
+    assert.equal(es({ ...AUMENTO_ENTREGADO, estado: "anulada" }), false);
+    assert.equal(es({ ...AUMENTO_ENTREGADO, estado: "cerrada" }), false);
+    assert.equal(es({ ...AUMENTO_ENTREGADO, deleted: true }), false);
+    assert.equal(es({ ...AUMENTO, cierre: { entrega: true } }), false, "sin marca (histórico) no cuenta");
+    assert.equal(es(AUMENTO), false, "sin entregar");
+    assert.equal(es(null), false);
+  }
+  // Los días salen de la misma cuenta que el contrato.
+  assert.equal(back.diasEntregadoSinFirma(AUMENTO_ENTREGADO, new Date("2026-12-12T07:15:00-05:00")), 1);
+  assert.equal(F.diasEntregadoSinFirma(AUMENTO_ENTREGADO, new Date("2026-12-14T07:15:00-05:00")), 3);
+});
+
+test("P14 · anexo: la entrega marca la gestión (también la dividida) sin firmar nada", () => {
+  const src = leer("functions", "src", "triggers", "gestiones", "onOrdenWriteGestion.js");
+  assert.match(src, /if \(!CF\.anexoSaleSinFirma\(g\)\) return null;/);
+  assert.match(src, /const d = after\.entrega_anexo_sin_firma \|\| \{\};/);
+  // Entrega completa: va en el mismo patch que cierre.entrega.
+  assert.match(src, /const marcaSF = marcaAnexoSinFirma\(g, ordenId, after\);\s*if \(marcaSF\) \{\s*patch\.entrega_sin_firma = marcaSF;/);
+  // Orden dividida: con la primera hermana, no con la última.
+  const i = src.indexOf("if (pendientes.length) {", src.indexOf("const entregadaAhora"));
+  assert.match(src.slice(i, i + 700), /await gRef\.set\(\{ entrega_sin_firma: m \}, \{ merge: true \}\);/);
+  // No firma: cierre.firma no se toca desde la entrega.
+  const bloque = src.slice(src.indexOf("function marcaAnexoSinFirma"), src.indexOf("const textoMarcaAnexo"));
+  assert.ok(!/firma:\s*true/.test(bloque));
+  // Facturación se entera de que el anexo salió sin firmar.
+  const ea = leer("functions", "src", "lib", "entregaAumento.js");
+  assert.match(ea, /const sinFirma = g\.cierre\?\.firma !== true;/);
+  assert.match(ea, /<b>Anexo sin firmar:<\/b>/);
+});
+
+test("P15 · anexo firmado DESPUÉS de entregado: las líneas entran vigentes desde la entrega", () => {
+  const src = leer("functions", "src", "triggers", "gestiones", "onGestionWrite.js");
+  assert.match(src, /const yaEntregado = !esReg && gA\.cierre\?\.entrega === true && mesesTramo > 0;/);
+  assert.match(src, /const inicioEnt = yaEntregado \? \(CF\.fechaEntregaSinFirma\(gA\) \|\| hoy\) : null;/);
+  assert.match(src, /: yaEntregado \? \{\s*fecha_inicio: admin\.firestore\.Timestamp\.fromDate\(inicioEnt\),\s*duracion_meses: mesesTramo,\s*fecha_vencimiento: admin\.firestore\.Timestamp\.fromDate\(fvEnt\),\s*estado: "vigente"/);
+  // La fecha es la de la entrega (también la real de una entrega tardía).
+  assert.equal(back.fechaEntregaSinFirma(AUMENTO_ENTREGADO).getTime(), ENTREGA_A.getTime());
+});
+
+test("P16 · anexo: recordatorio DIARIO al vendedor; el de cada 5 días lo deja pasar; no se duerme", () => {
+  const cron = leer("functions", "src", "triggers", "scheduled", "recordatorioOperativo.js");
+  const i = cron.indexOf("── M) Aumento entregado con la firma del ANEXO pendiente");
+  assert.ok(i > 0, "la sección M está en el cron");
+  const m = cron.slice(i);
+  assert.match(m, /collection\("gestiones"\)\s*\.where\("estado", "==", "pendiente_firma"\)/);
+  assert.match(m, /if \(!CF\.anexoEntregadoSinFirma\(g\)\) continue;/);
+  assert.ok(!/recordatorio_at|\.update\(/.test(m), "diario: sin contadores");
+  assert.match(m, /G\.isEmail\(g\.responsable_email\)/);
+  assert.match(m, /if \(!to\) to = await G\.vendedorEmailDeCliente\(g\.cliente_id\);/);
+  assert.match(m, /`Anexo sin firmar: equipos entregados \$\{hace \|\| "al cliente"\} — \$\{g\.cliente_nombre \|\| "Cliente"\} \(\$\{d\.id\}\)`/);
+  assert.match(m, /seccion: "anexo_entregado_sin_firma"/);
+  // La sección J (cada 5 días, "equipos apartados") salta lo ya entregado.
+  const j = cron.slice(cron.indexOf("── J) Aumentos esperando la firma del anexo"), cron.indexOf("── K)"));
+  assert.match(j, /anexoEntregadoSinFirma\(g\)\) continue;/);
+  // Y el cron de los 45 días no lo duerme: su enlace de firma tiene que seguir vivo.
+  const D = require("../src/domain/contratoDormido");
+  const aprobado = { ...AUMENTO, aprobacion: { at: new Date("2026-10-01T10:00:00-05:00") } };
+  assert.equal(D.anexoEsperaFirmaViva(aprobado), true);
+  assert.equal(D.anexoEsperaFirmaViva({ ...aprobado, cierre: { entrega: true }, entrega_sin_firma: MARCA_A }), false);
+});
+
+test("P17 · anexo: la entrega tardía lleva la marca y el Centro lo deja a la vista", async () => {
+  const marca = { anexoSinFirma: { gestion_id: "GA20261202-01", contrato_id: "PROP20260731-01", via: "recepcion" } };
+  const { ctx, llamadas } = montarTardia({ candado: marca });
+  await ctx.window.abrirEntregaTardia("2026091403");
+  await new Promise((r) => setTimeout(r, 10));
+  const hoja = llamadas.sheet[0];
+  assert.match(hoja.html, /Entrega con la firma del anexo pendiente\./);
+  assert.match(hoja.html, /GA20261202-01/);
+  assert.ok(!/firma del contrato pendiente/.test(hoja.html));
+  const aviso = { textContent: "", style: {} };
+  await hoja.onAction("registrar", campos({
+    "#etAviso": aviso, "#etFecha": { value: "2026-12-05" }, "#etReceptor": { value: "Hotel" },
+    "#etNotas": { value: "El vendedor los dejó en el hotel el 5 de diciembre" }, "#etNota": { files: [] },
+  }));
+  assert.equal(llamadas.registrar[0].anexoSinFirma.gestion_id, "GA20261202-01");
+  assert.equal(llamadas.registrar[0].contratoSinFirma, null);
+  const svc = leer("public", "js", "services", "ordenesService.js");
+  const i = svc.indexOf("async registrarEntregaTardia(");
+  const fn = svc.slice(i, svc.indexOf("return { movidos, omitidos };", i));
+  assert.match(fn, /anexoSinFirma\?\.gestion_id \? \{ entrega_anexo_sin_firma: \{\s*gestion_id: anexoSinFirma\.gestion_id/);
+  // Centro: el chip de la fila y la señal del expediente.
+  const cg = leer("public", "js", "pages", "centro-gestiones.js");
+  assert.match(cg, /window\.ContratoFirma\?\.anexoEntregadoSinFirma\(g\) \? 'Entregado · firma del anexo pendiente'/);
+  assert.match(cg, /<b>Entregado con la firma del anexo pendiente\.<\/b>/);
+  assert.ok(cg.indexOf("} else if (window.ContratoFirma?.anexoEntregadoSinFirma(g)) {") < cg.indexOf("<b>Esperando la firma del cliente.</b> Imprime el anexo"));
+  // …y pintado de verdad, con el Centro montado.
+  const C = montarCentro();
+  C.gestiones = [{ ...AUMENTO_ENTREGADO }];
+  const html = C._detalleGestion(C.gestiones[0]);
+  assert.match(html, /Entregado con la firma del anexo pendiente\./);
+  assert.match(html, /2026120304/);
+  assert.ok(!/Esperando la firma del cliente\./.test(html));
+  // Sin entregar sigue diciendo lo de siempre; firmado, ninguna de las dos.
+  assert.match(C._detalleGestion({ ...AUMENTO }), /Esperando la firma del cliente\./);
+  assert.ok(!/firma del anexo pendiente/.test(C._detalleGestion({ ...AUMENTO_ENTREGADO, estado: "en_proceso", cierre: { ...AUMENTO_ENTREGADO.cierre, firma: true } })));
+});
+
+// La hoja del candado del anexo, EJECUTADA: se monta el trozo real de
+// ordenes-flujo.js (el helper de seguir, la hoja del anexo y la de la factura).
+function montarHojaAnexo({ rol, contrato = { tipo_contrato: "Alquiler", codigo_tipo: "ALQ" } }) {
+  const flujo = leer("public", "js", "pages", "ordenes-flujo.js");
+  const trozo = (a, b) => flujo.slice(flujo.indexOf(a), flujo.indexOf(b));
+  const hojas = [];
+  const abiertas = [];
+  const ctx = {
+    console, setTimeout, encodeURIComponent, Promise,
+    APP: { state: { userRole: rol } },
+    ROLES: { ADMIN: "administrador", RECEPCION: "recepcion", VENDEDOR: "vendedor" },
+    escapeHtml: (x) => String(x),
+    canRole: () => true,
+    esOrdenProgramacion: () => true,
+    location: { href: "" },
+    Modal: { sheet: (cfg) => { hojas.push(cfg); } },
+    abrirModalEntrega: (id, extra) => { abiertas.push({ id, extra }); },
+    firebase: { firestore: () => ({ collection: () => ({ doc: () => ({
+      get: async () => ({ exists: true, data: () => contrato, metadata: { fromCache: false } }) }) }) }) },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(
+    trozo("function _seguirEntrega(orden, opts)", "function abrirModalFirmaPendiente(")
+    + trozo("function abrirModalFirmaAnexoPendiente(", "// Los cuatro candados que se corren ANTES")
+    + "\nthis.abrir = abrirModalFirmaAnexoPendiente;", ctx);
+  return { ctx, hojas, abiertas };
+}
+const ORDEN_A = { ordenId: "2026120304", cliente_id: "cli1", tipo_de_servicio: "PROGRAMACIÓN",
+  contrato: { aplica: true, contrato_doc_id: "cP", contrato_id: "PROP20260731-01" },
+  gestion: { id: "GA20261202-01", tipo: "aumento" } };
+const tick = () => new Promise((r) => setTimeout(r, 10));
+
+test("P18 · anexo: la hoja, ejecutada — quién ve la puerta y qué marca lleva la entrega", async () => {
+  // Recepción: ve el botón y la entrega sale con la marca de la gestión.
+  let m = montarHojaAnexo({ rol: "recepcion" });
+  m.ctx.abrir(ORDEN_A, AUMENTO);
+  let hoja = m.hojas[0];
+  assert.equal(hoja.title, "Falta la firma del anexo");
+  assert.deepEqual(Array.from(hoja.buttons, (b) => b.action), ["pendiente", "cerrar", "ficha"]);
+  assert.match(hoja.html, /¿El cliente ya está recibiendo los radios\?/);
+  assert.equal(hoja.onAction("pendiente"), "pendiente");
+  await tick();
+  assert.equal(m.abiertas.length, 1);
+  assert.equal(m.abiertas[0].id, "2026120304");
+  assert.deepEqual({ ...m.abiertas[0].extra.anexoSinFirma },
+    { gestion_id: "GA20261202-01", contrato_id: "PROP20260731-01", via: "recepcion" });
+
+  // Vendedor: lo mismo, y la marca dice que fue él.
+  m = montarHojaAnexo({ rol: "vendedor" });
+  m.ctx.abrir(ORDEN_A, AUMENTO);
+  m.hojas[0].onAction("pendiente");
+  await tick();
+  assert.equal(m.abiertas[0].extra.anexoSinFirma.via, "vendedor");
+
+  // Técnico: el candado de siempre, sin puerta.
+  m = montarHojaAnexo({ rol: "tecnico" });
+  m.ctx.abrir(ORDEN_A, AUMENTO);
+  assert.deepEqual(Array.from(m.hojas[0].buttons, (b) => b.action), ["cerrar", "ficha"]);
+  assert.ok(!/firma del anexo\s+pendiente:/.test(m.hojas[0].html));
+
+  // Admin: su override de siempre, ahora con rastro.
+  m = montarHojaAnexo({ rol: "administrador" });
+  m.ctx.abrir(ORDEN_A, AUMENTO);
+  assert.deepEqual(Array.from(m.hojas[0].buttons, (b) => b.action), ["override", "cerrar", "ficha"]);
+  m.hojas[0].onAction("override");
+  await tick();
+  assert.equal(m.abiertas[0].extra.anexoSinFirma.via, "admin");
+
+  // Venta sin facturar: saltar el anexo NO salta la factura. Se abre su hoja
+  // y, si administración la salta también, la marca del anexo sigue viajando.
+  m = montarHojaAnexo({ rol: "administrador", contrato: { tipo_contrato: "Propio", codigo_tipo: "PROP" } });
+  m.ctx.abrir(ORDEN_A, AUMENTO);
+  m.hojas[0].onAction("override");
+  await tick();
+  assert.equal(m.abiertas.length, 0, "la entrega no se abre con la factura pendiente");
+  assert.equal(m.hojas[1].title, "Falta la factura de la venta");
+  m.hojas[1].onAction("override");
+  await tick();
+  assert.equal(m.abiertas[0].extra.anexoSinFirma.gestion_id, "GA20261202-01");
+  // Recepción con la venta sin facturar: no hay forma de saltarla.
+  m = montarHojaAnexo({ rol: "recepcion", contrato: { tipo_contrato: "Propio", codigo_tipo: "PROP" } });
+  m.ctx.abrir(ORDEN_A, AUMENTO);
+  m.hojas[0].onAction("pendiente");
+  await tick();
+  assert.equal(m.abiertas.length, 0);
+  assert.ok(!Array.from(m.hojas[1].buttons, (b) => b.action).includes("override"));
+  // Con la factura ya registrada, pasa directo.
+  m = montarHojaAnexo({ rol: "recepcion", contrato: { tipo_contrato: "Propio", codigo_tipo: "PROP", factura_venta: { numero: "001-0000011598" } } });
+  m.ctx.abrir(ORDEN_A, AUMENTO);
+  m.hojas[0].onAction("pendiente");
+  await tick();
+  assert.equal(m.abiertas.length, 1);
+
+  // Entrega tardía: sigue por la hoja de quien llamó, con la marca.
+  m = montarHojaAnexo({ rol: "recepcion" });
+  const seguidas = [];
+  m.ctx.abrir(ORDEN_A, AUMENTO, { tardia: true, continuar: (extra) => seguidas.push(extra) });
+  assert.match(m.hojas[0].html, /¿El cliente ya se llevó los radios\?/);
+  m.hojas[0].onAction("pendiente");
+  await tick();
+  assert.equal(m.abiertas.length, 0, "no abre el modal de la entrega de hoy");
+  assert.equal(seguidas[0].anexoSinFirma.via, "recepcion");
 });

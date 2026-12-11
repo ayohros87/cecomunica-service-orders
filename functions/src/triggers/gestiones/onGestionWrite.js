@@ -27,6 +27,7 @@ const EA = require("../../lib/entregaAumento");
 const RC = require("../../domain/regularizacionCuentas");
 const RD = require("../../lib/reposicionDano");
 const ASF = require("../../lib/anexoSinFirmar");
+const CF = require("../../domain/contratoFirma");
 
 // Condiciones de cierre por tipo. Reemplazo/demo: las 4 del correo de Zuleika.
 // Baja (Ola 3): aprobación → derivación (fin de facturación aplicado y
@@ -1438,6 +1439,16 @@ module.exports = onDocumentWritten(
           const hoy = new Date();
           const fvReg = new Date(hoy.getTime());
           fvReg.setMonth(fvReg.getMonth() + (Number(a.duracion_meses || 0) || 0));
+          // El anexo se firma DESPUÉS de entregado (2026-12-11, entrega con la
+          // firma del anexo pendiente — antes solo el override de admin): la
+          // entrega ya pasó y no encontró líneas donde estampar el tramo, así
+          // que entran VIGENTES y contadas desde la fecha en que salieron los
+          // radios. Sin esto se quedaban en `pendiente_entrega` para siempre.
+          const mesesTramo = Number(a.duracion_meses || 0) || 0;
+          const yaEntregado = !esReg && gA.cierre?.entrega === true && mesesTramo > 0;
+          const inicioEnt = yaEntregado ? (CF.fechaEntregaSinFirma(gA) || hoy) : null;
+          const fvEnt = yaEntregado ? new Date(inicioEnt.getTime()) : null;
+          if (fvEnt) fvEnt.setMonth(fvEnt.getMonth() + mesesTramo);
           const cRef = db.collection("contratos").doc(a.contrato_doc_id);
           await db.runTransaction(async (tx) => {
             const cSnap = await tx.get(cRef);
@@ -1461,6 +1472,13 @@ module.exports = onDocumentWritten(
                       duracion_meses: Number(a.duracion_meses || 0) || null,
                       fecha_vencimiento: admin.firestore.Timestamp.fromDate(fvReg),
                       estado: "vigente", // el equipo ya está entregado
+                      enmienda_id: gid,
+                    }
+                  : yaEntregado ? {
+                      fecha_inicio: admin.firestore.Timestamp.fromDate(inicioEnt),
+                      duracion_meses: mesesTramo,
+                      fecha_vencimiento: admin.firestore.Timestamp.fromDate(fvEnt),
+                      estado: "vigente", // salió con la firma del anexo pendiente
                       enmienda_id: gid,
                     }
                   : {
@@ -1773,7 +1791,7 @@ module.exports = onDocumentWritten(
               ...(osYaSalio ? { estado: "en_proceso" } : {}),
             }, { merge: true });
             await G.registrarEvento(gid, "derivacion",
-              `Anexo aplicado (${aut.corto}): ${(a.lineas || []).length} línea(s) agregada(s) al contrato ${a.contrato_id || a.contrato_doc_id} con vigencia propia (${a.duracion_meses || "?"} meses desde la entrega).${osYaSalio ? ` La OS ${gA.ordenes.programacion_id} ya estaba en curso — la entrega queda libre.` : ""}`);
+              `Anexo aplicado (${aut.corto}): ${(a.lineas || []).length} línea(s) agregada(s) al contrato ${a.contrato_id || a.contrato_doc_id} con vigencia propia (${a.duracion_meses || "?"} meses desde la entrega).${gA.cierre?.entrega === true ? " Los equipos ya estaban entregados: el tramo corre desde la fecha de esa entrega." : osYaSalio ? ` La OS ${gA.ordenes.programacion_id} ya estaba en curso — la entrega queda libre.` : ""}`);
             logger.info("[onGestionWrite] aumento aplicado al contrato", { gid, contrato: a.contrato_doc_id, osYaSalio });
           }
         }

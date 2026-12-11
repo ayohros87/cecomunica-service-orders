@@ -24,6 +24,11 @@ async function efectosEntregaAumento(gid, g, ordenId) {
   // no se toca: cada tramo vence por su lado (decisión §8.3).
   const a = g.aumento || {};
   const meses = Number(a.duracion_meses || 0);
+  // Entregado con la firma del anexo PENDIENTE (2026-12-11): las líneas todavía
+  // no están en el contrato (B3 de onGestionWrite las aplica al firmarse), así
+  // que aquí no hay nada que estampar — B3 les pone el tramo contado desde ESTA
+  // entrega cuando llegue la firma. Facturación se entera igual, con la nota.
+  const sinFirma = g.cierre?.firma !== true;
   if (a.contrato_doc_id && meses > 0) {
     try {
       const cRef = db.collection("contratos").doc(a.contrato_doc_id);
@@ -49,7 +54,7 @@ async function efectosEntregaAumento(gid, g, ordenId) {
         if (tocadas) tx.set(cRef, { equipos }, { merge: true });
       });
       await G.registrarEvento(gid, "entrega",
-        `Entrega registrada desde la OS ${ordenId}. El tramo del aumento arranca hoy: ${meses} meses de vigencia propia en el contrato ${a.contrato_id || a.contrato_doc_id}.`);
+        `Entrega registrada desde la OS ${ordenId}. El tramo del aumento arranca hoy: ${meses} meses de vigencia propia en el contrato ${a.contrato_id || a.contrato_doc_id}.${sinFirma ? " El anexo aún no está firmado: las líneas entran al contrato cuando se firme, con el tramo contado desde esta entrega." : ""}`);
       // Aviso de facturación (2026-09-02): el aumento se factura desde
       // la ENTREGA — este es el momento efectivo, no la firma.
       await G.avisoFacturacion({
@@ -59,13 +64,16 @@ async function efectosEntregaAumento(gid, g, ordenId) {
             La OS <b>${G.escapeHtml(ordenId)}</b> entregó los equipos del anexo
             <b>${G.escapeHtml(gid)}</b> al contrato <b>${G.escapeHtml(a.contrato_id || "")}</b> de
             <b>${G.escapeHtml(g.cliente_nombre || "—")}</b>. El tramo (${meses} meses) arrancó hoy.</p>
+          ${sinFirma ? `<p style="margin:0 0 12px;font:14px/1.5 Arial,sans-serif;color:#92400e;">
+            <b>Anexo sin firmar:</b> los equipos se entregaron con la firma del anexo pendiente. Las líneas
+            entran al contrato cuando el cliente firme; el tramo corre desde esta entrega.</p>` : ""}
           ${G.detalleAumentoHtml(a)}
           ${(a.seriales_asignados || []).length ? `<p style="margin:8px 0 0;font:14px Arial,sans-serif;">Seriales entregados:
             ${a.seriales_asignados.map(s => `<code>${G.escapeHtml(s.serial || "")}</code>`).join(", ")}</p>` : ""}`,
         cliente_id: g.cliente_id, cliente_nombre: g.cliente_nombre || "",
         responsable_uid: g.responsable_uid || null, responsable_email: g.responsable_email || null,
         ctaUrl: G.urlGestion(g, gid), ctaLabel: "Ver el expediente",
-        meta: { gestion_id: gid, paso: "facturacion_aumento_entrega", orden: ordenId },
+        meta: { gestion_id: gid, paso: "facturacion_aumento_entrega", orden: ordenId, ...(sinFirma ? { anexo_sin_firma: true } : {}) },
         aviso: {
           tipo: "aumento_entregado", origen_col: "gestiones", origen_id: gid, gestion_id: gid, orden_id: ordenId,
           contrato_id: a.contrato_id || null, contrato_doc_id: a.contrato_doc_id || null,

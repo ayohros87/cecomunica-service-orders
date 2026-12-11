@@ -570,6 +570,8 @@ Object.assign(window.Centro, {
             g.estado === 'pendiente_firma' && g.tipo === 'aumento' && g.aumento?.es_regularizacion
               ? 'Por aplicar (sin firma)'
               : GestionesService.dormida(g) ? `Dormido · ${window.AnexoDormido?.resumen(g) || `${g.dormido_dias || ContratoFirma.DIAS_DORMIDO}+ días sin firma`}`
+              // Entregado con la firma del anexo pendiente (2026-12-11).
+              : window.ContratoFirma?.anexoEntregadoSinFirma(g) ? 'Entregado · firma del anexo pendiente'
               : GestionesService.estadoLabel(g.estado))}</span>
           ${this._masFila(g.id, this._accionesGestion(g), g.id)}
           <span class="arr">${abierta ? '▾' : '›'}</span>
@@ -1026,6 +1028,18 @@ Object.assign(window.Centro, {
            <span><b>Dormido:</b> pasaron ${this.esc(String(g.dormido_dias || ContratoFirma.DIAS_DORMIDO))} días aprobado sin la firma del cliente;
              la solicitud y el enlace caducaron. No cuenta como trámite de la cuenta. <b>Reactivar</b> genera un enlace nuevo.
              ${this._plazoDormidoHtml(g)}</span></div>`;
+    } else if (window.ContratoFirma?.anexoEntregadoSinFirma(g)) {
+      // Entregado con la firma del anexo pendiente (2026-12-11, Brenda,
+      // SHEBANDOWAN): los radios ya salieron; lo que queda es del vendedor.
+      const m = g.entrega_sin_firma || {};
+      const dSF = ContratoFirma.diasEntregadoSinFirma(g);
+      const fSF = m.fecha_entrega || m.at;
+      aprobacion = `<div class="cg-senal warn" style="margin:10px 0 0;">
+           <span><b>Entregado con la firma del anexo pendiente.</b> Los equipos ya salieron${fSF ? ` el ${this.esc(this._fmtFecha(fSF))}` : ''}${dSF ? ` (hace ${dSF} día${dSF === 1 ? '' : 's'})` : ''}${m.orden_id ? `, orden <span class="cg-mono">${this.esc(m.orden_id)}</span>` : ''}.
+             Quien recibió dejó su constancia en la orden, pero <b>eso no firma el anexo</b>: reenvía el enlace de firma
+             o sube el anexo firmado. Las líneas entran al contrato cuando se firme, con el tramo contado desde la entrega.
+             El vendedor recibe un recordatorio diario hasta entonces.</span>
+           </div>`;
     } else if (g.estado === 'pendiente_firma' && g.tipo === 'aumento') {
       aprobacion = `<div class="cg-senal info" style="margin:10px 0 0;">
            <span><b>Esperando la firma del cliente.</b> Imprime el anexo (deja explícito el período propio

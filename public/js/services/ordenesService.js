@@ -758,13 +758,16 @@ const OrdenesService = {
    * recepción en este write y onOrdenEntregada la lleva al contrato. Va
    * también en el pool-primero: sin ella las rules rechazarían la orden con
    * los radios ya movidos. `notaFirmada` es la nota en papel ya subida.
+   * `anexoSinFirma` (2026-12-11) es lo mismo para el anexo de un aumento: la
+   * marca nombra la gestión y onOrdenWriteGestion la lleva al expediente.
    *
    * @param {string} ordenId
    * @param {{fecha:Date, receptor?:string, notas?:string,
    *   contratoSinFirma?:{contrato_doc_id:string, contrato_id?:string, via?:string}|null,
+   *   anexoSinFirma?:{gestion_id:string, contrato_id?:string, via?:string}|null,
    *   notaFirmada?:{url:string, path:string}|null}} payload
    */
-  async registrarEntregaTardia(ordenId, { fecha, receptor = '', notas = '', contratoSinFirma = null, notaFirmada = null }) {
+  async registrarEntregaTardia(ordenId, { fecha, receptor = '', notas = '', contratoSinFirma = null, anexoSinFirma = null, notaFirmada = null }) {
     if (!(fecha instanceof Date) || Number.isNaN(fecha.getTime())) throw new Error('Indica la fecha real de la entrega.');
     if (fecha.getTime() > Date.now() + 60_000) throw new Error('La fecha de entrega no puede ser futura.');
     const db = firebase.firestore();
@@ -842,6 +845,12 @@ const OrdenesService = {
         contrato_doc_id: contratoSinFirma.contrato_doc_id,
         contrato_id: contratoSinFirma.contrato_id || null,
         via: contratoSinFirma.via || 'recepcion',
+        por_uid: user?.uid || '', por_email: user?.email || null, at: hoy,
+      } } : {}),
+      ...(anexoSinFirma?.gestion_id ? { entrega_anexo_sin_firma: {
+        gestion_id: anexoSinFirma.gestion_id,
+        contrato_id: anexoSinFirma.contrato_id || null,
+        via: anexoSinFirma.via || 'recepcion',
         por_uid: user?.uid || '', por_email: user?.email || null, at: hoy,
       } } : {}),
       ...(notaFirmada?.url ? {

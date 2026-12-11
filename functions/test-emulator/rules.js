@@ -567,6 +567,44 @@ async function main() {
   await assertSucceeds(as("administrador").doc("ordenes_de_servicio/oAumSinFirmaAdm").set(ENTREGADO, { merge: true }));
   ok("anexo: admin exento (override de casos excepcionales)");
 
+  // Entrega con la firma del ANEXO pendiente (2026-12-11, Brenda, SHEBANDOWAN
+  // GA20261202-01): la misma puerta del contrato, para el aumento. Aqui se
+  // prueba contra el ruleset COMPLETO que la escritura legitima termina de
+  // evaluarse con una orden de tamano real; las denegaciones van aisladas en
+  // rules-entrega-anexo-firma-pendiente.js.
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const equipos = Array.from({ length: 30 }, (_, i) => ({ id: "e" + i, numero_de_serie: "A" + i, modelo: "PNC360S-R" }));
+    const base = { estado_reparacion: "COMPLETADO (EN OFICINA)", tipo_de_servicio: "PROGRAMACIÓN",
+      qc_requerido: true, qc: { resultado: "aprobado", equipos_n: 30 }, equipos,
+      contrato: { aplica: true, contrato_doc_id: "cMarcoActivo" }, gestion: { id: "gAumSinFirma", tipo: "aumento" } };
+    await db.doc("ordenes_de_servicio/oAumPendRecep").set(base);
+    await db.doc("ordenes_de_servicio/oAumPendVend").set(base);
+    await db.doc("ordenes_de_servicio/oAumPendTardia").set(base);
+  });
+  const marcaAnexo = (via) => ({ gestion_id: "gAumSinFirma", contrato_id: "ALQ-9", via, por_uid: via, por_email: via + "@c.com", at: new Date() });
+  await assertSucceeds(as("recepcion").doc("ordenes_de_servicio/oAumPendRecep").set({
+    estado_reparacion: "ENTREGADO AL CLIENTE", receptor_nombre: "Ana Perez", firma_url: "https://x/f.png",
+    entrega_anexo_sin_firma: marcaAnexo("recepcion"),
+  }, { merge: true }));
+  ok("anexo pendiente: recepcion entrega (30 equipos) declarando la excepcion para ESA gestion");
+  await assertSucceeds(as("vendedor").doc("ordenes_de_servicio/oAumPendVend").set({
+    estado_reparacion: "ENTREGADO AL CLIENTE", receptor_nombre: "Ana Perez", firma_url: "https://x/f.png",
+    receptor_cedula: "8-123-456",
+    entrega_anexo_sin_firma: marcaAnexo("vendedor"),
+  }, { merge: true }));
+  ok("anexo pendiente: el vendedor entrega (30 equipos) declarando la excepcion para ESA gestion");
+  await assertSucceeds(as("recepcion").doc("ordenes_de_servicio/oAumPendTardia").set({
+    estado_reparacion: "ENTREGADO AL CLIENTE", fecha_entrega: new Date("2026-12-05T17:00:00Z"),
+    no_recibido: true, receptor_nombre: "Hotel", notas_entrega: "El vendedor los dejo en el hotel el 5 de diciembre",
+    entrega_por_uid: "recepcion", entrega_por_email: "recepcion@c.com",
+    correccion_terminal: true, correccion_terminal_at: new Date(), correccion_terminal_de: "COMPLETADO (EN OFICINA)",
+    entrega_tardia: { registrada_at: new Date(), fecha_real: new Date("2026-12-05T17:00:00Z"), receptor: "Hotel",
+      por_uid: "recepcion", por_email: "recepcion@c.com", movidos: [], omitidos: [] },
+    entrega_anexo_sin_firma: marcaAnexo("recepcion"),
+  }, { merge: true }));
+  ok("anexo pendiente: la entrega tardia de recepcion tambien pasa con la marca");
+
   // ── Cerrar la REGULARIZACIÓN sin firma del cliente (2026-09-09) ───────────
   // Radios que el cliente tiene desde hace años: el anexo solo pone al día el
   // sistema. Mismo destino que la firma, pero solo para regularizaciones, solo

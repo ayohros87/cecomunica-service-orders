@@ -25,6 +25,7 @@ const G = require("../../lib/gestiones");
 const { decidirMarcaCancelacion } = require("../../domain/cancelacionEntrada");
 const EA = require("../../lib/entregaAumento");
 const PA = require("../../lib/plataformaAuto");
+const CF = require("../../domain/contratoFirma");
 
 const ENTREGADO = "ENTREGADO AL CLIENTE";
 
@@ -35,6 +36,29 @@ const EN_PODER_DEL_CLIENTE = new Set([
 ]);
 const norm = (s) => String(s || "").trim().toUpperCase();
 const esProgramacion = (o) => norm(o && o.tipo_de_servicio).startsWith("PROGRAMA");
+
+// ¿Salieron los radios de un AUMENTO con el anexo todavía sin firmar?
+// (2026-12-11, Brenda, SHEBANDOWAN GA20261202-01.) Pasa por la puerta de
+// recepción o del vendedor ("Entregar con la firma del anexo pendiente", que
+// deja `entrega_anexo_sin_firma` en la orden) o por el override de admin; la
+// marca se decide mirando la GESTIÓN, así que cubre las dos. Se estampa una
+// sola vez y no firma nada: es lo que pinta "Entregado · firma del anexo
+// pendiente" y lo que el cron le recuerda al vendedor cada día (sección M).
+// Espejo de la marca del contrato en onOrdenEntregada.
+function marcaAnexoSinFirma(g, ordenId, after) {
+  if (!CF.anexoSaleSinFirma(g)) return null;
+  const d = after.entrega_anexo_sin_firma || {};
+  return {
+    orden_id: ordenId,
+    fecha_entrega: after.fecha_entrega || admin.firestore.FieldValue.serverTimestamp(),
+    via: d.via || null,
+    por_email: d.por_email || after.entrega_por_email || null,
+    at: admin.firestore.FieldValue.serverTimestamp(),
+  };
+}
+const textoMarcaAnexo = (m) => "Los equipos salieron con la firma del anexo PENDIENTE"
+  + (m.via ? ` (${m.via === "admin" ? "autorizado por administración" : m.via === "vendedor" ? "entregó el vendedor" : "entregó recepción"}${m.por_email ? `, ${m.por_email}` : ""})` : "")
+  + ". Quien recibió dejó su constancia en la orden; eso no firma el anexo. El vendedor recibe un recordatorio diario hasta que el anexo firmado esté en la plataforma.";
 
 // Linaje del reemplazo, directo al pool (espejo del patrón onMapeoWrite pero
 // colgado de la gestión): entrante.reemplaza_a = saliente; saliente queda
@@ -378,6 +402,18 @@ module.exports = onDocumentWritten(
         const { hermanasPendientes } = require("../../lib/ordenDividida");
         const { familia, pendientes } = await hermanasPendientes(ordenId, after);
         if (pendientes.length) {
+          // Anexo sin firmar: el vendedor se entera con la PRIMERA hermana que
+          // sale, no con la última (igual que el contrato en onOrdenEntregada).
+          try {
+            const gs = await gRef.get();
+            const m = gs.exists ? marcaAnexoSinFirma(gs.data(), ordenId, after) : null;
+            if (m) {
+              await gRef.set({ entrega_sin_firma: m }, { merge: true });
+              await G.registrarEvento(gid, "entrega_sin_firma", textoMarcaAnexo(m));
+            }
+          } catch (e) {
+            logger.warn("[onOrdenWriteGestion] marca de firma pendiente no estampada (orden dividida)", { gid, ordenId, message: e.message });
+          }
           await G.registrarEvento(gid, "entrega",
             `OS ${ordenId} entregada (orden dividida). Faltan por entregar: ${pendientes.join(", ")}. La entrega de la gestión se registra con la última.`);
           logger.info("[onOrdenWriteGestion] entrega parcial de una orden dividida: la gestión espera", { gid, ordenId, pendientes });
@@ -437,6 +473,11 @@ module.exports = onDocumentWritten(
           await G.registrarEvento(gid, "entrega",
             `Demo entregado desde la OS ${ordenId}; equipos en demo con el cliente. Orden de retorno ${devId || "—"} creada.`);
         } else if (g.tipo === "aumento") {
+          const marcaSF = marcaAnexoSinFirma(g, ordenId, after);
+          if (marcaSF) {
+            patch.entrega_sin_firma = marcaSF;
+            await G.registrarEvento(gid, "entrega_sin_firma", textoMarcaAnexo(marcaSF));
+          }
           await EA.efectosEntregaAumento(gid, g, ordenId);
         } else {
           await G.registrarEvento(gid, "entrega", `Entrega registrada desde la OS ${ordenId}.`);

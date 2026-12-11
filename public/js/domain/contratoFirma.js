@@ -98,6 +98,17 @@ window.ContratoFirma = {
     return Math.max(0, dia(now) - dia(f));
   },
 
+  // ANEXO de aumento entregado con la firma pendiente (2026-12-11, Brenda,
+  // SHEBANDOWAN GA20261202-01): la misma puerta, para el anexo. La marca
+  // `entrega_sin_firma` vive en la GESTIÓN (la estampa onOrdenWriteGestion) y el
+  // estado se deriva: se apaga solo cuando entra la firma (cierre.firma) o la
+  // gestión se anula. `diasEntregadoSinFirma(g)` sirve tal cual para la gestión.
+  // Espejo de functions/src/domain/contratoFirma.js.
+  anexoEntregadoSinFirma(g) {
+    return !!g?.entrega_sin_firma && g.tipo === 'aumento' && g.deleted !== true
+      && g.cierre?.firma !== true && !['anulada', 'cerrada'].includes(g.estado);
+  },
+
   // ── FORMALIZACIÓN POR ORDEN DE COMPRA (2026-11-18, Alberto) ──────────────
   // Hay clientes de gobierno y corporativos que no firman nuestro contrato:
   // formalizan con su ORDEN DE COMPRA (o un contrato hecho por la entidad), y

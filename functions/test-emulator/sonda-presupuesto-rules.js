@@ -91,6 +91,9 @@ const LEGITIMAS = [
   { nombre: "entregar con firma del contrato pendiente", rol: "recepcion",
     seed: (n) => ({ ...conQc(n), ...CONTRATO("sinFirma") }),
     update: { estado_reparacion: "ENTREGADO AL CLIENTE", entrega_contrato_sin_firma: { contrato_doc_id: "sinFirma" } } },
+  { nombre: "entregar con firma del ANEXO pendiente", rol: "recepcion",
+    seed: (n) => ({ ...conQc(n), contrato: { aplica: true, contrato_doc_id: "activoConFactura" }, gestion: { id: "gAumentoSinFirma", tipo: "aumento" } }),
+    update: { estado_reparacion: "ENTREGADO AL CLIENTE", entrega_anexo_sin_firma: { gestion_id: "gAumentoSinFirma" } } },
   { nombre: "entrega parcial (tanda), contrato + anexo + factura", rol: "recepcion",
     seed: (n) => ({ ...conQc(n), ...CONTRATO("activoConFactura") }), update: { "entrega.tandas": [T(1)] } },
   { nombre: "cerrar sin retirar", rol: "recepcion",
@@ -133,6 +136,7 @@ async function sembrarBase(env) {
     });
     await db.doc("contratos/sinFirma").set({ firmado: false, estado: "borrador", tipo_contrato: "Alquiler", codigo_tipo: "ALQ" });
     await db.doc("gestiones/gAumento").set({ tipo: "aumento", cierre: { firma: true } });
+    await db.doc("gestiones/gAumentoSinFirma").set({ tipo: "aumento", estado: "pendiente_firma", cierre: { asignacion: true } });
   });
 }
 

@@ -35,6 +35,10 @@
 //     ya salieron (`entrega_sin_firma`) y siguen sin firmar. Recordatorio
 //     DIARIO al vendedor hasta que el contrato firmado esté en la plataforma.
 //
+//  M) AUMENTO ENTREGADO CON LA FIRMA DEL ANEXO PENDIENTE (2026-12-11): lo
+//     mismo que L, para el anexo de un aumento (la marca vive en la gestión).
+//     Recordatorio DIARIO al vendedor hasta que el anexo firmado esté.
+//
 // Solo escriben F (el escalado de etapa), G (limpia de la orden las
 // incidencias que el kardex ya superó) y K (sus contadores en
 // `bodega_aviso`, junto al `firma_recordatorio_at` de J); las demás solo mandan correos
@@ -987,6 +991,10 @@ module.exports = onSchedule(
         // Dormido a los 45 días (2-oct-2026): ya avisó el cron que lo durmió;
         // hasta que el vendedor lo reactive no se persigue.
         if (g.dormido === true) continue;
+        // Ya entregado con la firma del anexo pendiente (2026-12-11): lo
+        // persigue la sección M, a diario y con otro texto — aquí diría que
+        // los equipos "siguen apartados" cuando ya los tiene el cliente.
+        if (require("../../domain/contratoFirma").anexoEntregadoSinFirma(g)) continue;
 
         // Se cuenta desde que se aprobó (que es cuando la firma queda
         // pendiente de verdad); sin aprobación, desde que se pidió.
@@ -1228,6 +1236,84 @@ module.exports = onSchedule(
       logger.info("[recordatorioOperativo] entregados con firma pendiente", { aprobados: snap.size, pendientes, avisados });
     } catch (e) {
       logger.error("[recordatorioOperativo] sección entregados sin firma falló", { message: e.message });
+    }
+
+    // ── M) Aumento entregado con la firma del ANEXO pendiente (2026-12-11) ──
+    // Pedido de Brenda (SHEBANDOWAN, orden 2026120304 / GA20261202-01): la
+    // puerta de la sección L solo cubría el contrato; el anexo de un aumento
+    // seguía con su candado y el vendedor que entregaba en el cliente volvía a
+    // la nota en papel. Ahora recepción y el vendedor entregan dejando la
+    // firma digital de quien recibe, y la gestión queda marcada
+    // (`entrega_sin_firma`, onOrdenWriteGestion).
+    //
+    // Mismo diseño que L: DIARIO y sin contador — lo apaga el hecho (entra la
+    // firma o la OC del anexo, o la gestión se anula), `anexoEntregadoSinFirma`
+    // se deriva. La sección J salta estos casos, así que no llegan dos correos.
+    try {
+      const G = require("../../lib/gestiones");
+      const CF = require("../../domain/contratoFirma");
+      const snap = await db.collection("gestiones")
+        .where("estado", "==", "pendiente_firma")
+        .limit(500)
+        .get();
+
+      let pendientes = 0;
+      let avisados = 0;
+      for (const d of snap.docs) {
+        const g = d.data() || {};
+        if (!CF.anexoEntregadoSinFirma(g)) continue;
+        pendientes++;
+
+        const fEnt = CF.fechaEntregaSinFirma(g);
+        const dias = CF.diasEntregadoSinFirma(g, now);
+        const cuando = fEnt
+          ? fEnt.toLocaleDateString("es-PA", { timeZone: "America/Panama", day: "2-digit", month: "long", year: "numeric" })
+          : null;
+        const hace = dias == null ? "" : dias === 0 ? "hoy" : dias === 1 ? "hace 1 día" : `hace ${dias} días`;
+
+        let to = G.isEmail(g.responsable_email) ? g.responsable_email.trim().toLowerCase() : null;
+        if (!to) to = await G.vendedorEmailDeCliente(g.cliente_id);
+        if (!to) to = await G.aprobacionesTo();
+        if (!to) { logger.warn("[recordatorioOperativo] anexo entregado sin firma, sin buzón", { gid: d.id }); continue; }
+
+        const orden = g.entrega_sin_firma?.orden_id || null;
+        const contratoNum = g.aumento?.contrato_id || "";
+        const enValidacion = g.firma_pendiente_validacion === true;
+        const conOC = g.formalizacion?.tipo === "orden_compra";
+        await db.collection("mail_queue").add({
+          to,
+          subject: conOC
+            ? `Anexo sin orden de compra: equipos entregados ${hace || "al cliente"} — ${g.cliente_nombre || "Cliente"} (${d.id})`
+            : `Anexo sin firmar: equipos entregados ${hace || "al cliente"} — ${g.cliente_nombre || "Cliente"} (${d.id})`,
+          preheader: conOC ? "La entrega ya se hizo; falta registrar la orden de compra del anexo" : "La entrega ya se hizo; falta el anexo firmado por el cliente",
+          bodyContent: `
+            <h2 style="margin:0 0 12px;font:700 22px Arial,sans-serif;color:#92400e;">${conOC ? "Equipos entregados, falta la orden de compra del anexo" : "Equipos entregados, anexo sin firmar"}</h2>
+            <p style="margin:0 0 12px;font:14px/1.5 Arial,sans-serif;">
+              Los equipos del aumento <b>${esc(d.id)}</b> de <b>${esc(g.cliente_nombre || "—")}</b>${contratoNum ? ` (contrato <b>${esc(contratoNum)}</b>)` : ""}
+              se entregaron${cuando ? ` el <b>${esc(cuando)}</b>` : ""}${hace ? ` (<b>${hace}</b>)` : ""}${orden ? `, orden ${linkOrden(orden, orden)}` : ""},
+              y ${conOC ? "la <b>orden de compra</b> del anexo todavía no está registrada" : "el anexo <b>todavía no está firmado</b>"} en la plataforma.
+            </p>
+            <p style="margin:0 0 12px;font:14px/1.5 Arial,sans-serif;">
+              La empresa ya cumplió con la entrega. ${conOC
+                ? "Falta dar seguimiento a la entidad y <b>subir la orden de compra</b> desde el expediente del aumento."
+                : enValidacion
+                ? "La firma digital <b>ya llegó</b>, pero firmó una persona distinta al representante registrado: falta que administración <b>valide al firmante</b>."
+                : "Falta dar seguimiento al cliente: reenvíale el <b>enlace de firma digital</b> desde el expediente, o sube el <b>anexo firmado</b> si ya firmó en papel."}
+              Mientras no ${conOC ? "esté la OC" : "esté firmado"}, las líneas del aumento no entran al contrato.
+            </p>
+            <p style="margin:0;font:13px/1.5 Arial,sans-serif;color:#6b7280;">
+              Este recordatorio llega cada día y se detiene solo cuando ${conOC ? "la orden de compra" : "el anexo firmado"} esté en la plataforma.
+            </p>`,
+          ctaUrl: G.urlGestion(g, d.id),
+          ctaLabel: conOC ? "Subir la orden de compra" : "Gestionar la firma",
+          meta: { source: "recordatorioOperativo", seccion: "anexo_entregado_sin_firma", gestion: d.id, dias },
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        avisados++;
+      }
+      logger.info("[recordatorioOperativo] anexos entregados con firma pendiente", { enFirma: snap.size, pendientes, avisados });
+    } catch (e) {
+      logger.error("[recordatorioOperativo] sección anexos entregados sin firma falló", { message: e.message });
     }
 
     return null;
