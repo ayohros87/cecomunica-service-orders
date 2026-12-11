@@ -180,6 +180,6 @@ table.app-table[aria-label="Base PoC"] td:nth-child(9) { white-space: nowrap; }
 table.app-table[aria-label="Base PoC"] td:nth-child(10) { min-width: 150px; }
 table.app-table[aria-label="Base PoC"] td:nth-child(11) { min-width: 215px; }
 table.app-table[aria-label="Base PoC"] td:nth-child(11) > .lucide { width: 14px; height: 14px; vertical-align: -2px; }
-@media (min-width: 1600px) {
-  table.app-table[aria-label="Base PoC"] td:nth-child(11) { white-space: nowrap; }
-}
+/* La SIM SÍ parte línea (ICCID / teléfono). En una línea medía 338 px y, con
+   los datos reales, la tabla pasaba 48 px del marco a 1920: "Cerrar ficha"
+   quedaba fuera de la vista. Visto en producción al publicar (2026-12-11). */
