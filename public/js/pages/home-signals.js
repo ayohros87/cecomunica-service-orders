@@ -475,11 +475,17 @@ window.HomeSignals = (() => {
     // una sola acción sobre órdenes — por crear, por asignar, sin movimiento,
     // QC y lotes son colas de taller y recepción — pero sí abrió Facturación
     // pendiente 14 veces y Comisiones 9 sin tener tarjeta. FAV y COM entran
-    // como tarjetas; las colas ajenas bajan a la línea "Seguimiento"
-    // (SEGUIMIENTO, abajo): se ven, no compiten.
+    // como tarjetas; las colas ajenas bajaron entonces a una línea
+    // "Seguimiento" (ya no existe: ver el recorte de 2026-12-11, abajo).
     // PAG y CAJ (2026-12-03): lo que espera su aprobación en solicitudes de
     // pago y en caja menuda, junto a las otras cosas que aprueba.
-    administrador:     ['APR', 'SAP', 'PAG', 'CMP', 'CAJ', 'FAV', 'COM', 'OPC', 'S1', 'EST', 'S4Q', 'LPC', 'S7', 'FIRV', 'REGV', 'REGG'],
+    // Recorte 2026-12-11 (uso 22-oct → 11-dic, 244 visitas de dos admins): las
+    // colas de taller y recepción sumaron 3 clics (por crear 1, por asignar 1,
+    // sin movimiento 1; QC, lotes y "Cuentas por regularizar" —135 fijo— 0).
+    // Salen OPC, EST, LPC y REGG; S1 y S4Q bajan a la tarjeta de Órdenes
+    // (EN_TARJETA). La regularización completa sigue en el Centro (directorio
+    // → "bandeja completa") y REGV, la cartera propia, se queda.
+    administrador:     ['APR', 'SAP', 'PAG', 'CMP', 'CAJ', 'FAV', 'COM', 'S1', 'S4Q', 'S7', 'FIRV', 'REGV'],
     // gerencia también aprueba gestiones (misma regla que el Centro): la señal
     // unificada le trae las dos colas, antes solo veía contratos.
     // S1 (por asignar) solo para quien PUEDE asignar técnico ('asignar-tecnico'
@@ -492,7 +498,14 @@ window.HomeSignals = (() => {
     jefe_taller:       ['S1', 'EST', 'S4Q', 'SAP', 'ENT'],
     // FAV (avisos sin facturar > 7 d, P8 de Facturación 2026-10-02): la
     // bandeja envejecía porque nadie la veía envejecer (8 de 13 al 30-sep).
-    recepcion:         ['OPC', 'S1', 'S2', 'ENT', 'LPC', 'FAV'],
+    // Desde 2026-12-11 sus conteos van en la tarjeta de cada módulo
+    // (EN_TARJETA): recepción abrió el inicio 230 veces, tocó una tarjeta de
+    // módulo 213 y una señal 3. El orden de esta lista es el orden dentro de
+    // la tarjeta. Arriba queda solo OPC: su lista (crear la orden precargada,
+    // descartar, reactivar un descarte) no existe en ninguna otra pantalla.
+    // S1 (por asignar) sale: recepción no asigna técnico —lo hace la jefa de
+    // taller— y por eso ya estaba relegada a "Seguimiento" desde octubre.
+    recepcion:         ['OPC', 'ENT', 'S2', 'LPC', 'FAV'],
     vendedor:          ['S7', 'FIRV', 'REGV'],
     // S4P (mis completadas en oficina) salió el 2026-09-29: lo terminado ya
     // no es trabajo del técnico — espera a recepción — y el número solo crecía
@@ -508,7 +521,10 @@ window.HomeSignals = (() => {
     // gente esperando. (La fila ya no tiene tope fijo de 4: se ajusta a data-n.)
     // ADB (anexos dormidos, 5-oct-2026): los radios que aparta un anexo sin
     // firma y cuándo vuelven; los vencidos con orden trabajada los decide bodega.
-    inventario:        ['S15', 'ADB', 'S13', 'S14', 'S9'],
+    // S13 y S14 salieron el 2026-12-11: son totales de atraso (16 y 1,129) que
+    // no bajan de un día a otro y nadie abrió desde aquí en ocho semanas.
+    // Siguen en Almacén · Existencias (columnas Devueltos y Por clasificar).
+    inventario:        ['S15', 'ADB', 'S9'],
     vista:             ['S1', 'S3', 'S4'],
     // Contabilidad (D17, 2026-10-01): sus dos colas de Finanzas en vez de un
     // home vacío. El gate de módulo ('facturacion') ya es suyo.
@@ -520,40 +536,47 @@ window.HomeSignals = (() => {
   const SOLO_SI_HAY = {
     administrador: ['S7', 'FIRV', 'REGV'],
   };
-  // Por rol: señales que van a la línea "Seguimiento" (como la deuda) en vez
-  // de ser tarjeta, porque ese rol las MIRA pero no las trabaja (2026-10-15):
-  // el admin no asigna ni crea órdenes; recepción no asigna técnico (0 veces
-  // en 13 días: lo hace la jefa de taller), pero le salía en rojo.
-  const SEGUIMIENTO = {
-    administrador: ['OPC', 'S1', 'EST', 'S4Q', 'LPC'],
-    recepcion: ['S1'],
+  // Por rol: señales que se pintan EN LA TARJETA DE SU MÓDULO ("27 por
+  // entregar · 2 en mostrador" bajo "Órdenes") en vez de en la fila de arriba
+  // (2026-12-11). El inicio es un lanzador: 555 clics en tarjetas de módulo
+  // contra 105 en señales en siete semanas, y recepción casi ninguno (3). El
+  // número va donde la gente ya hace clic: cada conteo es un enlace a su lista
+  // filtrada y el resto de la tarjeta abre el módulo. Solo sale lo que no
+  // está en cero. Aquí NO va una señal cuya lista solo existe en el inicio
+  // (OPC): desde la tarjeta se navega, y esa lista no tiene adónde. Reemplaza a la franja "Seguimiento" (2026-10-15), que para
+  // el admin eran cinco fichas de colas ajenas.
+  const EN_TARJETA = {
+    administrador: ['S1', 'S4Q'],
+    recepcion: ['ENT', 'S2', 'LPC', 'FAV'],
+  };
+  const _enTarjeta = (id, rol) => (EN_TARJETA[rol] || []).includes(id);
+  // Por rol: fichas que se quedan en la fila AUNQUE estén en cero (apagadas).
+  // "Órdenes por crear" de recepción: con cero sigue siendo la única puerta a
+  // los descartes, que se revierten desde el pie de su lista.
+  const CON_CERO = { recepcion: ['OPC'] };
+  const _conCero = (id, rol) => (CON_CERO[rol] || []).includes(id);
+  // Texto del conteo en la tarjeta: fijo, o [uno, varios].
+  const TXT_TARJETA = {
+    ENT: 'por entregar', S2: 'en mostrador', S1: 'por asignar',
+    S4Q: 'en control de calidad',
+    LPC: ['lote por cargar', 'lotes por cargar'],
+    FAV: ['aviso sin facturar', 'avisos sin facturar'],
   };
   // Por rol: señales que NAVEGAN a su bandeja en vez de abrirse aquí como
-  // lista (2026-11-11). Recepción trabaja las entregas desde la bandeja de
-  // Órdenes con el chip de estado: en cuatro semanas abrió el panel de
-  // "Listas para entregar" 2 veces y entró a Órdenes por el inicio 36.
+  // lista (2026-11-11). Hoy ENT de recepción vive en la tarjeta de Órdenes,
+  // que siempre navega; el mapa queda para el rol que la tenga en la fila.
   const NAVEGA = { recepcion: ['ENT'] };
   const _navega = (id, rol) => (NAVEGA[rol] || []).includes(id);
-  const _esSeguimiento = (id, rol) => !!SIGNALS[id]?.deuda || (SEGUIMIENTO[rol] || []).includes(id);
   // Home por rol (2026-10-09). AUTO_ABRIR: la única señal del rol se abre sola
-  // como lista (el técnico entra y ve sus órdenes, no un número). GRUPOS: el
-  // administrador tenía once tarjetas iguales; ahora van en tres bloques con
-  // rótulo. Lo que no está en ningún grupo cae en el último ("Mis cosas").
+  // como lista (el técnico entra y ve sus órdenes, no un número). Esos roles
+  // conservan la tarjeta; los demás ven la fila de fichas (ver render).
   const AUTO_ABRIR = { tecnico: 'S5', tecnico_operativo: 'S5' };
-  const GRUPOS = {
-    administrador: [
-      { t: 'Aprobar', ids: ['APR', 'SAP', 'PAG', 'CMP', 'CAJ'] },
-      { t: 'Facturación', ids: ['FAV', 'COM'] },
-      { t: 'Mis cosas', ids: ['S7', 'FIRV', 'REGV'] },
-    ],
-  };
 
   /* ── Teléfono (2026-10-09): las tarjetas se vuelven UNA fila de pastillas
      ("20 Por asignar") que se desliza de lado, con el buscador arriba. El
      rótulo largo no cabe en una pastilla: este es el corto. Lo que no esté
      aquí usa el largo. En el teléfono se esconden la deuda de la empresa
-     (Seguimiento sin `mia`), "Al día" y la línea de "Actualizado". */
-  const MOVIL = '(max-width:640px)';
+     (`deuda` sin `mia`: clase kpi--deuda), "Todo al día" y "Actualizado". */
   const CORTO = {
     OPC: 'Por crear', S1: 'Por asignar', S2: 'En mostrador', S3: 'En taller',
     S4: 'Completadas', S4Q: 'Control de calidad', ENT: 'Por entregar',
@@ -565,8 +588,6 @@ window.HomeSignals = (() => {
     ADB: 'Apartados', REGV: 'Por regularizar', REGG: 'Por regularizar',
     FAV: 'Sin facturar', COM: 'Comisiones', PAG: 'Pagos', CAJ: 'Caja menuda', CMP: 'Compras',
   };
-  const _esMovil = () => !!window.matchMedia?.(MOVIL).matches;
-
   function _cacheKey(uid, rol) { return `${CACHE_PREFIX}:${uid}:${rol}`; }
 
   function _readCache(uid, rol) {
@@ -669,7 +690,8 @@ window.HomeSignals = (() => {
       const up = diff > 0;
       // Para señales de backlog (moreIsBad) subir es malo (rojo) y bajar bueno.
       const cls = SIGNALS[id].moreIsBad ? (up ? 'down' : 'up') : '';
-      tile.innerHTML = `<span class="${cls}">${up ? '▲' : '▼'} ${Math.abs(diff)} vs ayer</span> · ${SIGNALS[id].sub}`;
+      // .kpi__sub: lo que la ficha no muestra (solo "▲ 1"); la tarjeta sí.
+      tile.innerHTML = `<span class="${cls}" title="${Math.abs(diff)} ${up ? 'más' : 'menos'} que ayer">${up ? '▲' : '▼'} ${Math.abs(diff)}<span class="kpi__sub"> vs ayer</span></span><span class="kpi__sub"> · ${SIGNALS[id].sub}</span>`;
     });
   }
 
@@ -684,11 +706,11 @@ window.HomeSignals = (() => {
     const nueva = _esNueva(sig);
     const titulo = `${sig.label} — ${sig.sub}${nueva ? ` · Nuevo: ${sig.nuevo.nota}` : ''}`;
     return `
-<a class="kpi${sig.alert ? ' kpi--alert' : ''}${abre ? ' kpi--abre' : ''}${nueva ? ' kpi--nuevo' : ''} is-loading" href="${sig.href}" data-signal="${id}" title="${titulo.replace(/"/g, '&quot;')}"${abre ? ' aria-expanded="false" role="button"' : ''}>
+<a class="kpi${sig.alert ? ' kpi--alert' : ''}${abre ? ' kpi--abre' : ''}${nueva ? ' kpi--nuevo' : ''}${sig.deuda && !sig.mia ? ' kpi--deuda' : ''} is-loading" href="${sig.href}" data-signal="${id}" title="${titulo.replace(/"/g, '&quot;')}"${abre ? ' aria-expanded="false" role="button"' : ''}>
   <div class="kpi__label"><i data-lucide="${sig.icon}"></i> <span class="kpi__t">${sig.label}</span><span class="kpi__corto">${CORTO[id] || sig.label}</span>${nueva ? '<span class="kpi__nuevo">Nuevo</span>' : ''}${abre ? '<span class="kpi__chev" aria-hidden="true">▾</span>' : ''}</div>
   <div class="kpi__row">
     <div class="kpi__val num" data-signal-val="${id}">—</div>
-    <div class="kpi__delta">${sig.sub}</div>
+    <div class="kpi__delta"><span class="kpi__sub">${sig.sub}</span></div>
   </div>
 </a>`;
   }
@@ -723,6 +745,12 @@ window.HomeSignals = (() => {
   // conteos llegaron. Antes cada conteo movía su tarjeta al llegar y el home
   // se armaba en tres o cuatro tandas (Alberto, 2026-09-29: "hay un enredo").
   function _pintaVal(mount, id, n, { sync = true } = {}) {
+    // Las señales de tarjeta de módulo no tienen ficha: su número va allá.
+    if (_enTarjeta(id, mount._renderOpts?.rolEfectivo)) {
+      (mount._enTarjeta || (mount._enTarjeta = {}))[id] = n;
+      _pintaTarjetas(mount);
+      return;
+    }
     const tile = mount.querySelector(`[data-signal="${id}"]`);
     const val = mount.querySelector(`[data-signal-val="${id}"]`);
     if (!tile || !val) return;
@@ -737,43 +765,110 @@ window.HomeSignals = (() => {
     if (sync) _sincronizarN(mount);
   }
 
-  // Los ceros comparten una franja compacta. Mover el mismo enlace conserva
-  // su panel, destino y eventos; el orden no depende de qué consulta terminó
-  // primero. Un error o un conteo todavía cargando sigue en la fila principal.
+  // Lo que está en cero sale de la fila. Mover el mismo enlace (en vez de
+  // borrarlo) conserva su panel, destino y eventos para cuando deje de estar
+  // en cero; el orden no depende de qué consulta terminó primero. Un error o
+  // un conteo todavía cargando sigue en la fila.
+  // Fichas (todos menos el técnico, 2026-12-11): lo que está en cero no se
+  // lista —"Al día: a · b · c" eran seis enlaces a colas vacías— y si TODO
+  // está en cero queda una frase. Tarjeta (técnico): la línea de siempre.
   function _sincronizarN(mount) {
     const grid = mount.querySelector('.kpis');
     const cero = mount.querySelector('.kpis-zero');
     const items = mount.querySelector('.kpis-zero__items');
-    const deuda = mount.querySelector('.kpis-deuda');
-    const deudaItems = mount.querySelector('.kpis-deuda__items');
     if (!grid || !cero || !items) return;
     const orden = mount._signalOrder || [];
-    const movil = _esMovil();
     for (const id of orden) {
       const tile = mount.querySelector(`[data-signal="${id}"]`);
       if (!tile) continue;
-      const sig = SIGNALS[id];
-      const grupoDe = grid.querySelector(`.kpis-grupo__items[data-ids~="${id}"]`);
-      // En el teléfono la franja Seguimiento se esconde: lo de la persona
-      // (`mia`) y lo de SEGUIMIENTO por rol vuelven a la fila de pastillas.
-      const segRol = (SEGUIMIENTO[mount._renderOpts?.rolEfectivo] || []).includes(id);
-      const destino = tile.classList.contains('is-cero') ? items
-        : ((sig?.deuda || segRol) && deudaItems && !(movil && (sig?.mia || segRol))) ? deudaItems : (grupoDe || grid);
+      const destino = (tile.classList.contains('is-cero') && !_conCero(id, mount._renderOpts?.rolEfectivo)) ? items : grid;
       if (tile.parentElement === destino) continue;
       const foco = tile.contains(document.activeElement) ? document.activeElement : null;
       const siguiente = Array.from(destino.children).find(el => el.dataset.signal && orden.indexOf(el.dataset.signal) > orden.indexOf(id));
       // El botón de recontar del teléfono es el último de la fila: las
-      // tarjetas entran antes que él.
+      // fichas entran antes que él.
       destino.insertBefore(tile, siguiente || destino.querySelector(':scope > .kpis-refresh') || null);
       if (foco) foco.focus({ preventScroll: true });
     }
     const n = grid.querySelectorAll('.kpi').length;
     grid.setAttribute('data-n', String(n));
-    grid.querySelectorAll('.kpis-grupo').forEach(g => { g.hidden = !g.querySelector('.kpi'); });
     grid.hidden = n === 0;
-    cero.hidden = items.children.length === 0;
-    if (deuda) deuda.hidden = deudaItems.children.length === 0;
-    mount.classList.toggle('signals-all-zero', n === 0 && items.children.length > 0 && !(deudaItems && deudaItems.children.length));
+    const todoCero = n === 0 && items.children.length > 0;
+    cero.hidden = mount.classList.contains('signals--chips') ? !todoCero : items.children.length === 0;
+    mount.classList.toggle('signals-all-zero', todoCero);
+  }
+
+  /* ══ Conteos en la tarjeta del módulo (EN_TARJETA, 2026-12-11) ══════════
+     "27 por entregar · 2 en mostrador" en lugar del subtítulo de la tarjeta.
+     Solo lo que hay: ni ceros, ni "—" (no se pudo contar), ni lo que todavía
+     no llega. La tarjeta es de index.html (#gridModulos); si no existe —el
+     harness, otra página— no se pinta nada y el home sigue. */
+  const _gridModulos = () => document.getElementById('gridModulos');
+
+  function _tarjetaDe(grid, sig) {
+    const mods = Array.isArray(sig.modulo) ? sig.modulo : [sig.modulo];
+    for (const m of mods) {
+      const card = grid.querySelector(`.mcard[data-mod="${m}"][data-visible="true"]`);
+      if (card) return card;
+    }
+    return null;
+  }
+
+  function _pintaTarjetas(mount) {
+    const grid = _gridModulos();
+    if (!grid) return;
+    const rol = mount._renderOpts?.rolEfectivo;
+    const vals = mount._enTarjeta || {};
+    const porTarjeta = new Map();
+    (EN_TARJETA[rol] || []).forEach(id => {
+      const sig = SIGNALS[id];
+      const n = vals[id];
+      if (!sig || n == null || n === 0 || n === '0' || n === '—') return;
+      const card = _tarjetaDe(grid, sig);
+      if (!card) return;
+      const t = TXT_TARJETA[id] || (CORTO[id] || sig.label).toLowerCase();
+      const txt = Array.isArray(t) ? t[n === 1 ? 0 : 1] : t;
+      const titulo = `${sig.label} — ${sig.sub}`.replace(/"/g, '&quot;');
+      if (!porTarjeta.has(card)) porTarjeta.set(card, []);
+      porTarjeta.get(card).push(`<span class="mcard__pend-it" role="link" tabindex="0" data-pend-go="${id}" title="${titulo}"><b class="num">${_esc(n)}</b> ${txt}</span>`);
+    });
+    grid.querySelectorAll('.mcard').forEach(card => {
+      const its = porTarjeta.get(card);
+      let pend = card.querySelector('.mcard__pend');
+      if (!its) { pend?.remove(); card.classList.remove('mcard--pend'); return; }
+      if (!pend) {
+        pend = document.createElement('span');
+        pend.className = 'mcard__pend';
+        (card.querySelector('.mcard__meta') || card).appendChild(pend);
+      }
+      // Sin "·" entre conteos: al partir en dos renglones quedaba colgando.
+      const html = its.join('');
+      // Repintar solo si cambió: un recuento no debe quitarle el foco a nadie.
+      if (pend._html !== html) { pend._html = html; pend.innerHTML = html; }
+      card.classList.add('mcard--pend');
+    });
+  }
+
+  // Clic (o Enter) en un conteo de la tarjeta: a su lista filtrada. El resto
+  // de la tarjeta sigue abriendo el módulo. Uso: `home.tarjeta.<id>`, aparte
+  // de `home.modulo.<id>` (que index.html no suma cuando el clic fue aquí).
+  function _wireTarjetas() {
+    const grid = _gridModulos();
+    if (!grid || grid._pendWired) return;
+    grid._pendWired = true;
+    const ir = (ev) => {
+      const it = ev.target.closest?.('[data-pend-go]');
+      if (!it || !grid.contains(it)) return;
+      if (ev.type === 'keydown' && ev.key !== 'Enter') return;
+      const sig = SIGNALS[it.dataset.pendGo];
+      if (!sig) return;
+      ev.preventDefault();
+      if (window.Uso) Uso.accion(`home.tarjeta.${it.dataset.pendGo}`);
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey) window.open(sig.href, '_blank', 'noopener');
+      else location.href = sig.href;
+    };
+    grid.addEventListener('click', ir);
+    grid.addEventListener('keydown', ir);
   }
 
   const _esc = (v) => Bandeja.esc(v);
@@ -991,6 +1086,13 @@ window.HomeSignals = (() => {
     // guard que escondió la fila COMPLETA desde el estreno — el SDK compat
     // nunca tuvo count() y nadie vio degradarse nada. Los conteos ahora
     // funcionan siempre, por agregado o por scan acotado.)
+    // Antes de cualquier pintado: _pintaVal mira el rol para saber si un
+    // conteo va a la fila o a la tarjeta de su módulo. Un render nuevo empieza
+    // con las tarjetas limpias.
+    mount._renderOpts = { rolEfectivo, uid, user };
+    mount._enTarjeta = {};
+    _pintaTarjetas(mount);
+    _wireTarjetas();
     if (!ids.length) {
       mount.style.display = 'none';
       return;
@@ -1002,43 +1104,25 @@ window.HomeSignals = (() => {
     mount.style.display = '';
     mount._signalOrder = ids;
     mount.classList.remove('signals-all-zero');
-    // Tres zonas (repaso del home 2026-09-29): la cola del día en tarjetas;
-    // la DEUDA (`deuda: true` — atrasos de proyecto que no bajan en una
-    // semana: regularización, por clasificar, por inspeccionar) en una franja
-    // chica que no compite con ella; y lo que está en cero, en UNA línea de
-    // texto junto a "Actualizado". Antes todo pesaba igual: 4 botones en 0 y
-    // un 128 permanente al lado de "por asignar" enseñaban a no mirar la fila.
-    const dia = ids.filter(id => !_esSeguimiento(id, rolEfectivo));
-    const deuda = ids.filter(id => _esSeguimiento(id, rolEfectivo));
-    // Grupos con rótulo (admin) solo en escritorio: en el teléfono las
-    // tarjetas son UNA fila de pastillas y el rótulo no cabe.
-    const grupos = (!_esMovil() && GRUPOS[rolEfectivo]) ? GRUPOS[rolEfectivo] : null;
-    const tilesDia = grupos
-      ? grupos.map((g, k) => {
-          const propios = dia.filter(id => g.ids.includes(id) || (k === grupos.length - 1 && !grupos.some(x => x.ids.includes(id))));
-          return `<div class="kpis-grupo" style="flex-grow:${Math.max(1, propios.length)}"${propios.length ? '' : ' hidden'}><span class="kpis-grupo__label">${g.t}</span><div class="kpis-grupo__items" data-ids="${propios.join(' ')}">${propios.map(id => _tileHtml(id, SIGNALS[id], _navega(id, rolEfectivo))).join('')}</div></div>`;
-        }).join('')
-      : dia.map(id => _tileHtml(id, SIGNALS[id], _navega(id, rolEfectivo))).join('');
-    mount.innerHTML = `<div class="kpis${grupos ? ' kpis--grupos' : ''}" data-n="${dia.length}">${tilesDia}<button type="button" class="kpis-refresh" data-signals-refresh title="Volver a contar ahora" aria-label="Volver a contar"><i data-lucide="refresh-cw"></i></button></div>
-      <div class="kpis-deuda"${deuda.length ? '' : ' hidden'}><span class="kpis-deuda__label">Seguimiento</span>
-        <div class="kpis-deuda__items" role="group" aria-label="Atrasos en seguimiento">${deuda.map(id => _tileHtml(id, SIGNALS[id], _navega(id, rolEfectivo))).join('')}</div></div>
+    // Una fila de fichas (2026-12-11). Antes eran tres pisos —tarjetas,
+    // "Seguimiento" y "Al día"— que medían 243 px para el admin y empujaban
+    // el buscador y los módulos, que es lo que la gente usa. Ahora: una ficha
+    // por señal que NO está en cero; las de EN_TARJETA van en su módulo.
+    // El técnico (AUTO_ABRIR) conserva su tarjeta con la lista abierta.
+    const chips = !AUTO_ABRIR[rolEfectivo];
+    mount.classList.toggle('signals--chips', chips);
+    const enFila = ids.filter(id => !_enTarjeta(id, rolEfectivo));
+    mount.innerHTML = `<div class="kpis" data-n="${enFila.length}"${enFila.length ? '' : ' hidden'}>${enFila.map(id => _tileHtml(id, SIGNALS[id], _navega(id, rolEfectivo))).join('')}<button type="button" class="kpis-refresh" data-signals-refresh title="Volver a contar ahora" aria-label="Volver a contar"><i data-lucide="refresh-cw"></i></button></div>
       <div class="kpis-foot">
-        <div class="kpis-zero" hidden><span class="kpis-zero__label">Al día:</span>
+        <div class="kpis-zero" hidden><span class="kpis-zero__label">${chips ? 'Todo al día' : 'Al día:'}</span>
           <div class="kpis-zero__items" role="group" aria-label="Sin pendientes"></div></div>
       </div>`;
     if (typeof lucide !== 'undefined') lucide.createIcons();
     mount.querySelector('.kpis-refresh')?.addEventListener('click', () => _recontar(mount, true));
-    // Girar el teléfono o cambiar el ancho de la ventana cruza el corte del
-    // teléfono: "Mis cuentas por regularizar" cambia de zona.
-    if (!mount._movilWired && window.matchMedia) {
-      mount._movilWired = true;
-      window.matchMedia(MOVIL).addEventListener?.('change', () => _sincronizarN(mount));
-    }
     // La expansión se cablea ANTES de resolver los conteos: el camino de la
     // caché hace `return` temprano y sin esto las señales cacheadas no abrían.
     _wireExpansion(mount, ids);
     _wireAprobaciones(mount, { rolEfectivo, uid, user });
-    mount._renderOpts = { rolEfectivo, uid, user };
     if (AUTO_ABRIR[rolEfectivo] && ids.includes(AUTO_ABRIR[rolEfectivo])) {
       const tile = mount.querySelector(`[data-signal="${AUTO_ABRIR[rolEfectivo]}"]`);
       if (tile) setTimeout(() => {
@@ -1050,13 +1134,14 @@ window.HomeSignals = (() => {
 
     const setVal = (id, n, opts) => _pintaVal(mount, id, n, opts);
     const dropTile = (id, { sync = true } = {}) => {
+      if (_enTarjeta(id, rolEfectivo)) { _pintaVal(mount, id, null); return; }
       mount.querySelector(`[data-signal="${id}"]`)?.remove();
       if (sync) _sincronizarN(mount);
     };
 
-    // Opciones guardadas para recontar al volver (pageshow/visibilidad) o con
-    // el botón "Actualizar" sin repintar la fila (auditoría UX 2026-09-28).
-    mount._renderOpts = { rolEfectivo, uid, user };
+    // mount._renderOpts (arriba) también sirve para recontar al volver
+    // (pageshow/visibilidad) o con el botón "Actualizar" sin repintar la fila
+    // (auditoría UX 2026-09-28).
 
     const cacheHit = _readCache(uid, rolEfectivo);
     const cached = cacheHit && cacheHit.counts;
@@ -1113,7 +1198,7 @@ window.HomeSignals = (() => {
         else tile.classList.add('is-cero');
       });
       _sincronizarN(mount);
-    } else if (grid) {
+    } else if (grid && enFila.length) {
       skel = document.createElement('div');
       skel.className = 'kpis-skel';
       skel.setAttribute('aria-busy', 'true');
@@ -1134,8 +1219,8 @@ window.HomeSignals = (() => {
         else dropTile(id, { sync: false });
       }
     }));
-    if (skel) { skel.remove(); if (grid) grid.hidden = false; }
-    _sincronizarN(mount);
+    if (skel) skel.remove();
+    _sincronizarN(mount);   // también decide si la fila se ve (grid.hidden)
     _writeCache(uid, rolEfectivo, counts);
     _applyDeltas(mount, ids, counts, _rotateSnapshot(uid, rolEfectivo, counts));
     _pintaActualizado(mount, Date.now());
@@ -1172,8 +1257,13 @@ window.HomeSignals = (() => {
       meta.querySelector('[data-signals-refresh]').addEventListener('click', () => _recontar(mount, true));
       if (typeof lucide !== 'undefined') lucide.createIcons();
     }
-    meta.querySelector('.kpis-meta__t').textContent = _haceTexto(t);
-    meta.title = new Date(t).toLocaleTimeString('es-PA', { hour: '2-digit', minute: '2-digit' });
+    // En la fila de fichas el texto comparte renglón con ellas: recién contado
+    // no dice nada, y después solo "hace N min" (la hora va en el title).
+    const hora = new Date(t).toLocaleTimeString('es-PA', { hour: '2-digit', minute: '2-digit' });
+    const corto = mount.classList.contains('signals--chips');
+    const min = Math.floor((Date.now() - t) / 60000);
+    meta.querySelector('.kpis-meta__t').textContent = corto ? (min < 1 ? '' : `hace ${min} min`) : _haceTexto(t);
+    meta.title = corto ? `Conteos de las ${hora}` : hora;
   }
 
   // Recuenta las señales que siguen en pantalla SIN repintar la fila (un
@@ -1199,7 +1289,7 @@ window.HomeSignals = (() => {
       // Las `fresh` (aprobaciones, órdenes por crear) las recuenta
       // _refrescarAprobaciones: aquí solo con el botón, para no pagarlas dos veces.
       const ids = (mount._signalOrder || [])
-        .filter(id => mount.querySelector(`[data-signal="${id}"]`) && !SIGNALS[id].fresh);
+        .filter(id => (mount.querySelector(`[data-signal="${id}"]`) || _enTarjeta(id, o.rolEfectivo)) && !SIGNALS[id].fresh);
       if (forzar) _refrescarAprobaciones(mount);
       await Promise.all(ids.map(async (id) => {
         try {
@@ -1225,8 +1315,11 @@ window.HomeSignals = (() => {
     const ctx = mount._aprobacionesCtx;
     if (!ctx) return;
     const nuevos = {};
+    // En la fila (tiene ficha) o en la tarjeta de su módulo para este rol.
+    const viva = (id) => !!mount.querySelector(`[data-signal="${id}"]`)
+      || (_enTarjeta(id, mount._renderOpts?.rolEfectivo) && (mount._signalOrder || []).includes(id));
     await Promise.all(Object.entries(SIGNALS).filter(([, sig]) => sig.fresh).map(async ([id, sig]) => {
-      if (!mount.querySelector(`[data-signal="${id}"]`)) return;
+      if (!viva(id)) return;
       try {
         const n = await sig.count(ctx);
         if (mount._aprobacionesCtx !== ctx) return;
@@ -1238,6 +1331,8 @@ window.HomeSignals = (() => {
         if (tile) {
           _pintaVal(mount, id, '—', { sync: false });
           tile.title = 'No se pudo consultar. Abre el Centro de gestión para reintentar.';
+        } else if (viva(id)) {
+          _pintaVal(mount, id, '—', { sync: false });   // en la tarjeta: no se pinta, tampoco un número viejo
         }
       }
     }));
@@ -1270,5 +1365,5 @@ window.HomeSignals = (() => {
     });
   }
 
-  return { render, SIGNALS, POR_ROL };
+  return { render, SIGNALS, POR_ROL, EN_TARJETA, CON_CERO };
 })();

@@ -250,12 +250,22 @@
         });
         // Uso (2026-10-15): ¿alguien navega por las tarjetas de módulo o solo
         // por el rail? `home.modulo.<id>` por clic; el rail no se cuenta aquí.
+        // Desde 2026-12-11 se separan tres cosas que antes caían en ese mismo
+        // contador o en ninguno:
+        //   home.atajo.<id>    llegó con la tecla (O, Q, C, P…), no con el ratón
+        //   home.buscar:modulo clic en una tarjeta con texto en el buscador
+        //   home.tarjeta.<señal> clic en un conteo de la tarjeta (lo suma
+        //                      home-signals.js; aquí no se cuenta dos veces)
         const grid = document.getElementById('gridModulos');
         if (!grid._usoWired) {
           grid._usoWired = true;
           grid.addEventListener('click', (ev) => {
+            if (ev.target.closest('[data-pend-go]')) return;
             const card = ev.target.closest('.mcard');
-            if (card && window.Uso) Uso.accion(`home.modulo.${card.getAttribute('data-mod')}`);
+            if (!card || !window.Uso) return;
+            const mod = card.getAttribute('data-mod');
+            Uso.accion(grid._porAtajo ? `home.atajo.${mod}` : `home.modulo.${mod}`);
+            if (!grid._porAtajo && (document.getElementById('buscador').value || '').trim()) Uso.accion('home.buscar:modulo');
           });
         }
         if (effectiveRol === 'administrador') {
@@ -312,13 +322,17 @@
           ? `Enter: buscar «${q}» en clientes, órdenes, contratos y seriales.`
           : `Ningún módulo se llama así. Buscando «${q}» en todo el sistema…`);
       }
-      if (!hay && q.length >= 3) _timerBuscador = setTimeout(abrirBusquedaGlobal, 450);
+      if (!hay && q.length >= 3) _timerBuscador = setTimeout(() => abrirBusquedaGlobal('solo'), 450);
     }
-    function abrirBusquedaGlobal() {
+    // `como`: 'enter' (la persona lo pidió) o 'solo' (lo tecleado no era un
+    // módulo y se abrió por su cuenta). Uso: home.buscar:enter / home.buscar:solo
+    // — hasta el 2026-12-11 no había forma de saber si este buscador se usa.
+    function abrirBusquedaGlobal(como) {
       clearTimeout(_timerBuscador);
       const input = document.getElementById("buscador");
       const q = (input.value || "").trim();
       if (!window.Layout || !Layout.abrirBusqueda) return;
+      if (window.Uso) Uso.accion(como === 'solo' ? 'home.buscar:solo' : 'home.buscar:enter');
       Layout.abrirBusqueda(q);
       // El texto pasa al palette: el buscador del home vuelve a mostrar todo.
       input.value = "";
@@ -357,7 +371,11 @@
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const go = (sel) => {
         const el = document.querySelector(`.mcard[data-mod='${sel}'][data-visible='true']`);
-        if (el) el.click();
+        if (!el) return;
+        // La bandera le dice al contador de arriba que fue la tecla (home.atajo.*).
+        const grid = document.getElementById('gridModulos');
+        grid._porAtajo = true;
+        try { el.click(); } finally { grid._porAtajo = false; }
       };
       // Teclas desde MODULOS.CATALOGO (`tecla`, la misma que pinta la tarjeta)
       // + la de "Mi firma", que no es un módulo del catálogo.

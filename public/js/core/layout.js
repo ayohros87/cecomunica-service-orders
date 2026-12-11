@@ -557,6 +557,9 @@ const Layout = (() => {
       if (!(e.metaKey || e.ctrlKey) || (e.key !== 'k' && e.key !== 'K')) return;
       if (typeof firebase === 'undefined' || !firebase.auth) return;
       e.preventDefault();
+      // Uso (2026-12-11): el botón del buscador ya lo cuenta la sonda de
+      // clics (clic.<pantalla>.cc-buscar); el atajo no dejaba rastro.
+      if (!document.querySelector('.search-palette-overlay.is-open')) window.Uso?.accion('buscador.ctrl-k');
       alternar();
     });
     document.addEventListener('click', (e) => {

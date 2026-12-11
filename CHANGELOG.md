@@ -1,5 +1,49 @@
 # Changelog
 
+## [Inicio: una fila de fichas y los conteos en la tarjeta del módulo] — 2026-12-11
+
+> De los contadores de uso (22-oct → 11-dic, 35 días con datos, sin los
+> vendedores, que entran directo al Centro): **555 clics en tarjetas de módulo
+> contra 105 en señales** (36 de esos son la lista del técnico), **13 de las 26
+> señales sin un solo clic**, y recepción con 230 visitas, 213 clics en un
+> módulo y 3 en una señal. La franja del admin medía 243 px en tres pisos
+> (tarjetas, "Seguimiento", "Al día") y cargaba tres números que no se mueven:
+> 27, 135 y 1,129.
+>
+> - **Una fila de fichas** en lugar de las tarjetas grandes, sobre la franja
+>   azul: solo lo que **no está en cero**. Lo que está en cero no se lista (se
+>   va la línea "Al día: a · b · c") y, si todo lo está, queda "✓ Todo al día".
+>   El buscador y los módulos suben de 367 a 156 px (admin, escritorio). La
+>   ficha sigue abriendo su lista debajo. "Actualizado hace un momento" ya no
+>   se escribe: recién contado solo queda "Actualizar"; después, "hace N min".
+> - **Conteos en la tarjeta del módulo**, donde ya se hace clic. Recepción:
+>   "11 por entregar · 2 en mostrador" en Órdenes, "1 lote por cargar" en Base
+>   PoC, "8 avisos sin facturar" en Facturación pendiente. Cada conteo lleva a
+>   su lista filtrada; el resto de la tarjeta abre el módulo. Sin rojo.
+> - **Recepción** conserva arriba una sola ficha, "Órdenes por crear": su lista
+>   (crear la orden precargada, descartar, reactivar) solo existe en el inicio,
+>   así que se queda aunque esté en cero. "Por asignar" sale de su inicio: no
+>   asigna técnico.
+> - **Administrador**: quedan las aprobaciones, Avisos sin facturar, Comisiones
+>   y Mis cuentas por regularizar. "Por asignar" y "control de calidad" bajan a
+>   la tarjeta de Órdenes. Salen Órdenes por crear, Sin movimiento, Lotes PoC y
+>   Cuentas por regularizar (3 clics entre todas en siete semanas). Siguen en
+>   el inicio de quien las trabaja (y con "Ver como"); la regularización
+>   completa, en el Centro.
+> - **Bodega**: salen "Devueltos por inspeccionar" y "Equipos por clasificar"
+>   (totales de atraso, 0 clics). Siguen en Almacén · Existencias.
+> - **Sin cambios**: el técnico (su tarjeta con la lista abierta), las cinco
+>   señales de la jefa de taller (ahora en fichas), gerencia, contabilidad y
+>   el teléfono, que ya era una fila de pastillas.
+> - **Contadores nuevos**: `home.buscar:enter|solo|modulo` (no había forma de
+>   saber si el buscador del inicio se usa), `home.atajo.<módulo>` (la tecla
+>   se contaba como clic en la tarjeta), `home.tarjeta.<señal>` y
+>   `buscador.ctrl-k`.
+> - Verificado: `functions/test/inicioFichas.test.js` (F1–F7) y, en un
+>   navegador contra el emulador, `tools/emulador-almacen/emu-test-home-rol.mjs`
+>   (vendedor, técnico, admin, recepción, jefa de taller: fila, tarjetas, clic
+>   en un conteo, ficha que abre su lista, atajo) y `emu-home-movil.mjs`.
+
 ## [Entregar con la firma del anexo pendiente] — 2026-12-11
 
 > Pedido de Brenda (correo del 11-dic, SHEBANDOWAN — orden 2026120304, aumento

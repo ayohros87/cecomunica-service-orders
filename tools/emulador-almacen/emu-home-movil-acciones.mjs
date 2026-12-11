@@ -15,7 +15,8 @@ try {
   console.log('recontar', JSON.stringify(r));
   await s.page.setViewport({ width: 1280, height: 800 }); await espera(800);
   console.log('al ensanchar', JSON.stringify(await s.page.evaluate(() => ({
-    enDeuda: !!document.querySelector('#signalsRow .kpis-deuda [data-signal="REGV"]'),
+    enFila: !!document.querySelector('#signalsRow .kpis > [data-signal="REGV"]'),   // ya no hay franja "Seguimiento"
+    fichas: document.getElementById('signalsRow').classList.contains('signals--chips'),
     refreshVisible: document.querySelector('#signalsRow .kpis-refresh').offsetParent !== null,
   }))));
   console.log('errores', JSON.stringify(s.errores));

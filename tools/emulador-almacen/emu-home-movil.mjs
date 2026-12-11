@@ -13,8 +13,11 @@ for (const rol of roles) {
       const q = s => document.querySelector(s);
       return {
         hero: h(q('.launch__hero')), signals: h(q('#signalsRow')),
-        tarjetas: [...document.querySelectorAll('#signalsRow .kpis > .kpi')].map(k => k.innerText.replace(/\s+/g,' ').trim()),
-        deuda: [...document.querySelectorAll('#signalsRow .kpis-deuda .kpi')].map(k => k.innerText.replace(/\s+/g,' ').trim()),
+        tarjetas: [...document.querySelectorAll('#signalsRow .kpis > .kpi')].filter(k => k.offsetParent !== null).map(k => k.innerText.replace(/\s+/g,' ').trim()),
+        // Desde 2026-12-11 no hay franja "Seguimiento": la deuda de la empresa
+        // (kpi--deuda) y lo que está en cero siguen en la fila, escondidos.
+        ocultas: [...document.querySelectorAll('#signalsRow .kpis > .kpi')].filter(k => k.offsetParent === null).map(k => k.dataset.signal),
+        enTarjeta: [...document.querySelectorAll('#gridModulos .mcard--pend')].map(c => c.dataset.mod + ': ' + c.querySelector('.mcard__pend').innerText.replace(/\s+/g,' ').trim()),
         cero: q('#signalsRow .kpis-zero')?.innerText.replace(/\s+/g,' ').trim(),
         feedDev: h(q('#feedDevoluciones')), feedOrd: h(q('#feedOrdenes')),
         otros: [...document.querySelectorAll('.feed-ordenes')].map(e => e.id + ':' + h(e)),

@@ -287,7 +287,7 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
    texto — "Al día: a · b · c" — y comparte renglón con "Actualizado". Antes
    eran botones con un 0 cada uno: una fila entera (dos en teléfono) para
    decir que no había nada. Los nombres siguen siendo enlaces a su módulo. */
-.kpis[hidden],.kpis-zero[hidden],.kpis-deuda[hidden]{display:none}
+.kpis[hidden],.kpis-zero[hidden]{display:none}
 .kpis-foot{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;margin-top:8px}
 .kpis-zero{flex:1 1 320px;min-width:0;font-size:12px;line-height:1.6;color:var(--fg-4)}
 .kpis-zero__label{font-weight:500;color:var(--fg-3);margin-right:6px}
@@ -306,27 +306,6 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
 .kpis-zero .kpi.kpi--alert{border:0}
 .signals-all-zero .kpis-foot{margin-top:0;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
 @media (pointer:coarse){.kpis-zero .kpi{display:inline-block;padding:6px 0}}
-/* Seguimiento: atrasos de proyecto (`deuda: true` en home-signals.js) que no
-   bajan en una semana. Chip chico con su número, sin rojo ni tamaño de
-   tarjeta: siguen a la vista y abren su panel, pero no compiten con la cola
-   del día. */
-.kpis-deuda{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:10px}
-.kpis-deuda__label{font-size:12px;font-weight:500;color:var(--fg-3)}
-.kpis-deuda__items{display:flex;flex-wrap:wrap;gap:6px;min-width:0;max-width:100%}
-.kpis-deuda .kpi{flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:32px;max-width:100%;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);box-shadow:none}
-.kpis-deuda .kpi.kpi--alert{border-left:1px solid var(--line)}
-.kpis-deuda .kpi__label{flex:initial;align-items:center;gap:4px;font-size:12px;color:var(--fg-3)}
-.kpis-deuda .kpi__label > i,.kpis-deuda .kpi__label > svg,.kpis-deuda .kpi__delta,.kpis-deuda .kpi__nuevo{display:none}
-.kpis-deuda .kpi__t{display:block;overflow:visible;overflow-wrap:anywhere;line-height:1.3}
-.kpis-deuda .kpi__row{flex:none}
-.kpis-deuda .kpi__val,.kpis-deuda .kpi--alert .kpi__val{font:600 12px/1.3 var(--font-mono);letter-spacing:0;color:var(--fg-2)}
-.kpis-deuda .kpi:hover{border-color:var(--accent);background:var(--accent-soft)}
-.kpis-deuda .kpi:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media (max-width:860px){.kpis-deuda .kpi{min-height:44px}}
-@media (max-width:560px){
-  .kpis-deuda__items{display:grid;grid-template-columns:minmax(0,1fr);width:100%}
-  .kpis-deuda .kpi{justify-content:space-between}
-}
 /* De cuándo es el número + botón de recontar (auditoría UX 2026-09-28): la
    caché de 5 min contradecía la lista al volver de un módulo. */
 .kpis-meta{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;font-size:12px;color:var(--fg-4)}
@@ -600,7 +579,8 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
   .launch__signals .kpis-refresh{display:inline-flex;order:99;flex:none;align-items:center;justify-content:center;width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg-3);cursor:pointer;padding:0}
   .launch__signals .kpis-refresh:disabled{opacity:.5}
   .launch__signals .kpis-refresh svg{width:16px;height:16px}
-  .launch__signals .kpis-deuda,
+  .launch__signals .kpis > .kpi--deuda,
+  .launch__signals .kpis > .kpi.is-cero,
   .launch__signals .kpis-foot{display:none}
   .launch__signals .kpis-skel{height:40px;border-radius:999px;margin-bottom:6px}
 }
@@ -642,10 +622,62 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
 @keyframes kpis-skel{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.kpis-skel{animation:none}}
 
-/* Home por rol (2026-10-09): bloques con rótulo para el administrador. */
-.kpis.kpis--grupos{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start}
-.kpis-grupo{flex:1 1 260px;min-width:0}
-.kpis-grupo[hidden]{display:none}
-.kpis-grupo__label{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-4,#8A97A4);margin:0 0 6px}
-.kpis-grupo__items{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
-.kpis.kpis--grupos > .kpis-refresh{align-self:flex-end}
+/* ============ INICIO: UNA FILA DE FICHAS (2026-12-11) ============
+   Uso real del 22-oct al 11-dic: 555 clics en tarjetas de módulo contra 105
+   en señales, y 13 de las 26 señales sin un solo clic. La franja medía 243 px
+   para el admin en tres pisos (tarjetas, "Seguimiento", "Al día") y empujaba
+   el buscador y los módulos. Ahora es UNA fila de fichas con lo que no está
+   en cero, sobre la franja navy, con "Actualizado" a su derecha; lo que está
+   en cero no se lista y, si todo lo está, queda la frase "Todo al día".
+   - .signals--chips lo pone home-signals.js a todos menos al técnico, que
+     conserva su tarjeta con la lista abierta.
+   - Solo escritorio: el teléfono ya era una fila de pastillas (arriba).
+   - .kpis-foot pasa a display:contents para que "Todo al día" ocupe el lugar
+     de la fila y "Actualizado" quede siempre en la columna derecha. */
+@media (min-width:641px){
+  .launch__signals.signals--chips{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:start}
+  .signals--chips > .kpis,.signals--chips > .kpis-skel{grid-area:1/1}
+  .signals--chips > .kpis-foot{display:contents}
+  .signals--chips .kpis-zero{grid-area:1/1;flex:none;font-size:13px;line-height:32px;color:rgba(255,255,255,.88)}
+  .signals--chips .kpis-zero__label{margin:0;font-weight:500;color:inherit}
+  .signals--chips .kpis-zero__label::before{content:"✓";margin-right:6px;color:#7EE2A8}
+  .signals--chips .kpis-zero__items{display:none}
+  .signals--chips .kpis-meta{grid-area:1/2;min-height:32px;margin:0;color:rgba(255,255,255,.62)}
+  .signals--chips .kpis-meta__btn{color:#fff}
+  .signals--chips > .bj-panel{grid-column:1/-1;grid-row:2}
+  .signals--chips > .kpis-skel{height:32px;border-radius:999px;margin:0;max-width:420px}
+
+  .signals--chips .kpis:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+  .signals--chips .kpis > .kpi{flex:none;flex-direction:row;align-items:center;justify-content:flex-start;gap:7px;min-height:32px;max-width:100%;padding:4px 12px;border-radius:999px;box-shadow:none;overflow:visible}
+  .signals--chips .kpis > .kpi.kpi--alert{border-left:1px solid var(--line)}
+  .signals--chips .kpis > .kpi:hover{border-color:var(--accent);background:var(--accent-soft);box-shadow:none}
+  .signals--chips .kpis > .kpi:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .signals--chips .kpis > .kpi[aria-expanded="true"]{outline:0;border-color:var(--accent);background:var(--accent-soft)}
+  .signals--chips .kpis > .kpi .kpi__row{order:-1;flex:none;gap:5px}
+  .signals--chips .kpis > .kpi .kpi__val{font:700 14px/1.2 var(--font-display);letter-spacing:0}
+  .signals--chips .kpis > .kpi.is-loading .kpi__val{min-width:20px}
+  .signals--chips .kpis > .kpi .kpi__label{flex:initial;align-items:center;gap:4px;font-size:12.5px;color:var(--fg-2)}
+  .signals--chips .kpis > .kpi .kpi__label > i,
+  .signals--chips .kpis > .kpi .kpi__label > svg{display:none}
+  .signals--chips .kpis > .kpi .kpi__t{display:block;overflow:visible;white-space:nowrap;line-height:1.3}
+  .signals--chips .kpis > .kpi .kpi__nuevo{margin-left:4px}
+  /* En cero y aun así en la fila (CON_CERO): apagada. */
+  .signals--chips .kpis > .kpi.is-cero .kpi__label{color:var(--fg-3)}
+  /* La tendencia queda en "▲ 1" (el "vs ayer · …" va en el title). */
+  .signals--chips .kpis > .kpi .kpi__delta{display:contents}
+  .signals--chips .kpis > .kpi .kpi__delta > span{font:600 11px/1 var(--font-mono)}
+  .signals--chips .kpis > .kpi .kpi__sub{display:none}
+}
+
+/* Conteos en la tarjeta del módulo (home-signals.js, EN_TARJETA): ocupan el
+   lugar del subtítulo — "27 por entregar  2 en mostrador" — y cada uno lleva a
+   su lista filtrada; el resto de la tarjeta abre el módulo. Sin rojo: un
+   número que siempre está en rojo deja de leerse como alarma. */
+.mcard--pend .mcard__s{display:none}
+.mcard__pend{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 12px;margin-top:3px;font-size:12.5px;line-height:1.35;color:var(--fg-3)}
+.mcard__pend-it{white-space:nowrap;border-radius:4px;cursor:pointer;color:var(--fg-2)}
+.mcard__pend-it b{font-weight:700;color:var(--fg-1)}
+.mcard__pend-it:hover{color:var(--accent-hover);text-decoration:underline}
+.mcard__pend-it:hover b{color:inherit}
+.mcard__pend-it:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (pointer:coarse){.mcard__pend{gap:4px 14px}.mcard__pend-it{padding:4px 0}}
