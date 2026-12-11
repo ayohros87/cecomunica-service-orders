@@ -62,6 +62,8 @@ exports.onPocDeviceSello              = require("./src/triggers/poc/onPocDeviceS
 exports.onLotePocPreparado            = require("./src/triggers/poc/onLotePocPreparado");
 // Caja menuda: numera cada gasto (CM-0001) y avisa por correo a quien le toca
 exports.onCajaMenudaWrite             = require("./src/triggers/caja/onCajaMenudaWrite");
+// Equipo descartado (QC, revisión de ENTRADA o alta manual) → correo a quien hace el ajuste
+exports.onEquipoDescartadoWrite       = require("./src/triggers/pool/onEquipoDescartadoWrite");
 exports.onOrdenCompletada             = require("./src/triggers/ordenes/onComplete");
 exports.onConsumoPiezasBodega         = require("./src/triggers/ordenes/onConsumoPiezasBodega");
 exports.onContratoOrdenWrite          = onContratoOrdenWrite;

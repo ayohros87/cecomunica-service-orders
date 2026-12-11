@@ -295,6 +295,26 @@
 > "Importar" y "SIM cards" siguen en cero, pasarlos a un menú; "Mostrar todo"
 > pinta las ~4,000 fichas de una vez y nadie lo pulsó.
 
+## [Aviso de equipo descartado y radio de reemplazo en el historial] — 2026-12-11
+
+> Dos peticiones de Solangel (correo del 2026-12-11).
+>
+> - **Equipo descartado → correo a quien hace el ajuste.** Antes el descarte
+>   solo quedaba en Almacén · Descartados y en la cuarentena de bodega: nadie
+>   recibía nada. Ahora cada descarte nuevo (firma del QC, cierre de una
+>   ENTRADA con radio descartado o alta manual) manda un correo con serial,
+>   modelo, cliente, orden, motivo, causa y destino. Trigger
+>   `onEquipoDescartadoWrite` sobre `equipos_descartados/{serial}`; el criterio
+>   vive en `functions/src/domain/descarteAviso.js`. Repetir el QC de la misma
+>   orden no reenvía; revocar no manda correo. Destinatarios en Admin ·
+>   Configuración · Correos (`email_descartes`); vacío = los de bodega.
+> - **El historial de la orden dice qué radio reemplazó al original.** Solo lo
+>   decía cuando el reemplazo se entregaba con otra orden. Ahora hay una línea
+>   por cada reemplazo propuesto, con el serial y modelo entrantes, si ya se
+>   entregó y con qué orden, o qué se está esperando. El serial entrante se lee
+>   de la gestión (`public/js/domain/reemplazoHistorial.js`, usado por
+>   `_buildTimelineHTML`). Aplica a las órdenes existentes.
+
 ## [Aspecto unificado: botones, topbar, anchos, filas y letra] — 2026-12-11
 
 > Repaso visual de las pantallas más usadas (Órdenes, Centro, Base PoC,

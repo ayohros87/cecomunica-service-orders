@@ -74,6 +74,16 @@ async function bodegaEmailTo() {
   return (await inventarioPorRol()) || "";
 }
 
+// Equipo descartado (2026-12-11): quién hace el ajuste de inventario cuando el
+// taller descarta un radio. empresa/config.email_descartes (Admin ·
+// Configuración) o, si está vacío, los mismos de bodega. Puede devolver "".
+// Nunca lanza.
+async function descartesEmailTo() {
+  const propio = await configEmailTo("descartes", "");
+  if (propio) return propio;
+  return bodegaEmailTo();
+}
+
 // Recepción como ARRAY de emails: empresa/config.email_recepcion o, si está
 // vacío, todos los usuarios con rol recepcion. Puede devolver []. Nunca lanza.
 async function recepcionEmails() {
@@ -119,4 +129,4 @@ async function ccContratoAprobado() {
   return [];
 }
 
-module.exports = { configEmailTo, activacionesEmailTo, atencionClienteEmailTo, bodegaEmailTo, tallerEmailTo, recepcionEmails, ccContratoAprobado, expedienteEmailTo, FALLBACKS };
+module.exports = { configEmailTo, activacionesEmailTo, atencionClienteEmailTo, bodegaEmailTo, descartesEmailTo, tallerEmailTo, recepcionEmails, ccContratoAprobado, expedienteEmailTo, FALLBACKS };

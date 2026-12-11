@@ -9,6 +9,7 @@ import '/js/services/clientesService.js';
 import '/js/domain/pendientes.js';
 import '/js/domain/estadosBandeja.js';
 import '/js/domain/descarteEntrega.js';
+import '/js/domain/reemplazoHistorial.js';
 import '/js/domain/entregaTandas.js';
 import '/js/domain/contratoFirma.js';
 import '/js/services/ordenesService.js';

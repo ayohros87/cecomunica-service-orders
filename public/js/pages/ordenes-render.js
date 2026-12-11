@@ -464,6 +464,21 @@ function _buildTimelineHTML(ordenData) {
       kind: 'completado'
     });
   }
+  // Reemplazos propuestos desde esta orden (2026-12-11, petición de Solangel):
+  // qué radio reemplazó al original, aunque todavía no se haya entregado o se
+  // entregue con esta misma orden. El serial entrante vive en la gestión, así
+  // que se lee aparte (_gestionesReemplazo) y la línea se completa al llegar.
+  if (window.ReemplazoHistorial) {
+    for (const l of ReemplazoHistorial.lineas(ordenData, _gestionesReemplazo(ordenData))) {
+      entries.push({
+        icon: 'replace',
+        label: l.label,
+        ts: l.ts,
+        by: l.by,
+        kind: 'completado'
+      });
+    }
+  }
   if (ordenData.fecha_eliminacion) {
     entries.push({
       icon: 'trash-2',
@@ -476,8 +491,8 @@ function _buildTimelineHTML(ordenData) {
 
   // Sort ascending by epoch — oldest at top, newest at bottom.
   entries.sort((a, b) => {
-    const am = a.ts?.toMillis?.() ?? 0;
-    const bm = b.ts?.toMillis?.() ?? 0;
+    const am = a.ts?.toMillis?.() ?? (a.ts instanceof Date ? a.ts.getTime() : 0);
+    const bm = b.ts?.toMillis?.() ?? (b.ts instanceof Date ? b.ts.getTime() : 0);
     return am - bm;
   });
 
@@ -497,13 +512,62 @@ function _buildTimelineHTML(ordenData) {
     </div>`).join('');
 
   return `
-    <div class="timeline-orden">
+    <div class="timeline-orden" data-timeline-orden="${safe(ordenData.ordenId || ordenData.id || '')}">
       <div class="timeline-header">
         <span class="icon"><i data-lucide="history"></i></span>
         <strong>Línea de tiempo</strong>
       </div>
       <div class="timeline-entries">${rowsHtml}</div>
     </div>`;
+}
+
+// Gestiones de reemplazo que el historial necesita (2026-12-11). La orden solo
+// guarda el id de la gestión; el radio que bodega asignó está en la gestión.
+// Devuelve lo que ya está en caché (id → doc, o null si no se pudo leer) y
+// pide lo que falta: al llegar, repinta los historiales de esa orden que estén
+// en pantalla (detalle expandido y ficha lateral).
+const _reemplazoGestionCache = new Map();   // gid → doc | null
+const _reemplazoGestionEnVuelo = new Map(); // gid → Promise
+const _reemplazoOrdenesPintadas = new Map(); // ordenId → ordenData
+
+function _gestionesReemplazo(ordenData) {
+  const out = {};
+  const ids = ReemplazoHistorial.gestionIds(ordenData);
+  if (!ids.length) return out;
+  const ordenId = String(ordenData.ordenId || ordenData.id || '');
+  const faltan = [];
+  for (const gid of ids) {
+    if (_reemplazoGestionCache.has(gid)) out[gid] = _reemplazoGestionCache.get(gid);
+    else faltan.push(gid);
+  }
+  if (!faltan.length || !ordenId) return out;
+  _reemplazoOrdenesPintadas.set(ordenId, ordenData);
+  const lecturas = faltan.map((gid) => {
+    if (!_reemplazoGestionEnVuelo.has(gid)) {
+      _reemplazoGestionEnVuelo.set(gid, firebase.firestore().collection('gestiones').doc(gid).get()
+        .then((s) => { _reemplazoGestionCache.set(gid, s.exists ? s.data() : null); })
+        .catch((e) => {
+          // Sin permiso o sin red: la línea se queda en "reemplazo propuesto".
+          console.warn('[ordenes-render] gestión de reemplazo no leída', gid, e?.message || e);
+          _reemplazoGestionCache.set(gid, null);
+        })
+        .finally(() => { _reemplazoGestionEnVuelo.delete(gid); }));
+    }
+    return _reemplazoGestionEnVuelo.get(gid);
+  });
+  Promise.all(lecturas).then(() => {
+    const o = _reemplazoOrdenesPintadas.get(ordenId);
+    _reemplazoOrdenesPintadas.delete(ordenId);
+    if (!o) return;
+    document.querySelectorAll('.timeline-orden[data-timeline-orden]').forEach((el) => {
+      if (el.dataset.timelineOrden !== ordenId) return;
+      const html = _buildTimelineHTML(o);
+      if (!html) return;
+      el.outerHTML = html;
+    });
+    if (window.lucide?.createIcons) { try { lucide.createIcons(); } catch (_) { /* no crítico */ } }
+  });
+  return out;
 }
 
 // LAZY RENDER: Genera la tabla de equipos solo cuando se expande
