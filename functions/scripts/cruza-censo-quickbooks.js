@@ -49,7 +49,7 @@ const fs = require("fs");
 if (!process.env.QBO_CLIENT_ID || !process.env.QBO_CLIENT_SECRET) {
   const local = path.join(__dirname, "..", "..", "qbo-secrets.local.json");
   if (fs.existsSync(local)) {
-    const s = JSON.parse(fs.readFileSync(local, "utf8").replace(/^﻿/, ""));   // PowerShell lo guarda con BOM
+    const s = JSON.parse(fs.readFileSync(local, "utf8").replace(/^\uFEFF/, ""));   // PowerShell lo guarda con BOM
     process.env.QBO_CLIENT_ID = s.QBO_CLIENT_ID;
     process.env.QBO_CLIENT_SECRET = s.QBO_CLIENT_SECRET;
   } else {

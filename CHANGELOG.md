@@ -107,6 +107,14 @@
 >   anotados en observaciones de órdenes aprobadas. Los datos no cambian
 >   (`qc.resultado: 'rechazado'`, log `QC_RECHAZADO`, reglas).
 >
+> **CI en verde**
+>
+> - Dos botones que fallaban en producción por no estar publicados en `window`
+>   (revisión modular estricta): «Agregar las N filas que faltan» de la orden
+>   por lote daba error, y la ficha lateral de la orden salía sin enlaces de
+>   cliente y contrato, sin factura y sin el chip de antigüedad.
+> - Lint: un BOM literal en una expresión regular y `setImmediate` sin declarar.
+>
 > - Verificado: `functions/test/revisionUso.test.js`,
 >   `functions/test/usoAuto.test.js` (A8–A10). No se probó en un navegador.
 

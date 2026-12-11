@@ -2224,5 +2224,8 @@ async function registrarCliente(nombreCliente) {
 // módulo ES dejarían de serlo. El puente los publica de forma explícita.
 Object.assign(window, {
   cargarDesdeJSON, cargarLotePreparado, gpsEditar, grupoAgregar, grupoAplicarModelo, grupoQuitar,
-  nombreEditar
+  nombreEditar,
+  // onclick="completarFilasFaltantes()" del aviso "Agregar las N filas que
+  // faltan": sin el puente el botón daba ReferenceError en producción.
+  completarFilasFaltantes
 });

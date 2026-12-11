@@ -2265,5 +2265,9 @@ document.addEventListener('keydown', (e) => {
 // globales porque el archivo es un <script> clásico; al empaquetarse como
 // módulo ES dejarían de serlo. El puente los publica de forma explícita.
 Object.assign(window, {
-  _toggleOrdenRow, actualizarResumen
+  _toggleOrdenRow, actualizarResumen,
+  // La ficha lateral (ordenes-ficha.js) los llama con `typeof x === 'function'`:
+  // sin el puente, en el paquete de producción se quedaba sin los enlaces de
+  // cliente y contrato, sin la factura y sin el chip de antigüedad, en silencio.
+  _enlacesContexto, edadChip, facturaVentaDe
 });
