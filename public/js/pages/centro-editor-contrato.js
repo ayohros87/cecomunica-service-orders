@@ -79,7 +79,7 @@ Object.assign(window.Centro, {
     // Editar un contrato ya APROBADO en lo económico o el plazo lo devuelve a
     // pendiente de aprobación (Alberto 2026-09-04). Se avisa ANTES, no después.
     const avisoReap = ContratoEdicion.aplicaReaprobacion(c)
-      ? `<div class="cg-nota" style="margin:0 0 14px; padding:10px 12px; border-left:3px solid var(--warn, #E0A93A); background:var(--soft-warn, #fdf4e1); font-size:13px;">
+      ? `<div class="cg-nota" style="margin:0 0 14px; padding:10px 12px; border-left:3px solid var(--warn, #E0A93A); background:var(--soft-warn, #fdf4e1); font-size:14px;">
            Este contrato <b>ya está aprobado</b>. Si cambias precios, cargos, plazo o ITBMS vuelve a
            <b>pendiente de aprobación</b> y se le avisa a ventas. Corregir solo las observaciones no lo mueve.
          </div>` : '';
@@ -88,7 +88,7 @@ Object.assign(window.Centro, {
       titulo: `Editar ${this.esc(c.contrato_id || c.id)} — ${this.esc(this.cliente.nombre)}`,
       cuerpo: `
       ${avisoReap}
-      <p style="margin:0 0 14px; font-size:13px; color:var(--fg-3); max-width:72ch;">
+      <p style="margin:0 0 14px; font-size:14px; color:var(--fg-3); max-width:72ch;">
         Se corrigen tipo, duración, equipos, cargos y observaciones. La <b>acción</b>
         (${this.esc(c.accion || '—')}) se define al crear el contrato y no se cambia aquí; los
         <b>seriales</b> se corrigen en «Seriales de la cuenta».
@@ -110,7 +110,7 @@ Object.assign(window.Centro, {
               </select>
             </div></div>
         </div>
-        ${esRenov ? `<div id="weModalidad" style="margin-top:8px; font-size:12.5px; color:var(--fg-3);"></div>` : ''}
+        ${esRenov ? `<div id="weModalidad" style="margin-top:8px; font-size:13px; color:var(--fg-3);"></div>` : ''}
       </div>
 
       <div oninput="Centro._wePreview()">

@@ -136,7 +136,7 @@ const StockAgg = {
     }).join('');
     return `<div style="font-family:Arial,sans-serif;color:#111;">
       <h2 style="font-family:Arial,sans-serif;margin:0 0 8px;">Inventario de radios — ${new Date().toLocaleDateString('es-PA')}</h2>
-      <p style="font-size:13px;color:#555;margin:4px 0 10px;">Unidades = seriales en bodega (pool de equipos, reporte principal) · Conteo físico = verificación manual · Dif. = seriales − conteo (meta 0).</p>
+      <p style="font-size:14px;color:#555;margin:4px 0 10px;">Unidades = seriales en bodega (pool de equipos, reporte principal) · Conteo físico = verificación manual · Dif. = seriales − conteo (meta 0).</p>
       <table style="border-collapse:collapse;width:100%;font-size:14px;">
         <thead><tr>
           <th style="${th}">Marca</th><th style="${th}">Modelo</th><th style="${th}">Tipo</th>

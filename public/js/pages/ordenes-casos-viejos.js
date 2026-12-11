@@ -101,13 +101,13 @@
       title: `El cliente no retiró · orden ${ordenId}`,
       icon: 'archive', size: 'md',
       html: `
-        <p style="margin:0 0 10px;font-size:13.5px;color:var(--fg-2);">
+        <p style="margin:0 0 10px;font-size:14px;color:var(--fg-2);">
           Se archiva la orden <b>con ${r.pendientes} equipo${r.pendientes === 1 ? '' : 's'} todavía en el taller</b>.
           No es una entrega: los radios quedan marcados
           <b>"Listo · el cliente no lo retiró"</b> en Equipos por serial, a nombre de
           <b>${esc(orden.cliente_nombre || 'este cliente')}</b>, hasta que alguien decida qué hacer con ellos.
         </p>
-        <p style="margin:0 0 12px;font-size:12.5px;color:var(--fg-3);">
+        <p style="margin:0 0 12px;font-size:13px;color:var(--fg-3);">
           Si en realidad el cliente <b>ya se los llevó</b> y solo faltó marcarlo, cierra esto y
           usa <b>"Ya se entregó"</b>: si no, el inventario va a decir que tenemos radios que no tenemos.
         </p>
@@ -168,11 +168,11 @@
       title: 'Casos viejos · reparaciones sin cerrar',
       icon: 'archive', size: 'xl',
       html: `
-        <p style="margin:0 0 6px;font-size:13px;color:var(--fg-2);">
+        <p style="margin:0 0 6px;font-size:14px;color:var(--fg-2);">
           Reparaciones terminadas hace más de <b>${DIAS_UMBRAL} días</b> que nadie ha cerrado.
           Cada una es una de dos cosas — hay que decir cuál:
         </p>
-        <ul style="margin:0 0 12px;padding-left:18px;font-size:12.5px;color:var(--fg-3);">
+        <ul style="margin:0 0 12px;padding-left:18px;font-size:13px;color:var(--fg-3);">
           <li><b>Ya se entregó</b> — el cliente se los llevó y faltó marcarlo. Cierra como entrega
               (firma en papel) y los radios pasan a estar con el cliente.</li>
           <li><b>No vino</b> — los radios siguen en el taller. Se archiva la orden y las unidades

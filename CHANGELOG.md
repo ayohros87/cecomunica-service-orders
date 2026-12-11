@@ -1,5 +1,56 @@
 # Changelog
 
+## [Aspecto unificado: botones, topbar, anchos, filas y letra] — 2026-12-11
+
+> Repaso visual de las pantallas más usadas (Órdenes, Centro, Base PoC,
+> Cotizaciones, Almacén, formularios). La app se veía como varias apps: cada
+> módulo con su ancho, su alto de fila y su forma de encabezado.
+>
+> - **Un `<a class="btn">` es un botón.** Salían subrayados y en azul o morado
+>   de enlace ("Menú principal", "Volver", "Cancelar", "Nueva cotización",
+>   "Devolver a bodega"…): 346 a la vista en un barrido de 85 pantallas, 0 ahora.
+>   Una regla en `ceco-ui.css`.
+> - **El topbar ya no repite el rail.** Buscar, Menú principal y Cerrar sesión
+>   se ocultan en escritorio (`.topbar-dup`); el topbar queda para las acciones
+>   de la página. **Cerrar sesión pasa al pie del rail** (junto al nombre; en el
+>   rail contraído, bajo el avatar). En móvil, donde el rail es un cajón, los
+>   tres siguen arriba.
+> - **Dos anchos de página** en vez de seis: listas, tablas y bandejas a todo
+>   el ancho (Centro, Cotizaciones y las pantallas de administración ya no van
+>   centradas con márgenes); formularios y fichas a 1120 px, como el Inicio.
+>   Aparte: cuatro formularios de ajustes (720) y el editor de cotizaciones.
+> - **Cotizaciones**: sin segundo título ni fila de tarjetas — "Nueva
+>   cotización" va en el topbar, los cuatro números en una tira de una línea;
+>   chips de estado en una línea desde 1561 px (fila típica 61 px; con tres
+>   chips apilados eran 112); fechas y "Mostrar eliminadas" bajo **Avanzado**,
+>   que cuenta los filtros puestos aunque esté plegado.
+> - **Base PoC**: filas de ~120 → ~82 px a 1366 (Cliente con ancho mínimo, lo
+>   que es un dato no parte línea) y "Cerrar ficha" deja de ser un botón rojo
+>   en cada fila: icono gris, rojo al pasar el cursor. Igual en el pool de SIM.
+> - **Órdenes**: una fila con cuatro acciones se salía de la tabla y le ponía
+>   barra horizontal a toda la página; ahora parte sus acciones en dos líneas.
+> - **Almacén · Hoy** pintaba a los ~5.7 s con el spinner en medio: esperaba a
+>   "por cuadrar" (consultas en fila) antes de mostrar nada. Ahora pinta en ~1 s
+>   y ese grupo se suma al llegar ("Buscando radios por cuadrar…").
+> - **Letra**: el cuerpo pasa de 13 a 14 px, nada baja de 11 y se acaban los
+>   medios píxeles (12.5 → 13, 13.5 → 14, 11.5 → 12). 1,162 declaraciones en
+>   146 archivos, hecho por script. **Los impresos no se tocan**: hojas
+>   `print-*.css`, bloques `@media print`, páginas de documentos y las
+>   plantillas que arman impresos dentro de los JS quedaron fuera, y contrato,
+>   orden, nota de entrega, anexo y PDF de cotización miden igual antes y
+>   después (tamaños y alto, en pantalla y en impresión).
+> - **Inicio**: los iconos de Perfil, Panel y Cerrar sesión salían a 40 px
+>   (una regla pensada para el logo) y la lupa del buscador quedaba fuera de
+>   la caja; corregidos.
+>
+> Pruebas: `tools/emulador-almacen/emu-test-aspecto.mjs` (nueva);
+> `emu-test-cerrar-sesion.mjs` ahora usa el botón del rail.
+>
+> **Pendiente, no es de este cambio:** Contratos corre de lado ~580 px a 1366
+> (su tabla no cabe y la página entera se desplaza). En Cotizaciones, a menos
+> de 1561 px el tercer chip sigue bajando: la columna de acciones (hasta siete
+> iconos) no deja sitio.
+
 ## [Inicio: una fila de fichas y los conteos en la tarjeta del módulo] — 2026-12-11
 
 > De los contadores de uso (22-oct → 11-dic, 35 días con datos, sin los

@@ -231,7 +231,7 @@
     } else if (f.type === 'emails' || f.type === 'lines') {
       const text = Array.isArray(v) ? v.join('\n') : '';
       const rows = f.type === 'lines' ? 6 : 3;
-      input = `<textarea id="fld-${f.key}" class="form-input" rows="${rows}" style="font-family:inherit;font-size:13px;">${esc(text)}</textarea>`;
+      input = `<textarea id="fld-${f.key}" class="form-input" rows="${rows}" style="font-family:inherit;font-size:14px;">${esc(text)}</textarea>`;
     } else if (f.type === 'email') {
       const val = (typeof v === 'string' ? v : '');
       input = `<input type="email" id="fld-${f.key}" class="form-input" value="${esc(val)}" placeholder="recepcion@cecomunica.com" style="max-width:320px;">`;
@@ -241,7 +241,7 @@
       input = `<span style="display:inline-flex;align-items:center;gap:6px;"><input type="number" id="fld-${f.key}" class="form-input" min="${f.min * 100}" max="${f.max * 100}" step="${f.step}" value="${esc(pct)}" style="width:120px;"> %</span>`;
     } else if (f.type === 'bool') {
       const checked = v === true ? 'checked' : '';
-      input = `<label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;"><input type="checkbox" id="fld-${f.key}" ${checked} style="width:18px;height:18px;"> Habilitada</label>`;
+      input = `<label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;"><input type="checkbox" id="fld-${f.key}" ${checked} style="width:18px;height:18px;"> Habilitada</label>`;
     } else {
       input = `<input type="number" id="fld-${f.key}" class="form-input" min="${f.min}" max="${f.max}" step="1" value="${esc(v)}" style="width:140px;">`;
     }
@@ -299,7 +299,7 @@
         </div>
         <div class="up-list">${items}</div>
         <div style="display:flex; gap:6px; margin-top:8px; align-items:center;">
-          <input type="email" class="form-input up-ext-input" placeholder="O agrega un correo externo (ej. grupo@cecomunica.com)…" style="flex:1; height:34px; font-size:13px;">
+          <input type="email" class="form-input up-ext-input" placeholder="O agrega un correo externo (ej. grupo@cecomunica.com)…" style="flex:1; height:34px; font-size:14px;">
           <button type="button" class="btn btn-ghost btn-sm up-ext-add"><i data-lucide="plus"></i> Agregar</button>
         </div>
         <div class="ts up-count" style="margin-top:6px;"></div>

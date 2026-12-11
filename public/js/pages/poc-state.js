@@ -165,7 +165,7 @@ window.PocState = {
     const t = this._totalesBase;
     if (!t) return '';
     const n = (v) => Number(v).toLocaleString('es-PA');
-    return `<span style="color:var(--muted);font-size:12px;margin-left:8px;" title="Totales de toda la Base PoC (servidor)">· Base: <strong style="font-size:13px;color:var(--fg-2);">${n(t.vivas)}</strong> vivos · ${n(t.activas)} activos · ${n(t.cerradas)} cerrados</span>`;
+    return `<span style="color:var(--muted);font-size:12px;margin-left:8px;" title="Totales de toda la Base PoC (servidor)">· Base: <strong style="font-size:14px;color:var(--fg-2);">${n(t.vivas)}</strong> vivos · ${n(t.activas)} activos · ${n(t.cerradas)} cerrados</span>`;
   },
   async cargarTotalesBase() {
     if (this._totalesCargando || this._totalesBase) return;

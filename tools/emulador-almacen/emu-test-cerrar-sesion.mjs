@@ -27,7 +27,9 @@ for (const [url, rol, nombre] of CASOS) {
     // se marca como ya hecho para que el cierre sea de verdad.
     const antes = await s.page.evaluate(() => { window.__login = 1; window.__salio = 0;
       const a = firebase.auth(); const o = a.signOut.bind(a); a.signOut = () => { window.__salio++; return o(); };
-      const b = document.querySelector('[data-action="logout"]');
+      // Desde 2026-12-11 "Cerrar sesión" está en el pie del rail; el del topbar
+      // solo se ve en móvil (.topbar-dup).
+      const b = document.querySelector('.rail__salir');
       return { boton: !!b, fn: typeof window.cerrarSesion, uid: !!a.currentUser }; });
     ok(antes.boton && antes.uid, `${nombre}: hay sesión y botón "Cerrar sesión"`);
     const nErr = s.errores.length;
@@ -37,7 +39,7 @@ for (const [url, rol, nombre] of CASOS) {
     const ruta = (u) => new URL(u).pathname;
     const pasoPorLogin = () => paso.some(u => u.endsWith('/login.html'));
     s.page.on('framenavigated', fr => { if (fr === s.page.mainFrame()) paso.push(ruta(fr.url())); });
-    await s.page.click('[data-action="logout"]');
+    await s.page.click('.rail__salir');
     for (let i = 0; i < 40 && !pasoPorLogin(); i++) await espera(200);
     await espera(300);
     const nuevos = s.errores.slice(nErr).filter(e => /cerrarSesion|ReferenceError|pageerror/.test(e));

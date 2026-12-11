@@ -27,7 +27,7 @@ Object.assign(window.Centro, {
     this._abrirModalA({
       titulo: `Consola, servicio o ajuste de tarifa (anexo) — ${this.esc(this.cliente.nombre)}`,
       cuerpo: `
-      <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:70ch;">
+      <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:70ch;">
         Agrega <b>cargos del catálogo</b> (consolas, servicios como GPS, o ajustes) a un contrato vigente —
         <b>sin equipos nuevos</b>: no pasa por bodega ni genera entrega. Requiere aprobación
         comercial y la <b>firma del cliente</b>; al firmarse se aplica y cierra solo.</p>
@@ -95,13 +95,13 @@ Object.assign(window.Centro, {
     cont.innerHTML = lineas.length ? `<div class="cg-twrap"><table class="cg-tabla"><thead><tr>
         <th>Línea</th><th class="num">Cant.</th><th class="num">Precio actual</th><th class="num">Precio nuevo</th></tr></thead><tbody>
       ${lineas.map((l, i) => `<tr>
-        <td>${this.esc(l.modelo || l.descripcion || '—')}${l.modalidad === 'propio' ? ' <span class="cg-venc vigente" style="font-size:10.5px;">del cliente</span>' : ''}</td>
+        <td>${this.esc(l.modelo || l.descripcion || '—')}${l.modalidad === 'propio' ? ' <span class="cg-venc vigente" style="font-size:11px;">del cliente</span>' : ''}</td>
         <td class="num">${Number(l.cantidad || 0)}</td>
         <td class="num">$${Number(l.precio || 0).toFixed(2)}</td>
         <td class="num"><input class="form-input num" type="number" min="0" step="1" placeholder="sin cambio"
-          data-wj-nuevo data-idx="${i}" style="max-width:110px; padding:4px 8px; font-size:13px;"></td></tr>`).join('')}
+          data-wj-nuevo data-idx="${i}" style="max-width:110px; padding:4px 8px; font-size:14px;"></td></tr>`).join('')}
     </tbody></table></div>`
-      : `<p style="font-size:12.5px; color:var(--fg-3); margin:0;">El contrato no tiene líneas de equipos.</p>`;
+      : `<p style="font-size:13px; color:var(--fg-3); margin:0;">El contrato no tiene líneas de equipos.</p>`;
   },
   _wjAjustes() {
     const cid = document.getElementById('wjContrato')?.value || '';
@@ -163,16 +163,16 @@ Object.assign(window.Centro, {
     if (opt?.dataset.poreq === '1') {
       const cid = document.getElementById('wjContrato')?.value || '';
       const flota = this.equipos.filter(e => e.asignacion?.contrato_doc_id === cid);
-      picker.innerHTML = `<div style="font-size:12.5px; font-weight:600; margin-bottom:4px;">¿A cuáles radios aplica?</div>`
+      picker.innerHTML = `<div style="font-size:13px; font-weight:600; margin-bottom:4px;">¿A cuáles radios aplica?</div>`
         + (flota.length ? `<div style="max-height:160px; overflow:auto;">${flota.map(e => `
-          <label style="display:flex; gap:8px; align-items:center; font-size:13px; padding:2px 0;">
+          <label style="display:flex; gap:8px; align-items:center; font-size:14px; padding:2px 0;">
             <input type="checkbox" data-wj-rs value="${this.esc(e.serial || e.id)}"
               onchange="Centro._wjRowSerial(this)" style="width:auto; margin:0;">
             <span class="cg-mono">${this.esc(e.serial || e.id)}</span>
             <span style="color:var(--fg-3);">${this.esc(e.modelo_label || '')}</span>
-            ${(e.servicios || []).length ? `<span class="cg-venc vigente" style="font-size:10.5px;">${this.esc(e.servicios.join(', '))}</span>` : ''}
+            ${(e.servicios || []).length ? `<span class="cg-venc vigente" style="font-size:11px;">${this.esc(e.servicios.join(', '))}</span>` : ''}
           </label>`).join('')}</div>`
-        : `<p style="font-size:12.5px; color:var(--fg-3); margin:0;">El contrato no tiene seriales amarrados — el cargo irá con cantidad manual.</p>`);
+        : `<p style="font-size:13px; color:var(--fg-3); margin:0;">El contrato no tiene seriales amarrados — el cargo irá con cantidad manual.</p>`);
       picker.classList.remove('hidden');
       if (flota.length) { cant.value = 0; cant.readOnly = true; }
     } else {
@@ -215,7 +215,7 @@ Object.assign(window.Centro, {
     const ajustes = this._wjAjustes();
     const delta = ajustes.reduce((s, a) => s + a.cantidad * (a.precio_nuevo - a.precio_anterior), 0);
     cont.innerHTML =
-      (ajustes.length ? `<div style="display:flex; font-size:13px; padding:2px 0;">
+      (ajustes.length ? `<div style="display:flex; font-size:14px; padding:2px 0;">
         <span>Ajuste de tarifas (${ajustes.length} línea${ajustes.length === 1 ? '' : 's'})</span>
         <span class="num" style="margin-left:auto; ${delta >= 0 ? '' : 'color:var(--warn-deep, #92400E);'}">${delta >= 0 ? '+' : '−'}$${Math.abs(delta).toFixed(2)}/mes</span></div>` : '')
       + this._tarifarioHtml(t);

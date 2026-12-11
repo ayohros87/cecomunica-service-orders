@@ -35,7 +35,7 @@ Object.assign(window.Centro, {
     const cuerpoCs = this._csFilasHtml(flota);
     this._abrirModal(`
       <h3 style="margin:0 0 6px;">Corregir un serial mal registrado — ${this.esc(this.cliente.nombre)}</h3>
-      <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:72ch;">
+      <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:72ch;">
         Para cuando el sistema tiene anotado un serial y el cliente en realidad tiene otro.
         <b>No mueve equipo</b>: el radio ya está donde tiene que estar. Si el radio que el cliente
         tiene se dañó y hay que sustituirlo, eso es un <b>reemplazo</b>, no esto.</p>
@@ -111,7 +111,7 @@ Object.assign(window.Centro, {
           placeholder="Serial real (si lo sabes)" aria-label="Serial real">
         <input class="form-input" data-csdet="${ix}" style="flex:1; min-width:180px;" placeholder="Detalle (opcional)">
       </div>
-      <div style="font-size:11.5px; color:var(--fg-4); padding-bottom:4px;">
+      <div style="font-size:12px; color:var(--fg-4); padding-bottom:4px;">
         Si no tienes el serial real a mano, déjalo en blanco: bodega lo confirma contra el radio.</div>
     </td>`,
     }));
@@ -226,11 +226,11 @@ Object.assign(window.Centro, {
     const hoy = FMT.hoyISOPanama(); // no UTC: después de las 7 p. m. ya sería mañana
     this._abrirModal(`
       <h3 style="margin:0 0 6px;">Nueva solicitud de demo — ${this.esc(this.cliente.nombre)}</h3>
-      <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:66ch;">
+      <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:66ch;">
         Bodega asigna los seriales (stock nuevo o refurbished), el sistema crea la OS de programación
         y al retorno los equipos pasan por inspección antes de volver a Disponible.</p>
       <div id="wdLineas">${this._lineaModeloHtml('wdl')}</div>
-      <button class="btn btn-ghost" style="padding:4px 10px; font-size:12.5px; margin-bottom:12px;"
+      <button class="btn btn-ghost" style="padding:4px 10px; font-size:13px; margin-bottom:12px;"
         onclick="Centro._addLineaModelo('wdLineas','wdl')">+ Agregar otro modelo</button>
       <div class="form-field" style="margin-bottom:10px;">
         <label class="form-label">Motivo o finalidad del demo</label>

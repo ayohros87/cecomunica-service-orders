@@ -143,11 +143,11 @@ window.editarCampoEquipo = async function(compuestoId, campo, valorActual = "") 
     await Modal.sheet({
       title: "El serial se corrige en la gestión", icon: "replace", size: "md",
       html: `
-        <p style="margin:0 0 10px; font-size:13.5px; line-height:1.6;">
+        <p style="margin:0 0 10px; font-size:14px; line-height:1.6;">
           Esta orden salió de la gestión <b>${gestion.id}</b>${gestion.tipo ? ` (${gestion.tipo})` : ""}.
           Cambiar el serial solo aquí dejaría la <b>gestión</b> y el <b>inventario</b> diciendo el serial
           viejo, y la orden diciendo otro.</p>
-        <p style="margin:0 0 10px; font-size:13.5px; line-height:1.6;">
+        <p style="margin:0 0 10px; font-size:14px; line-height:1.6;">
           Pídele a <b>bodega</b> que lo corrija desde el expediente:
           <b>Centro de gestión → la gestión → Corregir seriales…</b>
           Desde ahí se corrigen la gestión, esta orden y el inventario de una vez.</p>`,
@@ -361,7 +361,7 @@ async function _mostrarCondicionVigente(serial, idx) {
   const f = c.registrado_at?.toDate ? formatFecha(c.registrado_at) : "";
   const meta = [c.por_email, f, c.orden_id ? "orden " + c.orden_id : ""].filter(Boolean).join(" · ");
   box.innerHTML = `⚠ <b>Este equipo ya tiene una condición registrada:</b> ${escapeHtml(String(c.condicion || ""))}
-    <div style="font-size:11.5px;margin-top:3px;">${escapeHtml(meta)} — si sigue igual no hace falta volver a marcarla; si cambió, márcala abajo con el texto nuevo.</div>`;
+    <div style="font-size:12px;margin-top:3px;">${escapeHtml(meta)} — si sigue igual no hace falta volver a marcarla; si cambió, márcala abajo con el texto nuevo.</div>`;
   box.style.display = "";
 }
 
@@ -965,9 +965,9 @@ window.abrirTrabajoEquipoModal = function(ordenId, idx) {
       wrapOtros.style.display = "";
       wrapOtros.innerHTML = `
         <details style="margin:10px 0 0;">
-          <summary style="cursor:pointer; font-size:13px; color:var(--fg-2);">
+          <summary style="cursor:pointer; font-size:14px; color:var(--fg-2);">
             Aplicar esta intervención también a otros equipos de la orden (${otros.length}) — solo el texto</summary>
-          <label style="display:flex; gap:6px; align-items:center; font-size:13px; font-weight:600; margin-top:6px;">
+          <label style="display:flex; gap:6px; align-items:center; font-size:14px; font-weight:600; margin-top:6px;">
             <input type="checkbox" id="trabajoAplicarTodos"> Marcar todos (${otros.length})
           </label>
           <div style="max-height:140px; overflow-y:auto; margin-top:6px; display:flex; flex-direction:column; gap:4px;">
@@ -977,7 +977,7 @@ window.abrirTrabajoEquipoModal = function(ordenId, idx) {
                 ? ' · <span style="color:#B45309;">ya tiene intervención (se reemplaza)</span>' : "";
               const noDisp = eq.intervencion_no_disponible
                 ? ' · <span style="color:var(--fg-3);">marcado no disponible</span>' : "";
-              return `<label style="display:flex; gap:6px; align-items:center; font-size:13px;">
+              return `<label style="display:flex; gap:6px; align-items:center; font-size:14px;">
                 <input type="checkbox" class="trabajo-aplicar-chk" value="${i}">
                 <span style="font-family:var(--font-mono);">${s}</span>${ya}${noDisp}
               </label>`;
@@ -1879,11 +1879,11 @@ window.abrirMaterialEquipoModal = async function() {
       wrapOtrosMat.style.display = "";
       wrapOtrosMat.innerHTML = `
         <details style="margin:8px 0 0;">
-          <summary style="cursor:pointer; font-size:13px; color:var(--fg-2);">
+          <summary style="cursor:pointer; font-size:14px; color:var(--fg-2);">
             Aplicar este material también a otros equipos (${_materialOtros.length}) — misma pieza y cantidad</summary>
           <div style="max-height:120px; overflow-y:auto; margin-top:6px; display:flex; flex-direction:column; gap:4px;">
             ${_materialOtros.map((x, i) => `
-              <label style="display:flex; gap:6px; align-items:center; font-size:13px;">
+              <label style="display:flex; gap:6px; align-items:center; font-size:14px;">
                 <input type="checkbox" class="material-aplicar-chk" value="${i}">
                 <span style="font-family:var(--font-mono,monospace);">${escapeHtml(String(x.equipo.numero_de_serie || x.equipo.serial || "-"))}</span>
                 ${x.equipo.modelo ? " · " + escapeHtml(x.equipo.modelo) : ""}

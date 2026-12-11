@@ -241,7 +241,7 @@ function _initTouchTooltips() {
     tip.textContent = text;
     tip.style.cssText = [
       'position:fixed;z-index:9998;max-width:260px',
-      'background:#0f172a;color:#fff;font-size:13px',
+      'background:#0f172a;color:#fff;font-size:14px',
       'padding:6px 10px;border-radius:6px',
       'pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.35)',
       'animation:_tt-in .12s ease',
@@ -570,7 +570,7 @@ function _showShortcutsModal() {
     #__shortcutsModal .sc-table tr { border-bottom:1px solid #f1f5f9; }
     #__shortcutsModal .sc-table tr:last-child { border-bottom:none; }
     #__shortcutsModal .sc-keys { padding:8px 0;white-space:nowrap;width:40%; }
-    #__shortcutsModal .sc-desc { padding:8px 0 8px 12px;color:#475569;font-size:13px; }
+    #__shortcutsModal .sc-desc { padding:8px 0 8px 12px;color:#475569;font-size:14px; }
     #__shortcutsModal kbd {
       display:inline-block;padding:2px 7px;background:#f1f5f9;border:1px solid #cbd5e1;
       border-radius:5px;font-family:monospace;font-size:12px;color:#0f172a;

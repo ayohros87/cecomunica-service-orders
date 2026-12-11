@@ -118,7 +118,7 @@ Object.assign(window.Centro, {
     const n = (Number(r.gestiones_puntuales) || 0) + 1;
     const bad = r.nivel === 'critica' || r.excede_margen;
     // UN renglón de contexto bajo el título (2026-09-08): el campo va primero.
-    return `<div class="cg-banda-reg" style="display:flex; gap:10px; align-items:center; margin:-4px 0 12px; font-size:12.5px; color:${bad ? 'var(--cg-bad-deep, #991B1B)' : 'var(--cg-warn-deep, #92400E)'};">
+    return `<div class="cg-banda-reg" style="display:flex; gap:10px; align-items:center; margin:-4px 0 12px; font-size:13px; color:${bad ? 'var(--cg-bad-deep, #991B1B)' : 'var(--cg-warn-deep, #92400E)'};">
       <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><b>Cuenta por regularizar · ${puntos}</b> · gestión puntual #${n}${r.excede_margen ? ' · excede el margen' : ''}</span>
       <button type="button" style="background:none; border:0; padding:0; font:inherit; font-weight:600; color:var(--accent); cursor:pointer; white-space:nowrap;" onclick="Centro.verRegularizacion()">Qué falta</button>
     </div>`;
@@ -231,7 +231,7 @@ Object.assign(window.Centro, {
     const filas = this._wrFilasHtml();
     this._abrirModal(`
       <h3 style="margin:0 0 6px;">Nueva solicitud de reemplazo — ${this.esc(this.cliente.nombre)}</h3>
-      <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:70ch;">
+      <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:70ch;">
         Busca el serial (o abre su contrato) y márcalo; pueden ser de contratos distintos. Indica motivo y modelo.
         Todo reemplazo pasa por aprobación de administración antes de que bodega lo prepare.</p>
       ${this._wrBarra}
@@ -239,7 +239,7 @@ Object.assign(window.Centro, {
         <th style="width:34px;"></th><th>Serial</th><th>Modelo</th><th>Contrato</th><th>Elegibilidad</th>
         </tr></thead><tbody id="wrCuerpo" data-sscuerpo="wr">${filas}</tbody></table></div>
       <div id="wrMotivoTodos" hidden>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:13px;">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:14px;">
           <label for="wrMotivoComun" style="color:var(--fg-3);">Mismo motivo para los marcados que no lo tienen:</label>
           <select class="form-select" id="wrMotivoComun" style="max-width:300px;" onchange="Centro._wrMotivoATodos()">
             <option value="">— Elegir —</option>
@@ -294,7 +294,7 @@ Object.assign(window.Centro, {
         <td class="cg-mono">${this.esc(e.serial || e.id)}</td>
         <td>${this.esc(e.modelo_label || '—')}</td>
         <td class="cg-mono" style="font-size:12px;">${extra ? '<span style="color:var(--fg-4);">sin contrato</span>' : this.esc(contrato || '—')}</td>
-        <td style="font-size:12.5px;">${this.esc(el.label)}${el.why ? `<br><span style="color:var(--fg-4);font-size:11.5px;">${this.esc(el.why)}</span>` : ''}
+        <td style="font-size:13px;">${this.esc(el.label)}${el.why ? `<br><span style="color:var(--fg-4);font-size:12px;">${this.esc(el.why)}</span>` : ''}
           ${extra ? `<button type="button" class="btn btn-ghost" style="padding:1px 7px; margin-left:6px;" title="Quitar"
             onclick="Centro._wrQuitarSerial(${ix - this.equipos.length})">✕</button>` : ''}</td>`,
         cfgAttrs: `id="wcfg-${ix}" class="${extra ? '' : 'hidden'}"`,

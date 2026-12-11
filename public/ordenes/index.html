@@ -116,8 +116,10 @@
           <button class="overflow-menu-item" data-action="go-config"><i data-lucide="settings"></i> Configuración</button>
         </div>
       </div>` },
-          { label: '<i data-lucide="home"></i> Menú principal', cls: 'btn-ghost', dataAction: 'go-menu-principal' },
-          { label: '<i data-lucide="log-out"></i> Cerrar sesión', cls: 'btn-ghost', dataAction: 'logout' },
+          // topbar-dup: en escritorio los dos ya están en el rail y se ocultan
+          // (ceco-rail.css); en móvil siguen aquí.
+          { label: '<i data-lucide="home"></i> Menú principal', cls: 'btn-ghost topbar-dup', dataAction: 'go-menu-principal' },
+          { label: '<i data-lucide="log-out"></i> Cerrar sesión', cls: 'btn-ghost topbar-dup', dataAction: 'logout' },
         ],
       });
     </script>
@@ -462,7 +464,7 @@
 </div>
 <!-- Chip de estado con más órdenes de las cargadas (auditoría UX 2026-09-28):
      "Mostrando 200 de N" + Cargar más. Lo pinta ordenes-filters.js. -->
-<div id="chipMasBox" class="toolbar mt-16" style="display:none; align-items:center; justify-content:center; gap:12px; font-size:13.5px; color:var(--fg-2);"></div>
+<div id="chipMasBox" class="toolbar mt-16" style="display:none; align-items:center; justify-content:center; gap:12px; font-size:14px; color:var(--fg-2);"></div>
 <!-- Modal Asignar Técnico -->
 <div id="modalAsignar" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalAsignarTitle">
   <div class="modal modal-md">
@@ -524,7 +526,7 @@
     <!-- Entrega con la firma del CONTRATO pendiente (2026-11-11): lo enciende
          abrirModalEntrega cuando llega con opts.contratoSinFirma. -->
     <div id="entregaAvisoContratoSinFirma" class="hidden"
-         style="border:1px solid #FDE68A;background:#FFFBEB;color:#92400E;border-radius:8px;padding:8px 12px;font-size:13px;margin:0 0 12px;">
+         style="border:1px solid #FDE68A;background:#FFFBEB;color:#92400E;border-radius:8px;padding:8px 12px;font-size:14px;margin:0 0 12px;">
       <b>Entrega con la firma del contrato pendiente.</b> El contrato
       <b id="entregaAvisoContratoSinFirmaNum"></b> todavía no está firmado: esta entrega deja la
       constancia de quién recibe, <b>no firma el contrato</b>. Queda marcado y el vendedor recibe
@@ -534,7 +536,7 @@
     <!-- Entrega con la firma del ANEXO pendiente (aumento, 2026-12-11): lo
          enciende abrirModalEntrega cuando llega con opts.anexoSinFirma. -->
     <div id="entregaAvisoAnexoSinFirma" class="hidden"
-         style="border:1px solid #FDE68A;background:#FFFBEB;color:#92400E;border-radius:8px;padding:8px 12px;font-size:13px;margin:0 0 12px;">
+         style="border:1px solid #FDE68A;background:#FFFBEB;color:#92400E;border-radius:8px;padding:8px 12px;font-size:14px;margin:0 0 12px;">
       <b>Entrega con la firma del anexo pendiente.</b> El anexo del aumento
       <b id="entregaAvisoAnexoSinFirmaNum"></b> todavía no está firmado: esta entrega deja la
       constancia de quién recibe, <b>no firma el anexo</b>. Queda marcado y el vendedor recibe
@@ -714,7 +716,7 @@
         <div id="entregaTabletEspera" class="hidden"
              style="display:flex;align-items:center;gap:10px;border:1px dashed #fcd34d;border-radius:8px;background:#fffbeb;padding:10px 12px;">
           <span style="width:14px;height:14px;border:2px solid #fcd34d;border-top-color:#b45309;border-radius:99px;display:inline-block;animation:entregatabspin 1s linear infinite;flex:none;"></span>
-          <span style="font-size:12.5px;color:#78350f;flex:1;">
+          <span style="font-size:13px;color:#78350f;flex:1;">
             <b>Esperando la firma en la tablet…</b> Pásale la tablet al cliente; al confirmar allá, la firma llega aquí sola.
           </span>
           <button type="button" class="btn btn-ghost btn-sm" onclick="window._entregaTabletCancelar()">Cancelar</button>
@@ -723,7 +725,7 @@
         <div id="entregaTabletListo" class="hidden"
              style="display:flex;align-items:center;gap:10px;border:1px solid #A7F3D0;border-radius:8px;background:#ECFDF5;padding:8px 12px;">
           <img id="entregaTabletPreview" alt="Firma" style="max-height:44px;max-width:150px;background:#fff;border:1px solid #A7F3D0;border-radius:6px;flex:none;">
-          <span style="font-size:12.5px;color:#065F46;flex:1;">
+          <span style="font-size:13px;color:#065F46;flex:1;">
             ✓ Firma recibida de la tablet — <b id="entregaTabletNombre"></b>
           </span>
           <button type="button" class="btn btn-ghost btn-sm" onclick="window._entregaTabletDescartar()"
@@ -909,7 +911,7 @@
          N veces por orden. -->
     <div id="trabajoNav" style="display:none; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px;">
       <button type="button" class="btn btn-ghost btn-sm" id="trabajoNavPrev"><i data-lucide="chevron-left"></i> Anterior</button>
-      <span id="trabajoNavPos" style="font-size:12.5px; color:var(--fg-3);"></span>
+      <span id="trabajoNavPos" style="font-size:13px; color:var(--fg-3);"></span>
       <button type="button" class="btn btn-ghost btn-sm" id="trabajoNavNext">Siguiente <i data-lucide="chevron-right"></i></button>
     </div>
 
@@ -945,7 +947,7 @@
       </label>
       <input type="text" id="trabajoDescarteMotivo" class="motivo-no-disponible"
         placeholder="Motivo del descarte (obligatorio) — quedará en el registro que consulta bodega">
-      <div id="trabajoDescarteAviso" style="display:none;font-size:12.5px;color:#991B1B;background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:6px 10px;margin-top:6px;">
+      <div id="trabajoDescarteAviso" style="display:none;font-size:13px;color:#991B1B;background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:6px 10px;margin-top:6px;">
         Al cerrar la entrada, este serial queda en el registro de equipos descartados: si alguien lo teclea en bodega o taller, saltará una alerta.
       </div>
     </div>
@@ -957,7 +959,7 @@
          lo escribe la firma del QC o el cierre de la ENTRADA. Arriba,
          #trabajoCondicionVigente muestra la condición YA registrada para ese
          serial, para que el técnico no vuelva a descifrar el mismo problema. -->
-    <div id="trabajoCondicionVigente" style="display:none;font-size:12.5px;color:#92400E;background:#FFFBEB;border:1px solid #FCD34D;border-radius:8px;padding:8px 10px;margin-top:10px;line-height:1.45;"></div>
+    <div id="trabajoCondicionVigente" style="display:none;font-size:13px;color:#92400E;background:#FFFBEB;border:1px solid #FCD34D;border-radius:8px;padding:8px 10px;margin-top:10px;line-height:1.45;"></div>
     <div id="trabajoCondicionCtrl" class="intervencion-ctrl intervencion-ctrl-modal">
       <label class="intervencion-no-disponible">
         <input type="checkbox" id="trabajoCondicion">
@@ -965,7 +967,7 @@
       </label>
       <input type="text" id="trabajoCondicionTexto" class="motivo-no-disponible"
         placeholder="Cuál (obligatorio) — ej.: conector de auricular dañado, no repara en taller">
-      <div id="trabajoCondicionAviso" style="display:none;font-size:12.5px;color:#92400E;background:#FFFBEB;border:1px solid #FCD34D;border-radius:8px;padding:6px 10px;margin-top:6px;">
+      <div id="trabajoCondicionAviso" style="display:none;font-size:13px;color:#92400E;background:#FFFBEB;border:1px solid #FCD34D;border-radius:8px;padding:6px 10px;margin-top:6px;">
         Queda pegada al serial: quien revise el QC la verá resaltada y, al firmarlo, saltará un aviso cada vez que alguien teclee este serial en bodega, taller o un contrato.
       </div>
     </div>

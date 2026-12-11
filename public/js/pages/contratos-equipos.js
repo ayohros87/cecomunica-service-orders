@@ -213,7 +213,7 @@ window.ContratosEquipos = {
     if (!fv?.numero && !this._exigeFacturaVenta(contrato)) {
       return `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
           margin-bottom:16px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg-2, #fafafa);">
-        <div style="font-size:13px; color:var(--fg-3);">Línea propio: si en este contrato se vendieron radios, registra aquí su factura QBO.</div>
+        <div style="font-size:14px; color:var(--fg-3);">Línea propio: si en este contrato se vendieron radios, registra aquí su factura QBO.</div>
         ${puede ? `<button class="btn" onclick="ContratosEquipos.registrarFactura('${esc(contrato.id)}')">
            <i data-lucide="receipt"></i> Registrar factura de venta</button>` : ''}
       </div>`;
@@ -230,7 +230,7 @@ window.ContratosEquipos = {
     return `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
         margin-bottom:16px; padding:10px 12px; border:1px solid var(--line); border-radius:8px;
         background:${fv?.numero ? 'var(--bg-2, #fafafa)' : '#fffbeb'};">
-      <div style="font-size:13px;">${estadoTxt}</div>${btn}
+      <div style="font-size:14px;">${estadoTxt}</div>${btn}
     </div>`;
   },
 
@@ -303,12 +303,12 @@ window.ContratosEquipos = {
               return `<label style="display:flex; gap:10px; align-items:flex-start; padding:10px 12px;
                   border:1px solid var(--line); border-radius:8px; margin-bottom:8px; cursor:pointer;">
                 <input type="checkbox" data-grupo="${i}" style="margin-top:3px;">
-                <span style="font-size:13.5px; line-height:1.5;"><b>${esc(etiqueta(g))}</b> · ${us.length} radio(s)
+                <span style="font-size:14px; line-height:1.5;"><b>${esc(etiqueta(g))}</b> · ${us.length} radio(s)
                   ${conActual ? `<span style="color:var(--fg-3);">(hoy con la factura ${esc(actual)})</span>` : ''}<br>
                   ${lista(us)}</span>
               </label>`;
             }).join('')}
-            <div data-error style="display:none; color:#b42318; font-size:13px;">Marca al menos un grupo.</div>`,
+            <div data-error style="display:none; color:#b42318; font-size:14px;">Marca al menos un grupo.</div>`,
           buttons: [
             { action: 'cancelar', label: 'Cancelar' },
             { action: 'ok', label: 'Continuar', primary: true },
@@ -397,7 +397,7 @@ window.ContratosEquipos = {
 
     return `
       <div style="margin-bottom:6px; font-weight:700;">Unidades del contrato — estado actual (${unidades.length})</div>
-      <div style="margin-bottom:10px; font-size:13px;">${resumen}</div>
+      <div style="margin-bottom:10px; font-size:14px;">${resumen}</div>
       <div class="table-scroll" style="margin-bottom:18px;">
         <table style="width:100%; border-collapse:collapse; font-size:14px; min-width:560px;">
           <thead style="background:#f5f5f5;">

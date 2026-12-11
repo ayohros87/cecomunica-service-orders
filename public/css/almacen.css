@@ -26,7 +26,7 @@ tr.ex-expansion > td {
 .ex-bloque { margin-bottom: 8px; }
 .ex-bloque:last-of-type { margin-bottom: 0; }
 .ex-bloque-t {
-  display: block; font-size: 10.5px; text-transform: uppercase;
+  display: block; font-size: 11px; text-transform: uppercase;
   letter-spacing: .07em; color: var(--fg-3); margin-bottom: 4px;
 }
 .ex-serial {
@@ -34,7 +34,7 @@ tr.ex-expansion > td {
   margin: 0 4px 4px 0; padding: 2px 9px;
   background: var(--surface-card); border: 1px solid var(--border-default);
   border-radius: var(--radius-pill);
-  font-family: var(--mono, monospace); font-size: 11.5px; color: var(--fg-1, inherit);
+  font-family: var(--mono, monospace); font-size: 12px; color: var(--fg-1, inherit);
 }
 .ex-serial:hover { border-color: var(--accent); color: var(--accent); }
 .ex-serial i {
@@ -58,7 +58,7 @@ tr.ex-expansion > td {
 .ex-serial[data-dot="baja"] i              { background: #64748b; }
 .ex-serial[data-dot="en_poc"] i            { background: #64748b; }
 .ex-mas { font-size: 12px; margin-left: 4px; white-space: nowrap; }
-.ex-expansion-pie { margin-top: 8px; font-size: 12.5px; }
+.ex-expansion-pie { margin-top: 8px; font-size: 13px; }
 /* Existencias en tablet (auditoría UX 2026-09-28, P2 §4.6): a ≤1024 px la
    tabla deja solo lo esencial (Modelo, Bodega, Devueltos, Conteo, Dif.) y
    el resto (Asignado, Cliente, Taller, Otros, Últ. conteo) se lee en la
@@ -66,7 +66,7 @@ tr.ex-expansion > td {
 .ex-sec-resumen { display: none; }
 @media (max-width: 1024px) {
   #tab-existencias .ex-sec { display: none; }
-  .ex-sec-resumen { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 10px; font-size: 12.5px; color: var(--fg-2); }
+  .ex-sec-resumen { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 10px; font-size: 13px; color: var(--fg-2); }
   .ex-sec-resumen b { font-variant-numeric: tabular-nums; color: var(--fg-1); }
 }
 
@@ -83,11 +83,11 @@ tr.ex-expansion > td {
 }
 .as-work-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: var(--sp-3); }
 .as-work-t { font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--fg-1); line-height: 1.15; }
-.as-work-s { font-size: 12.5px; color: var(--fg-3); margin-top: 2px; }
+.as-work-s { font-size: 13px; color: var(--fg-3); margin-top: 2px; }
 .as-picklist { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 var(--sp-3); }
 .as-pl { border: 1px solid var(--border-default); border-radius: var(--radius-sm, 6px); padding: 6px 10px; background: var(--surface-card); }
 .as-pl b { font-family: var(--font-display); font-size: 15px; color: var(--fg-1); }
-.as-pl small { display: block; color: var(--fg-3); font-size: 11.5px; }
+.as-pl small { display: block; color: var(--fg-3); font-size: 12px; }
 .as-pl.short { border-color: #F59E0B; }
 .as-pl.short small { color: #92400E; }
 .as-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: var(--sp-3); }
@@ -107,7 +107,7 @@ tr.ex-expansion > td {
 .serial-input.dup { border-color: #dc2626 !important; background: #fef2f2; }
 .serial-input.reemplazo { border-color: #2563eb !important; background: #eff6ff; box-shadow: 0 0 0 2px rgba(37,99,235,.15); }
 .serial-omit { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--fg-3); white-space: nowrap; cursor: pointer; }
-.motivo-input { flex-basis: 100%; margin-left: 32px; height: 34px; font-size: 13px; }
+.motivo-input { flex-basis: 100%; margin-left: 32px; height: 34px; font-size: 14px; }
 
 /* .badge: kit (ceco-ui.css) */
 
@@ -117,14 +117,14 @@ tr.ex-expansion > td {
 .eq-sub { font-size:12px; color:var(--fg-3); display:block; }
 .eq-buscador { display:flex; align-items:center; gap:12px; margin:0 0 var(--sp-3); }
 .eq-buscador .filter-search { max-width:640px; }
-.eq-buscador-nota { font-size:12.5px; color:var(--fg-3); }
+.eq-buscador-nota { font-size:13px; color:var(--fg-3); }
 .eq-filtros-finos {
   display:flex; align-items:center; gap:var(--sp-3); flex-wrap:wrap;
   padding:var(--sp-2) var(--sp-4) var(--sp-3);
   border-bottom:1px solid var(--border-subtle);
 }
 .eq-seccion-lbl {
-  display:block; font-size:10.5px; text-transform:uppercase;
+  display:block; font-size:11px; text-transform:uppercase;
   letter-spacing:.07em; color:var(--fg-3); margin-bottom:6px;
 }
 .eq-colas {
@@ -140,7 +140,7 @@ tr.ex-expansion > td {
 }
 .eq-cola:hover { border-color:var(--accent); }
 .eq-cola-n   { font-size:22px; font-weight:700; line-height:1.1; color:var(--fg-2); }
-.eq-cola-lbl { font-size:12.5px; font-weight:600; }
+.eq-cola-lbl { font-size:13px; font-weight:600; }
 .eq-cola-sub { font-size:11px; color:var(--fg-3); }
 /* Color por cola = el mismo del chip del estado que representa. */
 .eq-cola[data-cola="por_clasificar"]    .eq-cola-n { color:#9f1239; }
@@ -156,7 +156,7 @@ tr.ex-expansion > td {
 .eq-tab {
   padding:5px 14px; border-radius:var(--radius-pill);
   border:1px solid var(--border-default); background:var(--surface-sunken);
-  font-size:13px; font-weight:500; color:var(--fg-2); cursor:pointer;
+  font-size:14px; font-weight:500; color:var(--fg-2); cursor:pointer;
   transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
 }
 .eq-tab:hover { border-color:var(--accent); color:var(--accent); }
@@ -164,7 +164,7 @@ tr.ex-expansion > td {
 .eq-filtros-activos {
   display:flex; align-items:center; gap:8px; flex-wrap:wrap;
   padding:8px 14px; border-bottom:1px solid var(--border-default);
-  background:#fffbeb; font-size:12.5px;
+  background:#fffbeb; font-size:13px;
 }
 .eq-chip {
   display:inline-flex; align-items:center; gap:6px;
@@ -174,7 +174,7 @@ tr.ex-expansion > td {
 }
 .eq-chip button {
   border:none; background:transparent; cursor:pointer; color:inherit;
-  font-size:13px; line-height:1; padding:2px 4px; border-radius:50%;
+  font-size:14px; line-height:1; padding:2px 4px; border-radius:50%;
 }
 .eq-chip button:hover { background:#fde68a; }
 .eq-td-sel { width:34px; text-align:center; }
@@ -182,7 +182,7 @@ tr.ex-expansion > td {
 .eq-barra-lote {
   display:flex; align-items:center; gap:10px; flex-wrap:wrap;
   padding:8px 14px; border-bottom:1px solid var(--border-default);
-  background:#ECFDF5; color:#065F46; font-size:12.5px;
+  background:#ECFDF5; color:#065F46; font-size:13px;
 }
 .eq-barra-lote .btn { background:var(--surface-card); border:1px solid #A7F3D0; color:#065F46; }
 .eq-barra-lote .btn:hover { background:#D1FAE5; }

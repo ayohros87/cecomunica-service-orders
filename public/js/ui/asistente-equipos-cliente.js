@@ -160,7 +160,7 @@ window.AsistenteEquiposCliente = {
       title: 'Equipos del cliente', icon: 'user-plus', size: 'md',
       closable: () => !this._busy,
       html: `
-          <p style="font-size:12.5px; color:var(--fg-3); margin:0 0 var(--sp-3);">
+          <p style="font-size:13px; color:var(--fg-3); margin:0 0 var(--sp-3);">
             Radios que <b>trae el cliente</b> para su contrato. Quedan en bodega a su nombre: no son flota
             de Cecomunica, no se venden y solo se asignan a ese cliente, en una línea <b>"Del cliente"</b>.</p>
           <div class="form-field">

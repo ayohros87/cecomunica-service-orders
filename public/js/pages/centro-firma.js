@@ -107,7 +107,7 @@ Object.assign(window.Centro, {
       const rep = c.representante || this.cliente.representante || '—';
       this._abrirModal(`
         <h3 style="margin:0 0 6px;">Enviar para firma — <span class="cg-mono">${this.esc(c.contrato_id || c.id)}</span></h3>
-        <p style="margin:0 0 10px; font-size:13px; color:var(--fg-3); max-width:66ch;">
+        <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3); max-width:66ch;">
           El cliente abre este enlace en su celular, lee el <b>contrato completo</b> (queda una copia
           congelada del texto en la solicitud) y <b>firma con el dedo</b> — la aceptación solo se
           habilita después de abrir el documento.
@@ -115,7 +115,7 @@ Object.assign(window.Centro, {
           por WhatsApp si te lo recibe otro contacto. Si firma otra persona, la firma queda registrada
           y administración valida al firmante antes de activar. Al coincidir, el contrato se <b>activa solo</b>.</p>
         <div style="display:flex; gap:8px; margin-bottom:12px;">
-          <input class="form-input" id="wfLink" value="${this.esc(url)}" readonly style="flex:1; font-size:12.5px;">
+          <input class="form-input" id="wfLink" value="${this.esc(url)}" readonly style="flex:1; font-size:13px;">
           <button class="btn btn-primary" onclick="navigator.clipboard.writeText(document.getElementById('wfLink').value).then(()=>Toast.show('Enlace copiado — pégalo en WhatsApp','ok'))">Copiar</button>
         </div>
         <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
@@ -125,7 +125,7 @@ Object.assign(window.Centro, {
           <button class="btn btn-ghost" onclick="Centro._enviarFirmaCorreo('${this.esc(c.id)}','${this.esc(sid)}')">Enviar correo</button>
         </div>
         ${this._avisoExpedienteFirmaHtml ? this._avisoExpedienteFirmaHtml() : ''}
-        <p style="margin:12px 0 0; font-size:12.5px; color:var(--fg-3);">
+        <p style="margin:12px 0 0; font-size:13px; color:var(--fg-3);">
           ¿Prefieres <b>papel</b>? Imprime el <b>Documento completo</b> (menú ⋯ del contrato), recoge la firma y
           sube el firmado desde ese mismo menú: eso también activa el contrato. En la tablet de recepción no se firman contratos.</p>
         <div style="display:flex; justify-content:flex-end; margin-top:14px;">
@@ -244,7 +244,7 @@ Object.assign(window.Centro, {
       banda: false, size: 'md',
       titulo: `Retener los equipos — <span class="cg-mono">${this.esc(g.id)}</span>`,
       cuerpo: `
-        <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:60ch;">
+        <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:60ch;">
           ${n ? `Los <b>${n} equipo(s)</b> apartados` : 'El anexo'} sigue${n ? 'n' : ''} reservado${n ? 's' : ''} hasta el
           <b>${this.esc(AnexoDormido.fecha(hasta))}</b> (30 días más). Si para entonces el cliente no firma, se sueltan solos.
           ${AnexoDormido.retenciones(g) ? '<br><b>Segunda retención</b>: solo administración.' : 'Se retiene <b>una sola vez</b>; otra retención la hace administración.'}</p>
@@ -388,9 +388,9 @@ Object.assign(window.Centro, {
       this._abrirModal(`
         <h3 style="margin:0 0 6px;">${soloLectura ? 'Firma del cliente' : 'Validar firmante'} — <span class="cg-mono">${this.esc(etiqueta)}</span></h3>
         ${soloLectura
-          ? `<p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:66ch;">
+          ? `<p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:66ch;">
               Firmado el ${this.esc(this._histCuando(f.firmado_at))}. ${veredicto}</p>`
-          : `<p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:66ch;">
+          : `<p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:66ch;">
           La firma quedó registrada con su rastro completo, pero el firmante no coincide con el
           representante legal registrado. Al aceptar, el documento <b>se aplica</b> (contrato → activo;
           anexo → las líneas entran y bodega asigna).</p>`}
@@ -421,13 +421,13 @@ Object.assign(window.Centro, {
               (firma anterior al 2026-09-24). Revisa el expediente del cliente${soloLectura ? '' : '; si no hay respaldo, el motivo es obligatorio'}.</span></div>`
           : !veIdentidad
           ? `<p style="font-size:12px; color:var(--fg-4); margin:0 0 10px;">Subió: <b>${this.esc(labelAut(f.autorizacion_tipo))}</b> — lo ven administración y gerencia.</p>`
-          : `<p style="font-size:13px; margin:0 0 6px;">Subió: <b>${this.esc(labelAut(f.autorizacion_tipo))}</b>
+          : `<p style="font-size:14px; margin:0 0 6px;">Subió: <b>${this.esc(labelAut(f.autorizacion_tipo))}</b>
               <button type="button" class="btn btn-ghost cg-act" onclick="Centro._abrirAutorizacion('${this.esc(sid)}', this)">Abrir el documento</button></p>
              ${esPdfAut ? '' : '<img id="wvAut" style="max-width:100%; max-height:260px; border:1px solid var(--border-subtle); border-radius:8px; display:block; margin:0 auto 10px;" alt="cargando…">'}`}` : ''}
         ${this._puedeVerDocs() && s.firmante_coincide !== true ? `
         <div class="form-label" style="margin:4px 0 4px;">Expediente del cliente</div>
         <div id="wvDocs" style="margin-bottom:10px;"><p style="font-size:12px; color:var(--fg-4); margin:0;">Cargando documentos…</p></div>` : ''}
-        ${s.validacion_motivo ? `<p style="font-size:12.5px; margin:0 0 10px;"><b>Motivo de la aceptación:</b> ${this.esc(s.validacion_motivo)}</p>` : ''}
+        ${s.validacion_motivo ? `<p style="font-size:13px; margin:0 0 10px;"><b>Motivo de la aceptación:</b> ${this.esc(s.validacion_motivo)}</p>` : ''}
         ${soloLectura ? `
         <div style="display:flex; gap:8px; justify-content:flex-end;">
           <button class="btn btn-ghost" onclick="Centro._cerrarModal()">Cerrar</button>
@@ -482,7 +482,7 @@ Object.assign(window.Centro, {
             <td style="color:var(--fg-3); font-size:12px;">${this.esc(d.nombre_archivo || '')}</td>
             <td style="text-align:right;"><button type="button" class="btn btn-ghost cg-act" onclick="Centro.verDocumento('${this.esc(d.id)}', this)">Ver</button></td>
           </tr>`).join('')}</tbody></table>`
-        : `<p style="font-size:12.5px; color:var(--fg-3); margin:0;">El cliente no tiene documentos en el expediente.
+        : `<p style="font-size:13px; color:var(--fg-3); margin:0;">El cliente no tiene documentos en el expediente.
             <a href="${urlSubir}" target="_blank" rel="noopener">Cargar uno ›</a></p>`;
     } catch (e) {
       console.warn('[centro] expediente no disponible', e?.message || e);
@@ -597,12 +597,12 @@ Object.assign(window.Centro, {
       const rep = this.cliente.representante || '—';
       this._abrirModal(`
         <h3 style="margin:0 0 6px;">Enviar anexo para firma — <span class="cg-mono">${this.esc(gid)}</span></h3>
-        <p style="margin:0 0 10px; font-size:13px; color:var(--fg-3); max-width:66ch;">
+        <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3); max-width:66ch;">
           El cliente abre el enlace en su celular, revisa el anexo (${this.esc(this._resumenAnexoTxt(a))})
           y <b>firma con el dedo</b>. Debe firmarlo <b>${this.esc(rep)}</b> (representante legal) — el enlace se puede
           <b>reenviar</b>. Al firmar, las líneas entran al contrato y bodega recibe la asignación, todo solo.</p>
         <div style="display:flex; gap:8px; margin-bottom:12px;">
-          <input class="form-input" id="wfLink" value="${this.esc(url)}" readonly style="flex:1; font-size:12.5px;">
+          <input class="form-input" id="wfLink" value="${this.esc(url)}" readonly style="flex:1; font-size:13px;">
           <button class="btn btn-primary" onclick="navigator.clipboard.writeText(document.getElementById('wfLink').value).then(()=>Toast.show('Enlace copiado — pégalo en WhatsApp','ok'))">Copiar</button>
         </div>
         <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
@@ -721,7 +721,7 @@ Object.assign(window.Centro, {
       : proxima ? `<span>·</span><span>próximo vencimiento <b>${this._fmtFecha(proxima)}</b></span>` : '';
     const cuenta = operativos.length ? `
       <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap; padding:9px 13px; margin-bottom:10px;
-                  background:var(--surface-sunken, #EEF2F6); border-radius:10px; font-size:13px; color:var(--fg-2);">
+                  background:var(--surface-sunken, #EEF2F6); border-radius:10px; font-size:14px; color:var(--fg-2);">
         <span><b>${operativos.length}</b> contrato${operativos.length === 1 ? '' : 's'}</span>
         <span>·</span><span><b>${enCampo}</b> radio${enCampo === 1 ? '' : 's'} en campo</span>
         <span>·</span><span class="num"><b>$${mensualTot.toFixed(2)}</b>/mes</span>
@@ -766,11 +766,11 @@ Object.assign(window.Centro, {
       ${principales.length ? `<table class="cg-tabla">${THEAD}<tbody>${filas}</tbody></table>`
         : operativos.length ? '' : '<div class="cg-empty">Sin contratos operativos.</div>'}
       ${menores.length ? `<details style="margin-top:10px;">
-        <summary style="cursor:pointer; font-size:13px; color:var(--fg-3); font-weight:600;">Contratos menores (${menores.length}) — ${menoresLabel} · ${menoresUnid} unid.</summary>
+        <summary style="cursor:pointer; font-size:14px; color:var(--fg-3); font-weight:600;">Contratos menores (${menores.length}) — ${menoresLabel} · ${menoresUnid} unid.</summary>
         <table class="cg-tabla" style="margin-top:8px;">${THEAD}<tbody>${menores.map(c => this._filaContrato(c)).join('')}</tbody></table>
       </details>` : ''}
       ${historico.length ? `<details style="margin-top:10px;">
-        <summary style="cursor:pointer; font-size:13px; color:var(--fg-3); font-weight:600;">Histórico (${historico.length}) — renovados, vencidos, anulados</summary>
+        <summary style="cursor:pointer; font-size:14px; color:var(--fg-3); font-weight:600;">Histórico (${historico.length}) — renovados, vencidos, anulados</summary>
         <table class="cg-tabla" style="margin-top:8px;"><thead><tr>
           <th>Contrato</th><th>Tipo</th><th>Estado</th><th style="text-align:right;">Unid.</th>
           </tr></thead><tbody>${histFilas}</tbody></table>
@@ -934,7 +934,7 @@ Object.assign(window.Centro, {
         || String(a.asignacion?.contrato_id || 'zzz').localeCompare(String(b.asignacion?.contrato_id || 'zzz'))
         || String(a.serial || a.id).localeCompare(String(b.serial || b.id)));
       const resumen = resProp(todos);
-      cont.innerHTML = `${aviso}${resumen ? `<div style="font-size:12.5px; color:var(--fg-3); margin-bottom:6px;">${this.esc(resumen)}</div>` : ''}${tabla(todos.map(fila).join(''))}`;
+      cont.innerHTML = `${aviso}${resumen ? `<div style="font-size:13px; color:var(--fg-3); margin-bottom:6px;">${this.esc(resumen)}</div>` : ''}${tabla(todos.map(fila).join(''))}`;
       this._pintarSelBar();
       return;
     }
@@ -1000,20 +1000,20 @@ Object.assign(window.Centro, {
     const urlSeriales = `../almacen/index.html?tab=existencias&serial=${encodeURIComponent(serial)}`;
     this._abrirModal(`
       <h3 style="margin:0 0 2px;">Historia — <span class="cg-mono">${this.esc(serial)}</span></h3>
-      <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3);">
+      <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3);">
         ${this.esc(e?.modelo_label || '')} · ${this.esc((window.EquiposPoolService?.ESTADO_LABELS || {})[e?.estado] || e?.estado || '')}
         ${e?.asignacion?.contrato_id ? ` · <span class="cg-mono">${this.esc(e.asignacion.contrato_id)}</span>` : ''}</p>
       <div id="wkMovs" style="max-height:55vh; overflow:auto;">
-        <p style="color:var(--fg-3); font-size:13px;">Cargando movimientos…</p></div>
+        <p style="color:var(--fg-3); font-size:14px;">Cargando movimientos…</p></div>
       <div style="display:flex; gap:8px; align-items:center; margin-top:12px;">
-        <a href="${urlSeriales}" style="font-size:12.5px;">Abrir en Seriales (pool de equipos) ›</a>
+        <a href="${urlSeriales}" style="font-size:13px;">Abrir en Seriales (pool de equipos) ›</a>
         <button class="btn btn-ghost" style="margin-left:auto;" onclick="Centro._cerrarModal()">Cerrar</button>
       </div>`);
     try {
       const movs = await EquiposPoolService.getMovimientos(id);
       const cont = document.getElementById('wkMovs');
       if (!cont) return;
-      if (!movs.length) { cont.innerHTML = '<p style="color:var(--fg-3); font-size:13px;">Sin movimientos registrados.</p>'; return; }
+      if (!movs.length) { cont.innerHTML = '<p style="color:var(--fg-3); font-size:14px;">Sin movimientos registrados.</p>'; return; }
       const L = (window.EquiposPoolService?.ESTADO_LABELS) || {};
       cont.innerHTML = movs.map(m => {
         const fecha = this._fmtFechaHora(m.at);
@@ -1022,7 +1022,7 @@ Object.assign(window.Centro, {
         const ref = m.ref ? ` · <span style="color:var(--fg-3);">${this.esc(m.ref.tipo || '')}: ${this.esc(m.ref.label || m.ref.id || '')}</span>` : '';
         return `<div style="display:flex; gap:10px; padding:8px 2px; border-bottom:1px solid var(--border-subtle);">
           <div style="flex:none; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-top:6px;"></div>
-          <div style="font-size:13px; line-height:1.45;">
+          <div style="font-size:14px; line-height:1.45;">
             <strong>${this.esc((m.tipo || '').replace(/_/g, ' '))}</strong>${trans}
             ${m.notas ? `<div>${this.esc(m.notas)}</div>` : ''}
             <div style="font-size:12px; color:var(--fg-4);">${this.esc(fecha)}${ref}${m.por_email ? ` · ${this.esc(m.por_email)}` : (m.por === 'system' ? ' · sistema' : '')}</div>
@@ -1030,7 +1030,7 @@ Object.assign(window.Centro, {
       }).join('');
     } catch (err) {
       const cont = document.getElementById('wkMovs');
-      if (cont) cont.innerHTML = `<p style="color:#b91c1c; font-size:13px;">Error al cargar la historia: ${this.esc(err?.message || err)}</p>`;
+      if (cont) cont.innerHTML = `<p style="color:#b91c1c; font-size:14px;">Error al cargar la historia: ${this.esc(err?.message || err)}</p>`;
     }
   },
 });

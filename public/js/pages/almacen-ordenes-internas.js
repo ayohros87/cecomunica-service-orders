@@ -51,7 +51,7 @@ window.AlmacenOrdenesInternas = (() => {
       const rs = radiosDe(o);
       const lista = rs.slice(0, 12).map(e => `<b style="font-family:var(--mono,monospace);">${esc(e.numero_de_serie || e.serial)}</b>`).join(' · ')
         + (rs.length > 12 ? ` · y ${rs.length - 12} más` : '');
-      const lista2 = `<span style="display:block;white-space:normal;line-height:1.5;color:var(--fg-2,#374151);font-size:12.5px;">${lista}</span>`;
+      const lista2 = `<span style="display:block;white-space:normal;line-height:1.5;color:var(--fg-2,#374151);font-size:13px;">${lista}</span>`;
       const completada = String(o.estado_reparacion || '').toUpperCase().startsWith('COMPLETADO');
       return Bandeja.fila({
         chip: completada ? `Lista · ${rs.length} radio${rs.length === 1 ? '' : 's'}` : `En curso · ${rs.length}`,
@@ -62,7 +62,7 @@ window.AlmacenOrdenesInternas = (() => {
     }).join('');
     el.innerHTML = `<div class="bj-grupo">
       <h3 class="bj-grupo-t" style="display:flex;align-items:center;gap:8px;">Órdenes internas con radios <span class="bj-n">${ctx.ordenes.length}</span></h3>
-      <p style="margin:0 0 8px;font-size:13px;color:var(--fg-3);">Maquillaje y revisiones de C COMUNICA. Mientras la orden siga abierta sus radios figuran en taller;
+      <p style="margin:0 0 8px;font-size:14px;color:var(--fg-3);">Maquillaje y revisiones de C COMUNICA. Mientras la orden siga abierta sus radios figuran en taller;
         <b>Devolver a bodega</b> la cierra y los deja disponibles de una vez (para asignarlos o sacarlos a una visita).</p>
       ${filas}
     </div>`;

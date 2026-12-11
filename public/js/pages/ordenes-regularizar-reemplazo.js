@@ -59,7 +59,7 @@
     const res = await Modal.sheet({
       title: `Registrar como reemplazo · orden ${ordenId}`, icon: 'replace', size: 'md',
       html: `
-        <p style="margin:0 0 10px;font-size:13.5px;line-height:1.45;">
+        <p style="margin:0 0 10px;font-size:14px;line-height:1.45;">
           <b>${esc(orden.cliente_nombre || orden.cliente || 'Cliente')}</b>. En esta orden un radio del cliente salió y otro entró en su lugar sin gestión de reemplazo.
           Se crea la gestión <b>REEMP</b> ya cerrada con esta orden como su programación; el entrante queda con el cliente (en el contrato del saliente, si lo tenía) y el saliente sale del contrato.
           No abre órdenes nuevas; bodega, recepción y taller reciben un correo con el cambio.
@@ -74,13 +74,13 @@
             <select id="rrEnt" class="form-input">${equipos.map(e => op(e, e === entDefault)).join('')}</select>
           </div>
         </div>
-        <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:13px;">
+        <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14px;">
           <input type="checkbox" id="rrEnCasa" checked style="margin-top:3px;">
           <span>El radio saliente <b>quedó en CECOMUNICA</b> (taller/bodega). Si el cliente se lo quedó, desmárcalo: queda pendiente de devolución.</span>
         </label>
         <label class="form-label" for="rrMotivo" style="margin-top:10px;">¿Qué pasó? *</label>
         <textarea id="rrMotivo" class="form-input" rows="2" placeholder="Ej.: el radio falló en la programación (humedad) y se entregó otro; la orden quedó sin gestión"></textarea>
-        <div id="rrAviso" role="alert" style="display:none;margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:13px;"></div>`,
+        <div id="rrAviso" role="alert" style="display:none;margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:14px;"></div>`,
       buttons: [
         { action: 'cerrar', label: 'Cancelar' },
         { action: 'registrar', label: 'Registrar reemplazo', primary: true, icon: 'check' },
@@ -126,12 +126,12 @@
     const res = await Modal.sheet({
       title: `Registrar cambio en sitio · visita ${ordenId}`, icon: 'replace', size: 'md',
       html: `
-        <p style="margin:0 0 10px;font-size:13.5px;line-height:1.45;">
+        <p style="margin:0 0 10px;font-size:14px;line-height:1.45;">
           <b>${esc(orden.cliente_nombre || orden.cliente || 'Cliente')}</b>. Usa esto cuando en la visita cambiaste un radio del cliente por uno que llevabas.
           El que dejaste queda con el cliente (en el contrato del que salió) y el que salió sale del contrato.
           No se le pide nada a bodega: recibe un correo con el cambio, igual que recepción y taller. ${fijo ? '' : '<b>Un cambio a la vez</b>: si cambiaste varios, repítelo por cada radio.'}
         </p>
-        ${yaHechos.length ? `<p style="margin:0 0 10px;font-size:12.5px;color:#475569;">Ya registrados en esta visita: ${yaHechos.map(h => `${esc(h.saliente)} → ${esc(h.entrante)}`).join(' · ')}</p>` : ''}
+        ${yaHechos.length ? `<p style="margin:0 0 10px;font-size:13px;color:#475569;">Ya registrados en esta visita: ${yaHechos.map(h => `${esc(h.saliente)} → ${esc(h.entrante)}`).join(' · ')}</p>` : ''}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div>
             <label class="form-label" for="rrSal">Radio recibido del cliente (equipo reemplazado)</label>
@@ -144,19 +144,19 @@
           </div>
         </div>
         ${llevados.length
-          ? `<p style="margin:8px 0 4px;font-size:12.5px;color:#475569;">Salieron de bodega con esta visita — toca el que dejaste:</p>
+          ? `<p style="margin:8px 0 4px;font-size:13px;color:#475569;">Salieron de bodega con esta visita — toca el que dejaste:</p>
              <div id="rrLlevadosChips" style="display:flex;flex-wrap:wrap;gap:6px;">${llevados.map(r => `<button type="button" class="btn btn-secondary btn-sm" data-rr-llevado="${esc(String(r.serial).toUpperCase())}" style="font-family:var(--font-mono);">${esc(String(r.serial).toUpperCase())}</button>`).join('')}</div>`
-          : `<p style="margin:6px 0 0;font-size:12.5px;color:#92400E;">Bodega no registró radios para esta visita. Si te llevaste uno, se acepta igual, pero bodega recibe el aviso de que salió sin registrarse.</p>`}
-        <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:13px;">
+          : `<p style="margin:6px 0 0;font-size:13px;color:#92400E;">Bodega no registró radios para esta visita. Si te llevaste uno, se acepta igual, pero bodega recibe el aviso de que salió sin registrarse.</p>`}
+        <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14px;">
           <input type="checkbox" id="rrEnCasa" checked style="margin-top:3px;">
           <span><b>Me traje el radio del cliente.</b> Si se quedó con el cliente, desmárcalo: queda pendiente de devolución.</span>
         </label>
-        <p style="margin:6px 0 0 24px;font-size:12.5px;color:#475569;line-height:1.45;">
+        <p style="margin:6px 0 0 24px;font-size:13px;color:#475569;line-height:1.45;">
           El radio que recibiste del cliente se entrega en <b>recepción</b>: al registrar el cambio se abre sola su orden de DEVOLUCIÓN, y queda pendiente hasta que recepción lo reciba.
           Si fue daño del cliente, el cobro sale de esa revisión, con la cotización del taller.</p>
         <label class="form-label" for="rrMotivo" style="margin-top:10px;">¿Qué pasó? *</label>
         <textarea id="rrMotivo" class="form-input" rows="2" placeholder="Ej.: no transmitía; se cambió en sitio. Si parece daño del cliente, dilo aquí."></textarea>
-        <div id="rrAviso" role="alert" style="display:none;margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:13px;"></div>`,
+        <div id="rrAviso" role="alert" style="display:none;margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:14px;"></div>`,
       buttons: [
         { action: 'cerrar', label: 'Cancelar' },
         { action: 'registrar', label: 'Registrar cambio', primary: true, icon: 'check' },

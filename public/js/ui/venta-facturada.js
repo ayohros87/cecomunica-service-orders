@@ -128,9 +128,9 @@ window.VentaFacturada = {
     const esc = this._esc.bind(this);
     cont.innerHTML = `
       <div style="border-top:1px solid var(--border, #e5e7eb); margin-top:var(--sp-3); padding-top:var(--sp-3);">
-        <div style="font-size:12.5px; font-weight:600; color:var(--fg-2); margin-bottom:6px;">Esperando seriales de bodega (${lista.length})</div>
+        <div style="font-size:13px; font-weight:600; color:var(--fg-2); margin-bottom:6px;">Esperando seriales de bodega (${lista.length})</div>
         ${lista.map(p => `
-          <div style="display:flex; gap:var(--sp-2); align-items:center; font-size:13px; padding:4px 0;">
+          <div style="display:flex; gap:var(--sp-2); align-items:center; font-size:14px; padding:4px 0;">
             <span style="flex:1; min-width:0;"><b>${esc(p.cliente_nombre || '—')}</b> · factura ${esc(p.factura || '—')}${p.reposicion ? ` · <b>reposición</b> de ${esc((p.reposicion.items || []).map(i => i.serial_saliente).join(', '))}` : ''} —
               ${esc((p.lineas || []).map(l => `${l.cantidad} × ${l.modelo}`).join(', '))}
               <span style="color:var(--fg-3);">${p.creado_at?.toDate ? '· ' + esc(p.creado_at.toDate().toLocaleDateString('es-PA')) : ''}</span></span>
@@ -196,7 +196,7 @@ window.VentaFacturada = {
     if (this._clienteActual()?.id !== cli.id || !this._avisoContratos.length) return;
     const esc = this._esc.bind(this);
     cont.innerHTML = `
-      <div style="border:1px solid var(--status-warn,#b45309); background:var(--status-warn-bg,#fffbeb); border-radius:8px; padding:var(--sp-2) var(--sp-3); font-size:12.5px; margin-bottom:var(--sp-3);">
+      <div style="border:1px solid var(--status-warn,#b45309); background:var(--status-warn-bg,#fffbeb); border-radius:8px; padding:var(--sp-2) var(--sp-3); font-size:13px; margin-bottom:var(--sp-3);">
         <b>Ojo: este cliente tiene ${this._avisoContratos.length === 1 ? 'un contrato' : 'contratos'} con radios propios sin factura de venta</b>
         (${this._avisoContratos.map(c => `${esc(c.contrato_id)}, ${c.n} radio(s)`).join('; ')}).
         Si la factura es de esos radios, no la pidas aquí: regístrala en el contrato (Contratos → Equipos → Registrar factura de venta). Bodega asigna los seriales en el contrato y la orden sale de ahí.
@@ -229,7 +229,7 @@ window.VentaFacturada = {
       .split(/[\s,;]+/).map(x => x.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')).filter(Boolean))];
     const cli = this._clienteActual();
     if (!seriales.length) { this._perdidos = []; cont.innerHTML = ''; return; }
-    if (!cli) { this._perdidos = []; cont.innerHTML = '<div style="font-size:12.5px;color:var(--fg-3);">Elige primero el cliente.</div>'; return; }
+    if (!cli) { this._perdidos = []; cont.innerHTML = '<div style="font-size:13px;color:var(--fg-3);">Elige primero el cliente.</div>'; return; }
     const esc = this._esc.bind(this);
     this._perdidos = await Promise.all(seriales.map(async (serial) => {
       try {
@@ -251,9 +251,9 @@ window.VentaFacturada = {
     // su reemplazo, y pedirlo aquí también lo repone dos veces. Avisa, no tranca.
     const enTaller = (p) => this._motivo() === 'dano' && p.data?.estado === 'en_taller';
     cont.innerHTML = this._perdidos.map(p => p.ok
-      ? `<div style="font-size:12.5px;color:var(--status-ok,#047857);">✓ <b>${esc(p.serial)}</b> · ${esc(p.data.modelo_label || 'modelo sin registrar')} · contrato ${esc(p.data.asignacion.contrato_id || '—')}</div>`
-        + (enTaller(p) ? `<div style="font-size:12.5px;color:var(--status-warn,#b45309);">Ojo: <b>${esc(p.serial)}</b> está en el taller${p.data.orden_actual_id ? ` (orden ${esc(p.data.orden_actual_id)})` : ''}. Si el taller ya propuso su reemplazo, ese sigue por el Centro del cliente: no lo pidas aquí también.</div>` : '')
-      : `<div style="font-size:12.5px;color:var(--status-critical,#b42318);">✕ <b>${esc(p.serial)}</b>: ${esc(p.motivo)}</div>`).join('');
+      ? `<div style="font-size:13px;color:var(--status-ok,#047857);">✓ <b>${esc(p.serial)}</b> · ${esc(p.data.modelo_label || 'modelo sin registrar')} · contrato ${esc(p.data.asignacion.contrato_id || '—')}</div>`
+        + (enTaller(p) ? `<div style="font-size:13px;color:var(--status-warn,#b45309);">Ojo: <b>${esc(p.serial)}</b> está en el taller${p.data.orden_actual_id ? ` (orden ${esc(p.data.orden_actual_id)})` : ''}. Si el taller ya propuso su reemplazo, ese sigue por el Centro del cliente: no lo pidas aquí también.</div>` : '')
+      : `<div style="font-size:13px;color:var(--status-critical,#b42318);">✕ <b>${esc(p.serial)}</b>: ${esc(p.motivo)}</div>`).join('');
   },
 
   // Motivo de la reposición; el servidor (reposicionAlquiler.motivoCodigo) usa los mismos tres.
@@ -351,11 +351,11 @@ window.VentaFacturada = {
       title: 'Venta facturada: pedir seriales a bodega', icon: 'receipt', size: 'md',
       closable: () => !this._busy,
       html: `
-          <p style="font-size:12.5px; color:var(--fg-3); margin:0 0 var(--sp-3);">
+          <p style="font-size:13px; color:var(--fg-3); margin:0 0 var(--sp-3);">
             Para radios <b>vendidos en modo directo, sin contrato de servicio</b>, con la factura ya fiscalizada.
             Bodega recibe el pedido y asigna los seriales; al hacerlo, el sistema crea la orden de programación y
             <b>te llega un correo con los seriales</b>.</p>
-          <p style="font-size:12.5px; color:var(--fg-3); margin:0 0 var(--sp-3);">
+          <p style="font-size:13px; color:var(--fg-3); margin:0 0 var(--sp-3);">
             <b>No va aquí:</b> un radio que se asocia a un <b>contrato de servicio</b> (Propio o Servicio): bodega
             asigna sus seriales en el contrato y llegan en el correo "Contrato APROBADO". Tampoco un radio
             <b>dañado</b> de un contrato de alquiler que <b>está en el taller</b>: su reemplazo lo propone el taller y sigue por el Centro del cliente.</p>
@@ -370,7 +370,7 @@ window.VentaFacturada = {
             </div>
           </div>
           <div id="vfAvisoContrato"></div>
-          <label style="display:flex; gap:8px; align-items:flex-start; font-size:13px; margin-bottom:var(--sp-3);">
+          <label style="display:flex; gap:8px; align-items:flex-start; font-size:14px; margin-bottom:var(--sp-3);">
             <input type="checkbox" id="vfReposicion" style="margin-top:3px;">
             <span>Es la <b>reposición de un radio alquilado robado, perdido o dañado sin reparación</b> que el cliente pagó.
               <span style="color:var(--fg-3);">No es venta: el radio nuevo queda de CECOMUNICA en el mismo contrato y el anterior se da de baja.</span></span>
@@ -394,7 +394,7 @@ window.VentaFacturada = {
             <div id="vfLineas"></div>
             <button type="button" class="btn btn-ghost btn-sm" data-action="agregar-linea"><i data-lucide="plus"></i> Otro modelo</button>
           </div>
-          <label style="display:flex; gap:8px; align-items:center; font-size:13px; margin-bottom:var(--sp-3);">
+          <label style="display:flex; gap:8px; align-items:center; font-size:14px; margin-bottom:var(--sp-3);">
             <input type="checkbox" id="vfProgramacion" checked> Lleva programación (el sistema crea la orden al asignar)
           </label>
           <div class="form-field">

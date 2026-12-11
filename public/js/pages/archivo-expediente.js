@@ -34,20 +34,20 @@ window.ArchivoExpediente = {
     const relleno = estado === 'pendiente' ? '#fff' : color;
     return `<li style="position:relative; padding-left:20px; margin-bottom:12px;">
       <span style="position:absolute; left:0; top:5px; width:9px; height:9px; border-radius:50%; background:${relleno}; border:2px solid ${color};"></span>
-      <div style="font-size:13.5px; color:var(--fg-1);"><strong style="font-weight:600;">${titulo}</strong>${extra ? ` ${extra}` : ''}</div>
-      ${cuando ? `<div style="font-family:var(--font-mono,monospace); font-size:11.5px; color:var(--fg-4); margin-top:2px;">${this.esc(cuando)}</div>` : ''}
+      <div style="font-size:14px; color:var(--fg-1);"><strong style="font-weight:600;">${titulo}</strong>${extra ? ` ${extra}` : ''}</div>
+      ${cuando ? `<div style="font-family:var(--font-mono,monospace); font-size:12px; color:var(--fg-4); margin-top:2px;">${this.esc(cuando)}</div>` : ''}
     </li>`;
   },
 
   cuadro(titulo, cuerpo) {
     return `<div style="min-width:0;">
-      <div style="font-family:var(--font-mono,monospace); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--fg-3); margin-bottom:10px;">${titulo}</div>
+      <div style="font-family:var(--font-mono,monospace); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--fg-3); margin-bottom:10px;">${titulo}</div>
       ${cuerpo}
     </div>`;
   },
 
   vacio(texto) {
-    return `<p style="font-size:13px; color:var(--fg-3); margin:0;">${this.esc(texto)}</p>`;
+    return `<p style="font-size:14px; color:var(--fg-3); margin:0;">${this.esc(texto)}</p>`;
   },
 
   // ── Contrato ───────────────────────────────────────────────────────
@@ -130,8 +130,8 @@ window.ArchivoExpediente = {
     const filasSeriales = seriales.length
       ? `<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12.6px;">
           <thead><tr>
-            <th style="text-align:left; font:600 10px/1.4 var(--font-mono,monospace); letter-spacing:.07em; text-transform:uppercase; color:var(--fg-3); padding:0 8px 7px 0; border-bottom:1px solid var(--border-default);">Serial</th>
-            <th style="text-align:left; font:600 10px/1.4 var(--font-mono,monospace); letter-spacing:.07em; text-transform:uppercase; color:var(--fg-3); padding:0 8px 7px 0; border-bottom:1px solid var(--border-default);">Modelo</th>
+            <th style="text-align:left; font:600 11px/1.4 var(--font-mono,monospace); letter-spacing:.07em; text-transform:uppercase; color:var(--fg-3); padding:0 8px 7px 0; border-bottom:1px solid var(--border-default);">Serial</th>
+            <th style="text-align:left; font:600 11px/1.4 var(--font-mono,monospace); letter-spacing:.07em; text-transform:uppercase; color:var(--fg-3); padding:0 8px 7px 0; border-bottom:1px solid var(--border-default);">Modelo</th>
           </tr></thead>
           <tbody>${seriales.slice(0, 40).map((s) => `<tr>
             <td style="padding:7px 8px 7px 0; border-bottom:1px solid var(--border-subtle); font-family:var(--font-mono,monospace); color:var(--fg-1);">${E(s.serial)}</td>
@@ -190,7 +190,7 @@ window.ArchivoExpediente = {
         : 'No afecta ningún contrato.');
 
     const notas = g.notas
-      ? `<div style="margin-top:16px; font-size:13px; color:var(--fg-2); border-left:2px solid var(--border-default); padding-left:12px;">${E(g.notas)}</div>`
+      ? `<div style="margin-top:16px; font-size:14px; color:var(--fg-2); border-left:2px solid var(--border-default); padding-left:12px;">${E(g.notas)}</div>`
       : '';
 
     return `<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:26px; padding:20px 22px;">
@@ -216,7 +216,7 @@ window.ArchivoExpediente = {
     const celda = fila.firstElementChild;
     if (this._cache.has(id)) { celda.innerHTML = this._cache.get(id); Icons.pintar?.(celda); return; }
 
-    celda.innerHTML = `<div style="padding:18px 22px; font-size:13px; color:var(--fg-3);">Cargando el expediente…</div>`;
+    celda.innerHTML = `<div style="padding:18px 22px; font-size:14px; color:var(--fg-3);">Cargando el expediente…</div>`;
     try {
       const data = clase === 'contrato'
         ? CS.contratos.find((c) => c.id === id)
@@ -229,7 +229,7 @@ window.ArchivoExpediente = {
       if (window.Icons) Icons.pintar(celda);
     } catch (e) {
       console.error(e);
-      celda.innerHTML = `<div style="padding:18px 22px; font-size:13px; color:var(--bad);">No se pudo cargar el expediente: ${this.esc(e?.message || e)}</div>`;
+      celda.innerHTML = `<div style="padding:18px 22px; font-size:14px; color:var(--bad);">No se pudo cargar el expediente: ${this.esc(e?.message || e)}</div>`;
     }
   },
 

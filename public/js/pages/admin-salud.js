@@ -19,7 +19,7 @@
     const el = $(targetId);
     if (!el) return;
     if (!rows.length) {
-      el.innerHTML = `<div class="empty-state-hint" style="padding:var(--sp-3);text-align:center;color:var(--fg-3);font-size:13px;">${emptyMsg}</div>`;
+      el.innerHTML = `<div class="empty-state-hint" style="padding:var(--sp-3);text-align:center;color:var(--fg-3);font-size:14px;">${emptyMsg}</div>`;
       return;
     }
     const thead = headers.map(h => `<th${h.align === 'right' ? ' class="num"' : ''}>${h.label}</th>`).join('');

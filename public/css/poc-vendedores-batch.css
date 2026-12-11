@@ -7,7 +7,7 @@
 /* Page-local — el resto vive en el kit */
 
 /* Stepper en topbar */
-.stepper { display: inline-flex; gap: var(--sp-2); align-items: center; font-size: 13px; }
+.stepper { display: inline-flex; gap: var(--sp-2); align-items: center; font-size: 14px; }
 .stepper .step {
   padding: 5px 12px; border-radius: 999px;
   background: var(--surface-sunken); color: var(--fg-3);
@@ -54,7 +54,7 @@
   display: flex; gap: 10px; align-items: flex-start;
   background: var(--accent-soft); border: 1px solid var(--accent-line);
   border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: var(--sp-4);
-  font-size: 13px; color: var(--fg-2); line-height: 1.5;
+  font-size: 14px; color: var(--fg-2); line-height: 1.5;
 }
 .vb-intro i { color: var(--accent); flex: 0 0 auto; margin-top: 2px; width: 18px; height: 18px; }
 .autosave-status { color: var(--fg-3); font-size: 12px; white-space: nowrap; }
@@ -74,7 +74,7 @@
 }
 .vb-step-num {
   flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
-  background: var(--accent); color: #fff; font-weight: 700; font-size: 13px;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 14px;
   display: inline-flex; align-items: center; justify-content: center;
 }
 .vb-step-title { margin: 0; font-size: 15px; font-weight: 600; flex: 1; }
@@ -90,7 +90,7 @@
 @media (max-width: 720px) { .vb-grid-2 { grid-template-columns: 1fr; } }
 
 /* Estado vacío de los chips de grupos */
-.chips-empty { font-size: 13px; color: var(--fg-3); padding: 4px 0; }
+.chips-empty { font-size: 14px; color: var(--fg-3); padding: 4px 0; }
 
 /* Barra "Aplicar a todas las filas" (reemplaza el marcar-toda-la-columna) */
 .vb-bulk-bar {
@@ -105,7 +105,7 @@
 /* Selección de filas + acciones en lote por modelo */
 .vb-bulk-count { font-size: 12px; font-weight: 600; color: var(--fg-2); white-space: nowrap; }
 .vb-bulk-sep { width: 1px; align-self: stretch; min-height: 20px; background: var(--border-default); margin: 0 2px; }
-.vb-bulk-modelo { max-width: 190px; font-size: 13px; padding: 4px 8px; }
+.vb-bulk-modelo { max-width: 190px; font-size: 14px; padding: 4px 8px; }
 .rowsel { flex: 0 0 auto; width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
 #cuerpoTabla tr.fila-marcada td { box-shadow: inset 3px 0 0 var(--accent); }
 
@@ -123,9 +123,9 @@
 .rowdot.warn { background: #f59e0b; }
 #cuerpoTabla tr.row-incompleta td { background: #fff7ed !important; }
 #wrapTablaEquipos select.modelo.falta { border-color: #ef4444; background: #fef2f2; color: #b42318; }
-.grupos-cell .gcount { font-size: 10px; color: var(--fg-3); margin-left: 2px; }
+.grupos-cell .gcount { font-size: 11px; color: var(--fg-3); margin-left: 2px; }
 .grupos-cell .sin-grupo-flag { font-size: 11px; color: #9a3412; font-weight: 600; }
-.grupos-cell .gaplicar { font-size: 10px; padding: 1px 6px; margin-left: 2px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-press, var(--accent)); border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.grupos-cell .gaplicar { font-size: 11px; padding: 1px 6px; margin-left: 2px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-press, var(--accent)); border-radius: 6px; cursor: pointer; white-space: nowrap; }
 .grupos-cell .gaplicar:hover { filter: brightness(0.97); }
 /* Resumen vivo de completitud (arriba de la tabla) */
 .vb-resumen { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: var(--sp-2); }

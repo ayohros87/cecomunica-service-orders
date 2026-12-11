@@ -48,7 +48,7 @@
     chip(clave) {
       if (!this.activa(clave)) return '';
       return `<span class="beta-chip" title="${esc(this.FUNCIONES[clave].nota)}" style="display:inline-block; margin-left:6px; ` +
-        `padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:700; letter-spacing:.04em; ` +
+        `padding:1px 7px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:.04em; ` +
         `text-transform:uppercase; vertical-align:middle; line-height:1.5; background:#EDE9FE; color:#5B21B6; ` +
         `border:1px solid #C4B5FD;">Beta</span>`;
     },

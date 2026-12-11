@@ -76,7 +76,7 @@ window.AlmacenSalidasVisita = (() => {
           chip: cerro ? `Visita cerrada: falta${rs.length === 1 ? '' : 'n'} ${rs.length}` : `${rs.length} radio${rs.length === 1 ? '' : 's'}`,
           tono: cerro ? 'alerta' : 'info', at: ms(sv.at) || null,
           data: cerro ? { 'salida-cerrada': '1' } : null,
-          txt: `<b>${esc(sv.tecnico || 'Técnico')}</b> · visita <a href="/ordenes/index.html?ids=${encodeURIComponent(visita)}">${esc(visita)}</a>${sv.cliente_nombre ? ` · ${esc(sv.cliente_nombre)}` : ''}<span style="display:block;white-space:normal;line-height:1.6;">${lista}</span>${cerro ? '<span style="display:block;white-space:normal;font-size:12.5px;color:#92400E;">La visita ya cerró y estos radios no se registraron ni como dejados con el cliente ni de vuelta. Pídeselos al técnico.</span>' : ''}`,
+          txt: `<b>${esc(sv.tecnico || 'Técnico')}</b> · visita <a href="/ordenes/index.html?ids=${encodeURIComponent(visita)}">${esc(visita)}</a>${sv.cliente_nombre ? ` · ${esc(sv.cliente_nombre)}` : ''}<span style="display:block;white-space:normal;line-height:1.6;">${lista}</span>${cerro ? '<span style="display:block;white-space:normal;font-size:13px;color:#92400E;">La visita ya cerró y estos radios no se registraron ni como dejados con el cliente ni de vuelta. Pídeselos al técnico.</span>' : ''}`,
           ctaHtml: opera() ? Bandeja.cta({ label: 'Recibir de vuelta', icono: 'undo-2', ghost: true, data: { 'salida-devolver': visita } }) : '',
         });
       }).join('');
@@ -84,7 +84,7 @@ window.AlmacenSalidasVisita = (() => {
     el.innerHTML = `<div class="bj-grupo">
       <h3 class="bj-grupo-t" style="display:flex;align-items:center;gap:8px;">Radios con técnicos <span class="bj-n">${ctx.radios.length}</span>
         <span style="margin-left:auto;">${boton}</span></h3>
-      ${filas || `<p style="margin:0;font-size:13px;color:var(--fg-3);">Ningún radio fuera con un técnico. Si un técnico se lleva radios a una visita, regístralo con <b>Salida a visita</b>.</p>`}
+      ${filas || `<p style="margin:0;font-size:14px;color:var(--fg-3);">Ningún radio fuera con un técnico. Si un técnico se lleva radios a una visita, regístralo con <b>Salida a visita</b>.</p>`}
     </div>`;
     if (window.lucide) lucide.createIcons();
   }
@@ -121,17 +121,17 @@ window.AlmacenSalidasVisita = (() => {
     Modal.sheet({
       title: 'Salida de radios a una visita', icon: 'log-out', size: 'md',
       html: `
-        <p style="margin:0 0 10px;font-size:13.5px;line-height:1.45;">
+        <p style="margin:0 0 10px;font-size:14px;line-height:1.45;">
           Registra los radios que el técnico se lleva. Quedan <b>con el técnico</b> (no disponibles) hasta que
           los deje con el cliente —él lo registra en la visita— o los traiga de vuelta.</p>
         <label class="form-label" for="svVisita">Número de la visita *</label>
         <input id="svVisita" class="form-input" inputmode="numeric" autocomplete="off" placeholder="Ej.: 2026111801" list="svVisitas">
         <datalist id="svVisitas"></datalist>
         <div id="svAbiertas" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
-        <p id="svInfo" style="margin:6px 0 0;font-size:13px;color:var(--fg-3);min-height:18px;"></p>
+        <p id="svInfo" style="margin:6px 0 0;font-size:14px;color:var(--fg-3);min-height:18px;"></p>
         <label class="form-label" for="svSeriales" style="margin-top:10px;">Seriales que se lleva * <span style="font-weight:400;color:var(--fg-3);">(uno por línea; sirve el escáner)</span></label>
         <textarea id="svSeriales" class="form-input" rows="5" spellcheck="false" style="text-transform:uppercase;font-family:var(--mono,monospace);min-height:120px;height:auto;"></textarea>
-        <p id="svAviso" style="display:none;margin:8px 0 0;color:#b91c1c;font-size:13px;"></p>`,
+        <p id="svAviso" style="display:none;margin:8px 0 0;color:#b91c1c;font-size:14px;"></p>`,
       buttons: [{ action: 'cancelar', label: 'Cancelar' }, { action: 'ok', label: 'Registrar salida', primary: true }],
       onMount: (root) => {
         const inp = root.querySelector('#svVisita'); const info = root.querySelector('#svInfo');
@@ -140,7 +140,7 @@ window.AlmacenSalidasVisita = (() => {
           if (!dl || !caja || !vs.length) return;
           const rotulo = (o) => `${tecnicoDe(o)} · ${o.cliente_nombre || o.cliente || ''}`;
           dl.innerHTML = vs.map(o => `<option value="${esc(o.id)}">${esc(rotulo(o))}</option>`).join('');
-          caja.innerHTML = `<span style="font-size:12.5px;color:var(--fg-3);align-self:center;">Visitas abiertas:</span>`
+          caja.innerHTML = `<span style="font-size:13px;color:var(--fg-3);align-self:center;">Visitas abiertas:</span>`
             + vs.slice(0, 8).map(o => `<button type="button" class="btn btn-sm btn-secondary" data-sv-visita="${esc(o.id)}" title="${esc(rotulo(o))}">${esc(o.id)} · ${esc(tecnicoDe(o))}</button>`).join('');
           caja.addEventListener('click', (ev) => {
             const b = ev.target.closest('[data-sv-visita]'); if (!b) return;
@@ -185,14 +185,14 @@ window.AlmacenSalidasVisita = (() => {
     Modal.sheet({
       title: `Recibir radios de la visita ${visita}`, icon: 'undo-2', size: 'md',
       html: `
-        <p style="margin:0 0 10px;font-size:13.5px;line-height:1.45;">Marca los que el técnico <b>trajo de vuelta</b> sin usar: vuelven a bodega.
+        <p style="margin:0 0 10px;font-size:14px;line-height:1.45;">Marca los que el técnico <b>trajo de vuelta</b> sin usar: vuelven a bodega.
           Si dejó alguno con el cliente, no lo marques: él lo registra en la visita (menú ⋯ → "Registrar cambio de radio en sitio") y sale de esta lista solo.</p>
         <div style="display:flex;flex-direction:column;gap:6px;">
           ${rs.map(r => `<label style="display:flex;gap:8px;align-items:center;font-size:14px;">
             <input type="checkbox" name="svDev" value="${esc(r.serial)}" checked>
             <b style="font-family:var(--mono,monospace);">${esc(r.serial)}</b> <span style="color:var(--fg-3);">${esc(r.modelo_label || '')}</span></label>`).join('')}
         </div>
-        <p id="svAviso2" style="display:none;margin:8px 0 0;color:#b91c1c;font-size:13px;"></p>`,
+        <p id="svAviso2" style="display:none;margin:8px 0 0;color:#b91c1c;font-size:14px;"></p>`,
       buttons: [{ action: 'cancelar', label: 'Cancelar' }, { action: 'ok', label: 'Volvieron a bodega', primary: true }],
       onAction: async (action, root) => {
         if (action !== 'ok') return null;

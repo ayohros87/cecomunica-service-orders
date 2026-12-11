@@ -108,7 +108,7 @@ window.PocSimConflicto = {
     const obligatorio = hayActiva;
     const html = `
       ${bloques}
-      <p style="margin:12px 0 6px;font-size:13px;color:var(--fg-2);">
+      <p style="margin:12px 0 6px;font-size:14px;color:var(--fg-2);">
         Un SIM no debería estar en dos radios. Si de verdad se movió, lo normal es liberarlo o cerrar la otra ficha.
         Puedes guardar igual: escribe por qué${obligatorio ? '' : ' (el otro radio está inactivo: el motivo es opcional)'}.
       </p>

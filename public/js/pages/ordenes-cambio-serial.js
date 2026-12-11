@@ -116,10 +116,10 @@
       html: `
         <div style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;">
           <div style="font-family:var(--font-mono,monospace);font-size:14px;font-weight:600;">${esc(serial)}</div>
-          <div style="font-size:13px;color:var(--fg-2);">${esc(equipo.modelo || '—')}</div>
-          <div style="font-size:12.5px;color:var(--fg-3);margin-top:4px;">Gestión ${esc(gid)} · ${esc(orden.cliente_nombre || 'Cliente')}</div>
+          <div style="font-size:14px;color:var(--fg-2);">${esc(equipo.modelo || '—')}</div>
+          <div style="font-size:13px;color:var(--fg-3);margin-top:4px;">Gestión ${esc(gid)} · ${esc(orden.cliente_nombre || 'Cliente')}</div>
         </div>
-        <p style="margin:0 0 12px;font-size:13px;color:var(--fg-3);">
+        <p style="margin:0 0 12px;font-size:14px;color:var(--fg-3);">
           Esto le avisa a <b>bodega</b> que este radio no sirve para esta gestión, para que ponga otro.
           <b>No es un reemplazo</b>: el radio no salió a ningún lado, simplemente se va otro en su lugar.
           Bodega elige cuál — tú dices cuál no y por qué.

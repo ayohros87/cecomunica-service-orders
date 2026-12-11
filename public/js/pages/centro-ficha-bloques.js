@@ -132,7 +132,7 @@ Object.assign(window.Centro, {
           ${venc}
           ${verMensual ? T('Mensual', `<span class="num">$${N.mensual.toFixed(2)}</span>`, { sm: true }) : T('En trámite', N.abiertas, { tab: 'blkGestiones' })}
         </div>
-        ${extras.length ? `<div style="display:flex; flex-wrap:wrap; gap:6px 16px; padding:0 16px 14px; font-size:12.5px; color:var(--fg-3);">${extras.map(x => x.replace('<button type="button"', '<button type="button" style="background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; border-bottom:1px dotted var(--accent-line, #66BCE7);"').replace('<a href', '<a style="color:inherit; text-decoration:none; border-bottom:1px dotted var(--accent-line, #66BCE7);" href')).join('')}</div>` : ''}`;
+        ${extras.length ? `<div style="display:flex; flex-wrap:wrap; gap:6px 16px; padding:0 16px 14px; font-size:13px; color:var(--fg-3);">${extras.map(x => x.replace('<button type="button"', '<button type="button" style="background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; border-bottom:1px dotted var(--accent-line, #66BCE7);"').replace('<a href', '<a style="color:inherit; text-decoration:none; border-bottom:1px dotted var(--accent-line, #66BCE7);" href')).join('')}</div>` : ''}`;
     }
     // La línea bajo el nombre es IDENTIDAD (RUC, teléfono, correo, vendedor:
     // la pinta _pintarEncabezado); los números viven en "La cuenta".
@@ -326,7 +326,7 @@ Object.assign(window.Centro, {
       + fila('Dirección', c.direccion ? this.esc(c.direccion) : '') + fila('Documentos', docs);
     el.innerHTML = `<div class="cg-cardhd"><h2 class="cg-h2">Contacto</h2>
         <a class="mas" href="./ficha.html?id=${id}&from=centro">${this._puedeEditarCliente() ? 'Editar ›' : 'Ver ficha ›'}</a></div>
-      ${filas ? `<dl class="cg-dl">${filas}</dl>` : `<p style="margin:0; padding:0 16px 14px; font-size:13px; color:var(--fg-3);">Sin datos de contacto registrados.</p>`}`;
+      ${filas ? `<dl class="cg-dl">${filas}</dl>` : `<p style="margin:0; padding:0 16px 14px; font-size:14px; color:var(--fg-3);">Sin datos de contacto registrados.</p>`}`;
   },
 
   // ── Pestañas ──────────────────────────────────────────────────────────
@@ -432,7 +432,7 @@ Object.assign(window.Centro, {
       segs.push({ n: tal.length, color: '#9AA7B4' });
       const ids = [...new Set(tal.map(e => e.orden_actual_id).filter(Boolean))].slice(0, 60);
       filas.push(`<tr><td><span class="cg-sw" style="background:#9AA7B4;"></span><b>En taller</b></td><td>${modelos(tal)}</td><td style="text-align:right;"><b>${tal.length}</b></td><td>—</td>
-        <td>${ids.length ? `<a class="cg-mono" href="../ordenes/index.html?ids=${ids.map(encodeURIComponent).join(',')}" style="font-size:12.5px;">${ids.length === 1 ? ids[0] : `${ids.length} órdenes`}</a>` : '<span style="color:var(--fg-3);">vuelven al entregarse la orden</span>'}</td></tr>`);
+        <td>${ids.length ? `<a class="cg-mono" href="../ordenes/index.html?ids=${ids.map(encodeURIComponent).join(',')}" style="font-size:13px;">${ids.length === 1 ? ids[0] : `${ids.length} órdenes`}</a>` : '<span style="color:var(--fg-3);">vuelven al entregarse la orden</span>'}</td></tr>`);
     }
     const bod = grupos.get('__bodega');
     if (bod) {
@@ -449,7 +449,7 @@ Object.assign(window.Centro, {
       ${total ? `<div class="cg-barra" aria-hidden="true">${segs.map(s => `<span style="flex:${s.n}; background:${s.color};"></span>`).join('')}</div>` : ''}
       ${filas.length ? `<div class="cg-twrap"><table class="cg-tabla"><thead><tr><th>Contrato</th><th>Modelos</th><th style="text-align:right;">Radios</th><th>Vence</th><th>Estado</th></tr></thead><tbody>${filas.join('')}</tbody></table></div>`
         : `<div class="cg-empty">Sin equipos en el inventario de esta cuenta.</div>`}
-      ${sinRadios ? `<p style="margin:10px 0 0; font-size:12.5px; color:var(--fg-3);">${sinRadios === 1 ? 'Otro contrato vigente no tiene' : `Otros ${sinRadios} contratos vigentes no tienen`} radios en campo (consola, servicios o pendiente de entrega). ${sinRadios === 1 ? 'Está' : 'Están'} en la pestaña Contratos.</p>` : ''}`;
+      ${sinRadios ? `<p style="margin:10px 0 0; font-size:13px; color:var(--fg-3);">${sinRadios === 1 ? 'Otro contrato vigente no tiene' : `Otros ${sinRadios} contratos vigentes no tienen`} radios en campo (consola, servicios o pendiente de entrega). ${sinRadios === 1 ? 'Está' : 'Están'} en la pestaña Contratos.</p>` : ''}`;
     // Últimos movimientos: contratos, gestiones y órdenes abiertas en una
     // sola línea de tiempo (lo que ya está cargado; nada se consulta de más).
     const ev = this._eventosRecientes().slice(0, 8);
@@ -457,7 +457,7 @@ Object.assign(window.Centro, {
       <div class="cg-sechd" style="margin-top:22px;"><h2 class="cg-h2">Últimos movimientos</h2><span class="sub">contratos, gestiones y órdenes</span>
         <a class="mas" href="#" onclick="Centro.mostrarTab('blkActividad'); return false;">Historial de la ficha ›</a></div>
       ${ev.length ? `<ol class="cg-tl">${ev.map(x => `<li><span class="cu">${esc(this._cuandoCorto(x.at))}</span><span class="ic ${x.tono || ''}"><i data-lucide="${x.icono}"></i></span><span class="tx">${x.html}</span></li>`).join('')}</ol>`
-        : `<p style="margin:0; font-size:13px; color:var(--fg-3);">Sin movimientos registrados en esta cuenta.</p>`}`;
+        : `<p style="margin:0; font-size:14px; color:var(--fg-3);">Sin movimientos registrados en esta cuenta.</p>`}`;
     cont.innerHTML = equiposHtml + movHtml;
   },
   _cuandoCorto(d) {
@@ -575,11 +575,11 @@ Object.assign(window.Centro, {
     const cuando = this.esc(this._histCuando(h.at));
     let cuerpo = '';
     if (h.tipo === 'alta') {
-      cuerpo = `<div style="font-size:13px;">Alta del cliente${h.nombre ? ` — <b>${this.esc(h.nombre)}</b>` : ''}</div>`;
+      cuerpo = `<div style="font-size:14px;">Alta del cliente${h.nombre ? ` — <b>${this.esc(h.nombre)}</b>` : ''}</div>`;
     } else if (h.tipo === 'borrado_fisico') {
-      cuerpo = `<div style="font-size:13px; color:#A03030;">Borrado físico del documento${h.nombre ? ` — <b>${this.esc(h.nombre)}</b>` : ''}</div>`;
+      cuerpo = `<div style="font-size:14px; color:#A03030;">Borrado físico del documento${h.nombre ? ` — <b>${this.esc(h.nombre)}</b>` : ''}</div>`;
     } else {
-      cuerpo = `<ul style="margin:4px 0 0; padding-left:18px; font-size:13px;">` +
+      cuerpo = `<ul style="margin:4px 0 0; padding-left:18px; font-size:14px;">` +
         Object.entries(h.cambios || {}).map(([campo, c]) => `
           <li style="margin:2px 0;"><b>${this.esc(this.HIST_LABELS[campo] || campo)}</b>:
             <span style="color:#A03030; text-decoration:line-through;">${this.esc(this._histVal(c?.antes))}</span>
@@ -732,7 +732,7 @@ Object.assign(window.Centro, {
     const t = (window.ContractTotals?.fromDoc) ? ContractTotals.fromDoc(c) : null;
     const enCampo = this.equipos.filter(e => e.asignacion?.contrato_doc_id === id);
     const renovador = this._renovadoPor(c);
-    const dato = (l, v) => v ? `<div style="display:flex; gap:8px; font-size:13px; padding:2px 0;">
+    const dato = (l, v) => v ? `<div style="display:flex; gap:8px; font-size:14px; padding:2px 0;">
       <span style="color:var(--fg-3); min-width:120px;">${l}</span><span>${v}</span></div>` : '';
     // Modalidad de la línea: de quién es el equipo (2026-09-09). Sin esto el
     // contrato no decía por ningún lado si el radio es de alquiler o del
@@ -777,7 +777,7 @@ Object.assign(window.Centro, {
     const reg = c.regularizacion;
     this._abrirModalA({
       titulo: `<span class="cg-mono">${this.esc(c.contrato_id || c.id)}</span>
-        <span style="font-weight:400; color:var(--fg-3); font-size:13.5px;"> · ${this._compChipHtml(c)}${this._renovChipHtml(c)} · ${this.esc(this._estadoLabel(c))}</span>`,
+        <span style="font-weight:400; color:var(--fg-3); font-size:14px;"> · ${this._compChipHtml(c)}${this._renovChipHtml(c)} · ${this.esc(this._estadoLabel(c))}</span>`,
       cuerpo: `
       <div style="margin:0 0 10px;">${this._vidaHtml(c)}</div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:0 24px; margin-bottom:10px;">
@@ -801,31 +801,31 @@ Object.assign(window.Centro, {
         <table class="cg-tabla"><thead><tr><th>Línea</th><th>De quién es</th><th style="text-align:right;">Cant.</th>
           <th style="text-align:right;">Precio</th><th style="text-align:right;">Total</th></tr></thead>
         <tbody>${lineas}${cargos}</tbody></table></div>` : ''}
-      ${t ? `<div style="display:flex; gap:18px; font-size:13.5px; margin-top:8px; flex-wrap:wrap;">
+      ${t ? `<div style="display:flex; gap:18px; font-size:14px; margin-top:8px; flex-wrap:wrap;">
         <span>${this.esc(t.itbmsLabel || '')}</span>
         <span style="margin-left:auto;"><b>Mensual: <span class="num">$${Number(t.totalMensual || 0).toFixed(2)}</span></b></span>
         ${t.tieneCargosUnicos ? `<span><b>Primer pago: <span class="num">$${Number(t.primerPago || 0).toFixed(2)}</span></b></span>` : ''}
       </div>` : ''}
       ${enCampo.length ? `<div style="margin:12px 0 0;">
-        <div style="display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; font-size:12.5px; margin-bottom:6px;">
+        <div style="display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; font-size:13px; margin-bottom:6px;">
           <b>${enCampo.length} equipo${enCampo.length === 1 ? '' : 's'} en campo bajo este contrato</b>
           ${resumenCampo ? `<span style="color:var(--fg-3);">${resumenCampo}</span>` : ''}</div>
         <div class="cg-twrap" style="max-height:26vh; overflow:auto;">
           <table class="cg-tabla"><thead><tr><th>Serial</th><th>Modelo</th><th>De quién es</th><th>Situación</th></tr></thead>
           <tbody>${filasCampo}</tbody></table></div></div>` : ''}
-      ${reg?.amarradas != null ? `<p style="font-size:12.5px; color:var(--fg-3); margin:6px 0 0;">
+      ${reg?.amarradas != null ? `<p style="font-size:13px; color:var(--fg-3); margin:6px 0 0;">
         Regularización: ${reg.amarradas} radio(s) amarrados${reg.sin_cupo ? ` · <b style="color:var(--warn-deep, #92400E);">${reg.sin_cupo} sin cupo</b>` : ''}${reg.sin_linea ? ` · <b style="color:var(--warn-deep, #92400E);">${reg.sin_linea} sin línea: ${(reg.sin_linea_seriales || []).join(', ')}</b>` : ''}.</p>` : ''}
-      ${c.transicion_plan?.nivel === 'serial' && window.TransicionPlan ? `<p style="font-size:12.5px; color:var(--fg-3); margin:6px 0 0;">
+      ${c.transicion_plan?.nivel === 'serial' && window.TransicionPlan ? `<p style="font-size:13px; color:var(--fg-3); margin:6px 0 0;">
         Seriales declarados en la venta: ${this.esc(TransicionPlan.resumen(c.transicion_plan))}${c.plan_aplicado?.at ? ' — aplicado' : ''}.
         ${(c.transicion_plan.unidades || []).filter(u => u.destino === 'no_tiene').length
           ? `<br><b style="color:var(--warn-deep, #92400E);">No los tiene:</b> ${(c.transicion_plan.unidades || []).filter(u => u.destino === 'no_tiene').map(u => `<span class="cg-mono">${this.esc(u.serial)}</span>`).join(', ')}` : ''}
         ${c.accion === 'Renovación' && c.estado === 'aprobado' && !c.firmado && this.puedeCrearGestion()
           ? `<button class="btn btn-ghost cg-act" style="margin-left:8px;" onclick="Centro.wizSerialesRenovacion('${this.esc(c.id)}')">Corregir seriales</button>` : ''}</p>`
         : (c.accion === 'Renovación' && c.estado === 'aprobado' && !c.firmado && this.puedeCrearGestion()
-          ? `<p style="font-size:12.5px; margin:6px 0 0;"><span style="color:var(--warn-deep, #92400E);">Esta renovación no declara qué seriales siguen con el cliente.</span>
+          ? `<p style="font-size:13px; margin:6px 0 0;"><span style="color:var(--warn-deep, #92400E);">Esta renovación no declara qué seriales siguen con el cliente.</span>
              <button class="btn btn-ghost cg-act" style="margin-left:8px;" onclick="Centro.wizSerialesRenovacion('${this.esc(c.id)}')">Seriales de la cuenta</button></p>` : '')}
       ${this._osCache[id] && !this._osCache[id].loading && this._osCache[id].os.length ? this._osTramiteHtml(c) : ''}
-      ${c.observaciones ? `<p style="font-size:12.5px; color:var(--fg-3); margin:8px 0 0; max-width:72ch;">${this.esc(c.observaciones)}</p>` : ''}`,
+      ${c.observaciones ? `<p style="font-size:13px; color:var(--fg-3); margin:8px 0 0; max-width:72ch;">${this.esc(c.observaciones)}</p>` : ''}`,
       // MISMA lista de acciones que el "⋯" de la fila: el footer dejó de ser
       // una botonera propia (2026-09-09) — "Ver el contrato" sale de la lista
       // porque es esta misma pantalla.
@@ -852,16 +852,16 @@ Object.assign(window.Centro, {
     this._abrirModalA({
       titulo: `Cerrar <span class="cg-mono">${this.esc(c.contrato_id || id)}</span>`,
       cuerpo: `
-        ${porQue ? `<p style="font-size:13px; margin:0 0 10px; padding:9px 11px; border-radius:8px;
+        ${porQue ? `<p style="font-size:14px; margin:0 0 10px; padding:9px 11px; border-radius:8px;
           background:var(--soft-warn); color:var(--warn-deep, #92400E); border:1px solid var(--warn);">
           <b>El sistema lo está pidiendo:</b> ${porQue}</p>` : ''}
-        <p style="font-size:13px; color:var(--fg-3); margin:0 0 12px; max-width:70ch;">
+        <p style="font-size:14px; color:var(--fg-3); margin:0 0 12px; max-width:70ch;">
           El contrato queda <b>vencido</b>: deja de contar para vencimientos, renovaciones y facturación.
           No se abre ninguna orden y <b>no se mueve ningún equipo</b> — si hace falta recuperar radios,
           eso es una baja. Si lo que quieres es deshacer el papel porque estaba mal, usa <b>Anular</b>.</p>
-        ${ev.aviso ? `<p style="font-size:13px; margin:0 0 12px; padding:9px 11px; border-radius:8px;
+        ${ev.aviso ? `<p style="font-size:14px; margin:0 0 12px; padding:9px 11px; border-radius:8px;
           background:var(--soft-bad); color:var(--bad); border:1px solid var(--bad);">${ev.aviso}</p>` : ''}
-        <label style="display:block; font-weight:600; font-size:13px; margin-bottom:4px;">Motivo</label>
+        <label style="display:block; font-weight:600; font-size:14px; margin-bottom:4px;">Motivo</label>
         <textarea class="form-input" id="cieMotivo" rows="3" style="width:100%; resize:vertical;"
           placeholder="Ej: el evento terminó y los 12 radios volvieron en la entrada 2026090810">${
             this.esc(porQue ? `El equipo ya volvió. ${porQue}` : '')}</textarea>`,
@@ -906,18 +906,18 @@ Object.assign(window.Centro, {
     this._abrirModalA({
       titulo: `Sustituto de <span class="cg-mono">${this.esc(c.contrato_id || id)}</span>`,
       cuerpo: `
-        <p style="font-size:13px; color:var(--fg-3); margin:0 0 12px;">
+        <p style="font-size:14px; color:var(--fg-3); margin:0 0 12px;">
           Este contrato está <b>anulado</b>${c.anulado_motivo ? ` (${this.esc(String(c.anulado_motivo).slice(0, 100))})` : ''}${c.sustituido_por_contrato_id ? ` y dice que lo sustituye <span class="cg-mono">${this.esc(c.sustituido_por_contrato_id)}</span>` : ' y no dice qué contrato lo reemplazó'}.
           ${colgando ? `<b>${colgando}</b> radio(s) siguen amarrados a él en el inventario.` : 'Ningún radio sigue amarrado a él en el inventario.'}
           Al declarar el sustituto, los seriales, la Base PoC y las órdenes que quedaron sin contrato pasan al nuevo; el radio no se mueve de sitio.</p>
-        ${pend.length ? `<p style="font-size:12.5px; color:var(--warn-deep,#92400E); margin:0 0 12px;">Quedó pendiente: ${this.esc(c.sustitucion_vinculo_motivo || '')} — ${pend.slice(0, 6).map(p => `${this.esc(p.serial)} (${this.esc(p.motivo || '')})`).join('; ')}${pend.length > 6 ? '…' : ''}</p>` : ''}
-        <label style="display:block; font-weight:600; font-size:13px; margin-bottom:4px;">Contrato que lo sustituye</label>
+        ${pend.length ? `<p style="font-size:13px; color:var(--warn-deep,#92400E); margin:0 0 12px;">Quedó pendiente: ${this.esc(c.sustitucion_vinculo_motivo || '')} — ${pend.slice(0, 6).map(p => `${this.esc(p.serial)} (${this.esc(p.motivo || '')})`).join('; ')}${pend.length > 6 ? '…' : ''}</p>` : ''}
+        <label style="display:block; font-weight:600; font-size:14px; margin-bottom:4px;">Contrato que lo sustituye</label>
         <select class="form-input" id="dsSustituto" style="width:100%;">
           <option value="">Elige el contrato vivo de esta cuenta…</option>
           ${cands.map(x => `<option value="${this.esc(x.id)}" ${x.id === c.sustituido_por_id ? 'selected' : ''}>${this.esc(x.contrato_id || x.id)} · ${this.esc(this._estadoLabel(x))}${x.total_mensual ? ` — $${Number(x.total_mensual).toFixed(2)}/mes` : ''}${x.seriales_estado === 'asignados' ? ' · seriales ya asignados' : ''}</option>`).join('')}
         </select>
         ${cands.length ? '' : '<small style="color:var(--warn-deep,#92400E);">La cuenta no tiene ningún contrato aprobado o activo. Crea primero el contrato correcto.</small>'}
-        <label style="display:block; font-weight:600; font-size:13px; margin:12px 0 4px;">¿Por qué no se indicó al anular? <small style="font-weight:400; color:var(--fg-3);">(opcional)</small></label>
+        <label style="display:block; font-weight:600; font-size:14px; margin:12px 0 4px;">¿Por qué no se indicó al anular? <small style="font-weight:400; color:var(--fg-3);">(opcional)</small></label>
         <textarea class="form-input" id="dsMotivo" rows="2" style="width:100%; resize:vertical;" placeholder="Ej.: el contrato nuevo se creó después de anular el viejo"></textarea>`,
       footer: `
         <button class="btn btn-ghost cg-act" onclick="Centro.verContrato('${this.esc(id)}')">Volver</button>
@@ -977,8 +977,8 @@ Object.assign(window.Centro, {
       const toks = q.split(/\s+/).filter(Boolean);
       const hits = toks.length ? clientes.filter(c => toks.every(t => c.norm.includes(t))).slice(0, 12) : [];
       lista.innerHTML = hits.length
-        ? hits.map(c => `<button type="button" class="tr-hit" data-id="${this.esc(c.id)}" style="display:block;width:100%;text-align:left;padding:7px 10px;border:0;border-bottom:1px solid var(--border-subtle,#eee);background:transparent;cursor:pointer;font-size:13px;">${this.esc(c.nombre)}${c.ruc ? ` <span style="color:var(--fg-3);font-size:12px;">· RUC ${this.esc(c.ruc)}</span>` : ''}</button>`).join('')
-        : (toks.length ? '<div style="padding:8px 10px;font-size:12.5px;color:var(--fg-3);">No hay una ficha activa con ese nombre. Tiene que existir en Clientes.</div>' : '');
+        ? hits.map(c => `<button type="button" class="tr-hit" data-id="${this.esc(c.id)}" style="display:block;width:100%;text-align:left;padding:7px 10px;border:0;border-bottom:1px solid var(--border-subtle,#eee);background:transparent;cursor:pointer;font-size:14px;">${this.esc(c.nombre)}${c.ruc ? ` <span style="color:var(--fg-3);font-size:12px;">· RUC ${this.esc(c.ruc)}</span>` : ''}</button>`).join('')
+        : (toks.length ? '<div style="padding:8px 10px;font-size:13px;color:var(--fg-3);">No hay una ficha activa con ese nombre. Tiene que existir en Clientes.</div>' : '');
       lista.style.display = lista.innerHTML ? '' : 'none';
     };
     input.addEventListener('input', () => { onSelect(null); pintar(); });
@@ -991,11 +991,11 @@ Object.assign(window.Centro, {
   _trasladoHtml({ intro, extraHtml = '' }) {
     return `
       ${intro}
-      <label style="display:block; font-weight:600; font-size:13px; margin:12px 0 4px;">Ficha de cliente destino</label>
+      <label style="display:block; font-weight:600; font-size:14px; margin:12px 0 4px;">Ficha de cliente destino</label>
       <input type="text" class="form-input" id="trCliente" placeholder="Nombre o RUC (tiene que existir en Clientes)" autocomplete="off" style="width:100%;">
       <div id="trClienteLista" style="display:none; max-height:220px; overflow:auto; border:1px solid var(--border-subtle,#e5e7eb); border-radius:8px; margin-top:4px;"></div>
       ${extraHtml}
-      <label style="display:block; font-weight:600; font-size:13px; margin:12px 0 4px;">Motivo</label>
+      <label style="display:block; font-weight:600; font-size:14px; margin:12px 0 4px;">Motivo</label>
       <textarea class="form-input" id="trMotivo" rows="2" style="width:100%; resize:vertical;" placeholder="Ej.: el contrato se hizo a la ficha de la sigla; el cliente es la razón social completa"></textarea>`;
   },
 
@@ -1011,11 +1011,11 @@ Object.assign(window.Centro, {
     this._abrirModalA({
       titulo: `Trasladar <span class="cg-mono">${this.esc(c.contrato_id || id)}</span> a otra ficha`,
       cuerpo: this._trasladoHtml({ intro: `
-        <p style="font-size:13px; color:var(--fg-3); margin:0;">
+        <p style="font-size:14px; color:var(--fg-3); margin:0;">
           El contrato conserva su número, sus líneas y su estado (<b>${this.esc(this._estadoLabel(c))}</b>); cambia el cliente al que pertenece y al que se factura.
           Se van con él: sus seriales${enCampo ? ` (<b>${enCampo}</b> radio(s) en el inventario)` : ''}, la Base PoC, las órdenes y gestiones abiertas y los avisos de facturación. El representante que firmó no cambia.
           Activaciones recibe un correo con el cambio.</p>
-        <p style="font-size:12.5px; color:var(--fg-3); margin:8px 0 0;">
+        <p style="font-size:13px; color:var(--fg-3); margin:8px 0 0;">
           Si la ficha destino ya tiene un contrato con estos mismos radios, después de trasladar anula el sobrante como <b>sustitución</b> (ya estarán en la misma cuenta).</p>` }),
       footer: `
         <button class="btn btn-ghost cg-act" onclick="Centro.verContrato('${this.esc(id)}')">Volver</button>
@@ -1062,12 +1062,12 @@ Object.assign(window.Centro, {
     this._abrirModalA({
       titulo: `Trasladar la cuenta de <span class="cg-mono">${this.esc(this.cliente.nombre || '')}</span>`,
       cuerpo: this._trasladoHtml({ intro: `
-        <p style="font-size:13px; color:var(--fg-3); margin:0;">
+        <p style="font-size:14px; color:var(--fg-3); margin:0;">
           Para un <b>cambio de razón social</b> o una cuenta abierta en la ficha equivocada. Todo lo <b>vivo</b> pasa a la ficha destino
           (que ya tiene que existir en Clientes, con su RUC): <b>${vivos.length}</b> contrato(s) vigente(s) con sus seriales, las fichas PoC <b>activas</b>,
           la custodia del inventario que esas fichas respaldan${custodia.length ? ` (hoy <b>${custodia.length}</b> radio(s) a nombre de esta cuenta)` : ''}, las gestiones y avisos abiertos y el catálogo de grupos PoC.
           Esta ficha queda <b>inactiva</b> apuntando a la nueva.</p>
-        <p style="font-size:12.5px; color:var(--fg-3); margin:8px 0 0;">
+        <p style="font-size:13px; color:var(--fg-3); margin:8px 0 0;">
           No se mueve: la historia (órdenes cerradas, facturas, contratos anulados o vencidos) ni lo que no se puede afirmar —fichas PoC inactivas y radios en custodia sin ficha activa ni contrato—; eso vuelve como lista <b>por confirmar</b> con bodega.
           No es una fusión de duplicados: para dos fichas del mismo RUC usa Admin · Clientes duplicados.</p>` }),
       footer: `
@@ -1127,23 +1127,23 @@ Object.assign(window.Centro, {
       titulo: `Anular <span class="cg-mono">${this.esc(c.contrato_id || id)}</span>`,
       cuerpo: `
         ${conEquipos ? `
-        <p style="font-size:13px; color:var(--fg-3); margin:0 0 12px;">¿Qué pasa con los equipos${enCampo ? ` (<b>${enCampo}</b> en campo bajo este contrato)` : ''}?
+        <p style="font-size:14px; color:var(--fg-3); margin:0 0 12px;">¿Qué pasa con los equipos${enCampo ? ` (<b>${enCampo}</b> en campo bajo este contrato)` : ''}?
           De eso depende que el sistema abra o no una orden para recuperarlos.</p>
         <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
           ${opcion('sustitucion', true, 'Se rehace el contrato — el cliente conserva los equipos.', 'Error de precio, de representante, de modelo… El equipo no se mueve.')}
           ${opcion('terminacion', false, 'Termina el acuerdo — el cliente devuelve los equipos.', 'Se abrirá una orden de DEVOLUCIÓN para recuperarlos.')}
         </div>` : `
-        <p style="font-size:13px; color:var(--fg-3); margin:0 0 12px;">El contrato está <b>en trámite</b> (todavía no se aprobó): se anula sin mover ningún equipo
+        <p style="font-size:14px; color:var(--fg-3); margin:0 0 12px;">El contrato está <b>en trámite</b> (todavía no se aprobó): se anula sin mover ningún equipo
           y queda en el historial con el motivo. Si hace falta, crea el contrato correcto después.</p>`}
         <div id="anulBloqueSust" style="margin-bottom:12px;${conEquipos ? '' : ' display:none;'}">
-          <label style="display:block; font-weight:600; font-size:13px; margin-bottom:4px;">Contrato que lo sustituye <small style="font-weight:400; color:var(--fg-3);">(opcional)</small></label>
+          <label style="display:block; font-weight:600; font-size:14px; margin-bottom:4px;">Contrato que lo sustituye <small style="font-weight:400; color:var(--fg-3);">(opcional)</small></label>
           <select class="form-input" id="anulSustituto" style="width:100%;">
             <option value="">Todavía no lo he creado</option>
             ${cands.map(x => `<option value="${this.esc(x.id)}">${this.esc(x.contrato_id || x.id)}${x.total_mensual ? ` — $${Number(x.total_mensual).toFixed(2)}/mes` : ''}</option>`).join('')}
           </select>
           <small style="color:var(--fg-3);">Si lo indicas, los equipos pasan solos al contrato nuevo.</small>
         </div>
-        <label style="display:block; font-weight:600; font-size:13px; margin-bottom:4px;">Motivo</label>
+        <label style="display:block; font-weight:600; font-size:14px; margin-bottom:4px;">Motivo</label>
         <textarea class="form-input" id="anulMotivo" rows="3" style="width:100%; resize:vertical;"
           placeholder="Ej: el precio no incluyó el ajuste del micrófono"></textarea>`,
       footer: `
@@ -1414,13 +1414,13 @@ Object.assign(window.Centro, {
     const despues = ContratoFirma.lleva(c) ? 'luego el cliente firma' : 'luego sigue la entrega de los equipos (sin firma)';
     // Spans en bloque: Modal.confirm pinta el mensaje dentro de un <p>.
     const fila = (k, v) => `<span style="display:flex; gap:10px; padding:3px 0; border-bottom:1px solid var(--border-subtle);"><span style="min-width:92px; flex:none; color:var(--fg-3);">${k}</span><span>${v}</span></span>`;
-    return `<span style="display:block; font-size:13.5px; line-height:1.45;">
+    return `<span style="display:block; font-size:14px; line-height:1.45;">
       ${fila('Contrato', `<b class="cg-mono">${esc(c.contrato_id || c.id)}</b> · ${esc(tipoTxt)}${dur ? ` · ${esc(dur)}` : ''}<br><span style="color:var(--fg-3);">${esc(c.cliente_nombre || this.cliente?.nombre || '')}${c.motivo_contrato_nuevo ? ` · motivo: ${esc(c.motivo_contrato_nuevo)}` : ''}</span>`)}
       ${fila('Equipos', lineas.length ? lineas.join('<br>') : '<span style="color:var(--warn-deep, #92400E);">sin líneas de equipo</span>')}
       ${fila('Mensual', `<b class="num">$${Number(c.total_mensual ?? c.total_con_itbms ?? 0).toFixed(2)}</b>${c.itbms_aplica === false ? ' · sin ITBMS' : ' con ITBMS'}${Number(c.subtotal_cargos_unicos || 0) > 0 ? ` · cargos únicos $${Number(c.subtotal_cargos_unicos).toFixed(2)}` : ''}`)}
       ${fila('Seriales', `${esc(seriales)}${plan ? `<br><span style="color:var(--fg-3);">${esc(plan)}</span>` : ''}`)}
       ${c.sustituye_a_pendiente_id ? fila('Sustituye a', `<b class="cg-mono">${esc(c.sustituye_a_pendiente_contrato_id || c.sustituye_a_pendiente_id)}</b> — al aprobar se anula por sustitución y sus equipos pasan a este contrato`) : ''}
-      <span style="display:block; margin:10px 0 0; font-size:12.5px; color:var(--fg-3);">Al aprobar: ${seriales.startsWith('bodega') ? 'bodega recibe el aviso para asignar; ' : ''}${despues}.</span>
+      <span style="display:block; margin:10px 0 0; font-size:13px; color:var(--fg-3);">Al aprobar: ${seriales.startsWith('bodega') ? 'bodega recibe el aviso para asignar; ' : ''}${despues}.</span>
     </span>`;
   },
   async _aprobarContrato(id) {

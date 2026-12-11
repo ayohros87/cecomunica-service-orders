@@ -39,8 +39,8 @@
     return `
       <label class="ep-fila" style="display:flex;align-items:center;gap:10px;padding:7px 9px;border-bottom:1px solid var(--border-subtle,#EEF2F6);cursor:pointer;">
         <input type="checkbox" class="ep-check" value="${esc(clave)}">
-        <span style="font-family:var(--font-mono,monospace);font-size:13px;min-width:120px;">${esc(serial)}</span>
-        <span style="font-size:13px;color:var(--fg-2);flex:1;">${esc(e.modelo || '—')}</span>
+        <span style="font-family:var(--font-mono,monospace);font-size:14px;min-width:120px;">${esc(serial)}</span>
+        <span style="font-size:14px;color:var(--fg-2);flex:1;">${esc(e.modelo || '—')}</span>
         ${aviso}
       </label>`;
   }
@@ -84,7 +84,7 @@
     return `
       <div class="ep-tanda" data-numero="${esc(numero)}"
            style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:6px;background:var(--surface-2,#F8FAFC);">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;">
           <b style="font-family:var(--font-mono,monospace);">${esc(numero)}</b>
           <span style="color:var(--fg-3);">${esc(fechaLarga(t.fecha))}</span>
           <span style="color:var(--fg-2);">· ${esc(t.receptor_nombre || '—')}</span>
@@ -265,7 +265,7 @@
     await Modal.sheet({
       title: `Enviar nota ${numero}`, icon: 'mail', size: 'sm',
       html: `
-        <p style="margin:0 0 10px;font-size:13px;color:var(--fg-2,#374151);">
+        <p style="margin:0 0 10px;font-size:14px;color:var(--fg-2,#374151);">
           El cliente recibe la nota completa — lo que se llevó, lo que queda en el taller y la firma.
         </p>
         <label class="form-label" for="epMail">Correo del cliente</label>
@@ -367,7 +367,7 @@
       icon: 'package-check',
       size: 'lg',
       html: `
-        <p style="margin:0 0 12px;font-size:13px;color:var(--fg-3);">
+        <p style="margin:0 0 12px;font-size:14px;color:var(--fg-3);">
           Marca los equipos que el cliente se lleva <b>hoy</b>. Los demás se quedan en el taller y
           <b>la orden sigue abierta</b> hasta que salga el último — ahí se cierra con el botón
           <b>Entregar</b> de siempre.
@@ -376,12 +376,12 @@
         ${bloqueTandas(orden)}
 
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:6px;">
-          <strong style="font-size:13px;">Equipos pendientes (${pendientes.length})</strong>
+          <strong style="font-size:14px;">Equipos pendientes (${pendientes.length})</strong>
           <button type="button" class="btn btn-secondary" id="epNinguno" style="height:28px;font-size:12px;">Ninguno</button>
         </div>
         <input type="search" id="epBuscar" class="form-input" placeholder="Filtrar por serial…"
                style="width:100%;margin-bottom:6px;height:34px;font-family:var(--font-mono,monospace);">
-        <div id="epCount" style="position:sticky;top:-24px;z-index:2;margin:0 -24px 6px;padding:6px 24px;background:var(--surface-card,#fff);border-bottom:1px solid var(--border-subtle,#EEF2F6);font-size:13px;font-weight:600;color:var(--fg-2);">Sin selección</div>
+        <div id="epCount" style="position:sticky;top:-24px;z-index:2;margin:0 -24px 6px;padding:6px 24px;background:var(--surface-card,#fff);border-bottom:1px solid var(--border-subtle,#EEF2F6);font-size:14px;font-weight:600;color:var(--fg-2);">Sin selección</div>
         <div id="epLista" style="max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;margin-bottom:14px;">
           ${pendientes.map(filaEquipo).join('')}
         </div>
@@ -397,10 +397,10 @@
           </div>
         </div>
 
-        <label id="epIdVerificadaRow" style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:8px;cursor:pointer;">
+        <label id="epIdVerificadaRow" style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-bottom:8px;cursor:pointer;">
           <input type="checkbox" id="epIdVerificada"> Verifiqué la cédula física: el nombre y el número coinciden con lo escrito
         </label>
-        <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;cursor:pointer;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:8px;cursor:pointer;">
           <input type="checkbox" id="epSinId"> No presentó identificación
         </label>
         <div id="epSinIdWrap" class="hidden" style="margin-bottom:10px;">
@@ -423,13 +423,13 @@
           <div id="epCanvasWrap">
             <canvas id="epFirma" style="width:100%;height:140px;border:1px dashed var(--border);border-radius:8px;background:#fff;touch-action:none;"></canvas>
           </div>
-          <div id="epTabletEspera" class="hidden" style="border:1px dashed var(--border);border-radius:8px;padding:14px;text-align:center;font-size:13px;color:var(--fg-2);">
+          <div id="epTabletEspera" class="hidden" style="border:1px dashed var(--border);border-radius:8px;padding:14px;text-align:center;font-size:14px;color:var(--fg-2);">
             Esperando la firma en la tablet del mostrador…
             <div style="margin-top:8px;"><button type="button" class="btn btn-secondary" id="epTabletCancelar" style="height:26px;font-size:12px;">Cancelar y firmar aquí</button></div>
           </div>
           <div id="epTabletListo" class="hidden" style="border:1px solid var(--border);border-radius:8px;padding:10px;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <b id="epTabletNombre" style="font-size:13px;"></b>
+              <b id="epTabletNombre" style="font-size:14px;"></b>
               <button type="button" class="btn btn-secondary" id="epTabletDescartar" style="height:26px;font-size:12px;">Descartar firma</button>
             </div>
             <img id="epTabletPreview" alt="Firma recibida" style="max-height:80px;margin-top:6px;">
@@ -657,7 +657,7 @@
     await Modal.sheet({
       title: `Entrega ${numero} registrada`, icon: 'check-circle-2', size: 'sm',
       html: `
-        <p style="margin:0;font-size:13.5px;color:var(--fg-2,#374151);">
+        <p style="margin:0;font-size:14px;color:var(--fg-2,#374151);">
           ¿Le das el papel al cliente? Puedes hacerlo ahora o después, desde
           <b>Ver entrega</b> de la orden.
         </p>`,

@@ -157,7 +157,7 @@
           <div class="cc-panel">
             <div class="cc-panel-head"><h3><i data-lucide="file-text"></i> Carta de presentación</h3></div>
             <div class="cc-panel-body">
-              <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; font-size:13px; line-height:1.5;">
+              <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; font-size:14px; line-height:1.5;">
                 <input type="checkbox" id="chkCarta" ${draft.incluye_carta !== false ? 'checked' : ''} style="width:18px; height:18px; flex:none; margin-top:1px;">
                 <span>
                   <b>Incluir carta de presentación</b><br>
@@ -176,7 +176,7 @@
               <span id="adjuntosMeta" style="font-size:12px; color:var(--fg-3);"></span>
             </div>
             <div class="cc-panel-body">
-              <p style="font-size:12.5px; color:var(--fg-3); margin:0 0 12px; line-height:1.5;">
+              <p style="font-size:13px; color:var(--fg-3); margin:0 0 12px; line-height:1.5;">
                 Archivos que se enviarán junto con la cotización al cliente (p.ej. el brochure del radio). PDF o imágenes, hasta 10 MB cada uno.
               </p>
               <div id="adjuntosList"></div>
@@ -683,7 +683,7 @@
           <i data-lucide="${a.content_type === 'application/pdf' ? 'file-text' : 'image'}" style="flex:0 0 auto; color:var(--fg-3);"></i>
           <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
             ${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${esc(a.nombre)}</a>` : esc(a.nombre)}
-            <span style="color:var(--fg-3); font-size:11.5px;"> · ${fmtBytes(a.size)}</span>
+            <span style="color:var(--fg-3); font-size:12px;"> · ${fmtBytes(a.size)}</span>
           </span>
         </div>
         <button class="btn btn-ghost btn-icon btn-sm cc-adj-del" title="Quitar"><i data-lucide="trash-2"></i></button>
@@ -695,7 +695,7 @@
         <div style="display:flex; align-items:center; gap:8px; min-width:0;">
           <i data-lucide="loader" style="flex:0 0 auto; color:var(--fg-3);"></i>
           <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-            ${esc(u.nombre)} <span style="color:var(--fg-3); font-size:11.5px;"> · subiendo ${u.pct}%</span>
+            ${esc(u.nombre)} <span style="color:var(--fg-3); font-size:12px;"> · subiendo ${u.pct}%</span>
           </span>
         </div>
         <span></span>
@@ -785,7 +785,7 @@
         <div class="form-field">
           <label class="form-label">Descuento global %</label>
           <input type="number" class="form-input" id="inpDesc" min="0" max="100" value="${esc(draft.descuentoPct)}">
-          <span style="display:block; font-size:11.5px; color:var(--fg-3); margin-top:2px;">
+          <span style="display:block; font-size:12px; color:var(--fg-3); margin-top:2px;">
             Sobre ${Number(policyCfg?.descuentoMaxPct ?? T.POLICY_DEFAULT.descuentoMaxPct)}% de descuento —global <b>o en cualquier renglón</b>— o ${FMT.money(Number(policyCfg?.totalMax ?? T.POLICY_DEFAULT.totalMax))} requiere aprobación.${t.hayAlquiler ? ' Lo mensual cuenta hasta 12 meses.' : ''}
           </span>
         </div>

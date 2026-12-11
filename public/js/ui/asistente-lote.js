@@ -59,7 +59,7 @@ window.AsistenteLote = (() => {
         <div class="alm-lote-lista">${esc(lista.join(', '))}</div>
       </div>`).join('');
     return `
-      <p style="margin:0 0 12px; font-size:13.5px;">
+      <p style="margin:0 0 12px; font-size:14px;">
         <b style="color:#067647;">${ok}</b> listas ·
         <b style="color:#b91c1c;">${fallidos.length}</b> con error
         ${noIntentados ? ` · <b>${noIntentados}</b> sin intentar (detenido)` : ''}
@@ -85,7 +85,7 @@ window.AsistenteLote = (() => {
 
     const html = `
       <div data-lote="confirmar">
-        <div style="margin:0 0 10px; font-size:13.5px; line-height:1.55;">${cuerpoHtml}</div>
+        <div style="margin:0 0 10px; font-size:14px; line-height:1.55;">${cuerpoHtml}</div>
         <div class="alm-lote-muestra">${muestra}${resto}</div>
         ${pideMotivo ? `
           <div class="form-field" style="margin-top:12px;">
@@ -97,7 +97,7 @@ window.AsistenteLote = (() => {
       <div data-lote="progreso" style="display:none;">
         <div class="alm-lote-barra"><div data-lote="barra"></div></div>
         <div style="display:flex; align-items:center; gap:10px; margin-top:8px;">
-          <span data-lote="texto" style="font-size:13px; color:var(--fg-3);">0 de ${items.length}…</span>
+          <span data-lote="texto" style="font-size:14px; color:var(--fg-3);">0 de ${items.length}…</span>
           <span style="flex:1;"></span>
           <button type="button" class="btn btn-ghost btn-sm" data-lote="detener">Detener</button>
         </div>

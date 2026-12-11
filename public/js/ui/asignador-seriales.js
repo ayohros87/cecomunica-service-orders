@@ -52,7 +52,7 @@ window.AsignadorSeriales = (() => {
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
             <div style="font-weight:600;">${g.titulo || esc(g.modelo)}
               <span class="grupo-progreso" style="color:var(--fg-3); font-weight:400;">· 0/${activos}</span>
-              ${g.nota ? `<span class="grupo-nota" style="color:var(--fg-3); font-weight:400; font-size:12.5px; margin-left:6px;">${g.nota}</span>` : ''}
+              ${g.nota ? `<span class="grupo-nota" style="color:var(--fg-3); font-weight:400; font-size:13px; margin-left:6px;">${g.nota}</span>` : ''}
             </div>
             <div style="display:flex; gap:6px;">
               <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-paste"><i data-lucide="clipboard-paste"></i> Pegar columna</button>
@@ -78,7 +78,7 @@ window.AsignadorSeriales = (() => {
     function rowHtml(g, num, slot) {
       const omit = !!slot?.omitido;
       const bloqueado = !!slot?.bloqueado;
-      const etiqueta = slot?.etiqueta ? `<span class="serial-etiqueta" style="font-size:12.5px; color:var(--fg-3); white-space:nowrap;">${slot.etiqueta}</span>` : '';
+      const etiqueta = slot?.etiqueta ? `<span class="serial-etiqueta" style="font-size:13px; color:var(--fg-3); white-space:nowrap;">${slot.etiqueta}</span>` : '';
       return `
       <div class="serial-row${bloqueado ? ' bloqueado' : ''}">
         <span class="serial-num">${esc(String(num))}.</span>
@@ -480,9 +480,9 @@ window.AsignadorSeriales = (() => {
         return;
       }
       const sinFichaHtml = nSinFicha
-        ? `<p style="margin:0 0 10px; font-size:12.5px; color:var(--fg-3);">${esc(txtSinFicha.trim())}</p>` : '';
+        ? `<p style="margin:0 0 10px; font-size:13px; color:var(--fg-3);">${esc(txtSinFicha.trim())}</p>` : '';
       const noDispHtml = noDisp.length ? `
-        <details class="ep-nodisp" style="margin:0 0 10px; font-size:12.5px; color:var(--fg-2);">
+        <details class="ep-nodisp" style="margin:0 0 10px; font-size:13px; color:var(--fg-2);">
           <summary style="cursor:pointer; color:#92400E;"><b>No disponibles (${noDisp.length})</b> — están en bodega pero no se ofrecen</summary>
           <ul style="margin:6px 0 0; padding-left:18px; line-height:1.6; max-height:140px; overflow-y:auto;">
             ${noDisp.map(x => `<li><span style="font-family:var(--font-mono, monospace);">${esc(x.serial)}</span> · ${esc(x.modelo)} — ${esc(x.motivo)}</li>`).join('')}
@@ -577,16 +577,16 @@ window.AsignadorSeriales = (() => {
       {
         const filas = avisos.map(a => `
           <tr>
-            <td style="font-family:var(--font-mono, monospace); font-size:12.5px; white-space:nowrap; padding:8px 10px; border-bottom:1px solid var(--border); vertical-align:top;">
+            <td style="font-family:var(--font-mono, monospace); font-size:13px; white-space:nowrap; padding:8px 10px; border-bottom:1px solid var(--border); vertical-align:top;">
               <a href="#" data-ficha="${esc(a.serial)}" style="color:inherit; text-decoration:none;" title="Ver ficha del equipo">${esc(a.serial)}</a></td>
-            <td style="padding:8px 10px; border-bottom:1px solid var(--border); font-size:12.5px;">
+            <td style="padding:8px 10px; border-bottom:1px solid var(--border); font-size:13px;">
               <span class="eqpool-chip ${esc(a.chipCls || '')}">${esc(a.chip)}</span>
               <div style="color:var(--fg-3); margin-top:3px; line-height:1.45;">${esc(a.detalle)}</div></td>
           </tr>`).join('');
         const r = await Modal.sheet({
           title: 'Revisión antes de guardar', icon: 'search-check', size: 'lg',
           html: `
-            <p style="margin:0 0 10px; font-size:13px; color:var(--fg-3);">
+            <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);">
               ${totalSeriales} serial(es) · <strong>${avisos.length} aviso(s)</strong> del inventario de equipos. Guardar no se bloquea — revisa y decide.</p>
             <div style="max-height:320px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;">
               <table style="border-collapse:collapse; width:100%;">${filas}</table>
@@ -781,28 +781,28 @@ window.AsignadorSeriales = (() => {
             : '<span class="eqpool-chip eqpool-chip-aviso">no está en bodega</span>';
         const filas = errores.map(e => `
           <tr>
-            <td style="font-family:var(--font-mono, monospace); font-size:12.5px; white-space:nowrap; padding:8px 10px; border-bottom:1px solid var(--border); vertical-align:top;">
+            <td style="font-family:var(--font-mono, monospace); font-size:13px; white-space:nowrap; padding:8px 10px; border-bottom:1px solid var(--border); vertical-align:top;">
               ${e.serial ? `<a href="#" data-ficha="${esc(e.serial)}" style="color:inherit; text-decoration:none;" title="Ver ficha del equipo">${esc(e.serial)}</a>` : '—'}</td>
-            <td style="padding:8px 10px; border-bottom:1px solid var(--border); font-size:12.5px;">
+            <td style="padding:8px 10px; border-bottom:1px solid var(--border); font-size:13px;">
               ${chip(e.tipo)}
               <div style="color:var(--fg-3); margin-top:3px; line-height:1.45;">${esc(e.motivo)}</div></td>
           </tr>`).join('');
         const r = await Modal.sheet({
           title: `${errores.length} serial(es) que no se pueden asignar`, icon: 'shield-alert', size: 'lg',
           html: `
-            <p style="margin:0 0 10px; font-size:13px; color:var(--fg-3);">
+            <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);">
               Un serial se asigna solo si existe en el inventario, está en bodega, es del modelo pedido y no fue descartado en QC.</p>
             <div style="max-height:300px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;">
               <table style="border-collapse:collapse; width:100%;">${filas}</table>
             </div>
             ${soloModelo && modeloDistinto === 'bloquear' ? `
-            <div style="margin-top:12px; padding:10px 12px; background:#FEF2F2; border:1px solid #FCA5A5; border-radius:8px; color:#991B1B; font-size:12.5px; line-height:1.55;">
+            <div style="margin-top:12px; padding:10px 12px; background:#FEF2F2; border:1px solid #FCA5A5; border-radius:8px; color:#991B1B; font-size:13px; line-height:1.55;">
               <b>No se puede asignar otro modelo aquí.</b> El modelo y su precio los fija el contrato o el anexo
               que firma el cliente. Si no hay de este modelo, o el modelo está mal escrito, pide al vendedor
               que corrija la línea (modelo y precio) y asigna después.
             </div>` : ''}
             ${puedeForzar ? `
-            <div style="margin-top:12px; padding:10px 12px; background:#FFFBEB; border:1px solid #FCD34D; border-radius:8px; color:#92400E; font-size:12.5px; line-height:1.55;">
+            <div style="margin-top:12px; padding:10px 12px; background:#FFFBEB; border:1px solid #FCD34D; border-radius:8px; color:#92400E; font-size:13px; line-height:1.55;">
               ${modeloDistinto === 'aprobacion'
                 ? `Puedes <b>proponer</b> este radio de otro modelo. La gestión vuelve a <b>administración</b>, que decide
                    si lo acepta y si la tarifa del cliente se mantiene; no se programa hasta entonces. Explica por qué.`
@@ -847,7 +847,7 @@ window.AsignadorSeriales = (() => {
       const filas = cands.map(e => `<li><b style="font-family:var(--font-mono, monospace);">${esc(e.serial)}</b>: la ficha dice <i>${esc(e.doc.modelo_label || 'sin modelo')}</i> (migración sin verificar) → pasa a <b>${esc(e.pedido.modelo)}</b></li>`).join('');
       const ok = await Modal.confirm({
         title: 'Modelo de migración sin verificar',
-        message: `<span style="display:block;font-size:13px;line-height:1.5;">${cands.length} ficha(s) traen un modelo que puso la migración y nadie verificó. La línea del contrato manda: se corrige la ficha y el serial se asigna.<ul style="margin:8px 0 0 18px;padding:0;">${filas}</ul></span>`,
+        message: `<span style="display:block;font-size:14px;line-height:1.5;">${cands.length} ficha(s) traen un modelo que puso la migración y nadie verificó. La línea del contrato manda: se corrige la ficha y el serial se asigna.<ul style="margin:8px 0 0 18px;padding:0;">${filas}</ul></span>`,
         confirmLabel: 'Corregir y asignar', cancelLabel: 'Volver a editar',
       });
       if (!ok) return errores;

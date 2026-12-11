@@ -96,14 +96,14 @@
       const resetBtn = `<button class="btn btn-ghost btn-sm" data-action="reset" data-uid="${u.uid}" title="Generar link de reset de contraseña"><i data-lucide="key"></i></button>`;
       return `
         <tr ${activo ? '' : 'style="opacity:0.6;"'}>
-          <td>${escapeHtml(u.nombre || '—')}${isSelf ? ' <span class="pill" style="font-size:10px;">tú</span>' : ''}</td>
+          <td>${escapeHtml(u.nombre || '—')}${isSelf ? ' <span class="pill" style="font-size:11px;">tú</span>' : ''}</td>
           <td><code style="font-size:11px;">${escapeHtml(u.email || u.correo || '—')}</code></td>
           <td>${rolDropdown}</td>
           <td><button class="btn btn-ghost btn-sm" data-action="cargo" data-uid="${u.uid}" title="Cargo con el que firma las cotizaciones"
                 style="font-size:12px;${u.cargo ? '' : 'color:var(--fg-3);'}">${escapeHtml(u.cargo || 'Poner cargo')}</button></td>
           <td>${jefeDropdown}</td>
           <td>${activo ? '<span class="pill" style="background:#d1fae5;color:#065f46;border-color:#a7f3d0;">activo</span>' : '<span class="pill" style="background:#fee2e2;color:#991b1b;border-color:#fecaca;">desactivado</span>'}</td>
-          <td><code style="font-size:10px;color:var(--fg-3);">${u.uid.slice(0, 12)}…</code></td>
+          <td><code style="font-size:11px;color:var(--fg-3);">${u.uid.slice(0, 12)}…</code></td>
           <td style="text-align:right;white-space:nowrap;">${resetBtn} ${actBtn}</td>
         </tr>`;
     }).join('');
@@ -129,7 +129,7 @@
         if (!newRol || newRol === oldRol) { sel.value = oldSel; return; }
         const ok = await Modal.confirm({
           title: 'Cambiar rol',
-          message: `Cambiar el rol de <strong>${escapeHtml(u.nombre || u.email)}</strong> de <strong>${escapeHtml(rolLabel(oldRol))}</strong> a <strong>${escapeHtml(rolLabel(newRol))}</strong>.<br><span style="color:var(--fg-3);font-size:13px;">${escapeHtml(rolLabel(newRol))} ve: ${escapeHtml(rolDesc(newRol))}</span>`,
+          message: `Cambiar el rol de <strong>${escapeHtml(u.nombre || u.email)}</strong> de <strong>${escapeHtml(rolLabel(oldRol))}</strong> a <strong>${escapeHtml(rolLabel(newRol))}</strong>.<br><span style="color:var(--fg-3);font-size:14px;">${escapeHtml(rolLabel(newRol))} ve: ${escapeHtml(rolDesc(newRol))}</span>`,
           confirmLabel: 'Cambiar',
         });
         if (!ok) { sel.value = oldSel; return; }
@@ -277,7 +277,7 @@
           </select>
           <div id="nu-rol-desc" class="ts" style="margin-top:4px;color:var(--fg-3);">${escapeHtml(rolDesc(ROLES.VENDEDOR))}</div>
         </div>
-        <div id="nu-err" style="color:#b91c1c;font-size:13px;margin-top:8px;display:none;"></div>`,
+        <div id="nu-err" style="color:#b91c1c;font-size:14px;margin-top:8px;display:none;"></div>`,
       buttons: [{ action: 'cancel', label: 'Cancelar' }, { action: 'crear', label: 'Crear', primary: true, icon: 'user-plus' }],
       onMount: (root) => {
         root.querySelector('#nu-nombre')?.focus();

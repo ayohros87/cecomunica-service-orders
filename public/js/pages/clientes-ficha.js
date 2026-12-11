@@ -127,17 +127,17 @@ window.FichaCliente = {
   async cargarDocumentos() {
     const $list = document.getElementById('docList');
     if (!$list) return;
-    $list.innerHTML = '<div style="color:var(--fg-3); font-size:13px;">Cargando…</div>';
+    $list.innerHTML = '<div style="color:var(--fg-3); font-size:14px;">Cargando…</div>';
     let docs = [];
     try { docs = await ClienteDocumentosService.list(this.cliente.id); }
     catch (err) {
       console.error('[ficha] documentos:', err);
-      $list.innerHTML = '<div style="color:#A03030; font-size:13px;">No se pudieron cargar los documentos.</div>';
+      $list.innerHTML = '<div style="color:#A03030; font-size:14px;">No se pudieron cargar los documentos.</div>';
       return;
     }
     this._docs = docs;
     if (!docs.length) {
-      $list.innerHTML = '<div style="color:var(--fg-3); font-size:13px;">No hay documentos cargados.</div>';
+      $list.innerHTML = '<div style="color:var(--fg-3); font-size:14px;">No hay documentos cargados.</div>';
       return;
     }
     // 'image' NO está en el vendor a medida de lucide: por eso 'camera'.
@@ -147,7 +147,7 @@ window.FichaCliente = {
       return `<div class="doc-row" style="display:flex; align-items:center; gap:var(--sp-3); padding:var(--sp-2) 0; border-bottom:1px solid var(--border-subtle);">
         <i data-lucide="${(d.content_type || '').includes('pdf') ? 'file-text' : 'camera'}" style="width:18px; height:18px; color:var(--fg-3); flex:none;"></i>
         <div style="flex:1; min-width:0;">
-          <div style="font-weight:600; font-size:13.5px;">${this.esc(ClienteDocumentosService.labelFor(d.tipo))}</div>
+          <div style="font-weight:600; font-size:14px;">${this.esc(ClienteDocumentosService.labelFor(d.tipo))}</div>
           <div style="font-size:12px; color:var(--fg-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${meta}</div>
         </div>
         <button type="button" class="btn btn-ghost" onclick="FichaCliente.verDocumento('${this.esc(d.id)}', this)"><i data-lucide="eye"></i> Ver</button>
@@ -428,7 +428,7 @@ window.FichaCliente = {
       const d = document.createElement('div');
       d.id = id;
       d.setAttribute('role', 'status');
-      d.style.cssText = 'display:none; margin:6px 0 10px; padding:8px 10px; border-radius:6px; background:#FFF7E6; color:#8A5A00; font-size:13px;';
+      d.style.cssText = 'display:none; margin:6px 0 10px; padding:8px 10px; border-radius:6px; background:#FFF7E6; color:#8A5A00; font-size:14px;';
       despuesDe.insertAdjacentElement('afterend', d);
     };
     mk('avisoDupNombre', document.getElementById('nombre')?.closest('.form-field'));
@@ -650,11 +650,11 @@ window.FichaCliente = {
       const cuando = d ? d.toLocaleString('es-PA', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
       let cuerpo;
       if (h.tipo === 'alta') {
-        cuerpo = `<div style="font-size:13px;">Alta del cliente${h.nombre ? ` — <b>${this.esc(h.nombre)}</b>` : ''}</div>`;
+        cuerpo = `<div style="font-size:14px;">Alta del cliente${h.nombre ? ` — <b>${this.esc(h.nombre)}</b>` : ''}</div>`;
       } else if (h.tipo === 'borrado_fisico') {
-        cuerpo = `<div style="font-size:13px; color:#A03030;">Borrado físico del documento</div>`;
+        cuerpo = `<div style="font-size:14px; color:#A03030;">Borrado físico del documento</div>`;
       } else {
-        cuerpo = `<ul style="margin:4px 0 0; padding-left:18px; font-size:13px;">` +
+        cuerpo = `<ul style="margin:4px 0 0; padding-left:18px; font-size:14px;">` +
           Object.entries(h.cambios || {}).map(([campo, c]) => `
             <li style="margin:2px 0;"><b>${this.esc(this.HIST_LABELS[campo] || campo)}</b>:
               <span style="color:#A03030; text-decoration:line-through;">${this.esc(this._histVal(c?.antes))}</span>

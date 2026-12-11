@@ -606,7 +606,7 @@ const EquiposPoolService = {
       ? ` · entregado con la <a href="${base}?ids=${encodeURIComponent(o.orden_entrega_id)}" onclick="event.stopPropagation()">orden ${esc(o.orden_entrega_id)}</a>`
       : '';
     const gestion = o.gestion_id ? ` (${esc(o.gestion_id)})` : '';
-    return `<div class="eq-sub" style="font-size:11.5px; color:var(--fg-3);"
+    return `<div class="eq-sub" style="font-size:12px; color:var(--fg-3);"
       title="El contrato firmado conserva el serial original; este radio llegó por un reemplazo y la prueba es la entrega">
       sustituye a <span style="font-family:var(--mono, monospace);">${esc(saliente)}</span>${gestion}${orden}</div>`;
   },

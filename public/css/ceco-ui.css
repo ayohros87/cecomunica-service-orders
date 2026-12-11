@@ -213,11 +213,11 @@
   --fs-h4:         18px;  --lh-h4:         1.35;  --tr-h4:          0;
   --fs-body-l:     17px;  --lh-body-l:     1.55;
   --fs-body:       15px;  --lh-body:       1.55;
-  --fs-body-s:     13px;  --lh-body-s:     1.50;
+  --fs-body-s:     14px;  --lh-body-s:     1.50;   /* 13 → 14 (2026-12-11): el cuerpo de las tablas */
   --fs-caption:    12px;  --lh-caption:    1.40;
   --fs-eyebrow:    12px;  --lh-eyebrow:    1.30;  --tr-eyebrow:    0.14em;
   --fs-label:      12px;
-  --fs-mono:       13px;  --lh-mono:       1.50;
+  --fs-mono:       14px;  --lh-mono:       1.50;
 
   /* Default transition — enumerated properties (NOT `all`) so it never
      animates layout-triggering properties like width/height/margin.
@@ -321,6 +321,12 @@ body{
 }
 .btn:hover{ background:#f8fafc; transform: translateY(-1px); box-shadow: var(--shadow-sm); }
 .btn:active{ transform: translateY(0); }
+/* Un <a class="btn"> es un botón, no un enlace (2026-12-11). Sin esto heredaba
+   lo del navegador: subrayado, azul y —ya visitado— morado ("Menú principal",
+   "Volver", "Nueva cotización", "Devolver a bodega"…, ~70 en la app), mientras
+   el mismo botón hecho con <button> salía bien. :where() no suma
+   especificidad: las variantes (.btn-primary, .btn-danger…) siguen mandando. */
+:where(a.btn){ color: ButtonText; text-decoration: none; display: inline-block; }
 .btn-pill{ border-radius:999px; }
 .btn:disabled {
   opacity: 0.5;
@@ -354,6 +360,14 @@ body{
 .btn-ghost:hover    { background:#f8fafc; }
 .btn-danger    { background:var(--bad); color:#fff; border-color:var(--bad); }
 .btn-danger:hover   { background:#dc2626; box-shadow: var(--shadow-md); }
+/* Acción destructiva repetida en CADA fila de una tabla (cerrar ficha en Base
+   PoC, quitar SIM del pool): icono callado como sus vecinos, rojo solo al
+   pasar el cursor o enfocarlo. Cincuenta botones rojos llenos eran lo más
+   ruidoso de la pantalla (2026-12-11). El rojo lleno queda para el botón que
+   confirma la acción. */
+.btn.btn-fila-peligro { color: var(--fg-3, #64748b); }
+.btn.btn-fila-peligro:hover,
+.btn.btn-fila-peligro:focus-visible { background: #fef2f2; border-color: #fecaca; color: var(--bad, #dc2626); }
 
 /* ── Convención única de botón (P2 auditoría UX 2026-09-28, §4.1 #14) ──────
    CANON: <button class="btn btn-primary|btn-secondary|btn-ghost|btn-danger">.
@@ -502,7 +516,7 @@ body{
    descendant rules that lived here were orphan and were removed by R9. */
 
 /* ====== Resumen ====== */
-.resumen{ font-size:13px; color:var(--muted); }
+.resumen{ font-size:14px; color:var(--muted); }
 .resumen strong{ color:#111827; }
 
 /* ====== Tablas ====== */
@@ -626,7 +640,7 @@ table.app-table tbody tr:hover .td-actions { opacity: 1; }
   height: 100%;
   border: none;
   background: transparent;
-  font-size: 13px;
+  font-size: 14px;
   font-family: var(--font-body);
   color: var(--fg-1);
   outline: none;
@@ -668,7 +682,7 @@ table.app-table tbody tr:hover .td-actions { opacity: 1; }
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--fg-2);
   border: 1px solid transparent;
@@ -789,7 +803,7 @@ th.ordenado-desc::after {
 }
 
 .form-field { display:flex; flex-direction:column; gap:6px; }
-.form-field label { font-size: 13px; color: var(--muted); font-weight: 500; }
+.form-field label { font-size: 14px; color: var(--muted); font-weight: 500; }
 .form-field input,
 .form-field select,
 .form-field textarea {
@@ -946,7 +960,7 @@ select.form-input {
 .table-wrap.compact table th,
 .table-wrap.compact table td,
 .table-wrap--compact table th,
-.table-wrap--compact table td { padding:6px 8px; font-size: 13.5px; }
+.table-wrap--compact table td { padding:6px 8px; font-size: 14px; }
 /* Utilidades adicionales */
 .mono { font-family: var(--font-mono); font-feature-settings: "tnum" 1; }
 .w-100 { width: 100%; }
@@ -1112,6 +1126,8 @@ input[readonly]#numero_de_serie,
   padding: var(--sp-6) var(--sp-8);
 }
 .app-body--xwide { max-width: 1600px; }
+/* Lista a todo el ancho, con el mismo margen lateral que .app-wrap--full. */
+.app-body--full  { max-width: none; padding: var(--sp-4) var(--sp-4) var(--sp-8); }
 @media (max-width: 768px) {
   .app-body { padding: var(--sp-4) var(--sp-3); }
 }
@@ -1228,13 +1244,20 @@ input[readonly]#numero_de_serie,
 }
 .overflow-menu-btn:active { transform: scale(0.92); background: #e5e7eb; }
 
-.app-wrap           { max-width:1100px; margin:0 auto; padding:0 16px 32px; }
+/* DOS anchos de página (2026-12-11). Antes había seis (720, 1100, 1120, 1400,
+   1440, 1600 y "todo") y en un monitor de 1920 cada módulo empezaba en un
+   sitio distinto: Órdenes de borde a borde, Centro y Cotizaciones centrados
+   con 134 px de margen, las pantallas de administración con 234.
+     · Listas, tablas y bandejas → todo el ancho (--full; --wide y --xwide son
+       ahora lo mismo, para no tocar las 17 páginas que los usan).
+     · Formularios y fichas → centrados a 1120 px, el ancho del Inicio.
+   Quedan aparte, a propósito: --narrow (cuatro formularios de ajustes) y el
+   editor de cotizaciones (.app-body--xwide, dos columnas). */
+.app-wrap           { max-width:1120px; margin:0 auto; padding:0 16px 32px; }
 .app-wrap--narrow   { max-width: 720px;  }
-.app-wrap--default  { max-width: 1100px; }
-.app-wrap--wide     { max-width: 1400px; }
-/* Páginas de trabajo denso (Centro de gestión, Cotizaciones): 1600 px.
-   Alberto 2026-10-09: "ponme los 3 iguales". Mismo número para .app-body. */
-.app-wrap--xwide    { max-width: 1600px; }
+.app-wrap--default  { max-width: 1120px; }
+.app-wrap--wide,
+.app-wrap--xwide,
 .app-wrap--full     { max-width: 100%;   }
 @media (max-width: 1024px) { .app-wrap { padding: 0 12px 24px; } }
 @media (max-width: 768px)  { .app-wrap { padding: 0 10px 20px; } }
@@ -1278,7 +1301,7 @@ input[readonly]#numero_de_serie,
 .app-card .ico { font-size:38px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1)); }
 .app-card .meta { display:flex; flex-direction:column; gap:4px; }
 .app-card .meta .t { font-family: var(--font-display); font-weight:700; font-size:15px; }
-.app-card .meta .s { color:var(--muted); font-size:13px; line-height:1.4; }
+.app-card .meta .s { color:var(--muted); font-size:14px; line-height:1.4; }
 
 .btn-top { background:var(--accent); color:#fff; border:1px solid var(--accent); padding:9px 14px; border-radius:6px; cursor:pointer; transition: var(--transition); font-weight: 500; }
 .btn-top:hover { background:var(--accent-hover); box-shadow: var(--shadow-md); transform: translateY(-1px); }
@@ -1337,7 +1360,7 @@ input[readonly]#numero_de_serie,
 .auth-sub{ margin: 0 0 16px 0; color: var(--muted); line-height: 1.5; }
 
 .auth-field{ display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
-.auth-field label{ font-size:13px; color: var(--muted); font-weight: 500; }
+.auth-field label{ font-size:14px; color: var(--muted); font-weight: 500; }
 .auth-input{
   width:100%; padding: 12px 14px; border:1px solid var(--line); border-radius:8px;
   background:var(--card); font-size:16px;
@@ -1353,7 +1376,7 @@ input[readonly]#numero_de_serie,
 .input-with-toggle .toggle:hover{ color:#111827; }
 
 .auth-footer{ display:flex; justify-content:space-between; align-items:center; margin-top:10px; }
-.auth-remember{ display:flex; align-items:center; gap:8px; font-size:13px; color:#374151; }
+.auth-remember{ display:flex; align-items:center; gap:8px; font-size:14px; color:#374151; }
 
 .auth-actions{ display:flex; gap:10px; margin-top:12px; }
 .auth-actions .grow{ flex:1; }
@@ -1366,7 +1389,7 @@ input[readonly]#numero_de_serie,
   display:flex; align-items:center; gap:10px; margin: 14px 0;
 }
 .divider::before,.divider::after{ content:""; flex:1; height:1px; background: var(--line); }
-.divider span{ color: var(--muted); font-size: 13px; }
+.divider span{ color: var(--muted); font-size: 14px; }
 
 /* Alertas */
 .alert{
@@ -1390,7 +1413,7 @@ input[readonly]#numero_de_serie,
   display:flex; gap:10px; align-items:center; justify-content:space-between;
 }
 .mod-title{ margin:0; font-size:18px; font-weight:800; }
-.mod-sub{ color:var(--muted); font-size:13px; }
+.mod-sub{ color:var(--muted); font-size:14px; }
 
 .kbd{ font-family:ui-monospace,Menlo,Consolas,monospace; background:#eef2ff; border:1px solid #c7d2fe; border-radius:6px; padding:0 6px; font-size:12px; }
 .stepper{ display:flex; gap:8px; align-items:center; }
@@ -1484,7 +1507,7 @@ tr.selected{ outline:2px solid #c7d2fe; background:#f8fbff; }
 /* .combo-list/.combo-item/.combo-empty/.combo-sub viven una sola vez en el
    kit de diseño (más abajo, "Combo"); aquí había una copia vieja con
    colores fijos — retirada 2026-09-08. */
-.btn.sm { padding: 6px 10px; font-size: 12.5px; }
+.btn.sm { padding: 6px 10px; font-size: 13px; }
 .table-actions { display: flex; gap: 6px; justify-content: flex-end; }
 th.actions, td.actions { white-space: nowrap; text-align: right; }
 /* Badges/colors already defined? Keep or adjust as needed */
@@ -1517,7 +1540,7 @@ th.actions, td.actions { white-space: nowrap; text-align: right; }
 }
 .card-contrato .row { display:flex; justify-content:space-between; gap:8px; align-items:center; }
 .card-contrato .t1 { font-weight:700; font-size:15px; }
-.card-contrato .t2 { color:var(--muted); font-size:13px; }
+.card-contrato .t2 { color:var(--muted); font-size:14px; }
 .card-contrato .acciones { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
 .card-contrato .btn { min-height:44px; padding:8px 12px; }
 
@@ -1828,7 +1851,7 @@ td.acciones, td.flujo {
 .cc-h4 { font-family: var(--font-body);    font-weight: 600; font-size: 18px; line-height: 1.35; color: var(--text); }
 .cc-body-l  { font-family: var(--font-body); font-weight: 400; font-size: 17px; line-height: 1.55; color: var(--muted); }
 .cc-body    { font-family: var(--font-body); font-weight: 400; font-size: 15px; line-height: 1.55; color: var(--muted); }
-.cc-body-s  { font-family: var(--font-body); font-weight: 400; font-size: 13px; line-height: 1.50; color: var(--muted); }
+.cc-body-s  { font-family: var(--font-body); font-weight: 400; font-size: 14px; line-height: 1.50; color: var(--muted); }
 .cc-caption { font-family: var(--font-body); font-weight: 500; font-size: 12px; line-height: 1.40; color: var(--muted); }
 .cc-eyebrow {
   font-family: var(--font-body);
@@ -1842,7 +1865,7 @@ td.acciones, td.flujo {
 .cc-mono {
   font-family: var(--font-mono);
   font-weight: 500;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.50;
   color: var(--text);
   font-feature-settings: "tnum" 1;
@@ -1972,7 +1995,7 @@ i[data-lucide]                              { display: inline-block; }
 .notas-label {
   display: block;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text);
   margin-bottom: 8px;
 }
@@ -2224,7 +2247,7 @@ table.app-table.editable tbody tr:hover { background: transparent; }
   padding: 0 var(--sp-8);
 }
 .app-footer-strip-stat { display: flex; flex-direction: column; gap: 1px; }
-.app-footer-strip-stat-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-3); }
+.app-footer-strip-stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-3); }
 .app-footer-strip-stat-value { font-family: var(--font-mono); font-size: 16px; font-weight: 700; color: var(--fg-1); line-height: 1; }
 .app-footer-strip-stat-value.value-highlight { color: var(--accent); }
 .app-footer-strip-divider { width: 1px; height: 32px; background: var(--border-subtle); flex-shrink: 0; }
@@ -2264,7 +2287,7 @@ table.app-table.editable tbody tr:hover { background: transparent; }
 .progress-bar-fill.fill-warn { background: var(--status-warning); }
 .progress-bar-fill.fill-crit { background: var(--status-critical); }
 .rank-medal { font-size: 18px; line-height: 1; display: inline-block; width: 28px; text-align: center; }
-.rank-num   { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--fg-3); display: inline-block; width: 28px; text-align: center; }
+.rank-num   { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--fg-3); display: inline-block; width: 28px; text-align: center; }
 
 /* ── Photo grid + lightbox ──────────────────────────────────── */
 .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--sp-2); }
@@ -2436,7 +2459,7 @@ table.app-table.editable tbody tr:hover { background: transparent; }
 /* Marca "sin verificar" (doc creado por migración automática). */
 .eqpool-noverif {
   display: inline-flex; align-items: center;
-  font-size: 10px; font-weight: 700;
+  font-size: 11px; font-weight: 700;
   padding: 1px 6px; border-radius: var(--radius-pill);
   background: #fef3c7; color: #92400e; margin-left: 6px;
 }
@@ -2444,7 +2467,7 @@ table.app-table.editable tbody tr:hover { background: transparent; }
    auditoría 2026-08-04 A4: la condición tenía cuatro nombres distintos). */
 .eqpool-compartido {
   display: inline-flex; align-items: center;
-  font-size: 10px; font-weight: 700; letter-spacing: .02em;
+  font-size: 11px; font-weight: 700; letter-spacing: .02em;
   padding: 1px 6px; border-radius: var(--radius-pill);
   background: #fee2e2; color: #b91c1c; margin-left: 6px;
   cursor: help;
@@ -2503,7 +2526,7 @@ table.app-table.editable tbody tr:hover { background: transparent; }
 .combo-sub   { font-size: var(--fs-caption); color: var(--fg-3); line-height: 1.3; }
 .combo-empty { padding: var(--sp-5) var(--sp-4); text-align: center; color: var(--fg-4); font-size: var(--fs-body-s); }
 .combo-hint  { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4); background: var(--surface-sunken); border-top: 1px solid var(--border-subtle); font-size: 11px; color: var(--fg-4); }
-.combo-hint kbd { display: inline-flex; align-items: center; padding: 1px 5px; border: 1px solid var(--border-default); border-radius: 3px; font-family: var(--font-mono); font-size: 10px; background: var(--surface-card); color: var(--fg-2); }
+.combo-hint kbd { display: inline-flex; align-items: center; padding: 1px 5px; border: 1px solid var(--border-default); border-radius: 3px; font-family: var(--font-mono); font-size: 11px; background: var(--surface-card); color: var(--fg-2); }
 
 /* ── CRUD inline list ───────────────────────────────────────── */
 .crud-list { display: flex; flex-direction: column; gap: var(--sp-1); margin-bottom: var(--sp-3); }
@@ -2526,7 +2549,7 @@ table.app-table.editable tbody tr:hover { background: transparent; }
 .crud-list-item-actions { display: flex; gap: 2px; opacity: 0; transition: opacity var(--dur-fast); }
 .crud-list-item:hover .crud-list-item-actions { opacity: 1; }
 .crud-list-add { display: flex; gap: var(--sp-2); align-items: center; margin-top: var(--sp-1); }
-.crud-list-add .form-input { height: 34px; font-size: 13px; }
+.crud-list-add .form-input { height: 34px; font-size: 14px; }
 
 /* ── Section-readiness badge ────────────────────────────────── */
 .form-section-header {
@@ -2627,15 +2650,15 @@ table.app-table.editable tbody tr:hover { background: transparent; }
   background: var(--surface-sunken); border-radius: 8px; padding: 8px 10px; line-height: 1.5;
   word-break: break-all;
 }
-.alm-lote-msg { margin-top: 8px; font-size: 12.5px; color: #b91c1c; }
+.alm-lote-msg { margin-top: 8px; font-size: 13px; color: #b91c1c; }
 .alm-lote-barra {
   height: 8px; background: var(--surface-sunken); border-radius: 999px; overflow: hidden;
 }
 .alm-lote-barra > div { height: 100%; width: 0%; background: var(--accent); transition: width .2s; }
 .alm-lote-grupo { margin-bottom: 10px; }
-.alm-lote-err { font-size: 13px; font-weight: 600; color: #b91c1c; }
+.alm-lote-err { font-size: 14px; font-weight: 600; color: #b91c1c; }
 .alm-lote-lista {
-  font-size: 11.5px; color: var(--fg-3); font-family: var(--font-mono, monospace);
+  font-size: 12px; color: var(--fg-3); font-family: var(--font-mono, monospace);
   line-height: 1.5; word-break: break-all;
 }
 

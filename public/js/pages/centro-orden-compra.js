@@ -112,13 +112,13 @@ Object.assign(window.Centro, {
             <input class="form-input" id="${pfx}Archivo" type="file" multiple accept="application/pdf,image/*">
             <span class="form-hint">PDF, o fotos que se arman en un solo PDF.</span></div>
         </div>
-        <div id="${pfx}AvisoMonto" style="display:none; margin:4px 0 10px; font-size:13px;"></div>
+        <div id="${pfx}AvisoMonto" style="display:none; margin:4px 0 10px; font-size:14px;"></div>
         <div class="form-field" id="${pfx}MotivoWrap" style="display:none;">
           <label class="form-label" for="${pfx}Motivo">Motivo para aceptar la diferencia (administración)</label>
           <input class="form-input" id="${pfx}Motivo" placeholder="p. ej. la entidad redondeó el ITBMS por línea">
         </div>
         ${gob ? `
-        <label style="display:flex; gap:8px; align-items:center; margin:8px 0; font-size:13.5px;">
+        <label style="display:flex; gap:8px; align-items:center; margin:8px 0; font-size:14px;">
           <input type="checkbox" id="${pfx}YaRefrendada" onchange="document.getElementById('${pfx}RefWrap').style.display=this.checked?'':'none'">
           La orden ya viene <b>refrendada</b> por la Contraloría</label>
         <div class="form-grid-2" id="${pfx}RefWrap" style="display:none;">
@@ -213,7 +213,7 @@ Object.assign(window.Centro, {
       banda: false,
       titulo: `Orden de compra — <span class="cg-mono">${this.esc(legible)}</span>`,
       cuerpo: `
-        <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:66ch;">
+        <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:66ch;">
           ${gob ? 'Cliente de <b>gobierno</b>' : 'Cliente <b>corporativo</b>'}: la orden de compra ocupa el lugar de la firma
           del contrato. Al registrarla el contrato queda <b>ACTIVO</b> (arranca la facturación y la comisión) y la
           entrega de los equipos queda habilitada.${gob ? ' Si el refrendo de la Contraloría todavía no llega, regístralo después: <b>no frena la entrega</b>.' : ''}
@@ -296,7 +296,7 @@ Object.assign(window.Centro, {
       banda: false,
       titulo: `OC siguiente — <span class="cg-mono">${this.esc(c.contrato_id || c.id)}</span>`,
       cuerpo: `
-        <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:66ch;">
+        <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:66ch;">
           La OC vigente (<b>${this.esc(c.orden_compra?.numero || '')}</b>) cubre ${ContratoFirma.mesesCubiertosOC(c)} de ${plazo} meses
           ${c.orden_compra?.cubre_hasta ? `— hasta el <b>${this.esc(this._fechaCorta(c.orden_compra.cubre_hasta))}</b>` : ''}.
           Faltan <b>${resto} mes(es)</b>. La OC siguiente se cuadra solo contra mensualidades; la anterior queda en el historial.</p>
@@ -368,7 +368,7 @@ Object.assign(window.Centro, {
     this._abrirModalA({
       banda: false, titulo,
       cuerpo: `
-        <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:66ch;">${nota}</p>
+        <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:66ch;">${nota}</p>
         <div class="form-grid-2">
           <div class="form-field"><label class="form-label" for="refNumero">Número de refrendo</label>
             <input class="form-input" id="refNumero" autocomplete="off"></div>
@@ -459,7 +459,7 @@ Object.assign(window.Centro, {
       banda: false,
       titulo: `OC del anexo — <span class="cg-mono">${this.esc(a.contrato_id || '')}</span>`,
       cuerpo: `
-        <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:66ch;">
+        <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:66ch;">
           ${gob ? 'Cliente de <b>gobierno</b>' : 'Cliente <b>corporativo</b>'}: la orden de compra del aumento ocupa el lugar
           del anexo firmado. Al registrarla, el sistema aplica las líneas al contrato y avisa a bodega; la entrega queda habilitada.
           ${gob ? 'El refrendo puede llegar después y no frena la entrega.' : ''}</p>
@@ -573,7 +573,7 @@ Object.assign(window.Centro, {
       banda: false,
       titulo: `Cómo se formaliza <span class="cg-mono">${this.esc(c.contrato_id || c.id)}</span>`,
       cuerpo: `
-        <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:66ch;">
+        <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:66ch;">
           Por defecto cada contrato se formaliza como dice el perfil del cliente. Aquí se cambia <b>solo este contrato</b>.
           ${c.firma_solicitud_estado === 'pendiente' ? '<br><br><b>Ojo:</b> tiene un enlace de firma enviado; si pasa a orden de compra, el enlace se retira.' : ''}</p>
         <div class="form-field"><label class="form-label" for="fzTipo">Se formaliza con</label>
@@ -640,7 +640,7 @@ Object.assign(window.Centro, {
       banda: false,
       titulo: `Cómo formaliza sus contratos — ${this.esc(this.cliente?.nombre || '')}`,
       cuerpo: `
-        <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:66ch;">
+        <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:66ch;">
           Con <b>orden de compra</b>, en lugar de mandar el contrato a firmar se sube la OC de la entidad
           (en gobierno, refrendada por la Contraloría; el refrendo puede llegar después). Aplica a los contratos,
           renovaciones y anexos <b>nuevos</b>, y a los que están en trámite. Lo firmado, lo activo y lo histórico <b>no se tocan</b>.</p>
@@ -648,7 +648,7 @@ Object.assign(window.Centro, {
           <select class="form-select" id="fcTipo" onchange="Centro._fcPlan()">
             ${Object.entries(F).map(([k, l]) => `<option value="${k}" ${k === actual ? 'selected' : ''}>${this.esc(l)}</option>`).join('')}
           </select></div>
-        <div id="fcPlan" style="font-size:13px; margin-top:8px;"></div>`,
+        <div id="fcPlan" style="font-size:14px; margin-top:8px;"></div>`,
       footer: `<button class="btn btn-ghost" onclick="Centro._cerrarModal()">Cancelar</button>
         <button class="btn btn-primary" onclick="Centro.guardarFormalizacionCliente()">Guardar</button>`,
     });

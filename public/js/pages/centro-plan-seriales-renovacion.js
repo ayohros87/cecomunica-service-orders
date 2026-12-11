@@ -118,7 +118,7 @@ Object.assign(window.Centro, {
   _wcLeyendaDestinos() {
     const A = TransicionPlan.DESTINO_AYUDA, L = TransicionPlan.DESTINO_LABEL;
     const li = (k) => `<li><b>${L[k]}</b>: ${this.esc(A[k])}</li>`;
-    return `<ul style="font-size:12.5px; color:var(--fg-2); margin:0 0 8px; padding-left:18px; line-height:1.5;">
+    return `<ul style="font-size:13px; color:var(--fg-2); margin:0 0 8px; padding-left:18px; line-height:1.5;">
       ${['continua', 'reemplaza', 'devuelve', 'no_tiene'].map(li).join('')}</ul>`;
   },
 
@@ -179,10 +179,10 @@ Object.assign(window.Centro, {
         celdas: `
         <td class="cg-mono">${this.esc(x.u.serial || x.u.id)}</td>
         <td>${this.esc(x.u.modelo_label || '—')}${x.u.propiedad === 'cliente' ? ' <span style="color:var(--fg-4); font-size:11px;">del cliente</span>' : ''}</td>
-        <td style="font-size:12.5px;">${this._wcFuenteHtml(x.fuente, x.u)}${x.enTaller
+        <td style="font-size:13px;">${this._wcFuenteHtml(x.fuente, x.u)}${x.enTaller
           ? ' <span data-wcp-taller style="color:var(--warn-deep, #92400E); white-space:nowrap;" title="Está en nuestro taller por una orden. Sigue siendo del contrato: al renovar solo cambia de contrato, la orden lo sigue llevando.">· en taller</span>' : ''}</td>
         <td>${fuera(x)
-          ? '<span style="font-size:12.5px; color:var(--fg-3);">Sigue en su contrato — no entra en esta renovación</span>'
+          ? '<span style="font-size:13px; color:var(--fg-3);">Sigue en su contrato — no entra en esta renovación</span>'
           : this._wcDestinoCelda(x.u.id, { destino: S.destinos[x.u.id] || '', reemplazo: S.reemplazos[x.u.id] || '', refurbished: !!S.refurb[x.u.id], enTaller: x.enTaller })}</td>`,
       })),
       ...agregados.map((a, i) => ({
@@ -191,8 +191,8 @@ Object.assign(window.Centro, {
         celdas: `
         <td class="cg-mono">${this.esc(a.serial)}</td>
         <td>${a.pool ? this.esc(a.modelo || '—') : this._selModelo(`data-wcpa-modelo="${i}" onchange="Centro._wcConciliar()" style="min-width:180px;"`, a.modelo_id, a.modelo)}
-          ${a.aviso ? `<div style="font-size:11.5px; color:var(--warn-deep, #92400E);">${this.esc(a.aviso)}</div>` : ''}</td>
-        <td style="font-size:12.5px;">${this._wcFuenteHtml('agregado', a)}</td>
+          ${a.aviso ? `<div style="font-size:12px; color:var(--warn-deep, #92400E);">${this.esc(a.aviso)}</div>` : ''}</td>
+        <td style="font-size:13px;">${this._wcFuenteHtml('agregado', a)}</td>
         <td style="white-space:nowrap;">${this._wcDestinoAgregadoCelda(a, i)}
           <button type="button" class="btn btn-ghost" style="padding:2px 8px; margin-left:6px;" title="Quitar"
             onclick="Centro._wcQuitarAgregado(${i})">✕</button></td>`,
@@ -213,7 +213,7 @@ Object.assign(window.Centro, {
           + (contrato && !this._wcSoloPlan ? btn(`Centro._wcOrigenToggle('${this.esc(k)}', false)`, 'Dejarlo fuera (sigue en su contrato)') : '');
       } });
     cont.innerHTML = `
-      ${vacio ? `<p style="font-size:12.5px; color:var(--fg-3); margin:0 0 8px;">El sistema no le atribuye ningún serial a este cliente. Agrega abajo los que tiene, o confirma que la cuenta no tiene equipos con serial.</p>
+      ${vacio ? `<p style="font-size:13px; color:var(--fg-3); margin:0 0 8px;">El sistema no le atribuye ningún serial a este cliente. Agrega abajo los que tiene, o confirma que la cuenta no tiene equipos con serial.</p>
           <label class="cg-toggle" style="margin-bottom:8px;"><input type="checkbox" id="wcSinSeriales" ${S.sinSeriales ? 'checked' : ''} onchange="Centro._wcPlanState.sinSeriales=this.checked; Centro._wcConciliar()"> Confirmo que el cliente no tiene equipos con serial que declarar</label>`
         : `${this._wcLeyendaDestinos()}${ss.barra}<table class="cg-tabla"><thead><tr>
             <th>Serial</th><th>Modelo</th><th>Según el sistema</th><th>Destino <span style="font-weight:400; text-transform:none; letter-spacing:0;">(obligatorio en cada serial)</span></th></tr></thead>
@@ -379,7 +379,7 @@ Object.assign(window.Centro, {
     const sinDestino = this._wcSinDestino || 0;
     const modBox = document.getElementById('wcModalidad');
     if (!plan) {
-      box.innerHTML = sinDestino ? `<div style="color:var(--warn-deep, #92400E); font-size:12.5px;">Elige el destino de los ${sinDestino} serial(es).</div>` : '';
+      box.innerHTML = sinDestino ? `<div style="color:var(--warn-deep, #92400E); font-size:13px;">Elige el destino de los ${sinDestino} serial(es).</div>` : '';
       if (modBox) modBox.textContent = 'La modalidad (sin equipo / con reemplazos / refurbished) sale de lo que declares por serial en el paso 2.';
       return { ok: !sinDestino, sinDestino, plan: null, sinLinea: [], faltaModelo: false, desajuste: false, modalidad: null, otraModalidad: [] };
     }
@@ -406,7 +406,7 @@ Object.assign(window.Centro, {
     const nNuevos = r.porLinea.reduce((s, { idx, continuan, reemplazan }) =>
       s + Math.max(0, Number(lineas[idx].cantidad || 0) - continuan - reemplazan), 0);
     const devuelveYNuevos = nDevuelven && nNuevos
-      ? `<div style="color:var(--warn-deep, #92400E); font-size:12.5px; margin-top:4px;"><b>Marcaste ${nDevuelven} “Se devuelve” y entran ${nNuevos} radio(s) nuevo(s).</b>
+      ? `<div style="color:var(--warn-deep, #92400E); font-size:13px; margin-top:4px;"><b>Marcaste ${nDevuelven} “Se devuelve” y entran ${nNuevos} radio(s) nuevo(s).</b>
           ¿Los nuevos van <b>en lugar</b> de los que salen? Entonces márcalos <b>“Se reemplaza”</b>: así recepción recibe su programación.
           “Se devuelve” es solo cuando el cliente entrega el radio y no recibe otro a cambio.</div>` : '';
     // Solo el agregado SIN ficha trae su selector de modelo en la fila; uno
@@ -430,13 +430,13 @@ Object.assign(window.Centro, {
       modBox.innerHTML = `<b>${modalidad.sin_equipo ? 'Renovación sin equipo' : 'Renovación con equipo'}</b> — ${modalidad.continuan} continúa${modalidad.continuan === 1 ? '' : 'n'}${modalidad.reemplazos ? ` · ${modalidad.reemplazos} reemplazo${modalidad.reemplazos === 1 ? '' : 's'}` : ''}${modalidad.nuevos ? ` · ${modalidad.nuevos} radio${modalidad.nuevos === 1 ? '' : 's'} nuevo${modalidad.nuevos === 1 ? '' : 's'}` : ''} · refurbished: ${modalidad.refurbished ? `<b>sí</b> (${modalidad.refurbished_n})` : 'no'}`;
     }
     box.innerHTML = `
-      ${sinDestino ? `<div style="color:var(--warn-deep, #92400E); font-size:12.5px; margin-bottom:4px;"><b>Faltan ${sinDestino} serial(es) por decidir</b> — cada uno necesita destino.</div>` : ''}
-      <div style="font-size:12.5px; color:var(--fg-3);">${this.esc(TransicionPlan.resumen(plan))}</div>
-      ${partes.length ? `<div style="display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; margin-top:4px;">${partes.join('')}
+      ${sinDestino ? `<div style="color:var(--warn-deep, #92400E); font-size:13px; margin-bottom:4px;"><b>Faltan ${sinDestino} serial(es) por decidir</b> — cada uno necesita destino.</div>` : ''}
+      <div style="font-size:13px; color:var(--fg-3);">${this.esc(TransicionPlan.resumen(plan))}</div>
+      ${partes.length ? `<div style="display:flex; gap:14px; flex-wrap:wrap; font-size:13px; margin-top:4px;">${partes.join('')}
         ${desajuste && !this._wcSoloPlan ? `<button type="button" class="btn btn-ghost cg-act" onclick="Centro._wcCuadrar()">Cuadrar cantidades con los seriales</button>` : ''}</div>` : ''}
       ${desajuste && !this._wcSoloPlan ? `<div style="font-size:12px; color:var(--fg-3); margin-top:2px;">“Cuadrar” sube la línea a los seriales. ¿Renuevas <b>menos</b>? Los radios de un contrato que sigue aparte se sacan con “Dejarlo fuera” en su grupo; los que salen, con “Se devuelve”.</div>` : ''}
       ${devuelveYNuevos}${corrige}${sinLinea}${otraMod}
-      ${faltaModelo ? '<div style="color:var(--warn-deep, #92400E); font-size:12.5px; margin-top:4px;">Elige el modelo de cada serial agregado sin ficha.</div>' : ''}`;
+      ${faltaModelo ? '<div style="color:var(--warn-deep, #92400E); font-size:13px; margin-top:4px;">Elige el modelo de cada serial agregado sin ficha.</div>' : ''}`;
     return { ok: !sinDestino && !desajuste && !r.sinLinea.length && !faltaModelo, plan, desajuste, sinLinea: r.sinLinea, faltaModelo, sinDestino, modalidad, otraModalidad: r.otraModalidad || [], modeloCorregido: r.modeloCorregido || [] };
   },
 
@@ -517,7 +517,7 @@ Object.assign(window.Centro, {
       g.seriales.push(u.serial || u.serial_norm || '');
       grupos.set(k, g);
     }
-    return [...grupos.values()].map(g => `<div style="color:var(--warn-deep, #92400E); font-size:12.5px; margin-top:4px;">
+    return [...grupos.values()].map(g => `<div style="color:var(--warn-deep, #92400E); font-size:13px; margin-top:4px;">
       <b>${g.seriales.length} serial(es) sin línea en el contrato</b>: ${this.esc(g.seriales.join(', '))} —
       ${g.label
         ? `${g.reemplazo ? 'se reemplaza(n) por' : (g.seriales.length === 1 ? 'es un' : 'son')} <b>${this.esc(g.label)}</b> y ninguna línea de “Equipos y tarifas” es de ese modelo.`
@@ -564,11 +564,11 @@ Object.assign(window.Centro, {
       vistos.add(k); return true;
     });
     const sel = (u) => `<select class="form-select" data-wcpsm="${this.esc(u.pool_id || u.serial_norm)}" data-wcpsm-destino="${this.esc(u.destino)}" onchange="Centro._wcElegirModelo(this)"
-        style="width:auto; min-width:180px; padding:2px 6px; font-size:12.5px;" aria-label="Modelo de ${this.esc(u.serial)}">
+        style="width:auto; min-width:180px; padding:2px 6px; font-size:13px;" aria-label="Modelo de ${this.esc(u.serial)}">
         <option value="">${u.destino === 'reemplaza' ? '— se reemplaza por… —' : '— ¿qué modelo es? —'}</option>
         ${opts.map(l => `<option value="${this.esc(l.modelo_id || '')}" data-label="${this.esc(l.modelo)}">${this.esc(l.modelo)}</option>`).join('')}
       </select>`;
-    return `<div style="color:var(--warn-deep, #92400E); font-size:12.5px; margin-top:6px;">
+    return `<div style="color:var(--warn-deep, #92400E); font-size:13px; margin-top:6px;">
       <b>${unidades.length} serial(es) sin modelo en el sistema</b> — dinos qué modelo es cada uno${this._wcSoloPlan ? '' : ' y su línea sube sola'}.
       Si el modelo no está en la lista, agrégalo primero en “Equipos y tarifas”.
       <div style="display:grid; grid-template-columns:max-content max-content; gap:4px 10px; margin-top:6px; align-items:center;">
@@ -618,7 +618,7 @@ Object.assign(window.Centro, {
     // Con modelo en la ficha, la salida para "no, el radio SÍ es ese" es un
     // botón: su propia línea (PANDEPORTES 2026-11-18 — las líneas copiaban la
     // orden de compra y 30 HYTERA iban a quedar como KENWOOD en el inventario).
-    return [...grupos.values()].map(g => `<div style="color:var(--warn-deep, #92400E); font-size:12.5px; margin-top:4px;">
+    return [...grupos.values()].map(g => `<div style="color:var(--warn-deep, #92400E); font-size:13px; margin-top:4px;">
       <b>Vas a cambiar el modelo de ${g.seriales.length} equipo(s) en el inventario</b>:
       ${g.de ? `el sistema los tiene como <b>${this.esc(g.de)}</b> (de una migración que nadie verificó)` : 'el sistema no tiene su modelo'}
       y quedarán como <b>${this.esc(g.a)}</b>, el modelo de la línea del contrato.
@@ -640,7 +640,7 @@ Object.assign(window.Centro, {
       g.seriales.push(x.unidad.serial || x.unidad.serial_norm || '');
       grupos.set(k, g);
     }
-    return [...grupos.values()].map(g => `<div style="color:var(--fg-3); font-size:12.5px; margin-top:4px;">
+    return [...grupos.values()].map(g => `<div style="color:var(--fg-3); font-size:13px; margin-top:4px;">
       <b>${g.seriales.length} serial(es) que el sistema tiene como equipo ${como(g.ficha)}</b> entran en una línea
       ${como(g.linea)}: ${this.esc(g.seriales.join(', '))}. Manda la línea del contrato — casi siempre la ficha viene
       de una migración que nadie verificó. Si de verdad son ${como(g.ficha)}, agrégales una línea con esa modalidad.</div>`).join('');
@@ -682,12 +682,12 @@ Object.assign(window.Centro, {
     this._abrirModalA({
       titulo: `Seriales de la cuenta — <span class="cg-mono">${this.esc(c.contrato_id || c.id)}</span>`,
       cuerpo: `
-      <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:72ch;">
+      <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:72ch;">
         Renovación aprobada y sin firmar. Decide cada serial: continúa (con refurbished o no), se reemplaza
         (por uno nuevo igual o de otro modelo), se devuelve, o el cliente <b>no lo tiene</b> (sale de la cuenta y queda
         por clasificar); agrega los que le faltan al sistema. Al guardar, los que continúan pasan al Anexo A que el
         cliente firma. La modalidad de la renovación se deriva de aquí.</p>
-      <div id="wcModalidad" style="font-size:12.5px; color:var(--fg-3); margin:0 0 10px;"></div>
+      <div id="wcModalidad" style="font-size:13px; color:var(--fg-3); margin:0 0 10px;"></div>
       <select id="wcAccion" class="hidden" aria-hidden="true"><option value="Renovación" selected>Renovación</option></select>
       <select id="wcTipo" class="hidden" aria-hidden="true"><option value="${this.esc(c.codigo_tipo || 'SERV')}" selected></option></select>
       ${origenIds.map(o => `<input type="checkbox" data-wco value="${this.esc(o)}" checked class="hidden" aria-hidden="true">`).join('')}

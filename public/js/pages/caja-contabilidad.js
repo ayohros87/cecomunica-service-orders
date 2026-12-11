@@ -123,7 +123,7 @@
       + `<div class="cc-acciones">
           ${g.reposicion_id
             ? `<span class="cc-repuesto"><i data-lucide="check"></i> En la reposición ${esc(g.reposicion_numero || '')}</span>`
-            : `<select class="form-input" id="ccCat" title="Reclasificar la categoría" style="max-width:190px;margin-right:auto;height:34px;font-size:13px;">
+            : `<select class="form-input" id="ccCat" title="Reclasificar la categoría" style="max-width:190px;margin-right:auto;height:34px;font-size:14px;">
             ${cats.map(c => `<option${c === g.categoria ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`}
           ${!C().llevaSolicitudPago(g) ? '' : (g.solicitud_pago_id
             ? `<a class="btn btn-ghost" href="../pagos/index.html?s=${encodeURIComponent(g.solicitud_pago_id)}" data-cc-solicitud-ver><i data-lucide="file-check"></i> Solicitud ${esc(g.solicitud_pago_numero || '')}</a>`

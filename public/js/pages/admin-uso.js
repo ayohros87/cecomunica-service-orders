@@ -164,7 +164,7 @@ window.AdminUso = (() => {
     $('usoOrigenes').innerHTML = saltos.length
       ? `<table><tbody>${saltos.map(([k, n]) => {
           const [de, a] = k.split('>');
-          return `<tr><td style="font-size:12.5px;">${esc(de)} <span class="ts">→</span> ${esc(a)}</td><td class="num">${fmt(n)}</td></tr>`;
+          return `<tr><td style="font-size:13px;">${esc(de)} <span class="ts">→</span> ${esc(a)}</td><td class="num">${fmt(n)}</td></tr>`;
         }).join('')}</tbody></table>`
       : '<div class="uso-vacio">Sin datos de origen en este rango.</div>';
 
@@ -216,7 +216,7 @@ window.AdminUso = (() => {
           <td>${esc(mapaNombres.get(f.uid) || f.email || f.uid)}</td>
           <td>${esc(f.etiqueta || f.accion)}</td>
           <td>${f.cliente_id ? `<a href="../clientes/centro.html?id=${encodeURIComponent(f.cliente_id)}">${esc(f.cliente_nombre || f.cliente_id)}</a>` : '—'}</td>
-          <td style="font-size:12.5px;">${f.resultado === 'error' ? '<b style="color:#991B1B;">Error</b> · ' : ''}${(f.mensajes || []).map(esc).join(' · ')}${f.error ? `<div class="ts">${esc(f.error)}</div>` : ''}</td>
+          <td style="font-size:13px;">${f.resultado === 'error' ? '<b style="color:#991B1B;">Error</b> · ' : ''}${(f.mensajes || []).map(esc).join(' · ')}${f.error ? `<div class="ts">${esc(f.error)}</div>` : ''}</td>
         </tr>`).join('')}
         </tbody></table>`
       : '<div class="uso-vacio">Ningún envío frenado en este rango.</div>';

@@ -255,11 +255,11 @@
         </div>` : '';
     const condBlock = `
         <div class="qc-eq-cond-wrap" style="margin-top:8px;">
-          <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;color:#92400E;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;color:#92400E;">
             <input type="checkbox" class="qc-eq-cond-chk" ${marcada ? 'checked' : ''}>
             <span>Funciona, pero con una condición particular${marcada ? ' <span class="muted">(la marcó el técnico)</span>' : ''}</span>
           </label>
-          <input type="text" class="form-input qc-eq-cond-txt" style="font-size:13px;margin-top:4px;${marcada ? '' : 'display:none;'}"
+          <input type="text" class="form-input qc-eq-cond-txt" style="font-size:14px;margin-top:4px;${marcada ? '' : 'display:none;'}"
                  value="${esc(marcada ? eq.condicion_texto : '')}"
                  placeholder="Cuál (obligatorio) — queda pegada al serial y avisa en bodega, taller y contratos">
         </div>`;
@@ -268,7 +268,7 @@
       <div class="qc-equipo-card" data-eq="${esc(key)}"
            style="border:1px solid var(--line,#E5E7EB);border-radius:10px;padding:10px 12px;margin-bottom:10px;">
         <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <div style="font-size:13px;">
+          <div style="font-size:14px;">
             <span class="muted">#${idx + 1}</span>
             <span style="font-family:var(--font-mono,monospace);font-weight:700;color:var(--accent,#0091D7);">${esc(serial || '(sin serial)')}</span>
             ${eq.modelo ? `<span class="muted"> · ${esc(eq.modelo)}</span>` : ''}
@@ -287,11 +287,11 @@
           <span style="font-size:12px;font-weight:600;">Resultado:</span>
           ${RESULTADOS_EQUIPO.map(r => `
             <button type="button" class="btn btn-secondary qc-eq-resultado" data-resultado="${r.key}"
-                    title="${esc(r.title)}" style="padding:5px 12px;font-size:12.5px;">${r.label}</button>`).join('')}
+                    title="${esc(r.title)}" style="padding:5px 12px;font-size:13px;">${r.label}</button>`).join('')}
         </div>
 
         <div class="qc-eq-nota-wrap" style="display:none;margin-top:8px;">
-          <input type="text" class="form-input qc-eq-nota" style="font-size:13px;"
+          <input type="text" class="form-input qc-eq-nota" style="font-size:14px;"
                  placeholder="Motivo (obligatorio) — qué falló o por qué se descarta">
         </div>
         ${_descarteOpcionesHtml()}
@@ -399,7 +399,7 @@
         const v = (d.checklist || {})[it.key];
         return `<span title="${esc(it.label)}">${v === 'ok' ? '✅' : (v === 'na' ? '·' : '—')}</span>`;
       }).join(' ');
-      return `<div style="padding:6px 0;border-bottom:1px solid var(--line,#eee);font-size:12.5px;">
+      return `<div style="padding:6px 0;border-bottom:1px solid var(--line,#eee);font-size:13px;">
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <span>
               <span style="font-family:var(--font-mono,monospace);font-weight:700;">${esc(d.serial || '(sin serial)')}</span>
@@ -416,9 +416,9 @@
     }).join('');
     return `
       <div style="margin-bottom:10px;">
-        <div style="font-weight:600;font-size:13px;margin-bottom:4px;">Revisión por equipo (${Object.keys(pe).length})</div>
+        <div style="font-weight:600;font-size:14px;margin-bottom:4px;">Revisión por equipo (${Object.keys(pe).length})</div>
         <div style="border:1px solid var(--line,#eee);border-radius:8px;padding:6px 10px;">${filas}</div>
-        <div class="muted" style="font-size:11.5px;margin-top:4px;">
+        <div class="muted" style="font-size:12px;margin-top:4px;">
           Orden de los puntos: ${items.map(it => esc(it.label)).join(' · ')}
         </div>
       </div>`;
@@ -579,7 +579,7 @@
             if (!eqs.length) return '';
             return `
             <details open style="margin-bottom:10px;border:1px solid var(--line,#E5E7EB);border-radius:8px;padding:8px 10px;">
-              <summary style="cursor:pointer;font-weight:600;font-size:13px;">Equipos e intervenciones (${eqs.length})</summary>
+              <summary style="cursor:pointer;font-weight:600;font-size:14px;">Equipos e intervenciones (${eqs.length})</summary>
               <div style="margin-top:6px;display:flex;flex-direction:column;gap:6px;max-height:180px;overflow:auto;">
                 ${eqs.map(({ eq }) => {
                   const t = (eq.trabajo_tecnico || '').trim();
@@ -588,7 +588,7 @@
                     ? `<span style="color:#92400E;">no disponible${eq.motivo_no_disponible ? ': ' + esc(eq.motivo_no_disponible) : ''}</span>`
                     : (t ? esc(t.length > 120 ? t.slice(0, 120) + '…' : t)
                          : '<span style="color:#B91C1C;font-weight:600;">SIN intervención registrada</span>');
-                  return `<div style="font-size:12.5px;line-height:1.45;">
+                  return `<div style="font-size:13px;line-height:1.45;">
                     <span style="font-family:var(--font-mono,monospace);font-weight:600;color:var(--accent,#0091D7);">${esc(eq.numero_de_serie || eq.serial || '-')}</span>
                     ${eq.modelo ? ' · ' + esc(eq.modelo) : ''} — ${detalle}
                   </div>`;
@@ -608,19 +608,19 @@
             <div class="muted">Esta orden no tiene control de calidad registrado.</div>
           ` : `
             ${caducado ? `
-              <div style="background:#fffbeb;border:1px solid #fcd34d;color:#92400e;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13px;">
+              <div style="background:#fffbeb;border:1px solid #fcd34d;color:#92400e;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:14px;">
                 <b>El QC aprobado caducó.</b> La orden tenía ${esc(qcPrev.equipos_n)} equipo(s)
                 cuando se firmó y ahora tiene ${esc(equiposAhora)}. Repita el control
                 para cubrir los equipos que se agregaron o quitaron.
               </div>` : ''}
             ${rechazoPrevio ? `
-              <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13px;">
+              <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:14px;">
                 <b>Devuelta para corregir anteriormente</b>${qcPrev.observaciones ? `: ${esc(qcPrev.observaciones)}` : ''}.
                 Verifique de nuevo el checklist completo.
               </div>` : ''}
 
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-              <span style="font-weight:600;font-size:13px;">
+              <span style="font-weight:600;font-size:14px;">
                 ${porEquipoUI ? `Revisión equipo por equipo (${eqs.length})` : 'Checklist de la orden'}
               </span>
               <button type="button" class="btn btn-secondary btn-sm" id="qcTodoOkBtn"
@@ -636,7 +636,7 @@
                 : items.map(it => _itemRowHtml(it, '')).join('')}
             </div>
 
-            <div id="qcResumenSel" class="muted" style="font-size:12.5px;margin-top:2px;"></div>
+            <div id="qcResumenSel" class="muted" style="font-size:13px;margin-top:2px;"></div>
 
             <div class="form-field" style="margin-top:12px;">
               <label class="form-label">Motivo de la devolución <span class="muted" style="font-weight:400;">(solo si la devuelve para corregir)</span></label>

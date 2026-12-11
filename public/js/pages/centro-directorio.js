@@ -556,7 +556,7 @@ Object.assign(window.Centro, {
         : `<div class="cg-vacio" style="color:var(--cg-ok-deep, #17714B);">Nada espera algo esta semana.</div>`}</section>`;
     const cots = this._tarjetas?.cotizaciones;
     const cotHtml = cots === null || cots === undefined ? '' : `<section class="cg-card" style="padding-bottom:12px;"><div class="cg-cardhd"><h2 class="cg-h2">Tus cotizaciones</h2><a class="mas" href="../cotizaciones/index.html">Todas ›</a></div>
-      ${cots.length ? cots.map(q => `<div style="padding:6px 16px; font-size:13.5px; line-height:1.45;"><a class="cg-mono" href="../cotizaciones/index.html?buscar=${encodeURIComponent(q.numero || q.id)}">${esc(q.numero || q.id)}</a> · ${esc(q.cliente_nombre || q.clienteNombre || '')} <span style="color:var(--fg-3);">· ${esc(String(q.estado || '').replace(/_/g, ' '))}</span></div>`).join('')
+      ${cots.length ? cots.map(q => `<div style="padding:6px 16px; font-size:14px; line-height:1.45;"><a class="cg-mono" href="../cotizaciones/index.html?buscar=${encodeURIComponent(q.numero || q.id)}">${esc(q.numero || q.id)}</a> · ${esc(q.cliente_nombre || q.clienteNombre || '')} <span style="color:var(--fg-3);">· ${esc(String(q.estado || '').replace(/_/g, ' '))}</span></div>`).join('')
         : `<div class="cg-vacio">Sin cotizaciones abiertas.</div>`}</section>`;
     return `<aside class="cg-semana">${semana}${cotHtml}</aside>`;
   },

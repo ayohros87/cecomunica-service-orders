@@ -258,7 +258,7 @@
              border:2px solid var(--border-default, #D5DDE5); border-radius:10px; padding:12px; ${deshabilitada ? 'opacity:.6;' : ''}">
         <input type="radio" name="rpCausa" value="${val}" ${deshabilitada ? 'disabled' : ''} style="margin:0 6px 0 0;">
         <b style="font-size:14px;">${titulo}</b>
-        <div style="font-size:12.5px;color:var(--fg-3);margin:4px 0 8px;">${sub}</div>
+        <div style="font-size:13px;color:var(--fg-3);margin:4px 0 8px;">${sub}</div>
         <div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:${color};">${pie}</div>
         ${porQue ? `<div style="font-size:12px;color:var(--fg-3);margin-top:6px;">${porQue}</div>` : ''}
       </label>`;
@@ -271,13 +271,13 @@
       closable: () => !enviando,
       html: `
         ${(typeof esOrdenVisita === 'function' && esOrdenVisita(orden)) ? `
-        <div role="note" style="padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:8px;margin-bottom:12px;font-size:13px;line-height:1.45;">
+        <div role="note" style="padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:8px;margin-bottom:12px;font-size:14px;line-height:1.45;">
           <b>¿Ya lo cambiaste en sitio</b> por un radio que llevabas? Entonces no es aquí: cierra esto y usa
           <b>"Registrar cambio de radio en sitio"</b> en el menú ⋯ de la visita. Esto le pide a bodega un radio NUEVO.</div>` : ''}
         <div style="padding:10px 12px;border:1px solid var(--border-default, #D5DDE5);border-radius:8px;margin-bottom:12px;">
           <div style="font-family:var(--font-mono,monospace);font-size:14px;font-weight:600;">${esc(serial)}</div>
-          <div style="font-size:13px;color:var(--fg-2);">${esc(modelo)}</div>
-          <div style="font-size:12.5px;color:var(--fg-3);margin-top:4px;">${esc(sit.label)}${sit.why ? ` — ${esc(sit.why)}` : ''}</div>
+          <div style="font-size:14px;color:var(--fg-2);">${esc(modelo)}</div>
+          <div style="font-size:13px;color:var(--fg-3);margin-top:4px;">${esc(sit.label)}${sit.why ? ` — ${esc(sit.why)}` : ''}</div>
           ${ficha?.asignacion?.contrato_id
             ? `<div style="font-size:12px;color:var(--fg-3);margin-top:2px;">Contrato ${esc(ficha.asignacion.contrato_id)}</div>` : ''}
         </div>
@@ -308,7 +308,7 @@
               <div id="rpFotosInfo" class="form-hint" style="font-size:12px;color:var(--fg-3);margin-top:4px;">
                 Hasta ${MAX_FOTOS}. Es la prueba con la que administración decide el cobro.</div>
             </div>
-            <p style="margin:0 0 10px;font-size:12.5px;color:var(--fg-3);">
+            <p style="margin:0 0 10px;font-size:13px;color:var(--fg-3);">
               El monto lo fija administración partiendo del <b>valor de reposición del catálogo</b>. Si lo aprueba con cargo,
               el sistema arma la cotización y la jefatura de taller se la envía al cliente. Bodega no asigna el radio nuevo
               hasta que el cliente acepte.</p>
@@ -319,12 +319,12 @@
               placeholder="Qué le pasa y por qué no tiene arreglo. Es lo que administración va a leer para decidir.">${esc(diagPrevio)}</textarea>
             ${diagPrevio ? '<div class="form-hint" style="font-size:12px;color:var(--fg-3);margin-top:4px;">Traído de la intervención — corrígelo si hace falta.</div>' : ''}
           </div>
-          <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--fg-2);">
+          <label style="display:flex;align-items:flex-start;gap:8px;font-size:14px;color:var(--fg-2);">
             <input type="checkbox" id="rpEnCasa" ${esVisita ? '' : 'checked'} style="margin-top:3px;">
             <span>El radio <b>ya está aquí</b> (entró por el mostrador con esta orden).
               <span style="color:var(--fg-3);">Si lo marcas, el sistema no abre una devolución para ir a buscarlo.</span></span>
           </label>
-          <p id="rpDestino" style="margin:12px 0 0;font-size:12.5px;color:var(--fg-3);"></p>
+          <p id="rpDestino" style="margin:12px 0 0;font-size:13px;color:var(--fg-3);"></p>
         </div>`,
       buttons: [
         { action: 'cerrar', label: 'Cancelar' },

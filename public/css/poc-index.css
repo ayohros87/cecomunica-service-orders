@@ -46,7 +46,7 @@ table.app-table tbody tr:nth-child(even):hover { background: var(--brand-soft); 
 .poc-estado-cell  { white-space: nowrap; }
 .poc-estado-txt   { font-size: 12px; color: var(--fg-3); vertical-align: 1px; }
 /* Sello de baja (PocBaja): "desde 14/10/2026 · Falta de pago" bajo "Inactivo" */
-.poc-inactivo-sub { display:block; font-size:10.5px; line-height:1.2; margin-top:2px; color:var(--fg-3); white-space:nowrap; }
+.poc-inactivo-sub { display:block; font-size:11px; line-height:1.2; margin-top:2px; color:var(--fg-3); white-space:nowrap; }
 /* Segmento Todos/Activos/Inactivos */
 .poc-seg { display:inline-flex; border:1px solid var(--border-default); border-radius:var(--radius-pill); overflow:hidden; background:var(--surface-sunken); }
 .poc-seg label { display:inline-flex; align-items:center; gap:5px; padding:5px 11px; font-size:12px; font-weight:500; color:var(--fg-2); cursor:pointer; white-space:nowrap; }
@@ -59,7 +59,7 @@ table.app-table tbody tr:nth-child(even):hover { background: var(--brand-soft); 
 /* Resumen badge (count of devices) */
 .resumen-badge {
   display:inline-flex; align-items:center; gap:6px;
-  font-size:13px; font-weight:500; color: var(--fg-3);
+  font-size:14px; font-weight:500; color: var(--fg-3);
 }
 .resumen-badge strong { font-size:18px; color: var(--accent); font-weight:700; }
 
@@ -83,7 +83,7 @@ table.app-table tbody tr:nth-child(even):hover { background: var(--brand-soft); 
 [aria-expanded="true"] > .menu-caret { transform: rotate(180deg); }
 
 /* Secondary domain suffix shown under the IP host */
-.ip-domain { display:block; font-size:10px; color:var(--fg-3); opacity:.85; letter-spacing:.2px; line-height:1.1; }
+.ip-domain { display:block; font-size:11px; color:var(--fg-3); opacity:.85; letter-spacing:.2px; line-height:1.1; }
 
 /* Devices table row action cell — keep the action buttons on one line */
 #devicesTable td:last-child { white-space: nowrap; }
@@ -108,7 +108,7 @@ table.app-table tbody tr:nth-child(even):hover { background: var(--brand-soft); 
   background: var(--gray-50, #f8fafc);
   border-top: 2px solid var(--line);
   padding: 8px 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   white-space: normal;
 }
 #devicesTable tr.poc-dup-head > td .btn { margin-left: 8px; }
@@ -164,3 +164,22 @@ table.app-table tbody tr:nth-child(even):hover { background: var(--brand-soft); 
 .grupo-chip:hover { border-color: var(--accent); color: var(--accent); }
 .grupo-chip.is-active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .grupo-chip.is-extra { border-style: dashed; }
+
+/* ── Filas más bajas (2026-12-11) ──────────────────────────────────────────
+   La tabla tiene 12 columnas y reparte el ancho a su aire: Cliente quedaba en
+   ~140 px y el nombre partía en 4 líneas, el modelo en 3 y la SIM en 2, así
+   que cada radio ocupaba ~120 px de alto y cabían 5–7 en pantalla. Ahora
+   Cliente tiene ancho mínimo, lo que es un solo dato no parte línea y el
+   relleno horizontal baja un punto. A 1366 px la tabla ya corría de lado
+   dentro de su marco; eso no cambia. */
+table.app-table[aria-label="Base PoC"] thead th,
+table.app-table[aria-label="Base PoC"] td { padding-left: 10px; padding-right: 10px; }
+table.app-table[aria-label="Base PoC"] td:nth-child(2) { min-width: 240px; width: 26%; }
+table.app-table[aria-label="Base PoC"] td:nth-child(3),
+table.app-table[aria-label="Base PoC"] td:nth-child(9) { white-space: nowrap; }
+table.app-table[aria-label="Base PoC"] td:nth-child(10) { min-width: 150px; }
+table.app-table[aria-label="Base PoC"] td:nth-child(11) { min-width: 215px; }
+table.app-table[aria-label="Base PoC"] td:nth-child(11) > .lucide { width: 14px; height: 14px; vertical-align: -2px; }
+@media (min-width: 1600px) {
+  table.app-table[aria-label="Base PoC"] td:nth-child(11) { white-space: nowrap; }
+}

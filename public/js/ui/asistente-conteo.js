@@ -17,7 +17,7 @@ window.AsistenteConteo = (() => {
   function abrir(opts = {}) {
     ctx.opts = opts;
     ctx.cantidades = {};
-    render(`<p style="color:var(--fg-3); font-size:13px;">Cargando catálogo…</p>`);
+    render(`<p style="color:var(--fg-3); font-size:14px;">Cargando catálogo…</p>`);
     ModelosService.getModelos().then(ms => {
       ctx.modelos = (ms || []).filter(m => m.activo !== false)
         .sort((a, b) => `${a.marca || ''} ${a.modelo || ''}`.localeCompare(`${b.marca || ''} ${b.modelo || ''}`));
@@ -46,7 +46,7 @@ window.AsistenteConteo = (() => {
 
   function paso1(filtro = '') {
     render(`
-      <p style="font-size:12.5px; color:var(--fg-3); margin:0 0 8px;">
+      <p style="font-size:13px; color:var(--fg-3); margin:0 0 8px;">
         Cuenta lo físico en bodega y teclea la cantidad por modelo. Deja vacío lo que no
         contaste (no se toca su conteo anterior). Lo registrado no se muestra a propósito:
         el conteo es la verificación independiente. <b>Enter</b> pasa al siguiente modelo.
@@ -103,7 +103,7 @@ window.AsistenteConteo = (() => {
   async function _revisar() {
     const entradas = Object.entries(ctx.cantidades);
     if (!entradas.length) { if (window.Toast) Toast.show('No tecleaste ninguna cantidad.', 'warn'); return; }
-    render('<p style="color:var(--fg-3); font-size:13px;">Comparando contra lo registrado…</p>');
+    render('<p style="color:var(--fg-3); font-size:14px;">Comparando contra lo registrado…</p>');
     let poolMap;
     try {
       poolMap = await EquiposPoolService.contarBodegaPorModelo();
@@ -116,7 +116,7 @@ window.AsistenteConteo = (() => {
     }).filter(f => !f.sinConteo);
     const nDif = filas.filter(f => f.dif !== 0).length;
     render(`
-      <p style="font-size:12.5px; color:var(--fg-3); margin:0 0 8px;">
+      <p style="font-size:13px; color:var(--fg-3); margin:0 0 8px;">
         ${filas.length} modelos contados · <b>${nDif === 0 ? 'todo cuadra' : `${nDif} con diferencia`}</b>.
         Dif = registrado − conteo: positiva, el registro tiene unidades que no viste (¿doble registro?);
         negativa, contaste unidades que faltan en el registro (captúralas con "Recibir · toma física").

@@ -43,33 +43,33 @@
   <script>
     Layout.renderTopbar({
       title: '<i data-lucide="receipt"></i> Cotizaciones',
-      // Sin acción en la barra: "Nueva cotización" vive una sola vez, en el
-      // encabezado (auditoría UX 2026-09-28, #6: había dos botones iguales).
+      // "Nueva cotización" vive una sola vez (auditoría UX 2026-09-28, #6:
+      // había dos botones iguales). Desde 2026-12-11 esa vez es AQUÍ, en el
+      // topbar, como "Crear nueva orden" en Órdenes y "Nuevo lote" en Base PoC;
+      // el encabezado grande de la página se quitó. cotizaciones-index.js la
+      // oculta si el rol no entra al editor (p. ej. recepción).
+      actions: [{ id: 'btnNuevaCot', href: 'nueva-cotizacion.html', cls: 'btn-primary', label: '<i data-lucide="plus"></i> Nueva cotización' }],
       showHome: true,
       homeHref: '../index.html',
       showLogout: true,
     });
   </script>
 
-  <div class="app-body app-body--xwide">
-    <div class="app-page-header">
-      <div>
-        <h1>Cotizaciones</h1>
-        <p id="headerSubtitle">Cargando…</p>
-      </div>
-      <div class="app-page-header-actions">
-        <!-- Oculto por JS si el rol no entra al editor (p. ej. recepción). -->
-        <a class="btn btn-primary" id="btnNuevaCot" href="nueva-cotizacion.html"><i data-lucide="plus"></i> Nueva cotización</a>
-      </div>
-    </div>
-
+  <div class="app-body app-body--full">
+    <!-- Sin segundo título (2026-12-11): "Cotizaciones" ya está en el topbar y
+         "Nueva cotización" también; aquí quedan el tipo y el conteo. -->
     <!-- Stats -->
     <!-- Taller | Ventas (2026-09-25): son dos documentos distintos con dos
          desenlaces distintos. La jefa de taller aterriza en Taller; ventas en
          Ventas; administración ve las dos. -->
-    <div class="bj-filtros" id="tipoSeg" role="tablist" aria-label="Tipo de cotización" style="margin-bottom:var(--sp-3);"></div>
+    <div class="cc-encabezado">
+      <div class="bj-filtros" id="tipoSeg" role="tablist" aria-label="Tipo de cotización"></div>
+      <span class="cc-encabezado__meta" id="headerSubtitle">Cargando…</span>
+    </div>
 
-    <div class="cc-stats" id="statsRegion">
+    <!-- Tira de una línea (2026-12-11): los mismos cuatro números, sin ocupar
+         una fila de tarjetas encima de la lista. -->
+    <div class="cc-stats cc-stats--tira" id="statsRegion">
       <div class="cc-stat"><div class="cc-stat-icon"><i data-lucide="file-text"></i></div>
         <div class="cc-stat-body"><div class="cc-stat-value" id="statTotal">—</div>
         <div class="cc-stat-label">Total emitidas</div><div class="cc-stat-sub">en la lista</div></div></div>
@@ -103,22 +103,31 @@
              Recorta en memoria el alcance cargado: tarjetas, segmentos y tabla
              cuentan lo mismo (auditoría de módulos 2026-09-30, C1). Vacío =
              sin límite de fecha. -->
-        <label class="filter-toggle" title="Creada desde" style="gap:6px;">
-          <span class="toggle-label">Desde</span>
-          <input type="date" id="filtroDesde" aria-label="Creada desde" style="border:none;background:none;font:inherit;color:inherit;">
-        </label>
-        <label class="filter-toggle" title="Creada hasta" style="gap:6px;">
-          <span class="toggle-label">Hasta</span>
-          <input type="date" id="filtroHasta" aria-label="Creada hasta" style="border:none;background:none;font:inherit;color:inherit;">
-        </label>
         <label class="bj-filtro bj-mias" id="wrapToggleMias" for="toggleMias" style="display:none;" title="Solo mis cotizaciones">
           <input type="checkbox" id="toggleMias">Mías
         </label>
-        <label class="filter-toggle" for="toggleEliminadas">
-          <input type="checkbox" id="toggleEliminadas" class="toggle-input">
-          <span class="toggle-slider"></span>
-          <span class="toggle-label">Mostrar eliminadas</span>
-        </label>
+        <!-- Avanzado (2026-12-11): el rango de fechas y "Mostrar eliminadas"
+             se usan poco y partían la barra en dos filas. Mismo patrón que
+             Órdenes; se abre solo si la vista guardada trae alguno puesto y el
+             botón cuenta los que están activos. -->
+        <button type="button" class="btn btn-ghost btn-sm cc-avanzado-btn" id="btnAvanzado" aria-expanded="false" aria-controls="filtrosAvanzados">
+          <i data-lucide="sliders-horizontal"></i> Avanzado <span class="cc-avanzado-n" id="avanzadoN" hidden></span>
+        </button>
+        <div class="cc-avanzado" id="filtrosAvanzados" hidden>
+          <label class="filter-toggle" title="Creada desde" style="gap:6px;">
+            <span class="toggle-label">Desde</span>
+            <input type="date" id="filtroDesde" aria-label="Creada desde" style="border:none;background:none;font:inherit;color:inherit;">
+          </label>
+          <label class="filter-toggle" title="Creada hasta" style="gap:6px;">
+            <span class="toggle-label">Hasta</span>
+            <input type="date" id="filtroHasta" aria-label="Creada hasta" style="border:none;background:none;font:inherit;color:inherit;">
+          </label>
+          <label class="filter-toggle" for="toggleEliminadas">
+            <input type="checkbox" id="toggleEliminadas" class="toggle-input">
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">Mostrar eliminadas</span>
+          </label>
+        </div>
       </div>
 
       <div class="responsive-table-wrap">
@@ -128,7 +137,7 @@
             <th class="sortable" data-sort="id" style="width:130px;">N° <span class="sort-icon"><i data-lucide="chevron-down"></i></span></th>
             <th class="sortable" data-sort="cliente">Cliente <span class="sort-icon"><i data-lucide="chevron-down"></i></span></th>
             <th class="sortable" data-sort="fecha" style="width:110px;">Fecha <span class="sort-icon"><i data-lucide="chevron-down"></i></span></th>
-            <th style="width:170px;">Estado</th>
+            <th class="cc-th-estado">Estado</th>
             <th style="width:150px;">Vendedor</th>
             <th class="sortable" data-sort="total" style="width:120px; text-align:right;">Total <span class="sort-icon"><i data-lucide="chevron-down"></i></span></th>
             <th style="width:170px; text-align:right;">Acciones</th>

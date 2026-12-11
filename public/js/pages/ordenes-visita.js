@@ -304,7 +304,7 @@
     // (2026-11-18): al cerrar se le recuerda al técnico. No tranca el cierre.
     const llevados = Object.values(orden.radios_salida || {}).filter(r => r && r.estado === 'llevado' && r.serial);
     const llevadosHtml = llevados.length ? `
-          <div role="alert" style="margin-top:12px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:10px;font-size:13px;line-height:1.45;">
+          <div role="alert" style="margin-top:12px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:10px;font-size:14px;line-height:1.45;">
             <b>Tienes ${llevados.length === 1 ? 'un radio' : `${llevados.length} radios`} de bodega de esta visita:</b>
             ${llevados.map(r => esc(String(r.serial).toUpperCase())).join(' · ')}.
             Si lo${llevados.length === 1 ? '' : 's'} dejaste con el cliente, regístralo en el menú ⋯ → "Registrar cambio de radio en sitio".
@@ -321,7 +321,7 @@
       title: `Cerrar visita — Orden ${ordenId}`, icon: 'pen-line', size: 'md',
       html: `
 
-          <div style="border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px;">
+          <div style="border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:14px;">
             <div style="display:flex;gap:8px;padding:2px 0;"><span class="muted" style="min-width:110px;">Cliente</span><strong>${esc(nombreClienteDe(orden))}</strong></div>
             ${sitio ? `<div style="display:flex;gap:8px;padding:2px 0;"><span class="muted" style="min-width:110px;">Sitio</span><strong>${esc(sitio)}</strong></div>` : ''}
             <div style="display:flex;gap:8px;padding:2px 0;"><span class="muted" style="min-width:110px;">Visita</span><strong>${esc(inf.fecha_visita || '—')} · ${esc(motivoLabel)}</strong></div>

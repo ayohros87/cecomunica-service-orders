@@ -352,11 +352,11 @@ Object.assign(window.Centro, {
     this._abrirModalA({
       titulo: 'Documentos del cliente',
       banda: false,
-      cuerpo: `<p style="margin:0 0 12px; font-size:13px; color:var(--fg-3);">
+      cuerpo: `<p style="margin:0 0 12px; font-size:14px; color:var(--fg-3);">
           Expediente legal de <b>${this.esc(this.cliente.nombre || '')}</b>. Cada archivo se abre con un
           enlace que vence a los 5 minutos y queda registrado en la auditoría de PII.</p>
-        <div id="cgDocsList"><p style="color:var(--fg-3); font-size:13px;">Cargando documentos…</p></div>`,
-      footer: `<a href="${urlSubir}" style="font-size:12.5px;">Cargar un documento ›</a>
+        <div id="cgDocsList"><p style="color:var(--fg-3); font-size:14px;">Cargando documentos…</p></div>`,
+      footer: `<a href="${urlSubir}" style="font-size:13px;">Cargar un documento ›</a>
         <span class="sep"></span>
         <button class="btn btn-ghost" onclick="Centro._cerrarModal()">Cerrar</button>`,
     });
@@ -365,14 +365,14 @@ Object.assign(window.Centro, {
       const cont = document.getElementById('cgDocsList');
       if (!cont) return;
       if (!docs.length) {
-        cont.innerHTML = `<p style="color:var(--fg-3); font-size:13px;">No hay documentos cargados para este cliente.</p>`;
+        cont.innerHTML = `<p style="color:var(--fg-3); font-size:14px;">No hay documentos cargados para este cliente.</p>`;
         return;
       }
       cont.innerHTML = docs.map(d => this._docFilaHtml(d)).join('');
       if (window.lucide?.createIcons) lucide.createIcons();
     } catch (err) {
       const cont = document.getElementById('cgDocsList');
-      if (cont) cont.innerHTML = `<p style="color:#b91c1c; font-size:13px;">No se pudieron cargar los documentos: ${this.esc(err?.message || err)}</p>`;
+      if (cont) cont.innerHTML = `<p style="color:#b91c1c; font-size:14px;">No se pudieron cargar los documentos: ${this.esc(err?.message || err)}</p>`;
     }
   },
   // OJO con el ícono: el vendor de lucide es A MEDIDA (198 nombres) y `image`
@@ -386,7 +386,7 @@ Object.assign(window.Centro, {
     return `<div style="display:flex; gap:10px; align-items:center; padding:9px 2px; border-bottom:1px solid var(--border-subtle);">
       <i data-lucide="${(d.content_type || '').includes('pdf') ? 'file-text' : 'camera'}" style="width:18px; height:18px; color:var(--fg-3); flex:none;"></i>
       <div style="flex:1; min-width:0;">
-        <div style="font-size:13px; font-weight:600;">${this.esc(ClienteDocumentosService.labelFor(d.tipo))}</div>
+        <div style="font-size:14px; font-weight:600;">${this.esc(ClienteDocumentosService.labelFor(d.tipo))}</div>
         <div style="font-size:12px; color:var(--fg-4); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${meta}</div>
       </div>
       <button type="button" class="btn btn-ghost cg-act" onclick="Centro.verDocumento('${this.esc(d.id)}', this)">Ver</button>

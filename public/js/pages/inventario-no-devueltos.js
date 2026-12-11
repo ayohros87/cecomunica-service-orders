@@ -153,7 +153,7 @@
         </td>
         <td>${_equipoHtml(r)}</td>
         <td>
-          <div style="font-size:12.5px;">${esc(r.motivo_codigo === 'dano_cliente' ? 'Daño causado por el cliente' : (r.motivo_codigo || '—'))}</div>
+          <div style="font-size:13px;">${esc(r.motivo_codigo === 'dano_cliente' ? 'Daño causado por el cliente' : (r.motivo_codigo || '—'))}</div>
           ${r.motivo_detalle ? `<div class="nd-meta">${esc(r.motivo_detalle)}</div>` : ''}
         </td>
         <td style="text-align:right;">

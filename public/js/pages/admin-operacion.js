@@ -380,7 +380,7 @@
     const el = $(targetId);
     if (!el) return;
     if (!rows.length) {
-      el.innerHTML = `<div class="empty-state-hint" style="padding:var(--sp-3);text-align:center;color:var(--fg-3);font-size:13px;">Sin registros.</div>`;
+      el.innerHTML = `<div class="empty-state-hint" style="padding:var(--sp-3);text-align:center;color:var(--fg-3);font-size:14px;">Sin registros.</div>`;
       return;
     }
     const thead = headers.map(h => `<th${h.align === 'right' ? ' class="num"' : ''}>${h.label}</th>`).join('');
@@ -425,7 +425,7 @@
       if (!el) return;
       const devs = d.ordenes.filter(o => (o.tipo_de_servicio || '') === 'DEVOLUCION' && !o.eliminado);
       if (!devs.length) {
-        el.innerHTML = `<div class="empty-state-hint" style="padding:var(--sp-3);text-align:center;color:var(--fg-3);font-size:13px;">Sin devoluciones registradas todavía.</div>`;
+        el.innerHTML = `<div class="empty-state-hint" style="padding:var(--sp-3);text-align:center;color:var(--fg-3);font-size:14px;">Sin devoluciones registradas todavía.</div>`;
         return;
       }
       const pendDe = (o) => {
@@ -449,7 +449,7 @@
         if (ini != null && fin != null && ini >= fin) { cicloSum += (ini - fin); cicloN++; }
       });
       const kpis = `
-        <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-bottom:var(--sp-2);">
+        <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:var(--sp-2);">
           <span><b>${abiertas.length}</b> abiertas · <b>${abiertas.reduce((s, a) => s + a.pend, 0)}</b> unidades sin resolver</span>
           <span>Cerradas 90d: <b>${cerradas90.length}</b> · ciclo promedio <b>${cicloN ? (cicloSum / cicloN).toFixed(1) : '—'}</b> días</span>
           <span>Desenlace 90d: <b>${recib}</b> resueltas · <b>${excep}</b> excepciones</span>
@@ -465,7 +465,7 @@
         </tr>`).join('');
       el.innerHTML = kpis + (abiertas.length
         ? `<table class="admin-table"><thead><tr><th>Orden</th><th>Cliente</th><th>Contrato</th><th>Modo</th><th style="text-align:right;">Pend.</th><th style="text-align:right;">Días</th></tr></thead><tbody>${filas}</tbody></table>`
-        : `<div class="empty-state-hint" style="padding:var(--sp-2);color:var(--fg-3);font-size:13px;">Sin devoluciones abiertas.</div>`);
+        : `<div class="empty-state-hint" style="padding:var(--sp-2);color:var(--fg-3);font-size:14px;">Sin devoluciones abiertas.</div>`);
     })();
 
     // Contratos por estado

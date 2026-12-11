@@ -1893,7 +1893,7 @@ async function ofrecerImpresionDelLote(ids, n) {
   try {
     await Modal.sheet({
       title: 'Lote guardado', icon: 'check-circle', size: 'md', closable: false,
-      html: `<p style="margin:0;font-size:14.5px;line-height:1.5;">` +
+      html: `<p style="margin:0;font-size:15px;line-height:1.5;">` +
         `<strong>${n}</strong> equipo(s) de <strong>${esc(cliente)}</strong> ya están en la Base PoC. ` +
         `${puedePedir ? 'Pídele a plataforma que cree los IDs y, si quieres, imprime la hoja de programación.' : '¿Imprimes la hoja de programación ahora?'}</p>`,
       buttons: [

@@ -51,7 +51,7 @@
 
   <!-- Estado de la conexión (callable qboStatus) — hace visible el riesgo del
        refresh token de Intuit (~100 días), que antes moría en silencio. -->
-  <div class="ds-card ds-card-padded" id="qboEstado" style="display:none; margin-bottom:var(--sp-3); font-size:13px;"></div>
+  <div class="ds-card ds-card-padded" id="qboEstado" style="display:none; margin-bottom:var(--sp-3); font-size:14px;"></div>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       firebase.auth().onAuthStateChanged(async (user) => {
@@ -81,7 +81,7 @@
       });
     });
   </script>
-  <p id="qboResumen" style="color:var(--fg-3); margin:0 0 var(--sp-3); font-size:13px;">Cargando…</p>
+  <p id="qboResumen" style="color:var(--fg-3); margin:0 0 var(--sp-3); font-size:14px;">Cargando…</p>
 
   <div class="ds-card" style="padding:0;">
     <div style="padding:var(--sp-3) var(--sp-4); border-bottom:1px solid var(--border-subtle); display:flex; gap:var(--sp-2); align-items:center; flex-wrap:wrap;">
@@ -95,7 +95,7 @@
       <span style="flex:1;"></span>
       <!-- Buscador (auditoría): sin él, encontrar un cliente era scroll puro. -->
       <input type="search" id="qboFiltro" class="form-input" placeholder="Buscar cliente o RUC…"
-             style="max-width:220px; height:32px; font-size:13px;" oninput="setFiltro(this.value)">
+             style="max-width:220px; height:32px; font-size:14px;" oninput="setFiltro(this.value)">
       <!-- Tras crear el Customer en QBO había que refrescar la página entera. -->
       <button type="button" class="btn btn-sm btn-ghost" id="btnRecargarQbo" onclick="recargarQBO()"
               title="Volver a leer los Customers de QuickBooks (p.ej. tras crear uno allá)">

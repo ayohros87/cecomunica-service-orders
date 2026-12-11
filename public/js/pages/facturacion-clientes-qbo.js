@@ -160,8 +160,8 @@ function filaCliente(cl){
     return `<tr>${cli}
       <td><span class="r-chip r-bad">sin match en QBO</span>
         <div style="display:flex; gap:6px; margin-top:6px; align-items:center; flex-wrap:wrap;">
-          <input type="search" class="form-input" id="qbo-fil-${esc(cl.id)}" data-qbo-filtro="${esc(cl.id)}" placeholder="Buscar Customer…" autocomplete="off" style="max-width:180px; height:30px; font-size:12.5px;">
-          <select class="form-select" id="qbo-man-${esc(cl.id)}" data-qbo-select="${esc(cl.id)}" style="max-width:280px; height:30px; font-size:12.5px;">
+          <input type="search" class="form-input" id="qbo-fil-${esc(cl.id)}" data-qbo-filtro="${esc(cl.id)}" placeholder="Buscar Customer…" autocomplete="off" style="max-width:180px; height:30px; font-size:13px;">
+          <select class="form-select" id="qbo-man-${esc(cl.id)}" data-qbo-select="${esc(cl.id)}" style="max-width:280px; height:30px; font-size:13px;">
             <option value="">Vincular manualmente…</option>
           </select>
           <button class="btn btn-sm btn-ghost" data-act="vincular-manual" data-cliente="${esc(cl.id)}" title="Vincular con el Customer elegido"><i data-lucide="link"></i></button>
@@ -172,7 +172,7 @@ function filaCliente(cl){
   const lista = cands.map(c=>`
     <div style="display:flex; align-items:center; gap:8px; margin:3px 0;">
       <button class="btn btn-sm btn-primary" data-act="vincular" data-cliente="${esc(cl.id)}" data-qbo="${esc(c.qbo_customer_id)}" data-riesgo="${riesgoDe(c)}"><i data-lucide="link"></i> Vincular</button>
-      <span style="font-size:13px;">${esc(c.display_name)}<span style="color:var(--fg-3); font-size:12px;">${c.ruc?(' · '+esc(c.ruc)):''} · saldo ${money(c.balance)}</span>${(mi.via==='ruc'&&!c._parecido)?' <span class="r-chip r-bad" title="RUC coincide pero el nombre no se parece — posible RUC errado en QBO">⚠ nombre distinto</span>':''}${(()=>{ const o=vinculadoA(c.qbo_customer_id, cl.id); return o?` <span class="r-chip r-warn" title="Un Customer se vincula a un solo cliente">ya vinculado a ${esc(o.empresa||o.nombre||o.id)}</span>`:''; })()}</span>
+      <span style="font-size:14px;">${esc(c.display_name)}<span style="color:var(--fg-3); font-size:12px;">${c.ruc?(' · '+esc(c.ruc)):''} · saldo ${money(c.balance)}</span>${(mi.via==='ruc'&&!c._parecido)?' <span class="r-chip r-bad" title="RUC coincide pero el nombre no se parece — posible RUC errado en QBO">⚠ nombre distinto</span>':''}${(()=>{ const o=vinculadoA(c.qbo_customer_id, cl.id); return o?` <span class="r-chip r-warn" title="Un Customer se vincula a un solo cliente">ya vinculado a ${esc(o.empresa||o.nombre||o.id)}</span>`:''; })()}</span>
     </div>`).join('');
   let badge='';
   if(cands.length>1) badge += '<span class="r-chip r-warn">múltiples</span> ';
@@ -225,11 +225,11 @@ function onListaFocus(ev){
 
 function renderDupes(){
   if(!dupRucs.length) return '<p style="color:var(--fg-3); padding:8px;">No hay RUCs con varias cuentas en QuickBooks.</p>';
-  return `<p style="font-size:13px; color:var(--fg-3); margin:0 0 10px;">Mismo RUC en varias cuentas top-level de QuickBooks (cuentas duplicadas del mismo cliente). Elige la canónica y considera fusionarlas en QuickBooks.</p>` +
+  return `<p style="font-size:14px; color:var(--fg-3); margin:0 0 10px;">Mismo RUC en varias cuentas top-level de QuickBooks (cuentas duplicadas del mismo cliente). Elige la canónica y considera fusionarlas en QuickBooks.</p>` +
     dupRucs.map(g=>`
       <div class="ds-card" style="padding:var(--sp-3) var(--sp-4); margin-bottom:var(--sp-2);">
         <div style="font-weight:600;">RUC ${esc(g.ruc)} <span class="r-chip r-warn">${g.custs.length} cuentas</span></div>
-        <ul style="margin:6px 0 0; padding-left:18px; font-size:13px;">
+        <ul style="margin:6px 0 0; padding-left:18px; font-size:14px;">
           ${g.custs.map(c=>`<li>${esc(c.display_name)} <span style="color:var(--fg-3);">· saldo ${money(c.balance)}${c.balance>0?' ⚠':''}</span></li>`).join('')}
         </ul>
       </div>`).join('');

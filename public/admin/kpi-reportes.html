@@ -48,13 +48,13 @@
     .import-diff table { margin: 0; }
     .avisos-box {
       background: #FDF3E0; border: 1px solid #EAD9AE; border-radius: 8px;
-      padding: 8px 12px; font-size: 12.5px; margin: 10px 0; max-height: 120px; overflow: auto;
+      padding: 8px 12px; font-size: 13px; margin: 10px 0; max-height: 120px; overflow: auto;
     }
     .form-grid-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 14px; }
-    .form-grid-kpi label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--fg-2); }
-    .form-grid-kpi input { padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font-size: 13.5px; text-align: right; font-variant-numeric: tabular-nums; }
-    .coment-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--fg-2); margin: 12px 0 4px; }
-    .coment-input { width: 100%; min-height: 64px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13.5px; font-family: inherit; resize: vertical; }
+    .form-grid-kpi label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--fg-2); }
+    .form-grid-kpi input { padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
+    .coment-label { display: block; font-size: 13px; font-weight: 600; color: var(--fg-2); margin: 12px 0 4px; }
+    .coment-input { width: 100%; min-height: 64px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; font-family: inherit; resize: vertical; }
     @media (max-width: 768px) { .form-grid-kpi { grid-template-columns: 1fr 1fr; } }
   </style>
 
@@ -139,7 +139,7 @@
     <div class="modal" style="max-width:760px;">
       <h3 style="margin:0 0 10px;"><i data-lucide="upload"></i> Importar Financial Report</h3>
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-        <label for="selSheet" style="font-size:13px;font-weight:600;">Hoja:</label>
+        <label for="selSheet" style="font-size:14px;font-weight:600;">Hoja:</label>
         <select id="selSheet" class="search-input" style="flex:0 1 320px;"></select>
         <span id="importResumen" class="ts"></span>
       </div>
@@ -168,7 +168,7 @@
     <div class="modal" style="max-width:720px;">
       <h3 id="editTitle" style="margin:0 0 12px;"><i data-lucide="pencil"></i> Editar mes</h3>
       <div id="editMesRow" style="margin-bottom:12px;">
-        <label style="font-size:12.5px;font-weight:600;color:var(--fg-2);">Mes
+        <label style="font-size:13px;font-weight:600;color:var(--fg-2);">Mes
           <input type="month" id="editMes" class="search-input" style="display:block;margin-top:4px;">
         </label>
       </div>

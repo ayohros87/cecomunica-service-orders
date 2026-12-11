@@ -51,6 +51,9 @@ html[data-cc-rail="mini"]{--cc-rail-cur:var(--cc-rail-mini-w)}
    .topbar-brand y NO debe ocultarse. */
 @media (min-width:1025px){
   .cc-work .topbar-brand{display:none}
+  /* Buscar, Menú principal y Cerrar sesión ya están en el rail: el topbar
+     queda para las acciones de la página (Layout.renderTopbar, .topbar-dup). */
+  .cc-work .topbar-dup{display:none}
 }
 
 /* ---- Rail ---- */
@@ -70,12 +73,12 @@ html[data-cc-rail="mini"]{--cc-rail-cur:var(--cc-rail-mini-w)}
 .rail__brand svg,.rail__brand img{width:34px;height:34px;border-radius:8px;flex:none;display:block}
 .rail__brand .wm{display:flex;flex-direction:column;line-height:1}
 .rail__brand .wm b{font:800 16px/1 var(--font-display,"Barlow",sans-serif);letter-spacing:.02em;color:#fff}
-.rail__brand .wm span{font-size:9px;letter-spacing:.16em;color:rgba(255,255,255,.55);text-transform:uppercase;margin-top:4px}
+.rail__brand .wm span{font-size:11px;letter-spacing:.16em;color:rgba(255,255,255,.55);text-transform:uppercase;margin-top:4px}
 .rail__nav{padding:10px 12px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;flex:1}
-.rail__group{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.4);padding:14px 12px 6px}
+.rail__group{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.4);padding:14px 12px 6px}
 .rail__link{
   display:flex;align-items:center;gap:11px;padding:8px 12px;border-radius:8px;color:rgba(255,255,255,.75);
-  font:500 13.5px/1.3 var(--font-body,"IBM Plex Sans",sans-serif);text-decoration:none;
+  font:500 14px/1.3 var(--font-body,"IBM Plex Sans",sans-serif);text-decoration:none;
   transition:background .15s,color .15s;position:relative;cursor:pointer;
 }
 .rail__link i,.rail__link svg{width:17px;height:17px}
@@ -85,10 +88,15 @@ html[data-cc-rail="mini"]{--cc-rail-cur:var(--cc-rail-mini-w)}
 .rail__link .badge{margin-left:auto;background:rgba(255,255,255,.12);color:#fff;font:600 11px/1 var(--font-mono,"IBM Plex Mono",monospace);padding:3px 7px;border-radius:999px}
 .rail__link.is-active .badge{background:var(--cc-blue-500)}
 .rail__foot{padding:12px;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:10px}
-.rail__avatar{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--cc-blue-500),var(--cc-navy-700));display:grid;place-items:center;font:700 13px var(--font-display,"Barlow",sans-serif);color:#fff;flex:none}
+.rail__avatar{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--cc-blue-500),var(--cc-navy-700));display:grid;place-items:center;font:700 14px var(--font-display,"Barlow",sans-serif);color:#fff;flex:none}
 .rail__who{display:flex;flex-direction:column;line-height:1.2;min-width:0}
-.rail__who b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.rail__who b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
 .rail__who span{font-size:11px;color:rgba(255,255,255,.55)}
+/* Cerrar sesión vive en el pie del rail (2026-12-11): el topbar ya no lo
+   repite en escritorio. En el rail contraído va debajo del avatar. */
+.rail__salir{margin-left:auto;flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:transparent;border:none;color:rgba(255,255,255,.55);cursor:pointer;transition:color .15s,background .15s}
+.rail__salir:hover,.rail__salir:focus-visible{color:#fff;background:rgba(255,255,255,.10)}
+.rail__salir i,.rail__salir svg{width:16px;height:16px}
 .rail-scrim{display:none}
 
 /* botón contraer/expandir */
@@ -110,11 +118,13 @@ html[data-cc-rail="mini"]{--cc-rail-cur:var(--cc-rail-mini-w)}
 .rail--mini .rail__txt{display:none}
 .rail--mini .rail__link{justify-content:center;padding:10px 0}
 .rail--mini .rail__link .badge{
-  position:absolute;top:2px;right:6px;margin:0;padding:2px 5px;font-size:9.5px;
+  position:absolute;top:2px;right:6px;margin:0;padding:2px 5px;font-size:11px;
 }
 .rail--mini .rail__link.is-active::before{left:-12px}
 .rail--mini .rail__foot{justify-content:center;padding:10px 6px}
 .rail--mini .rail__who{display:none}
+.rail--mini .rail__foot{flex-direction:column;gap:6px}
+.rail--mini .rail__salir{margin-left:0}
 .rail--mini .rail__collapse .rail__txt{display:none}
 .rail--mini .rail__collapse i,.rail--mini .rail__collapse svg{transform:rotate(180deg)}
 
@@ -133,7 +143,7 @@ html[data-cc-rail="mini"]{--cc-rail-cur:var(--cc-rail-mini-w)}
 .os-kpi__label{font-size:12px;color:var(--fg-3,#6B7884);font-weight:500;display:flex;align-items:center;gap:7px}
 .os-kpi__label i{width:15px;height:15px;color:var(--fg-4,#9AA7B4);flex:none}
 .os-kpi__val{font:700 28px/1.05 var(--font-display,"Barlow",sans-serif);letter-spacing:-.02em;margin-top:8px;color:var(--fg-1,#0E1418)}
-.os-kpi__sub{font:600 11.5px/1 var(--font-mono,"IBM Plex Mono",monospace);margin-top:7px;color:var(--fg-3,#6B7884)}
+.os-kpi__sub{font:600 12px/1 var(--font-mono,"IBM Plex Mono",monospace);margin-top:7px;color:var(--fg-3,#6B7884)}
 /* Reskin F4 (aprobado 2026-08-17), slice 1: paridad con la propuesta —
    la tarjeta de alerta lleva el borde COMPLETO en rojo (no solo el filete),
    como en propuesta/ordenes.html. */
@@ -149,7 +159,7 @@ html[data-cc-rail="mini"]{--cc-rail-cur:var(--cc-rail-mini-w)}
 .os-flow__step:first-child::before{display:none}
 .os-flow__dot{width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid var(--line,#DDE4EB);display:grid;place-items:center;z-index:1;color:var(--fg-4,#9AA7B4);transition:.2s}
 .os-flow__dot i{width:14px;height:14px}
-.os-flow__lbl{font-size:11.5px;font-weight:600;color:var(--fg-4,#9AA7B4);max-width:96px;line-height:1.25}
+.os-flow__lbl{font-size:12px;font-weight:600;color:var(--fg-4,#9AA7B4);max-width:96px;line-height:1.25}
 .os-flow__step.done .os-flow__dot{background:#1FA56B;border-color:#1FA56B;color:#fff}
 .os-flow__step.done::before{background:#1FA56B}
 .os-flow__step.done .os-flow__lbl{color:var(--fg-2,#2F3942)}
@@ -157,7 +167,7 @@ html[data-cc-rail="mini"]{--cc-rail-cur:var(--cc-rail-mini-w)}
 .os-flow__step.current .os-flow__lbl{color:var(--accent,#0091D7)}
 .os-flow__step.current::before{background:#1FA56B}
 @media (max-width:640px){
-  .os-flow__lbl{font-size:10.5px;max-width:70px}
+  .os-flow__lbl{font-size:11px;max-width:70px}
 }
 
 /* ---- Responsive: rail y KPIs solo en desktop ---- */
@@ -194,9 +204,9 @@ html[data-cc-rail="mini"]{--cc-rail-cur:var(--cc-rail-mini-w)}
    Ítem del rail y botón del topbar que abren el palette de Ctrl+K: el atajo
    existía sin nada en pantalla que lo dijera, y en móvil no hay teclado. */
 .rail__search{width:100%;background:none;border:0;text-align:left}
-.rail__kbd{margin-left:auto;font:600 10px/1 var(--font-mono,"IBM Plex Mono",monospace);color:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.18);border-radius:4px;padding:2px 5px}
+.rail__kbd{margin-left:auto;font:600 11px/1 var(--font-mono,"IBM Plex Mono",monospace);color:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.18);border-radius:4px;padding:2px 5px}
 .rail--mini .rail__kbd{display:none}
-.topbar-search__kbd{font:600 10.5px/1 var(--font-mono,"IBM Plex Mono",monospace);color:var(--fg-3,#64748b);border:1px solid var(--border-default,#d5dde6);border-bottom-width:2px;border-radius:4px;padding:2px 5px;margin-left:2px}
+.topbar-search__kbd{font:600 11px/1 var(--font-mono,"IBM Plex Mono",monospace);color:var(--fg-3,#64748b);border:1px solid var(--border-default,#d5dde6);border-bottom-width:2px;border-radius:4px;padding:2px 5px;margin-left:2px}
 @media (max-width:1024px),(pointer:coarse){.rail__kbd,.topbar-search__kbd{display:none}}
 @media (max-width:640px){.topbar-search__txt{display:none}}
 /* El FAB con bottom-nav se oculta con [hidden] mientras la barra se ve. */

@@ -79,7 +79,7 @@ Object.assign(window.Centro, {
       <input class="form-input" data-ssq type="search" autocomplete="off" value="${esc(st.term)}" aria-label="Buscar serial, modelo o contrato"
         placeholder="${esc(st.opts.placeholder || 'Buscar serial, modelo o contrato…')}" style="max-width:260px;"
         oninput="Centro._ssFiltrar('${esc(id)}', this.value)">
-      <span data-ssres style="font-size:12.5px; color:var(--fg-3); flex:1; min-width:180px;"></span>
+      <span data-ssres style="font-size:13px; color:var(--fg-3); flex:1; min-width:180px;"></span>
       <button type="button" class="btn btn-ghost cg-act" data-sstodo onclick="Centro._ssAbrirTodo('${esc(id)}')">Abrir todo</button>
     </div>`;
     return { barra, cuerpo, total, grupos: lista.length };

@@ -85,7 +85,7 @@ const ConflictosPoolService = {
       ? EquiposPoolService.chipEstadoHtml(d.estado)
       : `<span class="eqpool-chip">${esc(EquiposPoolService?.ESTADO_LABELS?.[d.estado] || d.estado || '')}</span>`;
     return grupo.docs.map(d => `
-      <label style="display:block; border:1px solid var(--border-default, #DDE4EB); border-radius:8px; padding:8px 10px; cursor:${elegible ? 'pointer' : 'default'}; font-size:12.5px;">
+      <label style="display:block; border:1px solid var(--border-default, #DDE4EB); border-radius:8px; padding:8px 10px; cursor:${elegible ? 'pointer' : 'default'}; font-size:13px;">
         ${elegible ? `<input type="radio" name="hyConfl" value="${esc(d.id)}" style="margin-right:6px;">` : ''}
         <strong>${esc(d.modelo_label || d.modelo_id || 'sin modelo')}</strong>
         ${chip(d)}

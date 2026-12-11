@@ -436,7 +436,7 @@ window.AlmacenExistencias = (() => {
     if (f.docs === null) {
       return `<tr class="ex-expansion"><td colspan="10">
         ${resumenSecHtml(f)}
-        <span style="color:var(--fg-3); font-size:13px;">Cargando las unidades de ${esc(f.label)}…</span>
+        <span style="color:var(--fg-3); font-size:14px;">Cargando las unidades de ${esc(f.label)}…</span>
       </td></tr>`;
     }
     const porEstado = new Map();
@@ -500,7 +500,7 @@ window.AlmacenExistencias = (() => {
     return `
       <tr class="ex-expansion"><td colspan="10">
         ${resumenSecHtml(f)}
-        ${bloques || '<span style="color:var(--fg-3); font-size:13px;">Sin unidades registradas (solo conteo físico).</span>'}
+        ${bloques || '<span style="color:var(--fg-3); font-size:14px;">Sin unidades registradas (solo conteo físico).</span>'}
         <div class="ex-expansion-pie">
           ${linkEquipos}${linkHistorico}
           <span id="exHistorico-${esc(f.modelo_id || '')}"></span>

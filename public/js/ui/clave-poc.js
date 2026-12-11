@@ -120,7 +120,7 @@
             ${v.vigente ? '<span class="badge" style="background:var(--accent-soft,#E6F4FB);color:var(--accent-press,#005781);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;">Vigente</span>' : ''}
             <span style="font-size:12px;color:var(--fg-3,#4A5560);">${esc(origen)} · ${esc(fecha(v.at))}${v.por ? ' · ' + esc(v.por) : ''}</span>
           </div>
-          ${v.motivo ? `<div style="font-size:12.5px;color:var(--fg-2,#2B3640);margin-top:2px;">Motivo: ${esc(v.motivo)}</div>` : ''}
+          ${v.motivo ? `<div style="font-size:13px;color:var(--fg-2,#2B3640);margin-top:2px;">Motivo: ${esc(v.motivo)}</div>` : ''}
           ${acciones}
         </li>`;
     };
@@ -135,15 +135,15 @@
         html = `${nombre}<p style="margin:12px 0 0;color:var(--fg-3,#4A5560);">Consultando la bóveda…</p>`;
       } else if (st.error && !e) {
         html = `${nombre}
-          <div role="alert" style="margin-top:12px;padding:10px 12px;border-radius:6px;background:#FBEAEA;border:1px solid #E9B7B7;color:#7A1F1F;font-size:13.5px;">${esc(st.error)}</div>
+          <div role="alert" style="margin-top:12px;padding:10px 12px;border-radius:6px;background:#FBEAEA;border:1px solid #E9B7B7;color:#7A1F1F;font-size:14px;">${esc(st.error)}</div>
           <button type="button" class="btn btn-secondary" data-clave-accion="reintentar" style="margin-top:12px;"><i data-lucide="refresh-cw"></i> Reintentar</button>`;
       } else if (e && !e.existe) {
         html = `${nombre}
           <div style="margin-top:12px;border:1px dashed var(--border-default,#C2CCD6);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px;">
-            <p style="margin:0;font-size:13.5px;"><strong>Este cliente todavía no tiene clave propia.</strong> Sus radios siguen entrando con la clave que ya tenían.</p>
-            ${!e.configurada ? '<p style="margin:0;font-size:13px;color:#7A1F1F;">La bóveda todavía no está configurada: falta la llave maestra en el servidor.</p>'
+            <p style="margin:0;font-size:14px;"><strong>Este cliente todavía no tiene clave propia.</strong> Sus radios siguen entrando con la clave que ya tenían.</p>
+            ${!e.configurada ? '<p style="margin:0;font-size:14px;color:#7A1F1F;">La bóveda todavía no está configurada: falta la llave maestra en el servidor.</p>'
               : perm.administrar ? '<button type="button" class="btn btn-primary" data-clave-accion="generar"><i data-lucide="key"></i> Generar clave</button>'
-              : '<p style="margin:0;font-size:13px;color:var(--fg-3,#4A5560);">Solo administración puede generarla. Pídesela antes de programar.</p>'}
+              : '<p style="margin:0;font-size:14px;color:var(--fg-3,#4A5560);">Solo administración puede generarla. Pídesela antes de programar.</p>'}
           </div>`;
       } else if (e) {
         const vigente = retenida && retenida.vigente ? retenida : null;
@@ -151,9 +151,9 @@
         const otra = retenida && !retenida.vigente ? retenida : null;
         const historial = (e.versiones || []).filter((v) => !v.vigente || perm.administrar);
         html = `${nombre}
-          <p style="margin:2px 0 0;color:var(--fg-3,#4A5560);font-size:13px;">Con esta clave entran a WalkieFleet los radios de este cliente. Cópiala y pégala: no hace falta teclearla.</p>
-          ${st.error ? `<div role="alert" style="margin-top:12px;padding:10px 12px;border-radius:6px;background:#FBEAEA;border:1px solid #E9B7B7;color:#7A1F1F;font-size:13.5px;">${esc(st.error)}</div>` : ''}
-          ${st.aviso ? `<div role="status" style="margin-top:12px;padding:10px 12px;border-radius:6px;background:#FDF6E3;border:1px solid #E9CD8B;color:#5C4306;font-size:13.5px;">${esc(st.aviso)}</div>` : ''}
+          <p style="margin:2px 0 0;color:var(--fg-3,#4A5560);font-size:14px;">Con esta clave entran a WalkieFleet los radios de este cliente. Cópiala y pégala: no hace falta teclearla.</p>
+          ${st.error ? `<div role="alert" style="margin-top:12px;padding:10px 12px;border-radius:6px;background:#FBEAEA;border:1px solid #E9B7B7;color:#7A1F1F;font-size:14px;">${esc(st.error)}</div>` : ''}
+          ${st.aviso ? `<div role="status" style="margin-top:12px;padding:10px 12px;border-radius:6px;background:#FDF6E3;border:1px solid #E9CD8B;color:#5C4306;font-size:14px;">${esc(st.aviso)}</div>` : ''}
           <div style="margin-top:14px;background:var(--surface-sunken,#EEF2F6);border:1px solid var(--border-subtle,#DDE4EB);border-radius:6px;padding:14px;">
             <div data-clave-texto aria-live="polite" style="font-family:var(--font-mono,monospace);font-weight:600;font-size:20px;letter-spacing:.04em;word-break:break-all;user-select:all;">••••••••••••••••</div>
             ${aLaVista ? `<div data-clave-cuenta style="margin-top:8px;font-size:12px;color:var(--fg-3,#4A5560);">Se oculta sola en ${segundos} s</div>` : ''}
@@ -163,15 +163,15 @@
             <button type="button" class="btn btn-secondary" data-clave-accion="${aLaVista ? 'ocultar' : 'ver'}" ${st.ocupado || !e.configurada ? 'disabled' : ''}><i data-lucide="${aLaVista ? 'eye-off' : 'eye'}"></i> ${aLaVista ? 'Ocultar' : 'Ver'}</button>
           </div>
           ${st.copia ? (st.copia.ok
-            ? `<div role="status" style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;font-weight:600;color:#1B6B3A;"><i data-lucide="check" style="width:16px;height:16px;"></i> ${esc(st.copia.texto)}</div>`
-            : `<div role="alert" style="margin-top:8px;padding:8px 10px;border-radius:6px;background:#FDF6E3;border:1px solid #E9CD8B;color:#5C4306;font-size:13px;">${esc(st.copia.texto)}</div>`) : ''}
-          ${!e.configurada ? '<p style="margin:8px 0 0;font-size:13px;color:#7A1F1F;">La bóveda no está configurada: falta la llave maestra en el servidor.</p>' : ''}
-          <dl style="margin:14px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;">
+            ? `<div role="status" style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:14px;font-weight:600;color:#1B6B3A;"><i data-lucide="check" style="width:16px;height:16px;"></i> ${esc(st.copia.texto)}</div>`
+            : `<div role="alert" style="margin-top:8px;padding:8px 10px;border-radius:6px;background:#FDF6E3;border:1px solid #E9CD8B;color:#5C4306;font-size:14px;">${esc(st.copia.texto)}</div>`) : ''}
+          ${!e.configurada ? '<p style="margin:8px 0 0;font-size:14px;color:#7A1F1F;">La bóveda no está configurada: falta la llave maestra en el servidor.</p>' : ''}
+          <dl style="margin:14px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px;">
             <dt style="color:var(--fg-3,#4A5560);">Versión</dt><dd style="margin:0;font-weight:600;">${e.version}</dd>
             <dt style="color:var(--fg-3,#4A5560);">${e.version > 1 ? 'Último cambio' : 'Creada'}</dt><dd style="margin:0;font-weight:600;">${esc(fecha(e.actualizada_at))}${e.actualizada_por ? ' · ' + esc(e.actualizada_por) : ''}</dd>
           </dl>
           <p style="margin:10px 0 0;font-size:12px;color:var(--fg-3,#4A5560);">Cada consulta queda registrada con tu nombre${ordenId ? ' y esta orden' : ''}. Máximo ${e.limite_por_hora || 30} por hora.${vigente ? ' Durante 5 minutos puedes volver a copiarla sin otra consulta.' : ''}</p>
-          ${otra ? `<div role="status" style="margin-top:12px;padding:10px 12px;border-radius:6px;background:var(--surface-sunken,#EEF2F6);font-size:13px;">Tienes copiada la clave de la <strong>versión ${otra.version}</strong>, no la vigente.</div>` : ''}
+          ${otra ? `<div role="status" style="margin-top:12px;padding:10px 12px;border-radius:6px;background:var(--surface-sunken,#EEF2F6);font-size:14px;">Tienes copiada la clave de la <strong>versión ${otra.version}</strong>, no la vigente.</div>` : ''}
           ${perm.administrar ? `<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border-subtle,#EEF2F6);">
             <button type="button" class="btn btn-secondary" data-clave-accion="rotar" style="width:100%;" ${st.ocupado || !e.configurada ? 'disabled' : ''}><i data-lucide="refresh-cw"></i> Rotar clave</button>
           </div>` : ''}

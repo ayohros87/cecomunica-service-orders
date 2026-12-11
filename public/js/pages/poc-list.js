@@ -351,7 +351,7 @@ window.PocList = {
       const chip = document.createElement('span');
       chip.style.cssText = 'display:inline-block;margin-top:3px;padding:1px 7px;border-radius:999px;'
         + 'border:1px solid var(--line);background:var(--gray-100,#f1f3f5);color:var(--fg-3);'
-        + 'font-size:10.5px;font-weight:600;';
+        + 'font-size:11px;font-weight:600;';
       const de = c.ref?.label || c.ref?.id || '';
       chip.textContent = `Cerrada${c.at ? ' ' + FMT.date(c.at) : ''}${de ? ' · ' + de : ''}`;
       chip.title = c.motivo ? `${c.motivo}. El equipo ya no está con el cliente.`
@@ -469,7 +469,7 @@ window.PocList = {
       // "Eliminar" producía una ficha "Cerrada" reabrible: se llama por lo que
       // hace (auditoría UX 2026-09-28, T1 y 4.7 #6).
       const delBtn = document.createElement('button');
-      delBtn.className = 'btn btn-danger btn-icon btn-sm';
+      delBtn.className = 'btn btn-ghost btn-icon btn-sm btn-fila-peligro';
       delBtn.title = 'Cerrar ficha (el equipo ya no está con el cliente)';
       delBtn.setAttribute('aria-label', 'Cerrar ficha');
       delBtn.innerHTML = '<i data-lucide="archive"></i>';
@@ -712,7 +712,7 @@ window.PocList = {
         <div style="display:inline-flex;flex-direction:column;align-items:center;gap:8px;">
           <i data-lucide="wifi-off" style="width:32px;height:32px;"></i>
           <strong style="color:var(--text,#0f172a);">${titulo}</strong>
-          <span style="font-size:13px;">${sub}</span>
+          <span style="font-size:14px;">${sub}</span>
           <button class="btn btn-secondary" id="btnReintentarPoc" style="margin-top:8px;">
             <i data-lucide="refresh-cw"></i> Reintentar
           </button>
@@ -1235,7 +1235,7 @@ window.PocList = {
         acciones.appendChild(btnEditar);
 
         const btnElim = document.createElement('button');
-        btnElim.className = 'btn btn-danger btn-icon btn-sm';
+        btnElim.className = 'btn btn-ghost btn-icon btn-sm btn-fila-peligro';
         btnElim.title = 'Cerrar ficha (el equipo ya no está con el cliente)';
         btnElim.setAttribute('aria-label', 'Cerrar ficha');
         btnElim.innerHTML = '<i data-lucide="archive"></i>';
@@ -1467,7 +1467,7 @@ window.PocList = {
   _pintarSeparadorRevisar(tbody, n) {
     const tr = document.createElement('tr');
     tr.className = 'poc-dup-revisar';
-    tr.innerHTML = `<td colspan="12" style="padding:12px 10px;background:#fef3c7;color:#92400e;font-size:13px;">
+    tr.innerHTML = `<td colspan="12" style="padding:12px 10px;background:#fef3c7;color:#92400e;font-size:14px;">
       <strong>Para revisar · ${n} serial${n === 1 ? '' : 'es'}</strong> — la ficha más reciente está inactiva, así que no se sabe cuál es la buena.
       No se cierran en lote: revisa cada ficha y cierra a mano la que sobre.</td>`;
     tbody.appendChild(tr);
@@ -1500,7 +1500,7 @@ window.PocList = {
       const celda = row.cells[PocState.COL.cliente];
       if (celda) {
         const chip = document.createElement('span');
-        chip.style.cssText = 'display:inline-block;margin-top:3px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:600;border:1px solid var(--line);';
+        chip.style.cssText = 'display:inline-block;margin-top:3px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--line);';
         if (g.revisar) { chip.style.color = 'var(--fg-2)'; chip.style.background = 'var(--gray-100,#f1f3f5)'; chip.textContent = `${i === 0 ? 'Más reciente' : 'Creada'} · ${FMT.date(d.created_at)} · ${d.activo === false ? 'inactiva' : 'activa'}`; }
         else if (i === 0) { chip.style.color = '#166534'; chip.style.background = '#dcfce7'; chip.textContent = `Más reciente · se queda · ${FMT.date(d.created_at)}`; }
         else         { chip.style.color = 'var(--fg-3)'; chip.style.background = 'var(--gray-100,#f1f3f5)'; chip.textContent = `Sobrante · ${FMT.date(d.created_at)}`; }

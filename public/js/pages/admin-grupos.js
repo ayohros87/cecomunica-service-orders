@@ -103,7 +103,7 @@
     } catch (e) {
       console.error('Error cargando clientes:', e);
       $('gpClienteList').innerHTML =
-        `<div style="padding:14px; color:var(--fg-3); font-size:13px;">Error al cargar clientes.</div>`;
+        `<div style="padding:14px; color:var(--fg-3); font-size:14px;">Error al cargar clientes.</div>`;
     }
   }
 
@@ -208,7 +208,7 @@
       scanRow = `
         <div style="padding:6px 12px;border-bottom:1px solid var(--border-subtle);font-size:11px;color:var(--fg-3);display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface-sunken);">
           <span>${pill} ${State.scan.clientesAfectados} clientes · ${State.scan.totalBuckets} grupos repetidos</span>
-          <button id="gpClearScan" class="btn btn-ghost btn-xs" style="font-size:10px;padding:2px 8px;">Limpiar</button>
+          <button id="gpClearScan" class="btn btn-ghost btn-xs" style="font-size:11px;padding:2px 8px;">Limpiar</button>
         </div>`;
     }
 
@@ -227,7 +227,7 @@
       if (!needle && State.scan) emptyMsg = `Ningún cliente con grupos ${State.scan.mode === 'fuzzy' ? 'parecidos' : 'repetidos exactos'}.`;
       else if (!needle) emptyMsg = 'Ningún cliente tiene grupos asignados.';
       cont.innerHTML = headerHtml +
-        `<div style="padding:14px; color:var(--fg-3); font-size:13px;">${emptyMsg}</div>`;
+        `<div style="padding:14px; color:var(--fg-3); font-size:14px;">${emptyMsg}</div>`;
       wireToggle();
       return;
     }
@@ -273,7 +273,7 @@
     const tc = $('gpTotalGrupos');
     if (tc) tc.textContent = '…';   // no mostrar el total del cliente anterior
     $('gpGrupoList').innerHTML =
-      `<div style="padding:24px; text-align:center; color:var(--fg-3); font-size:13px;">Cargando grupos…</div>`;
+      `<div style="padding:24px; text-align:center; color:var(--fg-3); font-size:14px;">Cargando grupos…</div>`;
     await cargarGruposCliente();
   }
 
@@ -503,7 +503,7 @@
     const cont = $('gpGrupoList');
     if (!State.grupos.length) {
       cont.innerHTML =
-        `<div style="padding:24px; text-align:center; color:var(--fg-3); font-size:13px;">
+        `<div style="padding:24px; text-align:center; color:var(--fg-3); font-size:14px;">
           Este cliente no tiene grupos. Usa el panel <strong>“Agregar grupos”</strong> de arriba
           (escribe uno, pega varios o toca un grupo común) para crear el primero.
         </div>`;

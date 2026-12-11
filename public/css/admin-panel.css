@@ -103,7 +103,7 @@
   border-radius: var(--radius-md);
   border: 1px solid var(--border-default);
   background: var(--surface-card);
-  font-size: 13px; line-height: 1.5;
+  font-size: 14px; line-height: 1.5;
   margin-bottom: var(--sp-2);
 }
 .alert-banner .lucide { flex: 0 0 auto; margin-top: 2px; width: 16px; height: 16px; }
@@ -220,7 +220,7 @@ a.stat-card:hover { border-color: var(--accent); }
 /* Scroll horizontal para tablas anchas en móvil/tablet (auditoría UX
    2026-09-28): sin esto la tabla empujaba la página hacia los lados. */
 .admin-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.admin-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .admin-table th, .admin-table td {
   padding: 6px 10px; text-align: left;
   border-bottom: 1px solid var(--border-subtle);
@@ -290,7 +290,7 @@ a.recent-card:hover { border-color: var(--accent); box-shadow: var(--shadow-sm);
 .att-group-head {
   display: flex; align-items: center; gap: 6px;
   padding: 6px 0;
-  font-size: 13px; font-weight: 700;
+  font-size: 14px; font-weight: 700;
   margin-bottom: 4px;
 }
 .att-group-head .lucide { width: 16px; height: 16px; }
@@ -315,7 +315,7 @@ a.recent-card:hover { border-color: var(--accent); box-shadow: var(--shadow-sm);
   display: flex; align-items: center; gap: var(--sp-2);
   padding: 8px 12px;
   border-bottom: 1px solid var(--border-subtle);
-  font-size: 13px;
+  font-size: 14px;
 }
 .att-row:last-child { border-bottom: none; }
 .att-main { flex: 1; min-width: 0; }
@@ -377,7 +377,7 @@ a.recent-card:hover { border-color: var(--accent); box-shadow: var(--shadow-sm);
   padding: 6px 10px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  font-size: 13px;
+  font-size: 14px;
   background: var(--surface-card);
   color: var(--fg-1);
 }
@@ -399,7 +399,7 @@ a.recent-card:hover { border-color: var(--accent); box-shadow: var(--shadow-sm);
 .audit-body { flex: 1; min-width: 0; }
 .audit-head {
   display: flex; flex-wrap: wrap; gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
   align-items: baseline;
 }
 .audit-action { font-weight: 700; color: var(--fg-1); }
@@ -506,7 +506,7 @@ a.recent-card:hover { border-color: var(--accent); box-shadow: var(--shadow-sm);
   display: flex; align-items: center; gap: 8px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--border-subtle);
-  cursor: pointer; font-size: 13px;
+  cursor: pointer; font-size: 14px;
 }
 .up-item:last-child { border-bottom: none; }
 .up-item:hover { background: var(--surface-sunken); }
@@ -526,7 +526,7 @@ a.recent-card:hover { border-color: var(--accent); box-shadow: var(--shadow-sm);
 .cfg-savebar.is-visible { display: flex; }
 .cfg-savebar .msg {
   flex: 1; display: flex; align-items: center; gap: 8px;
-  font-size: 13px; font-weight: 600; color: #b45309;
+  font-size: 14px; font-weight: 600; color: #b45309;
 }
 .cfg-savebar .msg .lucide { width: 16px; height: 16px; }
 

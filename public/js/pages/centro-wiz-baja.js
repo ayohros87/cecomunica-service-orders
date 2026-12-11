@@ -108,7 +108,7 @@ Object.assign(window.Centro, {
           ? `Terminación total — <span class="cg-mono">${this.esc(contratoTerm?.contrato_id || termDe)}</span>`
           : `Baja de equipos — ${this.esc(this.cliente.nombre)}`,
       cuerpo: `
-      <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:70ch;">
+      <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:70ch;">
         ${termCuenta
           ? `Cancela <b>los ${this._wbTermIds.length} contrato(s) vigente(s)</b> de la cuenta y recupera toda la flota en campo
              (incluidos los radios sin contrato formal). Una sola carta del cliente y una sola aprobación con el desglose;
@@ -155,7 +155,7 @@ Object.assign(window.Centro, {
             </select>
             <input class="form-input" type="number" id="wbDepMonto" min="0" step="0.01" placeholder="0.00" style="width:100px;" disabled></div></div>
       </div>
-      <p style="font-size:11.5px; color:var(--fg-4); margin:6px 0 0;">El término de facturación es referencial:
+      <p style="font-size:12px; color:var(--fg-4); margin:6px 0 0;">El término de facturación es referencial:
         la facturación aún no corre en la plataforma — queda registrado para cuando corra y no bloquea el cierre.</p>
       <div id="wbPen" style="margin-top:12px;"></div>`,
       footer: `
@@ -206,13 +206,13 @@ Object.assign(window.Centro, {
     document.getElementById('wbPen').innerHTML = items.length ? `
       ${todasPropias ? '<div class="cg-senal info" style="margin-bottom:8px;">Equipos <b>propios del cliente</b>: la baja corta el servicio y la facturación — no se crea orden de recuperación.</div>' : ''}
       ${sinContrato ? `<div class="cg-senal warn" style="margin-bottom:8px;">${sinContrato} radio(s) <b>sin contrato formal</b>: se recuperan igual, pero no hay tarifa para estimar su liquidación — el monto exacto lo pone finanzas.</div>` : ''}
-      <p style="font-size:13px; margin:0 0 4px;"><b>Liquidación estimada — 3 meses en cualquier caso, cobro inmediato</b>
+      <p style="font-size:14px; margin:0 0 4px;"><b>Liquidación estimada — 3 meses en cualquier caso, cobro inmediato</b>
         <span style="color:var(--fg-4);">(vencido: 60 días de preaviso con servicio activo + 30 de penalidad)</span></p>
-      ${pen.por_contrato.map(p => `<div style="display:flex; gap:10px; font-size:13px; padding:2px 0;">
+      ${pen.por_contrato.map(p => `<div style="display:flex; gap:10px; font-size:14px; padding:2px 0;">
         <span class="cg-mono">${this.esc(p.contrato_id)}</span>
         <span style="color:var(--fg-3);">${this.esc(p.detalle)}</span>
         <b style="margin-left:auto;" class="num">$${p.monto.toFixed(2)}</b></div>`).join('')}
-      <div style="display:flex; font-size:13.5px; border-top:1px solid var(--border-subtle); padding-top:4px;">
+      <div style="display:flex; font-size:14px; border-top:1px solid var(--border-subtle); padding-top:4px;">
         <b>Total estimado</b><b style="margin-left:auto;" class="num">$${pen.total.toFixed(2)}</b></div>` : '';
   },
 

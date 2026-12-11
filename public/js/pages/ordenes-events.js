@@ -1047,7 +1047,7 @@ function mostrarEntregaRecepcion(ordenId) {
   const equiposHtml = eqs.length
     ? `<div style="margin-top:14px;">
          <div class="muted" style="margin-bottom:4px;">Equipos (${eqs.length})</div>
-         <table width="100%" style="border-collapse:collapse;font-size:13px;">
+         <table width="100%" style="border-collapse:collapse;font-size:14px;">
            <tr style="text-align:left;">
              <td style="padding:5px 8px;border-bottom:2px solid var(--line,#e5e7eb);font-weight:600;">Serial</td>
              <td style="padding:5px 8px;border-bottom:2px solid var(--line,#e5e7eb);font-weight:600;">Modelo</td>

@@ -367,12 +367,12 @@ window.AsistenteVenta = {
       title: 'Registrar venta de equipos', icon: 'banknote', size: 'md',
       closable: () => !this._busy,
       html: `
-          <p style="font-size:13px; color:var(--fg-2); margin:0 0 var(--sp-3);">
+          <p style="font-size:14px; color:var(--fg-2); margin:0 0 var(--sp-3);">
             Para equipos <strong>vendidos sin contrato de servicio</strong>: la factura ya se emitió en
             QuickBooks; aquí solo se descuentan de bodega. Solo se venden unidades
             <span class="eqpool-chip eqpool-chip-en_bodega">En bodega</span> — lo demás se avisa antes de confirmar.
           </p>
-          <p id="asvPedido" style="display:none; font-size:13px; background:var(--accent-50, #EFF6FF); border-radius:6px; padding:8px 10px; margin:0 0 var(--sp-3);"></p>
+          <p id="asvPedido" style="display:none; font-size:14px; background:var(--accent-50, #EFF6FF); border-radius:6px; padding:8px 10px; margin:0 0 var(--sp-3);"></p>
           <div class="form-field">
             <label class="form-label" for="asvSeriales">Seriales <span class="optional">(uno por línea — acepta lector de código de barras)</span></label>
             <textarea class="form-input" id="asvSeriales" rows="5" placeholder="B12345678&#10;B12345679&#10;…" style="font-family:var(--font-mono);"></textarea>

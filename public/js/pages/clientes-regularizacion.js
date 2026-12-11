@@ -181,7 +181,7 @@ window.ClientesRegularizacion = (() => {
     return `<div class="rg-det">
       <div>
         <ul>${des.map(x => `<li><b>${x.n}</b> ${esc(x.label)}${ids(x)}</li>`).join('')}</ul>
-        <p style="margin:8px 0 0; font-size:12.5px; color:var(--fg-3);">
+        <p style="margin:8px 0 0; font-size:13px; color:var(--fg-3);">
           ${r.gestiones_puntuales ? `${r.gestiones_puntuales} gestión${r.gestiones_puntuales === 1 ? '' : 'es'} puntual${r.gestiones_puntuales === 1 ? '' : 'es'} sobre esta deuda. ` : 'Sin gestiones puntuales todavía. '}
           Calculado ${r.calculado_at ? esc(FMT.datetime ? FMT.datetime(toDate(r.calculado_at)) : toDate(r.calculado_at).toLocaleString('es-PA')) : '—'}.
         </p>
@@ -193,7 +193,7 @@ window.ClientesRegularizacion = (() => {
           <option value="">— sin vendedor —</option>
           ${vendedores.map(v => `<option value="${esc(v.uid)}" ${v.uid === c.vendedor_asignado ? 'selected' : ''}>${esc(v.nombre)}</option>`).join('')}
         </select>
-        <label class="cg-toggle" style="font-size:12.5px;">
+        <label class="cg-toggle" style="font-size:13px;">
           <input type="checkbox" data-asistida="${esc(c.id)}" ${c.regularizacion_asistida ? 'checked' : ''}> Regularización asistida por administración
         </label>
       </div>

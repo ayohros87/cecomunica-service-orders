@@ -4,11 +4,11 @@
    (.cm-, caja.css). Aquí solo lo propio: el editor de renglones, los
    totales, la recepción y la página de bodega. */
 
-.oc-pago { font-size: 12.5px; color: var(--fg-2, #374151); }
+.oc-pago { font-size: 13px; color: var(--fg-2, #374151); }
 .oc-h { margin: 6px 0 -4px; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--fg-3, #6b7280); }
-.oc-tabla .oc-parte { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12.5px; white-space: nowrap; }
+.oc-tabla .oc-parte { font-family: var(--font-mono, ui-monospace, monospace); font-size: 13px; white-space: nowrap; }
 .oc-desc-m { display: none; }
-.oc-tots { display: grid; gap: 3px; width: min(100%, 300px); margin: 8px 0 0 auto; padding: 0 10px; font-size: 13.5px; color: var(--fg-2, #374151); }
+.oc-tots { display: grid; gap: 3px; width: min(100%, 300px); margin: 8px 0 0 auto; padding: 0 10px; font-size: 14px; color: var(--fg-2, #374151); }
 .oc-tots > div { display: flex; justify-content: space-between; gap: 16px; }
 .oc-tots b { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .oc-tots .oc-gran { margin-top: 3px; padding-top: 6px; border-top: 1px solid var(--border-default, #d1d5db); color: var(--fg-1, #111827); font-weight: 700; }
@@ -25,18 +25,18 @@
 .oc-x { appearance: none; border: 0; background: transparent; font-size: 20px; line-height: 1; cursor: pointer; color: var(--fg-3, #6b7280); }
 .oc-check { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 14px; }
 .oc-check input { width: 18px; height: 18px; margin-top: 2px; flex: none; }
-.oc-check small { display: block; font-size: 12.5px; color: var(--fg-3, #6b7280); }
+.oc-check small { display: block; font-size: 13px; color: var(--fg-3, #6b7280); }
 .oc-seg3 { grid-template-columns: repeat(3, 1fr); }
 
 /* ── El formulario de la orden ─────────────────────────────────────────── */
-.oc-form .form-input { min-height: 38px; font-size: 14.5px; }
+.oc-form .form-input { min-height: 38px; font-size: 15px; }
 .oc-cab { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) 130px; gap: 12px; align-items: end; }
 .oc-cond { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
 .oc-cond .oc-check { padding-bottom: 8px; }
 .oc-lin { display: grid; grid-template-columns: 150px minmax(0, 1.1fr) minmax(0, 2fr) 78px 104px 110px 28px; gap: 6px; align-items: center; margin-bottom: 6px; }
 .oc-lin-h { margin-bottom: 2px; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--fg-3, #6b7280); }
 .oc-lin-h .num, .oc-lin-t { text-align: right; }
-.oc-lin-t { font-variant-numeric: tabular-nums; font-size: 13.5px; white-space: nowrap; }
+.oc-lin-t { font-variant-numeric: tabular-nums; font-size: 14px; white-space: nowrap; }
 .oc-num { text-align: right; }
 .oc-cargo { display: grid; grid-template-columns: minmax(0, 1fr) 120px 28px; gap: 6px; margin-bottom: 6px; }
 .oc-pie { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: start; }
@@ -61,11 +61,11 @@
 .oc-pago-f { display: grid; grid-template-columns: minmax(0, 1fr) 130px 140px; gap: 8px; align-items: center; padding: 8px 10px;
   border: 1px solid var(--border-subtle, #e5e7eb); border-radius: var(--radius-md, 6px); }
 .oc-pago-f.is-on { border-color: var(--accent, #0091D7); background: #F5FBFF; }
-.oc-pago-q { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; min-width: 0; font-size: 13.5px; }
+.oc-pago-q { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; min-width: 0; font-size: 14px; }
 .oc-pago-q input { width: 18px; height: 18px; margin-top: 2px; flex: none; }
 .oc-pago-q small { display: block; font-size: 12px; color: var(--fg-3, #6b7280); }
 .oc-pago-f [data-pago-monto] { text-align: right; }
-.oc-pago-suma { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--fg-2, #374151); }
+.oc-pago-suma { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--fg-2, #374151); }
 @media (max-width: 560px) { .oc-pago-f { grid-template-columns: 1fr 1fr; } .oc-pago-q { grid-column: 1 / -1; } }
 
 /* ── Proveedores ───────────────────────────────────────────────────────── */
@@ -73,17 +73,17 @@
 .oc-prov { appearance: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left;
   padding: 10px 12px; background: #fff; border: 1px solid var(--border-subtle, #e5e7eb); border-radius: var(--radius-md, 6px); cursor: pointer; font: inherit; color: inherit; }
 .oc-prov:hover { border-color: var(--accent, #0091D7); }
-.oc-prov small { display: block; font-size: 12.5px; color: var(--fg-3, #6b7280); }
+.oc-prov small { display: block; font-size: 13px; color: var(--fg-3, #6b7280); }
 .oc-prov svg { width: 15px; height: 15px; color: var(--fg-3, #6b7280); flex: none; }
 .oc-prov.is-off { opacity: .6; }
 
 /* ── Lo que llega (ventana de recepción y su historia en la orden) ─────── */
 .oc-rec { display: flex; flex-direction: column; gap: 6px; }
 .oc-rec-f { display: grid; grid-template-columns: minmax(0, 1fr) auto 96px; gap: 10px; align-items: center; }
-.oc-rec-q { min-width: 0; font-size: 13.5px; line-height: 1.3; }
+.oc-rec-q { min-width: 0; font-size: 14px; line-height: 1.3; }
 .oc-rec-q b { font-family: var(--font-mono, ui-monospace, monospace); }
 .oc-rec-q small { display: block; font-size: 12px; color: var(--fg-3, #6b7280); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.oc-rec-n { font-size: 12.5px; color: var(--fg-2, #374151); white-space: nowrap; }
+.oc-rec-n { font-size: 13px; color: var(--fg-2, #374151); white-space: nowrap; }
 .oc-rec-f.is-completo { opacity: .55; }
 .oc-rec-f .form-input { text-align: right; }
 .oc-dif { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 70px minmax(0, 2fr) 28px; gap: 6px; margin-bottom: 6px; }
@@ -94,19 +94,19 @@
 }
 .oc-recs { display: flex; flex-direction: column; gap: 6px; }
 .oc-rec-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 10px;
-  border: 1px solid var(--border-subtle, #e5e7eb); border-radius: var(--radius-md, 6px); font-size: 13.5px; }
-.oc-rec-card small { display: block; font-size: 12.5px; color: var(--fg-3, #6b7280); }
+  border: 1px solid var(--border-subtle, #e5e7eb); border-radius: var(--radius-md, 6px); font-size: 14px; }
+.oc-rec-card small { display: block; font-size: 13px; color: var(--fg-3, #6b7280); }
 .oc-rec-b { display: flex; gap: 6px; flex-wrap: wrap; }
 .oc-rec-card .cm-recibos { width: 100%; }
 .oc-rec-card .cm-recibos:empty { display: none; }
 
 /* ── Bodega: Almacén · Compras (compras/recibir.html) ──────────────────── */
 .ocb-wrap { max-width: 980px; }
-.ocb-intro { margin: 0 0 12px; font-size: 13.5px; color: var(--fg-2, #374151); }
+.ocb-intro { margin: 0 0 12px; font-size: 14px; color: var(--fg-2, #374151); }
 .ocb-card { background: #fff; border: 1px solid var(--border-subtle, #e5e7eb); border-radius: var(--radius-lg, 10px); padding: 14px 16px; margin-bottom: 10px; }
 .ocb-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ocb-top h3 { margin: 0; font-size: 16px; }
-.ocb-top small { display: block; font-size: 12.5px; color: var(--fg-3, #6b7280); font-weight: 400; }
+.ocb-top small { display: block; font-size: 13px; color: var(--fg-3, #6b7280); font-weight: 400; }
 .ocb-b { display: flex; gap: 8px; flex-wrap: wrap; }
 .ocb-card table { margin-top: 10px; }
 .ocb-t { margin: 22px 0 8px; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--fg-3, #6b7280); }

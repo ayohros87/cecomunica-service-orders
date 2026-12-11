@@ -12,7 +12,7 @@
 /* Resumen / counts inside the table footer */
 #resumenContratos {
   display: flex; gap: var(--sp-3); align-items: center;
-  font-size: 13px; color: var(--fg-3); flex-wrap: wrap;
+  font-size: 14px; color: var(--fg-3); flex-wrap: wrap;
 }
 #resumenContratos strong { color: var(--fg-1); font-weight: 700; }
 #resumenContratos .badge {
@@ -62,7 +62,7 @@ table.app-table tbody tr[id^="exp-"] > td { padding: 0; }
    misma receta que órdenes (.orden-id) y cotizaciones (.cc-cell-num). */
 .contrato-id {
   font-family: var(--font-mono, "IBM Plex Mono", monospace);
-  font-weight: 600; font-size: 13.5px;
+  font-weight: 600; font-size: 14px;
   color: var(--accent, #0091D7); white-space: nowrap;
 }
 

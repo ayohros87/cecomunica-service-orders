@@ -107,7 +107,7 @@ window.EquipoFicha = {
         </button>`).join('');
       this._render(`
         <div style="padding:6px 2px;">
-          <p style="margin:0 0 10px; font-size:13px; color:var(--fg-3);">
+          <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);">
             El serial <span style="font-family:var(--mono, monospace); color:var(--text);">${this._esc(serialRaw)}</span>
             tiene <b>${docs.length} fichas</b> (modelos distintos registrados por fuentes distintas). Elige cuál ver:
           </p>
@@ -192,8 +192,8 @@ window.EquipoFicha = {
       eq.baja_motivo ? ['Motivo de baja', esc(eq.baja_motivo)] : null,
     ].filter(Boolean).map(([k, v]) => `
       <div>
-        <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3); margin-bottom:2px;">${k}</div>
-        <div style="font-size:13.5px;">${v}</div>
+        <div style="font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3); margin-bottom:2px;">${k}</div>
+        <div style="font-size:14px;">${v}</div>
       </div>`).join('');
 
     const historia = movs.length ? movs.map(m => {
@@ -204,13 +204,13 @@ window.EquipoFicha = {
         ? ` · <a href="/ordenes/index.html?ids=${encodeURIComponent(m.ref.id)}">${esc(m.ref.label || m.ref.id)}</a>`
         : (m.ref && m.ref.label ? ` · ${esc(m.ref.label)}` : '');
       return `
-        <li style="position:relative; padding:0 0 12px 18px; font-size:12.5px; line-height:1.5;">
+        <li style="position:relative; padding:0 0 12px 18px; font-size:13px; line-height:1.5;">
           <span style="position:absolute; left:0; top:5px; width:7px; height:7px; border-radius:50%; background:var(--fg-3);"></span>
           <span style="font-family:var(--mono, monospace); font-size:11px; color:var(--fg-3); display:block;">${this._fecha(m.at)}</span>
           <b>${esc(tipoLabel)}</b> ${deA}${refHtml}
           ${m.notas ? `<div style="color:var(--fg-3);">${esc(m.notas)}</div>` : ''}
         </li>`;
-    }).join('') : '<li style="font-size:12.5px; color:var(--fg-3); list-style:none;">Sin movimientos registrados.</li>';
+    }).join('') : '<li style="font-size:13px; color:var(--fg-3); list-style:none;">Sin movimientos registrados.</li>';
 
     const puedeInventario = this._ROLES_INVENTARIO.includes(window.userRole);
     // La lista avanzada (Almacén · Avanzado): editar proveedor/notas, lotes,
@@ -228,10 +228,10 @@ window.EquipoFicha = {
         <span style="font-family:var(--mono, monospace); font-size:17px; font-weight:600;">${esc(eq.serial || eq.serial_norm)}</span>
         ${chips}
       </div>
-      <div style="font-size:12.5px; color:var(--fg-3); margin:2px 0 12px;">${esc(eq.modelo_label || eq.modelo_id || 'Modelo sin registrar')}</div>
+      <div style="font-size:13px; color:var(--fg-3); margin:2px 0 12px;">${esc(eq.modelo_label || eq.modelo_id || 'Modelo sin registrar')}</div>
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px 16px; margin-bottom:14px;">${meta}</div>
       ${condicionHtml}
-      <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3); margin-bottom:8px;">Historia</div>
+      <div style="font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3); margin-bottom:8px;">Historia</div>
       <ul style="list-style:none; margin:0; padding:0; max-height:290px; overflow-y:auto;">${historia}</ul>`,
       footerAcciones + footerInv);
   },
@@ -400,34 +400,34 @@ window.EquipoFicha = {
     const clientePrevio = eq.asignacion?.cliente_nombre || eq.propietario?.cliente_nombre || '';
     const clientePrevioId = eq.asignacion?.cliente_id || eq.propietario?.cliente_id || '';
     const html = `
-      <p style="margin:0 0 10px;font-size:13.5px;line-height:1.45;">
+      <p style="margin:0 0 10px;font-size:14px;line-height:1.45;">
         <b style="font-family:var(--mono,monospace);">${esc(serial)}</b> · ${esc(eq.modelo_label || 'modelo ?')}
         · ahora: <b>${esc(S.ESTADO_LABELS[estadoActual] || estadoActual || '—')}</b>${eq.asignacion?.contrato_id ? ` (${esc(eq.asignacion.contrato_id)})` : ''}
       </p>
-      <p style="margin:0 0 10px;font-size:12.5px;color:var(--fg-3);line-height:1.45;">
+      <p style="margin:0 0 10px;font-size:13px;color:var(--fg-3);line-height:1.45;">
         Dónde está el radio <b>de verdad</b>. No es una deducción del sistema: lo que marques aquí manda sobre lo que decían la orden o el contrato, y queda en el kardex con tu nombre.
       </p>
       <div id="efuDestinos" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
         ${opciones.map(k => `
-          <label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border-subtle,#e5e7eb);border-radius:8px;cursor:pointer;font-size:13.5px;">
+          <label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border-subtle,#e5e7eb);border-radius:8px;cursor:pointer;font-size:14px;">
             <input type="radio" name="efuDestino" value="${esc(k)}" style="margin-top:3px;">
             <span>${esc(D[k])}</span>
           </label>`).join('')}
       </div>
       <div id="efuCliente" style="display:none;margin-bottom:10px;">
-        <label style="font-size:12.5px;color:var(--fg-3);display:block;margin-bottom:4px;">¿Qué cliente lo tiene?</label>
+        <label style="font-size:13px;color:var(--fg-3);display:block;margin-bottom:4px;">¿Qué cliente lo tiene?</label>
         <input type="text" class="form-input" id="efuClienteInput" placeholder="Nombre del cliente (tiene que existir en Clientes)" value="${esc(clientePrevio)}" style="width:100%;height:36px;" autocomplete="off">
         <div id="efuClienteNota" style="font-size:12px;color:var(--fg-3);margin-top:4px;">
           ${eq.asignacion?.contrato_id ? `Si es el mismo cliente, el radio sigue en el contrato ${esc(eq.asignacion.contrato_id)}. ` : ''}Sin contrato queda en <b>custodia</b> del cliente; el contrato se amarra después desde Almacén · Asignar.
         </div>
       </div>
       <div id="efuOrden" style="display:none;margin-bottom:10px;">
-        <label style="font-size:12.5px;color:var(--fg-3);display:block;margin-bottom:4px;">Número de la orden abierta que lo tiene</label>
+        <label style="font-size:13px;color:var(--fg-3);display:block;margin-bottom:4px;">Número de la orden abierta que lo tiene</label>
         <input type="text" class="form-input" id="efuOrdenInput" placeholder="Ej.: 2026100701" value="${esc(eq.orden_actual_id || '')}" style="width:100%;height:36px;font-family:var(--mono,monospace);" autocomplete="off">
       </div>
-      <label style="font-size:12.5px;color:var(--fg-3);display:block;margin-bottom:4px;">Motivo (obligatorio)</label>
+      <label style="font-size:13px;color:var(--fg-3);display:block;margin-bottom:4px;">Motivo (obligatorio)</label>
       <textarea class="form-input" id="efuMotivo" rows="2" placeholder="Ej.: el cliente lo tiene desde la programación de agosto; la orden nunca registró la entrega" style="width:100%;resize:vertical;"></textarea>
-      <div id="efuAviso" role="alert" style="display:none;margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:13px;"></div>`;
+      <div id="efuAviso" role="alert" style="display:none;margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:14px;"></div>`;
 
     let clienteSel = clientePrevioId ? { id: clientePrevioId, nombre: clientePrevio } : null;
     let clientes = null;
@@ -570,7 +570,7 @@ window.EquipoFicha = {
       if (!btnRegistrar && !hist) return '';
       return `
         <div style="margin:0 0 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-          <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Condición particular</div>
+          <div style="font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Condición particular</div>
           ${btnRegistrar}
         </div>
         ${hist ? `<div style="margin:-8px 0 14px;">${hist}</div>` : ''}`;
@@ -583,11 +583,11 @@ window.EquipoFicha = {
     return `
       <div style="margin:0 0 14px; background:#FFFBEB; border:1px solid #FCD34D; border-radius:10px; padding:10px 12px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-          <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:#92400E;">⚠ Condición particular vigente</div>
+          <div style="font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:#92400E;">⚠ Condición particular vigente</div>
           <div style="display:flex; gap:6px;">${btnRegistrar}${btnLevantar}</div>
         </div>
-        <div style="font-size:13.5px; color:#78350F; margin-top:4px; line-height:1.5;">${esc(c.condicion)}</div>
-        <div style="font-size:11.5px; color:#92400E; margin-top:4px;">
+        <div style="font-size:14px; color:#78350F; margin-top:4px; line-height:1.5;">${esc(c.condicion)}</div>
+        <div style="font-size:12px; color:#92400E; margin-top:4px;">
           ${[c.por_email, cuando, c.orden_id ? `orden ${c.orden_id}` : ''].filter(Boolean).map(esc).join(' · ')}
         </div>
         ${Array.isArray(c.historial) && c.historial.length > 1

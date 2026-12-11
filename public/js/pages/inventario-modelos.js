@@ -48,7 +48,7 @@ firebase.auth().onAuthStateChanged(async (user) => {
       document.body.classList.add('md-solo-lectura');
       // Las pestañas de Finanzas no son de bodega: en su lugar, el camino de vuelta.
       const ws = document.getElementById('wsTabs-mount');
-      if (ws) ws.innerHTML = '<p style="margin:0 0 var(--sp-3); font-size:13px; color:var(--fg-3);"><a href="/almacen/index.html">← Almacén</a> · Catálogo de modelos (solo consulta: marca, modelo, tipo y si se alquila). Los precios y la facturación los administra Finanzas.</p>';
+      if (ws) ws.innerHTML = '<p style="margin:0 0 var(--sp-3); font-size:14px; color:var(--fg-3);"><a href="/almacen/index.html">← Almacén</a> · Catálogo de modelos (solo consulta: marca, modelo, tipo y si se alquila). Los precios y la facturación los administra Finanzas.</p>';
       const sub = document.getElementById('wsSubTabs-mount');
       if (sub) sub.innerHTML = '';
       await cargarModelos();
@@ -647,12 +647,12 @@ function renderQboPreview(){
   }
   btn.disabled = (nuevas === 0);
   body.innerHTML = `
-    <p style="margin:0 0 10px; font-size:13px; color:var(--fg-3);">
+    <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);">
       <b>${rows.length}</b> modelos en QuickBooks · <b style="color:#065F46;">${nuevas}</b> nuevos · <b>${rows.length-nuevas}</b> ya existen.
       Revisa y desmarca los que no quieras antes de aprobar. La marca y el tipo se completan después.
     </p>
     <div class="table-scroll" style="max-height:55vh; overflow:auto;">
-      <table class="app-table" style="font-size:13px;">
+      <table class="app-table" style="font-size:14px;">
         <thead><tr>
           <th style="width:34px;"><input type="checkbox" id="qbo-all" checked onchange="toggleAllQbo(this.checked)"></th>
           <th>Modelo</th><th style="text-align:right;">Alquiler $</th>
@@ -747,12 +747,12 @@ function renderMapeoPreview(){
   const tag = (change, prop, actual) => !prop ? '' : (!change ? '<span class="map-badge map-ok">= actual</span>'
     : (actual ? '<span class="map-badge map-warn">reemplaza</span>' : '<span class="map-badge map-ok">nuevo</span>'));
   body.innerHTML = `
-    <p style="margin:0 0 10px; font-size:13px; color:var(--fg-3);">
+    <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);">
       <b>${mapeoPropuestas.length}</b> modelo(s) con mapeo propuesto (match por nombre con QuickBooks).
       Verifica el item de <b>Alquiler</b> y el bundle de <b>Mensualidad</b>, desmarca lo que no quieras y aplica.
     </p>
     <div class="table-scroll" style="max-height:55vh; overflow:auto;">
-      <table class="app-table" style="font-size:13px;">
+      <table class="app-table" style="font-size:14px;">
         <thead><tr>
           <th style="width:34px;"><input type="checkbox" id="mapeo-all" checked onchange="toggleAllMapeo(this.checked)"></th>
           <th>Modelo</th>
@@ -876,9 +876,9 @@ async function renderSalud(){
       <span style="font-size:12px; color:var(--fg-4);">${conProblema.length ? `${conProblema.length} punto(s) por atender` : 'todo en orden'}${gen ? ` · pool y contratos al ${esc(gen)}` : ' · el cruce con pool y contratos llega con el reporte diario'}</span>
     </div>
     ${conProblema.length ? `<div style="padding:0 var(--sp-4) var(--sp-3); display:grid; gap:6px;">${conProblema.map(f => `
-      <details style="font-size:13px;">
+      <details style="font-size:14px;">
         <summary style="cursor:pointer; color:${color[f.cls]};"><b style="font-variant-numeric:tabular-nums;">${f.n}</b> ${f.txt}</summary>
-        <div style="margin:4px 0 0 18px; font-size:12.5px; color:var(--fg-3); line-height:1.6;">${f.detalle || '—'}</div>
+        <div style="margin:4px 0 0 18px; font-size:13px; color:var(--fg-3); line-height:1.6;">${f.detalle || '—'}</div>
       </details>`).join('')}</div>` : ''}`;
 }
 

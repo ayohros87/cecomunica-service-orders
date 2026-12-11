@@ -43,7 +43,7 @@ Object.assign(window.Centro, {
       const d = this._aumRegDestino[u.serial] || 'entra';
       return `<tr>
         <td class="cg-mono">${this.esc(u.serial)}${u.nuevo ? ' <span style="color:var(--ok-deep, #065F46); font-size:11px;">agregado</span>' : ''}</td>
-        <td style="font-size:12.5px;">${this.esc(u.modelo || '—')}${u.sinFicha ? ' <span style="color:var(--fg-4); font-size:11px;">sin ficha — se da de alta al aprobar</span>' : ''}</td>
+        <td style="font-size:13px;">${this.esc(u.modelo || '—')}${u.sinFicha ? ' <span style="color:var(--fg-4); font-size:11px;">sin ficha — se da de alta al aprobar</span>' : ''}</td>
         <td><select class="form-select" style="min-width:250px;" aria-label="Destino de ${this.esc(u.serial)}"
               onchange="Centro._aumRegDestinoSet('${this.esc(u.serial)}', this.value)">
           ${this.AUM_REG_DESTINOS.map(([v, l]) => `<option value="${v}" ${v === d ? 'selected' : ''}>${l}</option>`).join('')}
@@ -210,10 +210,10 @@ Object.assign(window.Centro, {
     const unid = (dup.equipos || []).reduce((s, l) => s + Number(l.cantidad || 0), 0);
     const r = await Modal.sheet({
       title: 'Esta cuenta ya tiene un contrato vivo con estos mismos equipos', icon: 'copy', size: 'md',
-      html: `<p style="margin:0 0 10px;font-size:13.5px;line-height:1.5;">
+      html: `<p style="margin:0 0 10px;font-size:14px;line-height:1.5;">
           <b class="cg-mono">${this.esc(dup.contrato_id || dup.id)}</b> (${this.esc(this._estadoLabel(dup))}) tiene exactamente las mismas líneas: ${unid} equipo(s)${dup.total_mensual ? ` por $${Number(dup.total_mensual).toFixed(2)}/mes` : ''}.
         </p>
-        <p style="margin:0 0 6px;font-size:13px;color:var(--fg-3);line-height:1.5;">
+        <p style="margin:0 0 6px;font-size:14px;color:var(--fg-3);line-height:1.5;">
           Si este contrato <b>rehace</b> aquel (precio, representante, modelo…) o el cliente <b>se queda con esos mismos radios</b> bajo este contrato (un temporal que pasa a fijo), dilo aquí: al aprobarlo, el viejo se anula por sustitución y sus seriales pasan solos a este — bodega no asigna nada. Dejar los dos vivos amarra el inventario al contrato muerto y las alertas de seriales no paran.
         </p>`,
       buttons: [
@@ -337,7 +337,7 @@ Object.assign(window.Centro, {
       const v = this._aplicaVenc(c) ? this._diasA(c.fecha_vencimiento) : null;
       const chip = v === null ? '' : v < 0 ? ` <span class="cg-venc vencido num">vencido ${-v} d</span>`
         : v <= this.AVISO_DIAS ? ` <span class="cg-venc por_vencer num">${v} d</span>` : '';
-      return `<label style="display:flex; gap:8px; align-items:center; font-size:13px; padding:3px 0;">
+      return `<label style="display:flex; gap:8px; align-items:center; font-size:14px; padding:3px 0;">
         <input type="checkbox" data-wco value="${this.esc(c.id)}" ${preIds.includes(c.id) ? 'checked' : ''}
           onchange="Centro._wcSyncPlan()" style="width:auto; margin:0;">
         <span class="cg-mono">${this.esc(c.contrato_id || c.id)}</span>
@@ -351,7 +351,7 @@ Object.assign(window.Centro, {
         : opts.renovarCuenta ? 'Renovar cuenta (consolidación)'
         : esRenov ? 'Renovación' : esTemp ? 'Contrato temporal (evento)' : 'Nuevo contrato'} — ${this.esc(this.cliente.nombre)}`,
       cuerpo: `
-      <p style="margin:0 0 14px; font-size:13px; color:var(--fg-3); max-width:72ch;">
+      <p style="margin:0 0 14px; font-size:14px; color:var(--fg-3); max-width:72ch;">
         El contrato nace <b>pendiente de aprobación</b> con el mismo flujo de siempre (aprobación →
         seriales de bodega → firma → activo).
         ${opts.renovarCuenta && preIds.length > 1 ? `Esta renovación <b>consolida los ${preIds.length} contratos
@@ -384,9 +384,9 @@ Object.assign(window.Centro, {
                 <option value="meses" ${esTemp ? '' : 'selected'}>meses</option>
                 <option value="dias" ${esTemp ? 'selected' : ''}>días</option>
               </select>
-              <span id="wcDurMesesLbl" style="align-self:center; font-size:13px; color:var(--fg-3); ${esTemp ? 'display:none;' : ''}">meses</span>
+              <span id="wcDurMesesLbl" style="align-self:center; font-size:14px; color:var(--fg-3); ${esTemp ? 'display:none;' : ''}">meses</span>
             </div></div>
-          <p style="margin:0 0 7px; font-size:12.5px; color:var(--fg-3);">
+          <p style="margin:0 0 7px; font-size:13px; color:var(--fg-3);">
             ${legacyAuto ? 'Regulariza la cuenta: los equipos en campo se amarran a este contrato al activarse.'
               : esRenov ? 'Renovación de la cuenta — los orígenes marcados pasan al histórico al activarse.'
               : esTemp ? 'Contrato temporal por evento: termina con la devolución de los equipos — no renueva ni toca los demás contratos de la cuenta.'
@@ -406,7 +406,7 @@ Object.assign(window.Centro, {
              2026-09-04): se derivan del plan por serial del paso 2
              (TransicionPlan.derivarModalidad) y se muestran aquí. -->
         <div id="wcRenovBloque" class="${esRenov ? '' : 'hidden'}" style="margin-top:8px;">
-          <div id="wcModalidad" style="font-size:12.5px; color:var(--fg-3);">La modalidad (sin equipo / con reemplazos / refurbished) sale de lo que declares por serial en el paso 2.</div>
+          <div id="wcModalidad" style="font-size:13px; color:var(--fg-3);">La modalidad (sin equipo / con reemplazos / refurbished) sale de lo que declares por serial en el paso 2.</div>
         </div>
       </div>
 
@@ -414,8 +414,8 @@ Object.assign(window.Centro, {
         <div class="cg-paso-t"><span class="n">2</span> ${legacyAuto ? 'Origen de la cuenta' : 'Contratos que se renuevan'}
           <span class="hint">${legacyAuto ? 'sin contratos vigentes en el sistema — queda registrado contra la referencia' : opts.renovarCuenta ? 'preseleccionados — la consolidación los absorbe todos' : 'el origen define qué equipos transicionan'}</span></div>
         <div class="form-field" style="margin-bottom:10px;">
-          ${origenChks || (legacyAuto ? '' : '<p style="font-size:13px; color:var(--fg-3); margin:0;">El cliente no tiene contratos vigentes en el sistema.</p>')}
-          <label style="display:flex; gap:8px; align-items:center; font-size:13px; padding:6px 0 0;">
+          ${origenChks || (legacyAuto ? '' : '<p style="font-size:14px; color:var(--fg-3); margin:0;">El cliente no tiene contratos vigentes en el sistema.</p>')}
+          <label style="display:flex; gap:8px; align-items:center; font-size:14px; padding:6px 0 0;">
             <input type="checkbox" id="wcLegacy" ${legacyAuto ? 'checked' : ''} onchange="Centro._wcSyncPlan()" style="width:auto; margin:0;">
             El contrato original es de papel / no está en el sistema</label>
           <input class="form-input" id="wcLegacyRef" placeholder="Referencia del contrato en papel…" aria-label="Referencia del contrato en papel"
@@ -424,7 +424,7 @@ Object.assign(window.Centro, {
         </div>
         <div class="form-field" style="margin-bottom:4px;">
           <label class="form-label">Seriales de la cuenta — qué pasa con cada equipo</label>
-          <p style="margin:0 0 8px; font-size:12.5px; color:var(--fg-3); max-width:72ch;">
+          <p style="margin:0 0 8px; font-size:13px; color:var(--fg-3); max-width:72ch;">
             Todo lo que el sistema cree que el cliente tiene, con su destino. Marca <b>“El cliente no lo
             tiene”</b> en lo que no está con él (queda por clasificar y sale de la cuenta) y <b>agrega</b> los
             seriales que sí tiene y no aparecen. Los que <b>continúan</b> entran al Anexo A que el cliente firma.</p>
@@ -456,7 +456,7 @@ Object.assign(window.Centro, {
       ${opts.nuevoConVigente ? `
       <div class="cg-paso" id="wcMotivoNuevoBloque">
         <div class="cg-paso-t">¿Por qué un contrato nuevo y no un anexo o renovación? <span class="hint">obligatorio</span></div>
-        <p style="margin:0 0 6px; font-size:12.5px; color:var(--fg-3); max-width:72ch;">
+        <p style="margin:0 0 6px; font-size:13px; color:var(--fg-3); max-width:72ch;">
           Esta cuenta ya tiene contrato vigente: lo normal es <b>Agregar equipos</b> (anexo) o <b>Renovar cuenta</b>.
           Un contrato aparte es un respaldo (otra sede, otro servicio). La razón queda guardada en el contrato y se ve en el expediente.</p>
         <textarea class="form-input" id="wcMotivoNuevo" rows="2" style="resize:vertical;" minlength="10" required
@@ -474,7 +474,7 @@ Object.assign(window.Centro, {
       </div>
       </div>`,
       footer: `
-        <button type="button" id="wcGuardarMotivo" class="btn btn-ghost cg-act hidden" style="color:var(--warn-deep, #92400E); font-size:12.5px;"
+        <button type="button" id="wcGuardarMotivo" class="btn btn-ghost cg-act hidden" style="color:var(--warn-deep, #92400E); font-size:13px;"
           onclick="Centro._wcIrAlCheck()" title="Ir al paso 5">Falta validar el representante legal (paso 5) ↓</button>
         <span class="sep"></span>
         <button class="btn btn-ghost" onclick="Centro._cerrarModal()">Cancelar</button>

@@ -115,7 +115,7 @@ window.ArchivoGestiones = {
     const E = this.esc.bind(this);
     const contratos = (g.contratos_afectados || []).filter(Boolean);
     const contratoCell = contratos.length
-      ? `<a href="documento.html?id=${encodeURIComponent(contratos[0])}" style="font-family:var(--font-mono,monospace); font-size:12.5px;">${E(contratos[0])}</a>${contratos.length > 1 ? ` <span class="td-muted">+${contratos.length - 1}</span>` : ''}`
+      ? `<a href="documento.html?id=${encodeURIComponent(contratos[0])}" style="font-family:var(--font-mono,monospace); font-size:13px;">${E(contratos[0])}</a>${contratos.length > 1 ? ` <span class="td-muted">+${contratos.length - 1}</span>` : ''}`
       : '<span class="td-muted">—</span>';
     const urlFicha = `../clientes/centro.html?id=${encodeURIComponent(g.cliente_id || '')}`;
     const nSeriales = (g.seriales_norm || []).length;
@@ -141,7 +141,7 @@ window.ArchivoGestiones = {
     if (this._cargando) return;
     this._cargando = true;
     const tbody = document.getElementById('tablaGestiones');
-    if (tbody) tbody.innerHTML = `<tr><td colspan="11" style="padding:22px; color:var(--fg-3); font-size:13px;">Buscando en el archivo…</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="11" style="padding:22px; color:var(--fg-3); font-size:14px;">Buscando en el archivo…</td></tr>`;
 
     const desdeStr = document.getElementById('filtroDesde')?.value;
     const hastaStr = document.getElementById('filtroHasta')?.value;
@@ -162,7 +162,7 @@ window.ArchivoGestiones = {
       // El caso real: falta el índice compuesto. El mensaje de Firestore trae
       // el enlace para crearlo, así que se muestra en vez de tragárselo.
       const falta = /index/i.test(e?.message || '');
-      tbody.innerHTML = `<tr><td colspan="11" style="padding:22px; color:var(--bad); font-size:13px;">
+      tbody.innerHTML = `<tr><td colspan="11" style="padding:22px; color:var(--bad); font-size:14px;">
         No se pudo buscar: ${this.esc(e?.message || e)}
         ${falta ? '<br><span style="color:var(--fg-3);">Falta desplegar los índices: <code>firebase deploy --only firestore:indexes</code></span>' : ''}
       </td></tr>`;
@@ -184,7 +184,7 @@ window.ArchivoGestiones = {
     ArchivoExpediente.reset();
     const filas = this.visibles();
     if (!filas.length) {
-      tbody.innerHTML = `<tr><td colspan="11" style="padding:22px; color:var(--fg-3); font-size:13px;">${this.soloFaltantes() && this.filas.length
+      tbody.innerHTML = `<tr><td colspan="11" style="padding:22px; color:var(--fg-3); font-size:14px;">${this.soloFaltantes() && this.filas.length
         ? 'Todas las gestiones de esta búsqueda tienen su documento, o no lo llevan.'
         : 'Ninguna gestión coincide. Prueba con el número (GR20260909-02), un serial, o quita el rango de fechas.'}</td></tr>`;
     } else {

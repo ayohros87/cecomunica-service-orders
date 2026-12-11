@@ -103,8 +103,8 @@ function mapeoBadge(p){
 // Origen del dato (G1): QBO = sincronizado desde QuickBooks; manual = creado a mano.
 function origenBadge(p){
   return p.origen==='quickbooks'
-    ? '<span title="Sincronizado desde QuickBooks" style="background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:999px;padding:0 6px;font-size:10px;font-weight:700;">QBO</span>'
-    : '<span title="Creado manualmente en la app" style="background:#eef2f7;color:#475569;border-radius:999px;padding:0 6px;font-size:10px;font-weight:700;">manual</span>';
+    ? '<span title="Sincronizado desde QuickBooks" style="background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:999px;padding:0 6px;font-size:11px;font-weight:700;">QBO</span>'
+    : '<span title="Creado manualmente en la app" style="background:#eef2f7;color:#475569;border-radius:999px;padding:0 6px;font-size:11px;font-weight:700;">manual</span>';
 }
 
 function margenInfo(p){
@@ -353,12 +353,12 @@ function renderQboPreview(){
     : e==='difiere' ? '<span class="map-badge map-warn">difiere → por revisar</span>'
     : '<span class="map-badge map-none">ya existe</span>';
   body.innerHTML = `
-    <p style="margin:0 0 10px; font-size:13px; color:var(--fg-3);">
+    <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);">
       <b>${rows.length}</b> productos en QuickBooks · <b style="color:#065F46;">${nuevas}</b> nuevas · <b style="color:#92400E;">${difieren}</b> difieren (se marcan "Por revisar") · <b>${iguales}</b> iguales.
       Revisa y desmarca lo que no quieras antes de aprobar.
     </p>
     <div class="table-scroll" style="max-height:55vh; overflow:auto;">
-      <table class="app-table" style="font-size:13px;">
+      <table class="app-table" style="font-size:14px;">
         <thead><tr>
           <th style="width:34px;"><input type="checkbox" id="qbo-all" checked onchange="toggleAllQbo(this.checked)"></th>
           <th>Descripción</th><th>SKU / código</th>

@@ -34,11 +34,11 @@
     .contrato-cell { font-size:12px; }
     .contrato-cell .c-val { font-family:var(--font-mono); color:var(--fg-1); margin-right:5px; }
     .contrato-cell .c-muted { color:var(--fg-3); }
-    .contrato-cell .c-tag { display:inline-block; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; padding:1px 6px; border-radius:999px; border:1px solid; vertical-align:middle; }
+    .contrato-cell .c-tag { display:inline-block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; padding:1px 6px; border-radius:999px; border:1px solid; vertical-align:middle; }
     .contrato-cell .c-tag.ok   { color:#065F46; background:#ECFDF5; border-color:#A7F3D0; }
     .contrato-cell .c-tag.warn { color:#9A3412; background:#FFF7ED; border-color:#FED7AA; }
     .contrato-cell .c-tag.bad  { color:#B42318; background:#FEF2F2; border-color:#FBD5D2; }
-    .contrato-cell .c-usar { margin-left:6px; font-size:10.5px; font-weight:600; padding:2px 8px; border:1px solid var(--accent-line); background:var(--accent-soft); color:var(--accent-press, var(--accent)); border-radius:6px; cursor:pointer; white-space:nowrap; }
+    .contrato-cell .c-usar { margin-left:6px; font-size:11px; font-weight:600; padding:2px 8px; border:1px solid var(--accent-line); background:var(--accent-soft); color:var(--accent-press, var(--accent)); border-radius:6px; cursor:pointer; white-space:nowrap; }
     .contrato-cell .c-usar:hover { filter:brightness(.97); }
     #filasBatch tr.fila-warn td { background:#FFF7ED; }
     #filasBatch tr.fila-bad  td { background:#FEF2F2; }
@@ -61,7 +61,7 @@
     .lote-item:hover, .lote-item:focus-visible { border-color:var(--accent); background:var(--surface-sunken); outline:none; }
     .lote-nombre { font-weight:600; color:var(--fg-1); display:inline-flex; align-items:center; gap:8px; }
     .lote-meta { font-size:12px; color:var(--fg-3); white-space:nowrap; }
-    .lote-badge { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.04em;
+    .lote-badge { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em;
       padding:2px 7px; border-radius:999px; background:var(--accent-soft); color:var(--accent-press, var(--accent)); }
   </style>
 
@@ -118,7 +118,7 @@
       <h3><i data-lucide="download"></i> Cargar equipos</h3>
     </div>
     <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-4);">
-      <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3);">
+      <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3);">
         Jala los seriales del cliente desde POC — te deja elegir el último batch importado (trae también el modelo automáticamente) — o pega seriales manualmente.
         Para uno o pocos radios, agrega una fila y escanea el serial: el modelo se completa solo si el equipo está en el pool.
       </p>
@@ -142,7 +142,7 @@
       <div class="form-field" style="margin-bottom:var(--sp-3);">
         <label class="form-label" for="pegarSeriales">Pegar seriales <span class="optional">(opcional)</span></label>
         <div style="display:flex; gap:var(--sp-2); align-items:flex-start;">
-          <textarea class="form-input form-textarea" id="pegarSeriales" rows="3" style="font-family:var(--font-mono); font-size:13px; flex:1;"
+          <textarea class="form-input form-textarea" id="pegarSeriales" rows="3" style="font-family:var(--font-mono); font-size:14px; flex:1;"
             placeholder="HYT-PNC-00500&#10;HYT-PNC-00501&#10;…"></textarea>
           <button type="button" class="btn btn-ghost" onclick="agregarDesdePegado()" style="white-space:nowrap;"><i data-lucide="corner-down-left"></i> Agregar a la tabla</button>
         </div>
@@ -155,7 +155,7 @@
       <h3><i data-lucide="sliders-horizontal"></i> Valores comunes <span class="optional" style="font-weight:400;">(opcional)</span></h3>
     </div>
     <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-4);">
-      <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3);">
+      <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3);">
         Defaults para las filas que pegues. Con "Aplicar a todas" los empujas a las filas existentes (el modelo solo a filas sin modelo).
         Si corriges la observación y vuelves a aplicar, se actualiza en las filas que la traían de aquí; las que escribiste a mano no se tocan.
       </p>
@@ -191,7 +191,7 @@
       <h3><i data-lucide="monitor"></i> Equipos <span id="contadorBatch" class="optional" style="font-weight:400;"></span></h3>
     </div>
     <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-4);">
-      <p id="origenEquipos" style="display:none; margin:0 0 12px; font-size:13px; color:var(--fg-2);">
+      <p id="origenEquipos" style="display:none; margin:0 0 12px; font-size:14px; color:var(--fg-2);">
         <i data-lucide="info" style="width:14px;height:14px;vertical-align:-2px;"></i>
         <span id="origenEquiposTexto"></span>
       </p>
@@ -247,13 +247,13 @@
         <button class="modal-close" type="button" onclick="cerrarDuplicarMultiples()" aria-label="Cerrar"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
       </div>
       <div class="modal-body">
-        <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3);" id="dupInfo">
+        <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3);" id="dupInfo">
           Se copiará el modelo, los accesorios y la observación de la fila elegida. Pega un serial por línea, o indica cuántas filas vacías crear.
         </p>
         <div class="form-field">
           <label class="form-label" for="dupSeriales">Seriales</label>
           <textarea class="form-input form-textarea" id="dupSeriales" rows="6"
-            style="font-family:var(--font-mono); font-size:13px;"
+            style="font-family:var(--font-mono); font-size:14px;"
             placeholder="HYT-PNC-00500&#10;HYT-PNC-00501&#10;HYT-PNC-00502&#10;…"></textarea>
           <span class="form-hint">Un serial por línea. Cada serial crea una fila. Líneas en blanco y repetidos se ignoran.</span>
         </div>

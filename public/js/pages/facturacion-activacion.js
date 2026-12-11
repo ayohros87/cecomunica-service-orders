@@ -257,7 +257,7 @@ function filaContrato(c){
 
   return `
     <tr>
-      <td><div style="font-family:var(--font-mono, monospace); font-weight:600; font-size:13px; color:var(--accent, #0091D7);">${esc(c.contrato_id||id)}</div><div style="font-size:12px; color:var(--fg-3);">${esc(c.cliente_nombre||'')}</div></td>
+      <td><div style="font-family:var(--font-mono, monospace); font-weight:600; font-size:14px; color:var(--accent, #0091D7);">${esc(c.contrato_id||id)}</div><div style="font-size:12px; color:var(--fg-3);">${esc(c.cliente_nombre||'')}</div></td>
       <td style="text-align:center; font-family:var(--font-mono);">${act}${total>act?`<span style="color:var(--fg-3);">/${total}</span>`:''}</td>
       <td>${checklistCell(r)}</td>
       <td style="white-space:nowrap;">${fechaCol}</td>
@@ -287,7 +287,7 @@ function pedirFechaEntrega(contrato){
     html: `<p style="margin:0 0 10px;font-size:14px;">Contrato <b>${esc(contrato?.contrato_id||'')}</b>${contrato?.cliente_nombre?` · ${esc(contrato.cliente_nombre)}`:''}</p>
       <label class="form-label" for="fechaEntregaInput">Fecha de entrega</label>
       <input type="date" id="fechaEntregaInput" class="form-input" value="${FMT.hoyISOPanama()}">
-      <p id="fechaEntregaErr" style="display:none;margin:6px 0 0;color:var(--status-offline,#b91c1c);font-size:13px;">Escoge una fecha válida.</p>`,
+      <p id="fechaEntregaErr" style="display:none;margin:6px 0 0;color:var(--status-offline,#b91c1c);font-size:14px;">Escoge una fecha válida.</p>`,
     buttons: [{ action:'cancelar', label:'Cancelar' }, { action:'ok', label:'Confirmar entrega', primary:true }],
     onAction: (action, root) => {
       if(action!=='ok') return null;
@@ -380,7 +380,7 @@ function renderFactura(f){
   document.getElementById('facturaBody').innerHTML=`
     <div style="margin-bottom:8px;"><b>${esc(f.contrato_id)}</b> · ${esc(f.cliente_nombre)} — ${MESES[f.periodo.mes]} ${f.periodo.anio} <span style="color:var(--fg-3);">(${f.periodo.inicio} a ${f.periodo.fin})</span></div>
     <div class="table-scroll" style="max-height:50vh; overflow:auto;">
-      <table class="app-table" style="font-size:13px;">
+      <table class="app-table" style="font-size:14px;">
         <thead><tr><th>Concepto</th><th style="text-align:center;">Cant.</th><th style="text-align:right;">Importe</th><th>Desglose (Alq/Frec/Mant)</th></tr></thead>
         <tbody>${lineas}${cargos}${(!lineas&&!cargos)?'<tr><td colspan="4" style="text-align:center; padding:12px; color:var(--fg-3);">Nada facturable este período.</td></tr>':''}</tbody>
       </table>

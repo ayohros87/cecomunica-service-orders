@@ -775,7 +775,7 @@ async function verKardex(id) {
       <td style="padding:6px 8px; border-bottom:1px solid var(--border); white-space:nowrap; font-size:12px; color:var(--fg-3);">${esc(fecha(m.fecha))}</td>
       <td style="padding:6px 8px; border-bottom:1px solid var(--border); text-align:right; font-weight:600; color:${Number(m.delta) > 0 ? '#067647' : '#b91c1c'}; font-variant-numeric:tabular-nums;">${Number(m.delta) > 0 ? '+' : ''}${Number(m.delta || 0)}</td>
       <td style="padding:6px 8px; border-bottom:1px solid var(--border); text-align:right; color:var(--fg-3); font-variant-numeric:tabular-nums; white-space:nowrap;">${Number(m.antes ?? 0)} → ${Number(m.despues ?? 0)}</td>
-      <td style="padding:6px 8px; border-bottom:1px solid var(--border); font-size:13px;">${esc(m.motivo || '—')}
+      <td style="padding:6px 8px; border-bottom:1px solid var(--border); font-size:14px;">${esc(m.motivo || '—')}
         <span class="muted" style="display:block; font-size:11px;">${esc(m.origen || '')}${m.ref?.label || m.ref?.id ? ` · ${esc(m.ref.label || m.ref.id)}` : ''}${m.por_email ? ` · ${esc(m.por_email)}` : ''}</span></td>
     </tr>`).join('');
   const ultimo = p.ultimo_ajuste?.motivo && !movs.length
@@ -783,14 +783,14 @@ async function verKardex(id) {
   await Modal.sheet({
     title: 'Kardex', icon: 'history', size: 'md',
     html: `
-      <p style="margin:0 0 10px; font-size:13px; color:var(--fg-3);"><b>${esc(nombre)}</b> · hay <b>${Number(p.cantidad || 0)}</b>${p.sin_control_inventario ? ' · sin control de inventario' : ''}</p>
-      ${error ? `<p style="color:#b91c1c; font-size:13px;">No se pudo leer el kardex: ${esc(error)}</p>` : ''}
+      <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);"><b>${esc(nombre)}</b> · hay <b>${Number(p.cantidad || 0)}</b>${p.sin_control_inventario ? ' · sin control de inventario' : ''}</p>
+      ${error ? `<p style="color:#b91c1c; font-size:14px;">No se pudo leer el kardex: ${esc(error)}</p>` : ''}
       ${movs.length ? `<div style="border:1px solid var(--border); border-radius:8px; max-height:360px; overflow-y:auto;">
         <table style="border-collapse:collapse; width:100%;">
           <thead><tr style="font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--fg-3);">
             <th style="text-align:left; padding:6px 8px;">Fecha</th><th style="text-align:right; padding:6px 8px;">±</th><th style="text-align:right; padding:6px 8px;">Stock</th><th style="text-align:left; padding:6px 8px;">Motivo</th></tr></thead>
           <tbody>${filas}</tbody></table></div>`
-        : (error ? '' : '<p class="muted" style="font-size:13px;">Sin movimientos en el kardex todavía: cada ±N con motivo queda aquí a partir de ahora.</p>')}
+        : (error ? '' : '<p class="muted" style="font-size:14px;">Sin movimientos en el kardex todavía: cada ±N con motivo queda aquí a partir de ahora.</p>')}
       ${ultimo}`,
     buttons: [{ action: 'cerrar', label: 'Cerrar', primary: true }],
   });
@@ -885,12 +885,12 @@ async function ajustarStockN(id) {
   const r = await Modal.sheet({
     title: 'Ajustar stock', icon: 'package', size: 'sm',
     html: `
-      <p style="margin:0 0 10px; font-size:13px; color:var(--fg-3);"><b>${esc(nombre)}</b> · hay <b>${Number(p.cantidad || 0)}</b></p>
+      <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);"><b>${esc(nombre)}</b> · hay <b>${Number(p.cantidad || 0)}</b></p>
       <label class="form-label" for="ajN">Cantidad (+ entra, − sale)</label>
       <input id="ajN" class="form-input" type="number" step="1" placeholder="Ej. 10 o -3" inputmode="numeric">
       <label class="form-label" for="ajMotivo" style="margin-top:10px;">Motivo</label>
       <input id="ajMotivo" class="form-input" type="text" placeholder="Ej. compra factura 1234, conteo, merma…">
-      <div id="ajErr" style="display:none; margin-top:8px; color:#b91c1c; font-size:13px;"></div>`,
+      <div id="ajErr" style="display:none; margin-top:8px; color:#b91c1c; font-size:14px;"></div>`,
     buttons: [
       { action: 'cancel', label: 'Cancelar' },
       { action: 'ok', label: 'Aplicar', primary: true },

@@ -97,7 +97,7 @@ window.SimCards = {
           : '—';
         const acciones = [
           (puede && !asignado) ? `<button class="btn btn-ghost btn-icon btn-sm" title="Editar teléfono/operador" onclick="SimCards.abrirEdicion('${esc(s.id)}')"><i data-lucide="pencil"></i></button>` : '',
-          (esAdmin && !asignado) ? `<button class="btn btn-danger btn-icon btn-sm" title="Eliminar del pool" onclick="SimCards.eliminar('${esc(s.id)}')"><i data-lucide="trash-2"></i></button>` : '',
+          (esAdmin && !asignado) ? `<button class="btn btn-ghost btn-icon btn-sm btn-fila-peligro" title="Eliminar del pool" onclick="SimCards.eliminar('${esc(s.id)}')"><i data-lucide="trash-2"></i></button>` : '',
         ].join('');
         return `<tr>
           <td class="td-mono">${esc(s.sim_number)}</td>

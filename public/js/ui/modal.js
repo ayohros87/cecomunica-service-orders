@@ -244,7 +244,7 @@ window.Modal = {
 
   // Aviso con un solo botón (reemplaza a alert()). Promise<void>.
   alert({ title = 'Aviso', message = '', okLabel = 'Entendido', icon = 'info' } = {}) {
-    return this.sheet({ title, icon, size: 'sm', html: `<p style="margin:0;font-size:14.5px;line-height:1.5;">${message}</p>`,
+    return this.sheet({ title, icon, size: 'sm', html: `<p style="margin:0;font-size:15px;line-height:1.5;">${message}</p>`,
       buttons: [{ action: 'ok', label: okLabel, primary: true }] }).then(() => undefined);
   },
 

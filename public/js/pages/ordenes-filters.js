@@ -684,7 +684,7 @@ function _avisoCorreoHtml() {
     box = document.createElement('div');
     box.id = 'avisoDeepLinkCorreo';
     box.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;'
-      + 'margin:0 0 12px;padding:9px 12px;border-radius:8px;font-size:13px;'
+      + 'margin:0 0 12px;padding:9px 12px;border-radius:8px;font-size:14px;'
       + 'background:#EFF6FF;color:#1E3A8A;border:1px solid #BFDBFE;';
     cont.insertBefore(box, cont.firstChild);
   }

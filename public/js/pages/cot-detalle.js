@@ -56,17 +56,17 @@
             const fg = p.done ? 'var(--ok-deep, #17714B)' : aqui ? 'var(--warn-deep, #8A5A00)' : 'var(--fg-3)';
             return `<div style="flex:1 1 150px; min-width:140px; padding:10px 12px; border-radius:8px; background:${bg}; color:${fg};${p.cortada ? ' opacity:.55; text-decoration:line-through;' : ''}">
               <div style="font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;">${p.done ? '✓ Hecho' : aqui ? '● Estás aquí' : 'Pendiente'}</div>
-              <div style="font-size:13.5px; font-weight:600; margin-top:2px;">${esc(p.t)}</div>
+              <div style="font-size:14px; font-weight:600; margin-top:2px;">${esc(p.t)}</div>
             </div>`;
           }).join('')}
         </div>
-        ${cerrada ? `<div class="cc-panel-body" style="padding-top:0; font-size:12.5px; color:var(--fg-3);">
+        ${cerrada ? `<div class="cc-panel-body" style="padding-top:0; font-size:13px; color:var(--fg-3);">
           Cerrada como <b>${esc(CotState.estadoLabel(cot.estado, cot))}</b>${cot.cierre_motivo ? ' — ' + esc(cot.cierre_motivo) : ''}. ${cot.estado === 'vencida' && !(cot.gestion_id || (cot.gestion_ids || []).length)
             ? 'Si ya corresponde facturarla, usa <b>Respuesta del cliente</b> → <b>Pasar a facturar sin respuesta del cliente</b>.'
             : 'No va a facturación.'}</div>` : ''}
         ${(cot.gestion_id || (cot.gestion_ids || []).length) ? (() => {
           const gs = [...new Set([cot.gestion_id, ...(cot.gestion_ids || [])].filter(Boolean))];
-          return `<div class="cc-panel-body" style="padding-top:0; font-size:12.5px; color:var(--fg-2);">
+          return `<div class="cc-panel-body" style="padding-top:0; font-size:13px; color:var(--fg-2);">
           <b>Reposición por daño</b> · ${gs.length > 1 ? `${gs.length} gestiones` : 'gestión'} <span style="font-family:var(--font-mono);">${esc(gs.join(', '))}</span>.
           Al aceptarla, Bodega recibe el aviso para asignar ${gs.length > 1 ? 'los radios' : 'el radio'} de reposición; si el cliente no la acepta, el caso pasa a cobranza.
           ${cot.estado === 'borrador' ? 'Si se aprueban más reposiciones de la misma orden antes de enviarla, se suman aquí.' : ''}</div>`;
@@ -204,7 +204,7 @@
     return `
       <div class="cc-panel" role="alert" style="margin-bottom:var(--sp-4); border-left:4px solid var(--warn-deep, #8A5A00);">
         <div class="cc-panel-body" style="display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap;">
-          <div style="flex:1 1 320px; font-size:13px; line-height:1.5;">
+          <div style="flex:1 1 320px; font-size:14px; line-height:1.5;">
             <b>El servidor devolvió esta cotización a borrador: requiere aprobación.</b>
             <div style="margin-top:4px; color:var(--fg-2);">Se marcó como <b>${esc(bp.estado_previo || 'enviada')}</b> sin aprobación registrada${bp.at ? ' el ' + esc(fmtFechaAny(bp.at)) : ''}. Motivo:</div>
             <ul style="margin:4px 0 0; padding-left:18px;">${motivos.map(m => '<li>' + esc(m) + '</li>').join('')}</ul>
@@ -257,7 +257,7 @@
                     <td style="${mono}">${esc(f.parte || '—')}</td>
                     <td>
                       <div style="font-weight:600; color:var(--fg-1);">${esc(f.nombre || '—')}</div>
-                      ${f.equipos > 1 ? `<div style="font-size:11.5px; color:var(--fg-3);">en ${f.equipos} equipos</div>` : ''}
+                      ${f.equipos > 1 ? `<div style="font-size:12px; color:var(--fg-3);">en ${f.equipos} equipos</div>` : ''}
                     </td>
                     <td style="text-align:center; ${mono} font-weight:600;">${esc(f.cant)}</td>
                     <td style="text-align:right; ${mono}">${FMT.money(f.precio)}${per(f)}</td>
@@ -366,7 +366,7 @@
                       <td class="td-muted">${String(i + 1).padStart(2, '0')}</td>
                       <td>
                         <div style="font-weight:600; color:var(--fg-1);">${esc(it.nombre)}</div>
-                        <div style="font-size:11.5px; color:var(--fg-3);">${esc(it.spec || '')}${it.modelo ? ' · ' + esc(it.modelo) : ''}${it.desc > 0 ? ' · desc ' + it.desc + '%' : ''}</div>
+                        <div style="font-size:12px; color:var(--fg-3);">${esc(it.spec || '')}${it.modelo ? ' · ' + esc(it.modelo) : ''}${it.desc > 0 ? ' · desc ' + it.desc + '%' : ''}</div>
                       </td>
                       <td style="text-align:center; font-family:var(--font-mono);">${texto ? '' : esc(it.cant)}</td>
                       ${t.conModalidad ? `<td style="text-align:center;">${texto ? '' : `<span class="cc-mod-chip ${T.claseModalidad(it)}">${esc(T.etiquetaModalidad(it))}</span>`}</td>` : ''}
@@ -406,7 +406,7 @@
                       : esc(a.nombre)}
                   </li>`).join('')}
               </ul>
-              <p style="font-size:11.5px; color:var(--fg-3); margin:12px 0 0;">Estos archivos se envían junto con la cotización al cliente.</p>
+              <p style="font-size:12px; color:var(--fg-3); margin:12px 0 0;">Estos archivos se envían junto con la cotización al cliente.</p>
             </div>
           </div>` : ''}
         </div>
@@ -433,7 +433,7 @@
           <div class="cc-panel">
             <div class="cc-panel-head"><h3><i data-lucide="history"></i> Historial</h3></div>
             <div class="cc-panel-body">
-              <div id="cotAperturas" style="display:none; margin:0 0 10px; padding:8px 10px; border-radius:8px; background:var(--accent-soft, #E6F4FA); font-size:13px;"></div>
+              <div id="cotAperturas" style="display:none; margin:0 0 10px; padding:8px 10px; border-radius:8px; background:var(--accent-soft, #E6F4FA); font-size:14px;"></div>
               <ul class="cc-timeline">
                 ${historial(cot, cli).map(h => `<li><div class="cc-tl-act">${esc(h.act)}</div><div class="cc-tl-meta">${esc(h.meta)}</div></li>`).join('')}
               </ul>
@@ -549,7 +549,7 @@
   function renderTransiciones() {
     const cont = $('panelTransiciones');
     if (soloLectura) {
-      cont.innerHTML = '<p style="font-size:12.5px; color:var(--fg-3); margin:0;">Vista de supervisión — solo lectura.</p>';
+      cont.innerHTML = '<p style="font-size:13px; color:var(--fg-3); margin:0;">Vista de supervisión — solo lectura.</p>';
       return;
     }
     if (cot.estado === 'borrador') {
@@ -565,7 +565,7 @@
       } else {
         txt = 'Esta cotización está en borrador, pendiente de aprobación.';
       }
-      cont.innerHTML = '<p style="font-size:12.5px; color:var(--fg-3); margin:0; line-height:1.5;">' + txt + '</p>';
+      cont.innerHTML = '<p style="font-size:13px; color:var(--fg-3); margin:0; line-height:1.5;">' + txt + '</p>';
       return;
     }
     // En el taller 'convertida' (Aceptada) solo se marca con "Respuesta del
@@ -573,7 +573,7 @@
     // "Marcar Aceptada" suelto en este panel se saltaría esa pregunta.
     const opts = (TRANSICIONES[cot.estado] || []).filter(e => !(esTaller() && e === 'convertida'));
     if (!opts.length) {
-      cont.innerHTML = '<p style="font-size:12.5px; color:var(--fg-3); margin:0;">Estado final — sin transiciones disponibles.</p>';
+      cont.innerHTML = '<p style="font-size:13px; color:var(--fg-3); margin:0;">Estado final — sin transiciones disponibles.</p>';
       return;
     }
     cont.innerHTML = '<div style="display:flex; flex-wrap:wrap; gap:8px;">' +

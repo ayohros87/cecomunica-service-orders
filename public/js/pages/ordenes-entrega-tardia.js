@@ -70,13 +70,13 @@
     const equipos = (typeof EntregaTandas !== 'undefined')
       ? EntregaTandas.equiposPendientes(orden)
       : (orden.equipos || []).filter(e => e && !e.eliminado);
-    const lista = equipos.map(e => `<li style="font-family:var(--mono,monospace);font-size:12.5px;">${esc(e.numero_de_serie || e.serial || '(sin serial)')} <span style="color:var(--fg-3);font-family:inherit;">· ${esc(e.modelo || '')}</span></li>`).join('');
+    const lista = equipos.map(e => `<li style="font-family:var(--mono,monospace);font-size:13px;">${esc(e.numero_de_serie || e.serial || '(sin serial)')} <span style="color:var(--fg-3);font-family:inherit;">· ${esc(e.modelo || '')}</span></li>`).join('');
 
     const res = await Modal.sheet({
       title: `Registrar entrega tardía · orden ${ordenId}`,
       icon: 'calendar-check', size: 'md',
       html: `
-        <p style="margin:0 0 10px;font-size:13.5px;line-height:1.45;">
+        <p style="margin:0 0 10px;font-size:14px;line-height:1.45;">
           <b>${esc(orden.cliente_nombre || orden.cliente || 'Cliente')}</b> · completada el ${esc(fmtFecha(orden.fecha_completado))}.
           El cliente ya se llevó estos radios y la orden se quedó "en oficina". Esto la cierra como <b>entregada en la fecha real</b>
           y pasa los radios al cliente en el inventario. No manda correo ni cuenta como entrega de hoy.
@@ -97,13 +97,13 @@
         <label class="form-label" for="etNota" style="margin-top:10px;">Nota de entrega firmada en papel</label>
         <input type="file" id="etNota" class="form-input" accept="image/*,application/pdf">
         <div style="margin-top:4px;font-size:12px;color:var(--fg-3);">Foto o PDF de la nota que firmó el cliente. Si no la tienes a mano, se sube después desde la línea de tiempo de la orden.</div>
-        ${contratoSinFirma ? `<div style="margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:13px;line-height:1.45;">
+        ${contratoSinFirma ? `<div style="margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:14px;line-height:1.45;">
           <b>Entrega con la firma del contrato pendiente.</b> El contrato <b>${esc(contratoSinFirma.contrato_id || orden.contrato?.contrato_id || '')}</b>
           todavía no está firmado: esto <b>no lo firma</b>. Queda marcado y el vendedor recibe un recordatorio diario hasta que el contrato firmado esté en la plataforma.</div>` : ''}
-        ${anexoSinFirma ? `<div style="margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:13px;line-height:1.45;">
+        ${anexoSinFirma ? `<div style="margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:14px;line-height:1.45;">
           <b>Entrega con la firma del anexo pendiente.</b> El anexo del aumento <b>${esc(anexoSinFirma.gestion_id || orden.gestion?.id || '')}</b>
           todavía no está firmado: esto <b>no lo firma</b>. Queda marcado y el vendedor recibe un recordatorio diario hasta que el anexo firmado esté en la plataforma.</div>` : ''}
-        <div id="etAviso" role="alert" style="display:none;margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:13px;"></div>`,
+        <div id="etAviso" role="alert" style="display:none;margin-top:10px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:6px;font-size:14px;"></div>`,
       buttons: [
         { action: 'cerrar', label: 'Cancelar' },
         { action: 'registrar', label: 'Registrar entrega', primary: true, icon: 'check' },

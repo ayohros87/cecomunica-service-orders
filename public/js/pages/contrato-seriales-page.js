@@ -488,8 +488,8 @@
     const filas = [...porModelo.entries()].map(([modelo, n]) => {
       const oms = (omisiones || []).filter(o => (o.modelo || '—') === modelo).length;
       return `<tr>
-        <td style="padding:6px 10px; border-bottom:1px solid var(--border); font-size:13px;">${esc(modelo)}</td>
-        <td style="padding:6px 10px; border-bottom:1px solid var(--border); font-size:13px; text-align:right; white-space:nowrap;">
+        <td style="padding:6px 10px; border-bottom:1px solid var(--border); font-size:14px;">${esc(modelo)}</td>
+        <td style="padding:6px 10px; border-bottom:1px solid var(--border); font-size:14px; text-align:right; white-space:nowrap;">
           <b>${n}</b> con serial${oms ? ` · ${oms} sin serial` : ''}</td>
       </tr>`;
     }).join('');
@@ -498,17 +498,17 @@
       title: 'Confirmar y enviar a activaciones', icon: 'send', size: 'md',
       html: `
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:10px 16px; margin-bottom:12px;">
-          <div><div style="font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Contrato</div>
-               <div style="font-size:13.5px;">${esc(ctx.contratoIdVisible)}</div></div>
-          <div><div style="font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Cliente</div>
-               <div style="font-size:13.5px;">${esc(ctx.clienteNombre || '—')}</div></div>
-          <div><div style="font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Unidades</div>
-               <div style="font-size:13.5px;"><b>${seriales.length}</b> con serial${omisiones.length ? ` · <b>${omisiones.length}</b> sin serial` : ''}</div></div>
+          <div><div style="font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Contrato</div>
+               <div style="font-size:14px;">${esc(ctx.contratoIdVisible)}</div></div>
+          <div><div style="font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Cliente</div>
+               <div style="font-size:14px;">${esc(ctx.clienteNombre || '—')}</div></div>
+          <div><div style="font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Unidades</div>
+               <div style="font-size:14px;"><b>${seriales.length}</b> con serial${omisiones.length ? ` · <b>${omisiones.length}</b> sin serial` : ''}</div></div>
         </div>
         <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden; max-height:240px; overflow-y:auto;">
           <table style="border-collapse:collapse; width:100%;">${filas}</table>
         </div>
-        <div style="margin-top:12px; padding:10px 12px; background:#FFFBEB; border:1px solid #FCD34D; border-radius:8px; color:#92400E; font-size:12.5px; line-height:1.55;">
+        <div style="margin-top:12px; padding:10px 12px; background:#FFFBEB; border:1px solid #FCD34D; border-radius:8px; color:#92400E; font-size:13px; line-height:1.55;">
           Al confirmar se envía el <b>correo a activaciones</b> con estos seriales y el PDF del contrato,
           y esta página <b>queda bloqueada</b>. Corregir un serial después requiere una
           gestión de <b>cambio de serial</b> desde la ficha del cliente (Centro de gestión).

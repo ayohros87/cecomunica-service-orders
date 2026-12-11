@@ -109,7 +109,7 @@ Object.assign(window.Centro, {
   // Render del bloque tarifario (t en la forma snake_case de _totAumento).
   _tarifarioHtml(t) {
     const f = (n) => `$${Number(n || 0).toFixed(2)}`;
-    const fila = (l, v, b) => `<div style="display:flex; font-size:13px; padding:2px 0;">
+    const fila = (l, v, b) => `<div style="display:flex; font-size:14px; padding:2px 0;">
       <span${b ? ' style="font-weight:700;"' : ''}>${l}</span><span class="num" style="margin-left:auto;${b ? 'font-weight:700;' : ''}">${v}</span></div>`;
     return fila('Equipos (mensual)', f(t.equipos_sub))
       + (t.cargos_rec ? fila('Cargos mensuales', f(t.cargos_rec)) : '')
@@ -209,23 +209,23 @@ Object.assign(window.Centro, {
       : this._aumRegulariza
       ? `<div class="form-field" style="margin-bottom:10px;">
           <label class="form-label">Seriales de la CUENTA</label>
-          <p style="margin:0 0 6px; font-size:13px;">Cubre <b>${this._aumRegulariza.length} radio(s)</b> que el cliente
+          <p style="margin:0 0 6px; font-size:14px;">Cubre <b>${this._aumRegulariza.length} radio(s)</b> que el cliente
             tiene en campo sin contrato — <b>toda la cuenta</b>, no un contrato en particular.</p>
           ${activos.length > 1
             ? `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <span style="font-size:12.5px; color:var(--fg-3);">Las líneas entran en el contrato:</span>
+                <span style="font-size:13px; color:var(--fg-3);">Las líneas entran en el contrato:</span>
                 <select class="form-select" id="waContrato" style="max-width:300px;">
                   ${activos.map(c => `<option value="${this.esc(c.id)}" ${c.id === cBase.id ? 'selected' : ''}>${this.esc(c.contrato_id || c.id)} · ${this.esc(c.tipo_contrato || '')}</option>`).join('')}
                 </select>
                 <span style="font-size:12px; color:var(--fg-4);">sale el de mayor facturación; cámbialo si prefieres otro</span>
               </div>`
-            : `<p style="margin:0; font-size:13px;"><span style="color:var(--fg-3); font-size:12.5px;">Las líneas entran en el contrato</span>
+            : `<p style="margin:0; font-size:14px;"><span style="color:var(--fg-3); font-size:13px;">Las líneas entran en el contrato</span>
                 <span class="cg-mono">${this.esc(cBase.contrato_id || cBase.id)}</span></p>
                <select id="waContrato" class="hidden"><option value="${this.esc(cBase.id)}" selected></option></select>`}</div>`
       : opts.ancla
       ? `<div class="form-field" style="margin-bottom:10px;">
           <label class="form-label">Anexo a la cuenta</label>
-          <p style="margin:0; font-size:13px;">Se cuelga del contrato ancla
+          <p style="margin:0; font-size:14px;">Se cuelga del contrato ancla
             <span class="cg-mono">${this.esc(cBase.contrato_id || cBase.id)}</span>
             <span style="color:var(--fg-4);">(el de mayor facturación — se elige solo; el tramo tiene vigencia propia)</span></p>
           <select id="waContrato" class="hidden"><option value="${this.esc(cBase.id)}" selected></option></select></div>`
@@ -272,7 +272,7 @@ Object.assign(window.Centro, {
     this._abrirModalA({
       titulo: `${this._aumRegulariza ? 'Actualizar seriales del cliente' : esPapel ? 'Anexo a contrato en papel' : 'Aumento de equipos (anexo)'} — ${this.esc(this.cliente.nombre)}`,
       cuerpo: `
-      <p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:70ch;">
+      <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:70ch;">
         ${this._aumRegulariza
           ? `Pone el sistema al día con los equipos que el cliente <b>ya tiene</b>: al aprobarse se amarran al
              contrato y las líneas entran con tarifa desde hoy. <b>Al cliente no se le envía nada a firmar</b> —

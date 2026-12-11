@@ -116,15 +116,19 @@ const Layout = (() => {
     </div>`
       : '';
     const homeBtn    = showHome
-      ? `<a href="${homeHref}" class="btn btn-ghost"><i data-lucide="home"></i> Menú principal</a>`
+      ? `<a href="${homeHref}" class="btn btn-ghost topbar-dup"><i data-lucide="home"></i> Menú principal</a>`
       : '';
     const logoutBtn  = showLogout
-      ? `<button class="btn btn-ghost" onclick="cerrarSesion()" data-action="logout"><i data-lucide="log-out"></i> Cerrar sesión</button>`
+      ? `<button class="btn btn-ghost topbar-dup" onclick="cerrarSesion()" data-action="logout"><i data-lucide="log-out"></i> Cerrar sesión</button>`
       : '';
     // El Ctrl+K existía en 62 páginas sin que nada en pantalla lo dijera (y en
     // móvil no hay teclado): botón visible que abre el mismo palette.
+    // .topbar-dup (2026-12-11): Buscar, Menú principal y Cerrar sesión repiten
+    // lo que ya trae el rail. Con el rail a la vista (escritorio) se ocultan
+    // por CSS (ceco-rail.css) y el topbar queda para las acciones de la
+    // página; en móvil, donde el rail es un cajón, siguen a un toque.
     const searchBtn  = showSearch
-      ? `<button type="button" class="btn btn-ghost topbar-search" data-cc-buscar title="Buscar cliente, orden, contrato, serial… (${_ATAJO})" aria-label="Buscar"><i data-lucide="search"></i> <span class="topbar-search__txt">Buscar</span> <kbd class="topbar-search__kbd">${_ATAJO}</kbd></button>`
+      ? `<button type="button" class="btn btn-ghost topbar-search topbar-dup" data-cc-buscar title="Buscar cliente, orden, contrato, serial… (${_ATAJO})" aria-label="Buscar"><i data-lucide="search"></i> <span class="topbar-search__txt">Buscar</span> <kbd class="topbar-search__kbd">${_ATAJO}</kbd></button>`
       : '';
 
     const html = `
@@ -274,6 +278,7 @@ const Layout = (() => {
   <div class="rail__foot">
     <div class="rail__avatar">${iniciales}</div>
     <div class="rail__who"><b>${userName || ''}</b><span>${_rolLabel(rol)}</span></div>
+    <button type="button" class="rail__salir" onclick="cerrarSesion()" title="Cerrar sesión" aria-label="Cerrar sesión"><i data-lucide="log-out"></i></button>
   </div>
 </aside>
 <div class="rail-scrim" id="ccRailScrim"></div>`;

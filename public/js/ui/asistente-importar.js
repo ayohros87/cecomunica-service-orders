@@ -581,13 +581,13 @@ window.AsistenteImportar = (() => {
                padding:10px 12px; background:var(--bg-1); cursor:pointer; margin-bottom:8px;">
         <i data-lucide="${esc(it.icono)}" style="width:18px;height:18px;flex:none;margin-top:2px;"></i>
         <span>
-          <span style="display:block; font-weight:600; font-size:13.5px;">${esc(it.titulo)}</span>
+          <span style="display:block; font-weight:600; font-size:14px;">${esc(it.titulo)}</span>
           <span style="display:block; font-size:12px; color:var(--fg-3); margin-top:2px;">${esc(it.sub)}</span>
         </span>
       </button>`).join('');
 
     cuerpo(`
-      <p style="margin:0 0 10px; font-size:13px; color:var(--fg-3);">
+      <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);">
         ¿Qué quieres hacer con esta lista de seriales?</p>
       ${tarjetas}`,
       `<button class="btn btn-ghost" data-action="cerrar">Cancelar</button>`);
@@ -687,7 +687,7 @@ window.AsistenteImportar = (() => {
     cuerpo(`
       <div style="display:flex; align-items:center; gap:8px; margin:0 0 10px;">
         <i data-lucide="${esc(it.icono)}" style="width:16px;height:16px;"></i>
-        <b style="font-size:13.5px;">${esc(it.titulo)}</b>
+        <b style="font-size:14px;">${esc(it.titulo)}</b>
         <button class="btn btn-sm btn-ghost" style="margin-left:auto; font-size:12px;"
           onclick="AsistenteImportar._volverPaso0()">Cambiar</button>
       </div>
@@ -700,10 +700,10 @@ window.AsistenteImportar = (() => {
           o haz clic para elegirlo · .xlsx, .xls, .csv — la hoja va tal como la mandan</p>
         <input type="file" id="aiFile" accept=".xlsx,.xls,.csv,text/csv" style="display:none;">
       </div>
-      <p id="aiArchivoInfo" style="font-size:12.5px; color:var(--fg-3); margin:8px 0 0;"></p>
+      <p id="aiArchivoInfo" style="font-size:13px; color:var(--fg-3); margin:8px 0 0;"></p>
 
       <details style="margin-top:var(--sp-2);">
-        <summary style="cursor:pointer; font-size:12.5px; color:var(--fg-3);">…o pegar los seriales a mano</summary>
+        <summary style="cursor:pointer; font-size:13px; color:var(--fg-3);">…o pegar los seriales a mano</summary>
         <textarea class="form-input" id="aiPegar" rows="4" placeholder="Un serial por línea"
           style="font-family:var(--font-mono); margin-top:6px;"></textarea>
         <button class="btn btn-sm" style="margin-top:6px;" onclick="AsistenteImportar._usarPegado()">Usar lo pegado</button>
@@ -1121,22 +1121,22 @@ window.AsistenteImportar = (() => {
     const num = (v) => v == null ? '—' : v;
 
     const filaOrigen = ctx.modeloOrigenId ? `
-      <label style="display:flex; gap:8px; align-items:flex-start; font-size:12.5px; margin-bottom:6px;">
+      <label style="display:flex; gap:8px; align-items:flex-start; font-size:13px; margin-bottom:6px;">
         <input type="checkbox" id="aiRestarOrigen" ${c.origen == null ? 'disabled' : 'checked'}>
         <span>Restar ${n} del conteo de <b>${esc(oLabel)}</b>
           <span style="color:var(--fg-3);">(${num(c.origen)} → ${c.origen == null ? '—' : Math.max(0, c.origen - n)})</span>
           ${c.origen == null ? '<br><span style="color:var(--fg-3);">esa fila no tiene conteo registrado</span>' : ''}
         </span>
       </label>` : `
-      <p style="font-size:12.5px; color:#b45309; margin:0 0 6px;">
+      <p style="font-size:13px; color:#b45309; margin:0 0 6px;">
         Sin código de origen declarado no se puede tocar el conteo de la fila que se vacía.</p>`;
 
     return `
       <div style="margin-top:var(--sp-2); border:1px solid var(--border);
            border-radius:var(--radius-sm); padding:10px;">
-        <p style="margin:0 0 6px; font-weight:600; font-size:12.5px;">Conteo físico</p>
+        <p style="margin:0 0 6px; font-weight:600; font-size:13px;">Conteo físico</p>
         ${filaOrigen}
-        <label style="display:flex; gap:8px; align-items:flex-start; font-size:12.5px;">
+        <label style="display:flex; gap:8px; align-items:flex-start; font-size:13px;">
           <input type="checkbox" id="aiSumarDestino">
           <span>Sumar ${n} al conteo de <b>${esc(dLabel)}</b>
             <span style="color:var(--fg-3);">(${num(c.destino)} → ${(c.destino || 0) + n})</span>
@@ -1214,14 +1214,14 @@ window.AsistenteImportar = (() => {
            <i data-lucide="check"></i> Aplicar</button>`;
 
     cuerpo(`
-      <p style="margin:0 0 4px; font-size:13px;">
+      <p style="margin:0 0 4px; font-size:14px;">
         ${titulo} · ${items.length} seriales de ${esc(ctx.origen)}
       </p>
-      <p style="margin:0 0 8px; font-size:12.5px; color:var(--fg-3);">${resumen || 'sin cambios'}</p>
-      ${avisos.length ? `<p style="margin:0 0 8px; font-size:12.5px; color:#b45309;">${avisos.join(' · ')}.</p>` : ''}
+      <p style="margin:0 0 8px; font-size:13px; color:var(--fg-3);">${resumen || 'sin cambios'}</p>
+      ${avisos.length ? `<p style="margin:0 0 8px; font-size:13px; color:#b45309;">${avisos.join(' · ')}.</p>` : ''}
       ${ctx.diff.patron.patron ? `<p style="margin:0 0 8px; font-size:12px; color:var(--fg-3);">
         Forma de la serie: ${esc(SerialPatron.describirPatron(ctx.diff.patron.patron))}.</p>` : ''}
-      ${it.soloLectura ? `<p style="margin:0 0 8px; font-size:12.5px; color:#15803d;">
+      ${it.soloLectura ? `<p style="margin:0 0 8px; font-size:13px; color:#15803d;">
         <i data-lucide="shield-check" style="width:13px;height:13px;vertical-align:-2px;"></i>
         Modo revisión: no se va a escribir nada.</p>` : ''}
       <div style="max-height:44vh; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius-sm);">
@@ -1354,12 +1354,12 @@ window.AsistenteImportar = (() => {
       <p style="font-weight:600; margin:0 0 8px;">
         ${hayError ? 'Aplicado con avisos' : 'Listo'} — ${esc(it.titulo)}
       </p>
-      <ul style="margin:0 0 10px 18px; font-size:13px;">
+      <ul style="margin:0 0 10px 18px; font-size:14px;">
         ${lineas}
         ${conteoTxt ? `<li>${esc(conteoTxt)}</li>` : ''}
       </ul>
       ${hayError ? `<div style="border:1px solid #fecaca; background:#fef2f2; color:#991b1b;
-          border-radius:var(--radius-sm); padding:8px; font-size:12.5px; max-height:22vh; overflow:auto;">
+          border-radius:var(--radius-sm); padding:8px; font-size:13px; max-height:22vh; overflow:auto;">
           <b>No se pudo con:</b><br>${r.errores.map(e => esc(e)).join('<br>')}</div>` : ''}`,
       `<button class="btn btn-primary" data-action="cerrar">Cerrar</button>`);
     if (typeof lucide !== 'undefined') lucide.createIcons();

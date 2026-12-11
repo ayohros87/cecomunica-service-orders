@@ -95,10 +95,10 @@ window.PocGruposMasa = {
         ${btnModo('agregar', 'plus', 'Agregar')}
         ${btnModo('quitar', 'minus', 'Quitar')}
       </div>
-      <p id="pocGruposMasaIntro" style="margin:0 0 10px;font-size:14.5px;line-height:1.5;"></p>
+      <p id="pocGruposMasaIntro" style="margin:0 0 10px;font-size:15px;line-height:1.5;"></p>
       <div class="drawer-grupos-chips" id="pocGruposMasaChips">${chips}</div>
-      <p id="pocGruposMasaResumen" style="margin:10px 0 0;font-size:13px;color:var(--fg-2);min-height:18px;"></p>
-      <p style="margin:6px 0 0;font-size:12.5px;color:var(--fg-3);line-height:1.4;">
+      <p id="pocGruposMasaResumen" style="margin:10px 0 0;font-size:14px;color:var(--fg-2);min-height:18px;"></p>
+      <p style="margin:6px 0 0;font-size:13px;color:var(--fg-3);line-height:1.4;">
         El número junto a cada grupo dice cuántos de los seleccionados ya lo tienen. ¿Falta un grupo? Créalo en <b>Más → Administrar grupos</b>.
       </p>`;
 

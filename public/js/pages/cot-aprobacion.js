@@ -80,7 +80,7 @@
     // POR QUÉ está aquí esta cotización.
     const polAprob = T.evaluarPolitica(ui, policyCfg);
     const motivosHtml = polAprob.motivos.length ? `
-      <div style="margin:10px 0 4px; padding:10px 12px; border-left:3px solid #B45309; background:#FFFBEB; border-radius:4px; font-size:13px; line-height:1.5;">
+      <div style="margin:10px 0 4px; padding:10px 12px; border-left:3px solid #B45309; background:#FFFBEB; border-radius:4px; font-size:14px; line-height:1.5;">
         <b>Motivo de la aprobación</b>
         <ul style="margin:6px 0 0; padding-left:18px;">
           ${polAprob.motivos.map(m => `<li>${esc(m)}</li>`).join('')}
@@ -90,7 +90,7 @@
     const bloque = (titulo, b, sufijo, mostrarTitulo) => {
       if (!b.n) return '';
       return `
-        ${mostrarTitulo ? `<div style="font-size:10px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--fg-4); margin:6px 0 4px;">${titulo}</div>` : ''}
+        ${mostrarTitulo ? `<div style="font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--fg-4); margin:6px 0 4px;">${titulo}</div>` : ''}
         ${b.descLineas > 0 ? `
         <div style="display:flex; justify-content:space-between;"><span>Precio de lista</span><strong>${FMT.money(b.bruto)}</strong></div>
         <div style="display:flex; justify-content:space-between;"><span>Descuento por renglón (máx ${maxDescLinea}%)</span><strong>−${FMT.money(b.descLineas)}</strong></div>` : ''}
@@ -105,7 +105,7 @@
     // El aviso "sale al cliente de inmediato" vale para TODAS (auditoría UX
     // 2026-09-28, #9): antes solo lo veían las comerciales, junto a la carta.
     const avisoEnvio = CotState.esCotizacionDeTaller(doc)
-      ? `<div style="margin:10px 0 4px; padding:10px; border:1px solid var(--border-subtle); border-radius:var(--radius-md); background:#F5F7FA; font-size:13px; line-height:1.5;">
+      ? `<div style="margin:10px 0 4px; padding:10px; border:1px solid var(--border-subtle); border-radius:var(--radius-md); background:#F5F7FA; font-size:14px; line-height:1.5;">
            <b>Al aprobar, la cotización sale al cliente de inmediato</b> por correo${doc.dirigido_email ? ' a ' + esc(doc.dirigido_email) : ''}.
          </div>`
       : `<div style="margin:10px 0 4px; padding:10px; border:1px solid var(--border-subtle); border-radius:var(--radius-md); background:#F5F7FA;">
@@ -134,7 +134,7 @@
             ${bloque('Pago único', tot.venta, '', tot.hayAlquiler && tot.hayVenta)}
             ${tot.hayAlquiler ? bloque('Mensualidad', tot.alquiler, '/mes', true) : ''}
             ${tot.hayAlquiler ? `
-            <div style="border-top:1px solid var(--border-default); margin-top:8px; padding-top:8px; font-size:12.5px; color:var(--fg-3);">
+            <div style="border-top:1px solid var(--border-default); margin-top:8px; padding-top:8px; font-size:13px; color:var(--fg-3);">
               <div style="display:flex; justify-content:space-between;"><span>Plazo acordado</span><strong>${tot.plazoMeses > 0 ? tot.plazoMeses + ' meses' : 'sin declarar'}</strong></div>
               ${tot.plazoMeses > 0 ? `<div style="display:flex; justify-content:space-between;"><span>Compromiso del plazo</span><strong>${FMT.money(tot.compromiso)}</strong></div>` : ''}
               <div style="display:flex; justify-content:space-between; margin-top:6px; color:var(--fg-2);">
@@ -149,7 +149,7 @@
       </fieldset>
       <fieldset style="border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:var(--sp-3);">
         <legend style="padding:0 var(--sp-2); font-weight:bold;"><i data-lucide="list"></i> Renglones</legend>
-        <table class="app-table" style="font-size:13px; min-width:520px;">
+        <table class="app-table" style="font-size:14px; min-width:520px;">
           <thead>
             <tr><th>Descripción</th><th style="text-align:center;">Cant.</th>
               ${tot.conModalidad ? '<th style="text-align:center;">Modalidad</th>' : ''}

@@ -32,23 +32,23 @@
     /* ── Pasos numerados (procedimiento: cargar → confirmar → revisar) ── */
     .nb-step { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); margin-bottom: var(--sp-4); }
     .nb-step-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; background: var(--surface-sunken); border-bottom: 1px solid var(--border-subtle); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
-    .nb-step-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+    .nb-step-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
     .nb-step-title { margin: 0; font-size: 15px; font-weight: 600; }
     .nb-step-note { font-size: 12px; color: var(--fg-3); font-weight: 400; }
     .nb-step-body { padding: 16px; }
 
     /* Etiqueta de origen del dato (autocompletado) */
-    .auto-tag { display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-press, var(--accent)); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: middle; }
+    .auto-tag { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-press, var(--accent)); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: middle; }
 
     /* Popover de Unit IDs recientes (hover / foco) */
     .uid-info { position: relative; font-size: 11px; color: var(--fg-3); cursor: help; margin-left: 8px; font-weight: 500; }
     .uid-pop { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; min-width: 180px; background: var(--surface-card); border: 1px solid var(--border-default); border-radius: var(--radius-md); box-shadow: 0 6px 18px rgba(11,42,71,.14); padding: 8px 10px; }
-    .uid-pop strong { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .03em; color: var(--fg-3); margin-bottom: 3px; }
+    .uid-pop strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--fg-3); margin-bottom: 3px; }
     .uid-info:hover .uid-pop, .uid-info:focus .uid-pop, .uid-info:focus-within .uid-pop { display: block; }
 
     /* Colapsable de seriales manuales (Paso 3) */
     .nb-adv { margin-top: var(--sp-3); border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-sunken); }
-    .nb-adv summary { cursor: pointer; padding: 10px 12px; font-size: 13px; color: var(--fg-2); font-weight: 500; list-style: none; }
+    .nb-adv summary { cursor: pointer; padding: 10px 12px; font-size: 14px; color: var(--fg-2); font-weight: 500; list-style: none; }
     .nb-adv summary::-webkit-details-marker { display: none; }
     .nb-adv summary::before { content: "▸"; display: inline-block; margin-right: 8px; color: var(--fg-3); transition: transform .15s; }
     .nb-adv[open] summary::before { transform: rotate(90deg); }
@@ -95,7 +95,7 @@
     #previewVendedor .nb-nombre { width: 100%; min-width: 130px; font-size: 12px; padding: 3px 8px; border: 1px solid var(--border-default); border-radius: 6px; background: var(--surface-card); color: inherit; }
     #previewVendedor .nb-gps { width: 15px; height: 15px; cursor: pointer; }
     #previewVendedor .origen-cell { white-space: nowrap; }
-    #previewVendedor .origen-sub { font-size: 10.5px; color: var(--fg-4); white-space: normal; max-width: 170px; }
+    #previewVendedor .origen-sub { font-size: 11px; color: var(--fg-4); white-space: normal; max-width: 170px; }
     #previewVendedor td.modelo-cell { white-space: nowrap; }
     #previewVendedor .pv-scroll { overflow-x: auto; }
 
@@ -109,7 +109,7 @@
     #filtroModelos:empty { display: none; }
     #filtroModelos { margin-top: var(--sp-2); }
     .fm-wrap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .fm-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--fg-3); }
+    .fm-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--fg-3); }
     .fm-chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; cursor: pointer; border: 1px solid var(--border-default); background: var(--surface-card); color: var(--fg-3); }
     .fm-chip.on { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-press, var(--accent)); font-weight: 600; }
     .fm-chip:not(.on) { text-decoration: line-through; opacity: .6; }
@@ -118,10 +118,10 @@
     /* Preview serial → modelo jalado del contrato */
     /* Aviso NON-BLOCKING de lote sin contrato vinculado (lo muestra el JS). */
     /* Aviso de consolas del contrato (no entran al lote). */
-    .nb-aviso-consolas { color: var(--navy); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); font-size: 13px; margin-top: var(--sp-2); }
+    .nb-aviso-consolas { color: var(--navy); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); font-size: 14px; margin-top: var(--sp-2); }
     .nb-aviso-consolas a { font-weight: 600; }
 
-    #avisoSinContrato { color: #92400e; background: #fff7ed; border: 1px solid #fed7aa; border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); font-weight: 600; font-size: 13px; margin-top: var(--sp-2); }
+    #avisoSinContrato { color: #92400e; background: #fff7ed; border: 1px solid #fed7aa; border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); font-weight: 600; font-size: 14px; margin-top: var(--sp-2); }
 
     #previewContrato:empty { display: none; }
     #previewContrato { margin-top: var(--sp-2); max-height: 220px; overflow: auto; border: 1px solid var(--border-default); border-radius: var(--radius-md); }
@@ -302,7 +302,7 @@
             <summary>Editar seriales manualmente <span class="nb-adv-note">— normalmente se llenan solos del contrato; ábrelo solo si hace falta</span></summary>
             <div class="nb-adv-body">
               <textarea class="form-input form-textarea" id="seriales" rows="8"
-                style="font-family:var(--font-mono); font-size:13px;"
+                style="font-family:var(--font-mono); font-size:14px;"
                 placeholder="HYT-PNC-00500&#10;HYT-PNC-00501&#10;HYT-PNC-00502&#10;…"></textarea>
               <span class="form-hint">Un serial por línea. Se llenan al jalar del contrato y se ordenan según el archivo. Edítalos solo para un batch sin contrato o para corregir alguno faltante.</span>
             </div>

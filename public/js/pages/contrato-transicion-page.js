@@ -176,7 +176,7 @@
         <td style="padding:6px 8px;border-bottom:1px solid var(--border-subtle);font-family:var(--font-mono,monospace);">${esc(s.serial)}</td>
         <td style="padding:6px 8px;border-bottom:1px solid var(--border-subtle);">${esc(s.modelo || '—')}</td>
         <td style="padding:6px 8px;border-bottom:1px solid var(--border-subtle);">
-          <select class="form-select trans-map" data-idx="${i}" style="height:32px;font-size:13px;max-width:320px;">${opcionesSaliente(s)}</select>
+          <select class="form-select trans-map" data-idx="${i}" style="height:32px;font-size:14px;max-width:320px;">${opcionesSaliente(s)}</select>
         </td>
       </tr>`).join('')
       : `<tr><td colspan="3" style="padding:12px;color:var(--fg-3);">No hay entrantes sin mapear${ctx.entrantes.length ? '' : ' — asigna primero los seriales del contrato en la página de Seriales'}.</td></tr>`;
@@ -246,7 +246,7 @@
       excede_tope: 'El reemplazo reclama más equipos de los que entrega',
     };
     const bloqueoHtml = bloq ? `
-      <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);font-size:13px;background:#fffbeb;border-color:#fcd34d;">
+      <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);font-size:14px;background:#fffbeb;border-color:#fcd34d;">
         <div style="font-weight:600;color:#92400e;margin-bottom:4px;">
           <i data-lucide="shield-alert" style="width:15px;height:15px;vertical-align:-3px;"></i>
           No se abrió devolución automática — ${esc(ETIQUETA_BLOQUEO[bloq.motivo] || 'falta confirmar el origen')}
@@ -273,7 +273,7 @@
     // El plan decidido en la venta (si existe): recepción trabaja CONTRA el
     // plan, no desde una página en blanco (informe tracking 2026-08-12, P1).
     const planHtml = (c.transicion_plan && window.TransicionPlan) ? `
-      <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);font-size:13px;background:#eff6ff;border-color:#bfdbfe;">
+      <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);font-size:14px;background:#eff6ff;border-color:#bfdbfe;">
         <i data-lucide="clipboard-check" style="width:14px;height:14px;vertical-align:-2px;"></i>
         <b>Plan de la venta:</b> ${esc(TransicionPlan.resumen(c.transicion_plan))}.
         ${c.transicion_plan.nivel === 'serial' ? 'El registro automático lo ejecuta al confirmarse la entrega; esta página es para las excepciones.' : 'Los seriales concretos se resuelven aquí y en la página de seriales, contra esas cantidades.'}
@@ -282,7 +282,7 @@
     $('transBody').innerHTML = `
       ${bloqueoHtml}
       ${planHtml}
-      <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);font-size:13px;color:var(--fg-2);">
+      <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);font-size:14px;color:var(--fg-2);">
         <i data-lucide="info" style="width:14px;height:14px;vertical-align:-2px;"></i>
         ${ancla}. Puede haber <b>menos o más</b> entrantes que salientes: mapea lo que aplique.
         Los salientes quedan <b>pendientes de devolución</b> (el cliente los conserva durante la
@@ -296,7 +296,7 @@
           <button type="button" class="btn btn-ghost btn-sm" id="btnAutoMapa"><i data-lucide="wand-2"></i> Auto-proponer por modelo</button>
         </div>
         <div style="overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:560px;">
+          <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:560px;">
             <thead><tr style="text-align:left;color:var(--fg-3);font-size:12px;">
               <th style="padding:6px 8px;">Serial entrante</th><th style="padding:6px 8px;">Modelo</th><th style="padding:6px 8px;">Reemplaza a (saliente)</th>
             </tr></thead>
@@ -312,7 +312,7 @@
         <p style="margin:0 0 8px;font-size:12px;color:#92400e;"><i data-lucide="wrench" style="width:13px;height:13px;vertical-align:-2px;"></i>
           Los marcados <b>En taller</b> ya están en nuestras manos por una orden — se pueden mapear igual; su entrada a bodega se registra al cerrar esa orden o la ENTRADA.</p>` : ''}
         <div style="overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:640px;">
+          <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:640px;">
             <thead><tr style="text-align:left;color:var(--fg-3);font-size:12px;">
               <th style="padding:6px 8px;" title="Se devuelve">↩</th><th style="padding:6px 8px;">Serial</th><th style="padding:6px 8px;">Modelo</th><th style="padding:6px 8px;">Estado</th><th style="padding:6px 8px;">Si NO se devuelve</th>
             </tr></thead>
@@ -342,7 +342,7 @@
       <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);">
         <div style="font-weight:600;margin-bottom:8px;">Transición registrada (${ctx.mapeos.length})</div>
         <div style="overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:520px;">
+          <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:520px;">
             <tbody>${filasMapeos}</tbody>
           </table>
         </div>
@@ -711,7 +711,7 @@
             </tr></thead>
             <tbody>${filas}</tbody>
           </table>
-          <p style="margin:0 0 12px;font:13px/1.5 Arial,sans-serif;color:#6b7280;">
+          <p style="margin:0 0 12px;font:14px/1.5 Arial,sans-serif;color:#6b7280;">
             Cuando el cliente entregue los equipos, regístralo al <b>cerrar la enmienda</b> o
             <b>anular el contrato original</b> — eso los pasa a inspección y crea la orden de ENTRADA
             para el taller automáticamente.

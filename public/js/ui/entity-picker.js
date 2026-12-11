@@ -38,7 +38,7 @@ window.EntityPicker = (() => {
     const tipo = multiple ? 'checkbox' : 'radio';
     const gruposHtml = grupos.map((g, gi) => {
       const filas = (g.items || []).map(it => `
-        <label class="ep-item" data-q="${esc(normalizar(`${it.label} ${it.sub || ''}`))}" style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--border-subtle,#eee);cursor:pointer;font-size:13px;">
+        <label class="ep-item" data-q="${esc(normalizar(`${it.label} ${it.sub || ''}`))}" style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--border-subtle,#eee);cursor:pointer;font-size:14px;">
           <input type="${tipo}" class="ep-check" name="ep-sel" value="${esc(it.id)}" data-grupo="${gi}" style="width:16px;height:16px;">
           <span class="ep-label" style="${mono ? 'font-family:var(--font-mono,monospace);' : ''}">${esc(it.label)}</span>
           ${it.sub ? `<span style="margin-left:auto;color:var(--fg-3);font-size:12px;">${esc(it.sub)}</span>` : ''}
@@ -52,15 +52,15 @@ window.EntityPicker = (() => {
           </div>
           ${(g.items || []).length
             ? `<div style="border:1px solid var(--border-subtle,#e5e7eb);border-radius:8px;overflow:hidden;">${filas}</div>`
-            : `<div style="border:1px dashed var(--border-subtle,#e5e7eb);border-radius:8px;padding:10px;color:var(--fg-3);font-size:13px;">${esc(vacioGrupo)}</div>`}
+            : `<div style="border:1px dashed var(--border-subtle,#e5e7eb);border-radius:8px;padding:10px;color:var(--fg-3);font-size:14px;">${esc(vacioGrupo)}</div>`}
         </div>`;
     }).join('');
 
     const html = `
-      ${descripcion ? `<p style="margin:0 0 10px;font-size:13px;color:var(--fg-3);">${descripcion}</p>` : ''}
+      ${descripcion ? `<p style="margin:0 0 10px;font-size:14px;color:var(--fg-3);">${descripcion}</p>` : ''}
       ${extraHtml || ''}
       ${buscar ? `<input type="search" class="form-input ep-buscar" placeholder="${esc(placeholderBuscar)}" style="width:100%;margin-bottom:8px;height:36px;${mono ? 'font-family:var(--font-mono,monospace);' : ''}">` : ''}
-      <div class="ep-count" style="position:sticky;top:-24px;z-index:2;margin:0 -24px 10px;padding:6px 24px;background:var(--surface-card,#fff);border-bottom:1px solid var(--border-subtle,#EEF2F6);font-size:13px;font-weight:600;color:var(--fg-2);">Sin selección</div>
+      <div class="ep-count" style="position:sticky;top:-24px;z-index:2;margin:0 -24px 10px;padding:6px 24px;background:var(--surface-card,#fff);border-bottom:1px solid var(--border-subtle,#EEF2F6);font-size:14px;font-weight:600;color:var(--fg-2);">Sin selección</div>
       ${gruposHtml}`;
 
     let root = null;

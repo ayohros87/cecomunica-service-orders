@@ -45,7 +45,7 @@
     const r = await Modal.sheet({
       title: 'Registrar descarte', icon: 'ban', size: 'sm',
       html: `
-        <p style="margin:0 0 10px; font-size:13px; color:var(--fg-3);">
+        <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);">
           El serial quedará marcado como <b>no usable</b>: sale la alerta al teclearlo y
           Recibir, el importador y Asignar lo bloquean. Si fue un error, se revoca después.</p>
         <label class="form-label" for="dscNSerial">Serial</label>
@@ -54,7 +54,7 @@
         <textarea id="dscNMotivo" class="form-input" rows="3" placeholder="Qué tiene el equipo (obligatorio)"></textarea>
         <label class="form-label" for="dscNOrden" style="margin-top:10px;">Orden (opcional)</label>
         <input id="dscNOrden" class="form-input" autocomplete="off" placeholder="Nº de la orden donde se detectó">
-        <div id="dscNError" style="display:none; margin-top:10px; color:#b91c1c; font-size:13px;"></div>`,
+        <div id="dscNError" style="display:none; margin-top:10px; color:#b91c1c; font-size:14px;"></div>`,
       buttons: [
         { action: 'cancel', label: 'Cancelar' },
         { action: 'ok', label: 'Registrar descarte', primary: true, icon: 'ban' },

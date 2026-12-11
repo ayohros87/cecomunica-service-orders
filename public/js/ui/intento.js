@@ -66,7 +66,7 @@
     // Entre cuerpo y pie va con el margen lateral del modal; dentro del cuerpo
     // (modal sin pie) el padding ya lo pone el cuerpo.
     const margen = pie.classList && pie.classList.contains('modal-footer') ? '0 20px 12px' : '12px 0 0';
-    caja.style.cssText = `margin:${margen}; padding:10px 14px; border:1px solid; border-radius:6px; font-size:13.5px; line-height:1.45; ${tono}`;
+    caja.style.cssText = `margin:${margen}; padding:10px 14px; border:1px solid; border-radius:6px; font-size:14px; line-height:1.45; ${tono}`;
     const titulo = esError
       ? 'No se guardó — hubo un error. Ya quedó registrado para administración.'
       : 'No se envió todavía. Corrige esto y vuelve a darle al botón:';

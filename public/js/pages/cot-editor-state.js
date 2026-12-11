@@ -786,7 +786,7 @@
         <p style="margin:0 0 12px; font-size:14px; color:var(--fg-2);">
           ${cotizacionId ? '<b>' + esc(cotizacionId) + '</b> · ' : ''}${esc(cliente || '')}${importe ? ' · ' + importe : ''}
         </p>
-        <p style="margin:0 0 16px; font-size:13.5px; color:var(--fg-2); line-height:1.5;">
+        <p style="margin:0 0 16px; font-size:14px; color:var(--fg-2); line-height:1.5;">
           ${vencida
             ? 'La validez ya venció. Si el cliente la aceptó después, márcala <b>Aceptada</b> y anota cómo se cerró; si no, no hace falta hacer nada más.'
             : '¿Cómo terminó esta cotización? Solo las cotizaciones convertidas a venta cuentan en el "Monto cerrado" del tablero.'}
@@ -817,7 +817,7 @@
           <label class="form-label" for="cpComo">¿Cómo se cerró la venta después de vencida?</label>
           <textarea id="cpComo" class="form-input form-textarea" rows="2" maxlength="200"
                     placeholder="Ej.: el cliente confirmó por correo el 3 de octubre; se mantuvo el precio."></textarea>
-          <p id="cpErrorTarde" style="display:none; margin:8px 0 0; font-size:12.5px; color:#991B1B;"></p>
+          <p id="cpErrorTarde" style="display:none; margin:8px 0 0; font-size:13px; color:#991B1B;"></p>
           <div style="display:flex; gap:8px; margin-top:12px;">
             <button type="button" class="btn btn-primary" data-act="guardar-tarde">Marcar Aceptada</button>
             <button type="button" class="btn btn-ghost" data-act="volver">Volver</button>
@@ -830,7 +830,7 @@
           <p style="margin:6px 0 0; font-size:12px; color:var(--fg-3);">
             Queda en el historial de la cotización. No cuenta como oportunidad perdida en la tasa de cierre.
           </p>
-          <p id="cpError" style="display:none; margin:8px 0 0; font-size:12.5px; color:#991B1B;"></p>
+          <p id="cpError" style="display:none; margin:8px 0 0; font-size:13px; color:#991B1B;"></p>
           <div style="display:flex; gap:8px; margin-top:12px;">
             <button type="button" class="btn btn-primary" data-act="guardar-otros">Cerrar con este motivo</button>
             <button type="button" class="btn btn-ghost" data-act="volver">Volver</button>
@@ -922,14 +922,14 @@
         <p style="margin:0 0 12px; font-size:14px; color:var(--fg-2);">
           ${cotizacionId ? '<b>' + esc(cotizacionId) + '</b> · ' : ''}${esc(cliente || '')}${importe ? ' · ' + importe : ''}
         </p>
-        ${vencida ? `<p style="margin:0 0 12px; font-size:13px; color:var(--fg-2); line-height:1.5;">
+        ${vencida ? `<p style="margin:0 0 12px; font-size:14px; color:var(--fg-2); line-height:1.5;">
           Se venció la validez sin respuesta. Si ya corresponde facturarla, pásala a facturar aquí.</p>` : ''}
         <div id="ctOpciones" style="display:flex; flex-direction:column; gap:10px;">
           <button type="button" class="btn btn-secondary" data-act="acepto"
                   style="background:#065F46; color:#fff; border-color:#065F46; justify-content:flex-start; text-align:left;">
             <i data-lucide="circle-check"></i>
             <span style="margin-left:8px;"><b>El cliente aceptó — pasar a facturar</b><br>
-              <span style="font-size:12.5px; opacity:.9;">${reposicion
+              <span style="font-size:13px; opacity:.9;">${reposicion
                 ? 'Recepción recibe la fila para facturar y Bodega el aviso para asignar el radio de reposición.'
                 : 'Recepción recibe la fila en Facturación pendiente, aunque el equipo siga en el taller.'}</span></span>
           </button>
@@ -937,13 +937,13 @@
                   style="background:#0B2A47; color:#fff; border-color:#0B2A47; justify-content:flex-start; text-align:left;">
             <i data-lucide="receipt"></i>
             <span style="margin-left:8px;"><b>Pasar a facturar sin respuesta del cliente</b><br>
-              <span style="font-size:12.5px; opacity:.9;">El cliente no contestó, pero ya corresponde facturar (p. ej. lo autorizó el vendedor).</span></span>
+              <span style="font-size:13px; opacity:.9;">El cliente no contestó, pero ya corresponde facturar (p. ej. lo autorizó el vendedor).</span></span>
           </button>`}
           <button type="button" class="btn btn-secondary" data-act="rechazada"
                   style="background:#991B1B; color:#fff; border-color:#991B1B; justify-content:flex-start; text-align:left;">
             <i data-lucide="circle-x"></i>
             <span style="margin-left:8px;"><b>El cliente no aceptó</b><br>
-              <span style="font-size:12.5px; opacity:.9;">${reposicion
+              <span style="font-size:13px; opacity:.9;">${reposicion
                 ? 'No se repone el radio. El caso se cierra y el daño pasa a cobranza.'
                 : 'No se factura nada. El candado de materiales de la orden se reabre.'}</span></span>
           </button>
@@ -972,7 +972,7 @@
           <input id="ctAutorizo" class="form-input" maxlength="200"
                  placeholder="Ej.: lo autorizó Juan Pérez (vendedor) el 1-oct · el equipo ya se entregó">
           <p style="margin:6px 0 0; font-size:12px; color:var(--fg-3);">Recepción la recibe en Facturación pendiente. Queda en el historial que el cliente no respondió.</p>
-          <p id="ctSinRespError" style="display:none; margin:8px 0 0; font-size:12.5px; color:#991B1B;"></p>
+          <p id="ctSinRespError" style="display:none; margin:8px 0 0; font-size:13px; color:#991B1B;"></p>
           <div style="display:flex; gap:8px; margin-top:12px;">
             <button type="button" class="btn btn-primary" data-act="confirmar-sin-respuesta"><i data-lucide="check"></i> Pasar a facturar</button>
             <button type="button" class="btn btn-ghost" data-act="volver">Volver</button>
@@ -982,7 +982,7 @@
           <label class="form-label" for="ctMotivo">¿Por qué se cierra?</label>
           <textarea id="ctMotivo" class="form-input form-textarea" rows="3" maxlength="300"
                     placeholder="Ej.: se rehace con otra pieza; el cliente retiró el equipo sin reparar."></textarea>
-          <p id="ctError" style="display:none; margin:8px 0 0; font-size:12.5px; color:#991B1B;"></p>
+          <p id="ctError" style="display:none; margin:8px 0 0; font-size:13px; color:#991B1B;"></p>
           <div style="display:flex; gap:8px; margin-top:12px;">
             <button type="button" class="btn btn-primary" data-act="guardar-otros">Cerrar con este motivo</button>
             <button type="button" class="btn btn-ghost" data-act="volver">Volver</button>
@@ -1218,7 +1218,7 @@
             ${cartaAplica ? `
             <fieldset style="border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:var(--sp-3); margin-bottom:var(--sp-3);">
               <legend style="padding:0 var(--sp-2); font-weight:bold;"><i data-lucide="file-text"></i> Carta de presentación</legend>
-              <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; font-size:13px; line-height:1.5;">
+              <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; font-size:14px; line-height:1.5;">
                 <input type="checkbox" id="rxCarta" ${opts.llevaCarta ? 'checked' : ''} style="width:18px; height:18px; flex:none; margin-top:1px;">
                 <span><b>Enviar con la carta de presentación</b><br>
                   <span style="color:var(--fg-3);">Antepone 2 páginas institucionales al documento que abre el cliente. Este es el estado guardado en la cotización: lo que marques aquí es lo que se envía.</span>
@@ -1312,7 +1312,7 @@
         `<li>${esc(it.nombre || '')}${it.modelo ? ` <span style="font-family:monospace;font-size:12px;">(${esc(it.modelo)})</span>` : ''} – ${Number(it.cant || 0)} × ${FMT.money(Number(it.precio || 0))}${T.esMensual(it) ? '/mes' : ''}${Number(it.desc || 0) > 0 ? ` <b>− ${Number(it.desc)}%</b> = ${FMT.money(T.lineTotal(it))}${T.esMensual(it) ? '/mes' : ''}` : ''}${T.modalidadDe(it) !== 'venta' && !T.esTexto(it) ? ` <span style="font-size:11px;color:#005781;">[${esc(T.etiquetaModalidad(it).toLowerCase())}]</span>` : ''}</li>`
       ).join('');
       const header = spec
-        ? `<p style="margin:10px 0 4px;font:600 13px Arial,sans-serif;color:#374151;">${esc(spec)}</p>`
+        ? `<p style="margin:10px 0 4px;font:600 14px Arial,sans-serif;color:#374151;">${esc(spec)}</p>`
         : '';
       return `${header}<ul style="margin:0 0 8px;padding-left:18px;font:14px/1.5 Arial,sans-serif;">${lis}</ul>`;
     }).join('');

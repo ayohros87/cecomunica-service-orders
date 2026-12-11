@@ -296,9 +296,22 @@ window.AlmacenHoy = (() => {
       ]);
       // "Por cuadrar" (2026-10-07) va aparte y después: son tres consultas
       // chicas que no deben retrasar lo demás; si fallan, falla solo su grupo.
-      const cuadrar = await cargarPorCuadrar().catch(e => { console.warn('[Hoy] por cuadrar:', e?.code || e); return null; });
-      ctx.datos = { colas, gestiones, devueltos, clasificar, conflictos, sinVerificarN, difs, dormidos, ventas, cuadrar };
+      // 2026-12-11: y de verdad después. Se esperaba ANTES de pintar: como
+      // son consultas en fila (una por serial), retenía la bandeja entera unos
+      // 4 s con el spinner en medio de la página. Ahora se pinta lo que ya
+      // llegó (cuadrar: undefined = todavía buscando) y su grupo se suma al
+      // terminar. Si no trajo nada, solo se quita el aviso: no se repinta, para
+      // no cerrarle a nadie un "Mostrar más" que ya había abierto.
+      const datos = { colas, gestiones, devueltos, clasificar, conflictos, sinVerificarN, difs, dormidos, ventas, cuadrar: undefined };
+      ctx.datos = datos;
       render();
+      if (loader) loader.style.display = 'none';
+      const cuadrar = await cargarPorCuadrar().catch(e => { console.warn('[Hoy] por cuadrar:', e?.code || e); return null; });
+      if (ctx.datos !== datos) return;   // otra carga la reemplazó: esa pinta lo suyo
+      datos.cuadrar = cuadrar;
+      const nCu = cuadrar ? cuadrar.ordenes.length + cuadrar.desfases.length + cuadrar.incidencias.length : 0;
+      if (cuadrar === null || nCu > 0 || ctx._total === 0) render();
+      else document.querySelectorAll('[data-cuadrar-pend]').forEach(el => el.remove());
     } catch (e) {
       console.error('[Hoy] no se pudo cargar:', e);
       if (typeof Toast !== 'undefined') Toast.show('No se pudo cargar la bandeja.', 'bad');
@@ -480,6 +493,10 @@ window.AlmacenHoy = (() => {
 
     // ── Por cuadrar (2026-10-07) ──
     if (d.cuadrar === null) fallidas.push('por cuadrar');
+    // undefined = la búsqueda sigue en curso (ver cargar): va un aviso en su
+    // sitio y la bandeja no se declara "al día" hasta que termine.
+    const cuPend = d.cuadrar === undefined;
+    if (cuPend) partes.push('<p class="bj-nota" data-cuadrar-pend>Buscando radios por cuadrar…</p>');
     const cu = d.cuadrar || { ordenes: [], desfases: [], incidencias: [] };
     const nCuadrar = cu.ordenes.length + cu.desfases.length + cu.incidencias.length;
     total += nCuadrar;
@@ -672,7 +689,8 @@ window.AlmacenHoy = (() => {
     const cont = $('hoyGrupos');
     const vacio = $('hoyVacio');
     const html = partes.filter(Boolean).join('');
-    if (total === 0) {
+    ctx._total = total;
+    if (total === 0 && !cuPend) {
       cont.innerHTML = '';
       vacio.style.display = '';
     } else {
@@ -747,7 +765,7 @@ window.AlmacenHoy = (() => {
     Modal.sheet({
       title: 'Fichas en conflicto', icon: 'git-merge', size: 'md',
       html: `
-        <p style="font-size:13px; color:var(--fg-3); margin:0 0 10px;">
+        <p style="font-size:14px; color:var(--fg-3); margin:0 0 10px;">
           El serial <b style="font-family:var(--mono, monospace);">${esc(norm)}</b> tiene ${g.docs.length} fichas
           (modelos distintos registrados por fuentes distintas). Elige el radio REAL para fusionar
           las demás en él (su kardex se conserva) — o confirma que son radios físicos distintos.

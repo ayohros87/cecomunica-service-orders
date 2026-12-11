@@ -39,15 +39,15 @@
     .sim-tab {
       padding:5px 14px; border-radius:var(--radius-pill);
       border:1px solid var(--border-default); background:var(--surface-sunken);
-      font-size:13px; font-weight:500; color:var(--fg-2); cursor:pointer;
+      font-size:14px; font-weight:500; color:var(--fg-2); cursor:pointer;
       transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
     }
     .sim-tab:hover { border-color:var(--accent); color:var(--accent); }
     .sim-tab.is-active { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); font-weight:600; }
 
     /* Preview del import */
-    #importPreview table td, #importPreview table th { font-size:13px; }
-    .import-stat { display:inline-flex; align-items:center; gap:6px; margin-right:var(--sp-4); font-size:13px; }
+    #importPreview table td, #importPreview table th { font-size:14px; }
+    .import-stat { display:inline-flex; align-items:center; gap:6px; margin-right:var(--sp-4); font-size:14px; }
     .import-stat strong { font-size:16px; }
 
     table.app-table tbody td { font-size:14px; }
@@ -197,7 +197,7 @@
         <label class="form-file-zone" tabindex="0" role="button" aria-label="Subir archivo Excel" style="padding:var(--sp-4); min-height:auto;">
           <input type="file" id="simImportFile" accept=".xlsx,.xls,.csv" onchange="SimCards.previsualizarImport(this)">
           <i data-lucide="file-spreadsheet"></i>
-          <p style="margin:0; font-size:13px;"><strong>Arrastra el Excel</strong> o haz clic</p>
+          <p style="margin:0; font-size:14px;"><strong>Arrastra el Excel</strong> o haz clic</p>
           <span style="font-size:12px; color:var(--fg-3);">Columnas: <code>SIM</code>, <code>TELEFONO</code>, <code>OPERADOR</code> (primera hoja). Todos entran como <strong>disponibles</strong>.</span>
         </label>
         <div id="importPreview" style="margin-top:var(--sp-3);"></div>

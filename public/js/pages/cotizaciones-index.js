@@ -404,8 +404,8 @@
           <td><span class="cc-cell-num">${id}</span></td>
           <td><div class="cc-cell-cliente">${c.cliente_nombre ? FMT.esc(c.cliente_nombre) : '—'}</div></td>
           <td class="td-muted">${fmtFechaCorta(fechaIso(c))}</td>
-          <td><div style="display:flex;flex-wrap:wrap;gap:4px;"><span class="chip-estado chip-cot-eliminada">Eliminada</span>${estadoChip(c.estado || 'borrador', c.cierre_motivo || c.rechazo_motivo, c)}</div></td>
-          <td style="font-size:13px;">${c.ejecutivo_nombre ? FMT.esc(c.ejecutivo_nombre) : '—'}</td>
+          <td><div class="cc-cell-estado"><span class="chip-estado chip-cot-eliminada">Eliminada</span>${estadoChip(c.estado || 'borrador', c.cierre_motivo || c.rechazo_motivo, c)}</div></td>
+          <td style="font-size:14px;">${c.ejecutivo_nombre ? FMT.esc(c.ejecutivo_nombre) : '—'}</td>
           <td class="cc-cell-total">${total}</td>
           <td class="td-actions">
             <span class="cc-row-actions">
@@ -424,8 +424,8 @@
             ${c.cliente_email ? '<div class="cc-aten">' + FMT.esc(c.cliente_email) + '</div>' : ''}
           </td>
           <td class="td-muted">${fmtFechaCorta(fechaIso(c))}</td>
-          <td><div style="display:flex;flex-wrap:wrap;gap:4px;">${filtroTipo === 'todas' && esTallerC(c) ? '<span class="chip-estado chip-cot-taller" title="Cotización de servicio técnico (taller)">Taller</span>' : ''}${estadoChip(c.estado || 'borrador', c.cierre_motivo || c.rechazo_motivo, c)}${facturacionChip(c)}</div></td>
-          <td style="font-size:13px;">${c.ejecutivo_nombre ? FMT.esc(c.ejecutivo_nombre) : '—'}</td>
+          <td><div class="cc-cell-estado">${filtroTipo === 'todas' && esTallerC(c) ? '<span class="chip-estado chip-cot-taller" title="Cotización de servicio técnico (taller)">Taller</span>' : ''}${estadoChip(c.estado || 'borrador', c.cierre_motivo || c.rechazo_motivo, c)}${facturacionChip(c)}</div></td>
+          <td style="font-size:14px;">${c.ejecutivo_nombre ? FMT.esc(c.ejecutivo_nombre) : '—'}</td>
           <td class="cc-cell-total">${total}</td>
           <td class="td-actions">
             <span class="cc-row-actions">
@@ -786,9 +786,30 @@
     return { desde, hasta };
   }
 
+  // ── Filtros avanzados (2026-12-11) ────────────────────────────
+  // Fechas y "Mostrar eliminadas" viven plegados. El botón dice cuántos hay
+  // puestos, para que un filtro escondido nunca recorte la lista sin avisar.
+  function avanzadosActivos() {
+    return ['filtroDesde', 'filtroHasta'].filter(id => $(id)?.value).length + ($('toggleEliminadas')?.checked ? 1 : 0);
+  }
+  function abrirAvanzado(si) {
+    const btn = $('btnAvanzado'), panel = $('filtrosAvanzados');
+    if (!btn || !panel) return;
+    panel.hidden = !si;
+    btn.setAttribute('aria-expanded', si ? 'true' : 'false');
+  }
+  function pintarAvanzado({ abrirSiHay = false } = {}) {
+    const n = avanzadosActivos();
+    const b = $('avanzadoN');
+    if (b) { b.textContent = n ? String(n) : ''; b.hidden = !n; }
+    if (abrirSiHay && n) abrirAvanzado(true);
+  }
+
   // ── Eventos ───────────────────────────────────────────────────
   function bindEvents() {
     $('filtroTexto').addEventListener('input', onBuscarInput);
+    $('btnAvanzado')?.addEventListener('click', () => abrirAvanzado($('filtrosAvanzados').hidden));
+    ['filtroDesde', 'filtroHasta', 'toggleEliminadas'].forEach(id => $(id)?.addEventListener('change', () => pintarAvanzado()));
     // El rango recorta en memoria el alcance ya cargado (tarjetas, segmentos y tabla por igual).
     ['filtroDesde', 'filtroHasta'].forEach(id => $(id)?.addEventListener('change', render));
     $('toggleEliminadas').addEventListener('change', render);
@@ -904,6 +925,7 @@
       // Vuelta de una cotización: la lista como se dejó (ver guardarVista).
       const vista = vistaGuardada();
       if (vista) aplicarVista(vista, { miasForzado: rol === ROLES.VENDEDOR && !esSupervisor });
+      pintarAvanzado({ abrirSiHay: true });   // la vista guardada pudo traer fechas
 
       bindEvents();
       await cargarCotizaciones(true);

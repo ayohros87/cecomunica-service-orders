@@ -360,18 +360,18 @@ function abrirModalFirmaPendiente(orden, contrato, opts = {}) {
   Modal.sheet({
     title: 'Falta la firma del contrato', icon: 'pen-line', size: 'md',
     html: `
-      <p style="margin:0 0 8px;font-size:13.5px;color:var(--fg-2,#374151);">
+      <p style="margin:0 0 8px;font-size:14px;color:var(--fg-2,#374151);">
         Esta orden entrega equipos bajo el contrato
         <b>${escapeHtml(contrato.contrato_id || orden.contrato?.contrato_id || '—')}</b>,
         que todavía <b>no está firmado</b> en la plataforma. Lo normal es que el
         cliente firme el contrato antes de recibir los radios.
       </p>
-      <p style="margin:0 0 ${puedePendiente ? 8 : 4}px;font-size:13.5px;color:var(--fg-2,#374151);">${detalle}</p>
-      ${!puedePendiente ? '' : opts.tardia ? `<p style="margin:0 0 4px;font-size:13.5px;color:var(--fg-2,#374151);">
+      <p style="margin:0 0 ${puedePendiente ? 8 : 4}px;font-size:14px;color:var(--fg-2,#374151);">${detalle}</p>
+      ${!puedePendiente ? '' : opts.tardia ? `<p style="margin:0 0 4px;font-size:14px;color:var(--fg-2,#374151);">
         <b>¿El cliente ya se llevó los radios?</b> Puedes registrar la entrega con la firma del contrato
         pendiente: indicas la fecha real y subes la <b>nota que firmó en papel</b>. El contrato queda marcado
         como «entregado con firma pendiente» y al vendedor le llega un recordatorio diario hasta
-        que el contrato firmado esté en la plataforma.</p>` : `<p style="margin:0 0 4px;font-size:13.5px;color:var(--fg-2,#374151);">
+        que el contrato firmado esté en la plataforma.</p>` : `<p style="margin:0 0 4px;font-size:14px;color:var(--fg-2,#374151);">
         <b>¿El cliente ya está aquí para retirar?</b> Puedes entregar con la firma del contrato
         pendiente: quien recibe deja su <b>firma digital de recibido</b>, el contrato queda marcado
         como «entregado con firma pendiente» y al vendedor le llega un recordatorio diario hasta
@@ -405,13 +405,13 @@ function abrirModalContratoMuerto(orden, contrato, { esAdmin, clienteId, seguir 
     title: anulado ? 'El contrato de esta orden está ANULADO' : 'El contrato de esta orden está vencido',
     icon: 'file-x', size: 'md',
     html: `
-      <p style="margin:0 0 8px;font-size:13.5px;color:var(--fg-2,#374151);">
+      <p style="margin:0 0 8px;font-size:14px;color:var(--fg-2,#374151);">
         Esta orden entrega ${nEquipos ? `<b>${nEquipos} equipo(s)</b> ` : ''}bajo el contrato
         <b>${num}</b>, que está <b>${anulado ? 'anulado' : 'vencido'}</b>.
         ${motivo ? `Motivo: <i>${escapeHtml(motivo)}</i>.` : ''}
         No falta una firma: falta un contrato.
       </p>
-      <p style="margin:0 0 4px;font-size:13.5px;color:var(--fg-2,#374151);">
+      <p style="margin:0 0 4px;font-size:14px;color:var(--fg-2,#374151);">
         Casi siempre anular es <b>rehacer el papel</b>: si el cliente ya tiene un contrato
         nuevo, esta orden debe <b>pasar a ese contrato</b> —con «Resolver esta orden…» la
         pasas tú mismo (recepción o administración)— y la entrega sale sola. Si no hay
@@ -480,7 +480,7 @@ async function abrirResolverContratoAnulado(ordenId) {
   Modal.sheet({
     title: 'Resolver la orden: su contrato fue anulado', icon: 'git-branch', size: 'lg',
     html: `
-      <p style="margin:0 0 12px;font-size:13.5px;color:var(--fg-2,#374151);">
+      <p style="margin:0 0 12px;font-size:14px;color:var(--fg-2,#374151);">
         La orden <b>${escapeHtml(ordenId)}</b> tiene <b>${nEquipos} equipo(s)</b> preparados bajo el
         contrato <b>${escapeHtml(actual)}</b>, que está anulado. Elige qué pasa con ella.
       </p>
@@ -492,11 +492,11 @@ async function abrirResolverContratoAnulado(ordenId) {
           Los radios son los mismos y el trabajo ya está hecho: solo cambia bajo qué contrato se entregan.</small></span>
       </label>
       <div id="rcaBloque" style="margin:0 0 12px 30px;">
-        <label style="display:block;font-weight:600;font-size:13px;margin-bottom:4px;">Contrato nuevo</label>
+        <label style="display:block;font-weight:600;font-size:14px;margin-bottom:4px;">Contrato nuevo</label>
         ${candidatos.length
           ? `<select class="form-input" id="rcaContrato" style="width:100%;max-width:420px;">
                <option value="">Elige el contrato…</option>${candidatos.map(opt).join('')}</select>`
-          : `<p style="font-size:13px;color:var(--warn-deep,#92400E);margin:0;">Este cliente no tiene
+          : `<p style="font-size:14px;color:var(--warn-deep,#92400E);margin:0;">Este cliente no tiene
                ningún contrato vivo. Hay que crearlo primero en la ficha del cliente, o anular la orden.</p>`}
       </div>
 
@@ -508,7 +508,7 @@ async function abrirResolverContratoAnulado(ordenId) {
           volver a asignar. No se borra nada.</small></span>
       </label>
       <div id="rcaBloqueAnular" style="margin:8px 0 0 30px;display:none;">
-        <label style="display:block;font-weight:600;font-size:13px;margin-bottom:4px;">Motivo</label>
+        <label style="display:block;font-weight:600;font-size:14px;margin-bottom:4px;">Motivo</label>
         <textarea class="form-input" id="rcaMotivo" rows="2" style="width:100%;resize:vertical;"
           placeholder="Ej: el cliente desistió y no se firmó contrato nuevo"></textarea>
       </div>`,
@@ -619,23 +619,23 @@ function abrirModalFirmaAnexoPendiente(orden, gestion, opts = {}) {
   Modal.sheet({
     title: 'Falta la firma del anexo', icon: 'pen-line', size: 'md',
     html: `
-      <p style="margin:0 0 8px;font-size:13.5px;color:var(--fg-2,#374151);">
+      <p style="margin:0 0 8px;font-size:14px;color:var(--fg-2,#374151);">
         Esta orden entrega los equipos del aumento
         <b>${escapeHtml(gestion.id || '—')}</b> (contrato
         <b>${escapeHtml(gestion.aumento?.contrato_id || orden.contrato?.contrato_id || '—')}</b>),
         y el <b>anexo todavía no está firmado</b>. La programación corre en
         paralelo, pero los radios no se entregan sin la firma del cliente.
       </p>
-      <p style="margin:0 0 4px;font-size:13.5px;color:var(--fg-2,#374151);">
+      <p style="margin:0 0 4px;font-size:14px;color:var(--fg-2,#374151);">
         Desde el expediente del cliente se le puede <b>reenviar el enlace de firma
         digital</b> (firma desde su celular, en minutos) o <b>subir el anexo firmado</b>
         si ya firmó en papel. Apenas quede firmado, esta entrega sale sin más trámite.
       </p>
-      ${!puedePendiente ? '' : opts.tardia ? `<p style="margin:8px 0 4px;font-size:13.5px;color:var(--fg-2,#374151);">
+      ${!puedePendiente ? '' : opts.tardia ? `<p style="margin:8px 0 4px;font-size:14px;color:var(--fg-2,#374151);">
         <b>¿El cliente ya se llevó los radios?</b> Puedes registrar la entrega con la firma del anexo
         pendiente: indicas la fecha real y subes la <b>nota que firmó en papel</b>. El aumento queda marcado
         como «entregado con la firma del anexo pendiente» y al vendedor le llega un recordatorio diario
-        hasta que el anexo firmado esté en la plataforma.</p>` : `<p style="margin:8px 0 4px;font-size:13.5px;color:var(--fg-2,#374151);">
+        hasta que el anexo firmado esté en la plataforma.</p>` : `<p style="margin:8px 0 4px;font-size:14px;color:var(--fg-2,#374151);">
         <b>¿El cliente ya está recibiendo los radios?</b> Puedes entregar con la firma del anexo
         pendiente: quien recibe deja su <b>firma digital de recibido</b>, el aumento queda marcado
         como «entregado con la firma del anexo pendiente» y al vendedor le llega un recordatorio diario
@@ -712,13 +712,13 @@ function abrirModalFacturaPendiente(orden, contrato, opts = {}) {
   Modal.sheet({
     title: 'Falta la factura de la venta', icon: 'receipt', size: 'md',
     html: `
-      <p style="margin:0 0 8px;font-size:13.5px;color:var(--fg-2,#374151);">
+      <p style="margin:0 0 8px;font-size:14px;color:var(--fg-2,#374151);">
         Esta orden entrega radios <b>vendidos</b> bajo el contrato
         <b>${escapeHtml(contrato.contrato_id || orden.contrato?.contrato_id || '—')}</b>,
         y la factura de la venta todavía <b>no está registrada</b> en la plataforma.
         Los radios no se entregan sin facturar primero.
       </p>
-      <p style="margin:0 0 4px;font-size:13.5px;color:var(--fg-2,#374151);">${detalle}</p>`,
+      <p style="margin:0 0 4px;font-size:14px;color:var(--fg-2,#374151);">${detalle}</p>`,
     buttons: [
       ...(esAdmin ? [{ action: 'override', label: 'Entregar sin factura (admin)' }] : []),
       { action: 'cerrar', label: 'Cerrar' },
@@ -810,7 +810,7 @@ window.cerrarEntrada = function (ordenId) {
   // `equipos_descartados` — mismo momento que en QC lo hace la firma.
   const descartados = (orden.equipos || []).filter(e => !e.eliminado && e.descartado_revision);
   const avisoDescartes = descartados.length
-    ? `<div style="border:1px solid #FECACA;background:#FEF2F2;color:#991B1B;border-radius:8px;padding:8px 12px;font-size:13px;margin:10px 0;">
+    ? `<div style="border:1px solid #FECACA;background:#FEF2F2;color:#991B1B;border-radius:8px;padding:8px 12px;font-size:14px;margin:10px 0;">
          ⛔ <b>${descartados.length} equipo(s) descartado(s) en la revisión</b> — al cerrar quedan en el registro de
          equipos descartados (alerta al teclear el serial en bodega o taller):
          <ul style="margin:6px 0 0;padding-left:18px;">
@@ -826,7 +826,7 @@ window.cerrarEntrada = function (ordenId) {
   const conCondicion = (orden.equipos || []).filter(e => !e.eliminado && !e.descartado_revision
     && e.condicion_especial && String(e.condicion_texto || '').trim());
   const avisoCondiciones = conCondicion.length
-    ? `<div style="border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:8px;padding:8px 12px;font-size:13px;margin:10px 0;">
+    ? `<div style="border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:8px;padding:8px 12px;font-size:14px;margin:10px 0;">
          ⚠ <b>${conCondicion.length} equipo(s) con condición particular</b> — al cerrar quedan en el registro por serial
          (aviso al teclear el serial en bodega, taller o un contrato):
          <ul style="margin:6px 0 0;padding-left:18px;">
@@ -836,14 +836,14 @@ window.cerrarEntrada = function (ordenId) {
     : '';
 
   const avisoCot = cotizada
-    ? `<div style="border:1px solid #a7f3d0;background:#ecfdf5;color:#065f46;border-radius:8px;padding:8px 12px;font-size:13px;margin:10px 0;">✓ Cotización emitida para esta orden.</div>`
-    : `<div style="border:1px solid #fde68a;background:#fffbeb;color:#92400e;border-radius:8px;padding:8px 12px;font-size:13px;margin:10px 0;">Si la revisión encontró <b>daños o faltantes cobrables</b>, emite la cotización antes de cerrar (menú ⋯ → Cotizar). Si no hay nada que cobrar, cierra sin más.</div>`;
+    ? `<div style="border:1px solid #a7f3d0;background:#ecfdf5;color:#065f46;border-radius:8px;padding:8px 12px;font-size:14px;margin:10px 0;">✓ Cotización emitida para esta orden.</div>`
+    : `<div style="border:1px solid #fde68a;background:#fffbeb;color:#92400e;border-radius:8px;padding:8px 12px;font-size:14px;margin:10px 0;">Si la revisión encontró <b>daños o faltantes cobrables</b>, emite la cotización antes de cerrar (menú ⋯ → Cotizar). Si no hay nada que cobrar, cierra sin más.</div>`;
 
   let overlay = null, sheetApi = null;
   Modal.sheet({
     title: `Cerrar entrada — Orden ${ordenId}`, icon: 'package-check', size: 'md',
     html: `
-        <p style="margin:0 0 4px;font-size:13.5px;color:var(--fg-2,#374151);">
+        <p style="margin:0 0 4px;font-size:14px;color:var(--fg-2,#374151);">
           La revisión de ${nEquipos || 'los'} equipo(s) terminó. Las unidades quedan bajo control de
           <b>inventario</b> — el destino final (bodega o baja) se decide por serial en
           <b>Inventario · Equipos por serial</b>. Esta orden <b>no se entrega al cliente</b>.
@@ -1343,7 +1343,7 @@ window.copiarSeriales = function (ordenId) {
     const partes = [`<b>${equipos.length}</b> radio${equipos.length !== 1 ? 's' : ''}`];
     accs.forEach(a => { if (totales[a.key] > 0) partes.push(`<b>${totales[a.key]}</b> ${a.plural}`); });
     tot.innerHTML = partes.join(' · ') + (seQuedan.length
-      ? `<div style="margin-top:6px;font-size:12.5px;color:#991B1B;">No se entrega${seQuedan.length !== 1 ? 'n' : ''} — descartado${seQuedan.length !== 1 ? 's' : ''} en control de calidad, se queda${seQuedan.length !== 1 ? 'n' : ''} en Cecomunica:
+      ? `<div style="margin-top:6px;font-size:13px;color:#991B1B;">No se entrega${seQuedan.length !== 1 ? 'n' : ''} — descartado${seQuedan.length !== 1 ? 's' : ''} en control de calidad, se queda${seQuedan.length !== 1 ? 'n' : ''} en Cecomunica:
            <b>${seQuedan.map(e => _escapeHtml(e.numero_de_serie || e.serial || '—')).join(', ')}</b></div>`
       : '');
   }

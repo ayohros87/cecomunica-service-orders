@@ -106,7 +106,7 @@ window.PocBaja = {
     const esc = FMT.esc;
     const opts = this.MOTIVOS.map(m => `<option value="${esc(m.v)}">${esc(m.t)}</option>`).join('');
     const html = `
-      ${extraHtml ? `<p style="margin:0 0 12px;font-size:14.5px;line-height:1.5;">${extraHtml}</p>` : ''}
+      ${extraHtml ? `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;">${extraHtml}</p>` : ''}
       <div class="form-field">
         <label class="form-label" for="pocBajaMotivo">Motivo de la baja</label>
         <select class="form-select" id="pocBajaMotivo">${opts}</select>
@@ -116,11 +116,11 @@ window.PocBaja = {
         <input class="form-input" id="pocBajaDetalle" type="text" maxlength="120" placeholder="Ej.: factura 11234 vencida">
       </div>
       ${opciones ? `
-      <div style="margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
+      <div style="margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:14px;">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pocBajaCopiar" checked> Copiar los seriales al portapapeles al terminar</label>
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pocBajaPlataforma" checked> Pedirle la desconexión a plataforma</label>
       </div>` : ''}
-      <p style="margin:12px 0 0;font-size:12.5px;color:var(--fg-3);line-height:1.4;">
+      <p style="margin:12px 0 0;font-size:13px;color:var(--fg-3);line-height:1.4;">
         ${n === 1 ? 'El radio queda' : `Los ${n} radios quedan`} con la fecha de baja y salen en el chip <b>Baja reciente</b> durante ${this.DIAS_RECIENTE} días, separados de los que ya estaban inactivos.
       </p>`;
     return Modal.sheet({
@@ -164,7 +164,7 @@ window.PocBaja = {
     const quien = clientes.length === 1 ? `de <b>${esc(clientes[0])}</b>` : `de ${clientes.length} clientes`;
     const extra = `${activos.length === 1 ? 'Un radio' : `<b>${activos.length}</b> radios`} ${quien} ${activos.length === 1 ? 'pasa' : 'pasan'} a <b>inactivo</b>. `
       + 'La ficha no se cierra ni se borra: el radio sigue con el cliente y se puede reactivar.'
-      + (omitidos ? `<br><span style="color:var(--fg-3);font-size:13px;">${omitidos} de los seleccionados ya ${omitidos === 1 ? 'estaba' : 'estaban'} inactivo${omitidos === 1 ? '' : 's'} y no se toca${omitidos === 1 ? '' : 'n'}.</span>` : '');
+      + (omitidos ? `<br><span style="color:var(--fg-3);font-size:14px;">${omitidos} de los seleccionados ya ${omitidos === 1 ? 'estaba' : 'estaban'} inactivo${omitidos === 1 ? '' : 's'} y no se toca${omitidos === 1 ? '' : 'n'}.</span>` : '');
     const r = await this.pedirMotivo({ n: activos.length, extraHtml: extra, confirmLabel: 'Dar de baja', opciones: true });
     if (!r) return;
 
@@ -269,12 +269,12 @@ window.PocBaja = {
       avisos.push(`<b>${sinSim.length}</b> ${sinSim.length === 1 ? 'quedó' : 'quedaron'} sin SIM en la ficha: ${lista(sinSim)}. Asígnale${sinSim.length === 1 ? '' : 's'} SIM después de reconectar.`);
     }
     const html = `
-      <p style="margin:0 0 12px;font-size:14.5px;line-height:1.5;">
+      <p style="margin:0 0 12px;font-size:15px;line-height:1.5;">
         ${n === 1 ? 'Un radio' : `<b>${n}</b> radios`} ${quien} ${n === 1 ? 'vuelve' : 'vuelven'} a <b>activo</b> y ${n === 1 ? 'pierde' : 'pierden'} la fecha y el motivo de baja.
-        ${omitidos ? `<br><span style="color:var(--fg-3);font-size:13px;">${omitidos} de los seleccionados no ${omitidos === 1 ? 'está inactivo' : 'están inactivos'} y no se toca${omitidos === 1 ? '' : 'n'}.</span>` : ''}
+        ${omitidos ? `<br><span style="color:var(--fg-3);font-size:14px;">${omitidos} de los seleccionados no ${omitidos === 1 ? 'está inactivo' : 'están inactivos'} y no se toca${omitidos === 1 ? '' : 'n'}.</span>` : ''}
       </p>
-      ${avisos.length ? `<div id="pocReconAvisos" style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#fef9c3;color:#713f12;font-size:13px;line-height:1.45;">${avisos.map(a => `<div>${a}</div>`).join('')}</div>` : ''}
-      <div style="display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
+      ${avisos.length ? `<div id="pocReconAvisos" style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#fef9c3;color:#713f12;font-size:14px;line-height:1.45;">${avisos.map(a => `<div>${a}</div>`).join('')}</div>` : ''}
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:14px;">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pocReconCopiar" checked> Copiar los seriales al portapapeles al terminar</label>
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pocReconPlataforma" checked> Pedirle la reconexión a plataforma</label>
       </div>`;

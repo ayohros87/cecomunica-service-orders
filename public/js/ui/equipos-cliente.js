@@ -73,17 +73,17 @@ window.EquiposCliente = {
           <td style="padding:5px 8px; border-bottom:1px solid var(--border-subtle);">${EquiposPoolService.chipPropiedadHtml(u)}</td>
         </tr>`).join('');
       return `
-        <div style="margin:14px 0 6px; font-weight:600; font-size:13px;">${titulo}
+        <div style="margin:14px 0 6px; font-weight:600; font-size:14px;">${titulo}
           <span style="color:var(--fg-3); font-weight:400;">· ${us.length} unidad${us.length === 1 ? '' : 'es'}</span></div>
         <div style="overflow-x:auto;">
-          <table style="width:100%; border-collapse:collapse; font-size:13px; min-width:480px;">
+          <table style="width:100%; border-collapse:collapse; font-size:14px; min-width:480px;">
             <tbody>${filas}</tbody>
           </table>
         </div>`;
     };
 
     this._render(clienteNombre, `
-      <div style="font-size:13px; margin-bottom:4px;">${resumen}</div>
+      <div style="font-size:14px; margin-bottom:4px;">${resumen}</div>
       ${ordenGrupos.map(([cid, us]) => seccion(cid, us)).join('')}`);
   },
 

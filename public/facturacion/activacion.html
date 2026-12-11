@@ -63,7 +63,7 @@
        (eso se registra en la Bandeja). Aquí se marca qué contratos facturará
        la app por sí sola cuando exista la emisión. Textos renombrados para que
        las dos cosas no se confundan. -->
-  <p style="color:var(--fg-3); margin:0 0 var(--sp-3); font-size:13px;">
+  <p style="color:var(--fg-3); margin:0 0 var(--sp-3); font-size:14px;">
     Esto <b>no</b> es la facturación de hoy: eso lo hace Recepción en QuickBooks y se registra en la <a href="bandeja.html">Bandeja</a>.
     Aquí se marca qué contratos <b>facturará la app por sí sola</b> cuando la emisión esté construida (todavía no emite nada).
     Requeridos: <b>contrato vigente</b> + <b>mapeo QuickBooks</b>. Entrega, seriales y firmado son recomendados (no bloquean).
@@ -84,11 +84,11 @@
         <!-- Buscador (auditoría): con decenas de contratos por bucket,
              encontrar uno era scroll puro. -->
         <input type="search" id="factFiltro" class="form-input" placeholder="Buscar contrato o cliente…"
-               style="max-width:210px; height:32px; font-size:13px;" oninput="setFiltroFact(this.value)">
-        <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--fg-2); cursor:pointer; white-space:nowrap;" title="Apaga los correos de alerta (fuga / falso arranque) hasta que estén facturando.">
+               style="max-width:210px; height:32px; font-size:14px;" oninput="setFiltroFact(this.value)">
+        <label style="display:flex; align-items:center; gap:8px; font-size:14px; color:var(--fg-2); cursor:pointer; white-space:nowrap;" title="Apaga los correos de alerta (fuga / falso arranque) hasta que estén facturando.">
           <input type="checkbox" id="alertasCorreo" onchange="toggleAlertas(this.checked)"> Alertas por correo
         </label>
-        <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--fg-2); cursor:pointer; white-space:nowrap;" title="Si está activo, la corrida diaria (7:00 AM) activa solo los contratos Listos.">
+        <label style="display:flex; align-items:center; gap:8px; font-size:14px; color:var(--fg-2); cursor:pointer; white-space:nowrap;" title="Si está activo, la corrida diaria (7:00 AM) activa solo los contratos Listos.">
           <input type="checkbox" id="autoActivar" onchange="toggleAuto(this.checked)"> Auto-activar contratos listos
         </label>
       </div>
