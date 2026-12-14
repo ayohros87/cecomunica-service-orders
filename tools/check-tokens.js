@@ -13,7 +13,10 @@
  *
  * Qué comprueba (resolviendo las cadenas de var()):
  *   1. Los tokens COMPARTIDOS existen en las dos hojas y valen lo mismo.
- *   2. Ningún token de respaldo `var(--x)` sin valor por defecto, usado en
+ *   2. Las hojas que también carga la portada (bandeja, ceco-rail,
+ *      search-palette) no usan, sin respaldo, tokens que ceco-command.css no
+ *      define.
+ *   3. Ningún token de respaldo `var(--x)` sin valor por defecto, usado en
  *      public/, queda sin definir en alguna hoja (así desaparecieron 46
  *      bordes con `var(--border)`). Solo avisa; no falla.
  *
@@ -32,7 +35,12 @@ const estricto = process.argv.includes('--estricto');
 const COMPARTIDOS = [
   /^--tono-/, /^--(ok|warn|bad)(-deep)?$/, /^--accent(-hover|-press|-text)?$/,
   /^--fg-[1-4]$/, /^--border$/,
+  /^--fs-(micro|caption|dense|body-s|lead|title|page)$/, /^--radius-(xs|sm|md|lg|xl|pill)$/,
 ];
+
+// Hojas que cargan con cualquiera de las dos bases (la portada solo trae
+// ceco-command.css): todo var(--x) sin respaldo que usen debe existir allí.
+const HOJAS_PORTADA = ['bandeja.css', 'ceco-rail.css', 'search-palette.css'];
 
 function tokens(archivo) {
   const s = fs.readFileSync(path.join(CSS, archivo), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -68,7 +76,18 @@ for (const n of nombres) {
   else if (a !== b) fallos.push(`${n}: ceco-ui.css ${a} ≠ ceco-command.css ${b}`);
 }
 
-// 2 · var(--x) sin respaldo que alguna hoja base no define.
+// 2 · hojas de la portada: var(--x) sin respaldo que ceco-command.css no define.
+for (const hoja of HOJAS_PORTADA) {
+  const s = fs.readFileSync(path.join(CSS, hoja), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const propios = new Set([...s.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+  const faltan = new Set();
+  for (const m of s.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)) {
+    if (cmd[m[1]] === undefined && !propios.has(m[1])) faltan.add(m[1]);
+  }
+  if (faltan.size) fallos.push(`${hoja} usa sin respaldo tokens que ceco-command.css no define: ${[...faltan].sort().join(', ')}`);
+}
+
+// 3 · var(--x) sin respaldo, en JS, que ceco-ui.css no define.
 const usados = new Set();
 (function caminar(dir) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -20,7 +20,7 @@
 }
 
 .field-stack label {
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 700;
 }
 

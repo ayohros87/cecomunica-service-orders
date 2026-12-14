@@ -12,12 +12,12 @@
 /* Resumen / counts inside the table footer */
 #resumenContratos {
   display: flex; gap: var(--sp-3); align-items: center;
-  font-size: 14px; color: var(--fg-3); flex-wrap: wrap;
+  font-size: var(--fs-body-s); color: var(--fg-3); flex-wrap: wrap;
 }
 #resumenContratos strong { color: var(--fg-1); font-weight: 700; }
 #resumenContratos .badge {
-  padding: 2px 8px; border-radius: 999px;
-  font-size: 11px; font-weight: 600;
+  padding: 2px 8px; border-radius: var(--radius-pill);
+  font-size: var(--fs-micro); font-weight: 600;
   border: 1px solid var(--border-subtle);
   background: var(--surface-card); color: var(--fg-2);
 }
@@ -62,7 +62,7 @@ table.app-table tbody tr[id^="exp-"] > td { padding: 0; }
    misma receta que órdenes (.orden-id) y cotizaciones (.cc-cell-num). */
 .contrato-id {
   font-family: var(--font-mono, "IBM Plex Mono", monospace);
-  font-weight: 600; font-size: 14px;
+  font-weight: 600; font-size: var(--fs-body-s);
   color: var(--accent-text, #0074AC); white-space: nowrap;
 }
 

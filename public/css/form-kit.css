@@ -15,14 +15,14 @@
 .fk-contexto { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; margin-bottom: var(--sp-4, 16px); }
 .fk-avatar {
   width: 46px; height: 46px; border-radius: 11px; background: var(--navy, #0A2540); color: #fff;
-  display: grid; place-items: center; font-weight: 700; font-size: 16px; flex: none;
+  display: grid; place-items: center; font-weight: 700; font-size: var(--fs-lead); flex: none;
 }
 .fk-quien { min-width: 0; flex: 1; }
 .fk-quien h2 { margin: 0; font-size: 19px; line-height: 1.25; }
-.fk-meta { font-size: 13px; color: var(--fg-3, #667); margin-top: 3px; }
+.fk-meta { font-size: var(--fs-dense); color: var(--fg-3, #667); margin-top: 3px; }
 .fk-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .fk-chip {
-  font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 10px;
+  font-size: var(--fs-caption); font-weight: 600; border-radius: var(--radius-pill); padding: 2px 10px;
   background: var(--surface-sunken, #EEF2F6); color: var(--fg-2, #445);
   border: 1px solid var(--border-subtle, #E5EAEF);
 }
@@ -34,8 +34,8 @@
 .fk-seccion { border-top: 1px solid var(--border-subtle, #E5EAEF); padding: 22px 0; }
 .fk-seccion:first-of-type { border-top: 0; }
 .fk-cab { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; flex-wrap: wrap; }
-.fk-cab h3 { margin: 0; font-size: 14px; }
-.fk-desc { font-size: 13px; color: var(--fg-3, #667); margin: 0 0 16px; max-width: 60ch; }
+.fk-cab h3 { margin: 0; font-size: var(--fs-body-s); }
+.fk-desc { font-size: var(--fs-dense); color: var(--fg-3, #667); margin: 0 0 16px; max-width: 60ch; }
 
 /* Ritmo vertical: ceco-ui deja .form-field SIN margen (las páginas viejas
    espacian a mano) — sin esto los campos quedan pegados entre sí y a los
@@ -47,7 +47,7 @@
 .fk-seccion > :last-child { margin-bottom: 0; }
 .fk-cab + .form-field, .fk-cab + .form-grid-2, .fk-cab + .fk-enlaces { margin-top: 12px; }
 .fk-auditado {
-  font-size: 11px; font-weight: 600; color: var(--fg-3, #5C6975);
+  font-size: var(--fs-micro); font-weight: 600; color: var(--fg-3, #5C6975);
   display: inline-flex; align-items: center; gap: 5px;
 }
 .fk-auditado::before {
@@ -57,8 +57,8 @@
 
 /* ── Zona de evidencia (adjuntos con respaldo documental) ── */
 .fk-evidencia {
-  border: 1.5px dashed var(--border-default, #D5DDE3); border-radius: 10px; padding: 12px 16px;
-  font-size: 13px; color: var(--fg-3, #667); background: var(--surface-sunken, #F4F7F9);
+  border: 1.5px dashed var(--border-default, #D5DDE3); border-radius: var(--radius-lg); padding: 12px 16px;
+  font-size: var(--fs-dense); color: var(--fg-3, #667); background: var(--surface-sunken, #F4F7F9);
   display: flex; gap: 10px; align-items: center; cursor: pointer; flex-wrap: wrap;
   transition: border-color .15s ease;
 }
@@ -69,10 +69,10 @@
 /* ── Enlaces del expediente (solo lectura) ── */
 .fk-enlaces { display: flex; gap: 8px; flex-wrap: wrap; }
 .fk-tarjeta {
-  flex: 1; min-width: 160px; border: 1px solid var(--border-subtle, #E5EAEF); border-radius: 10px;
-  background: var(--surface-sunken, #F4F7F9); padding: 11px 14px; font-size: 13px; color: var(--fg-2, #445);
+  flex: 1; min-width: 160px; border: 1px solid var(--border-subtle, #E5EAEF); border-radius: var(--radius-lg);
+  background: var(--surface-sunken, #F4F7F9); padding: 11px 14px; font-size: var(--fs-dense); color: var(--fg-2, #445);
 }
-.fk-tarjeta b { display: block; font-size: 16px; color: var(--navy, #0A2540); }
+.fk-tarjeta b { display: block; font-size: var(--fs-lead); color: var(--navy, #0A2540); }
 
 /* ── Barra pegajosa de guardado (la crea FormKit.crear) ── */
 .fk-bar {
@@ -85,10 +85,10 @@
   transition: opacity .18s ease-out, transform .18s ease-out;
 }
 .fk-bar.visible { opacity: 1; transform: none; pointer-events: auto; }
-.fk-bar-cuenta { font-size: 14px; flex: 1; min-width: 0; }
+.fk-bar-cuenta { font-size: var(--fs-body-s); flex: 1; min-width: 0; }
 .fk-bar-cuenta b { font-weight: 600; }
 .fk-bar-campos {
-  display: block; font-size: 12px; opacity: .7;
+  display: block; font-size: var(--fs-caption); opacity: .7;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .fk-bar .fk-bar-btn { border-color: rgba(255,255,255,.3); background: transparent; color: #E8F1F8; }
@@ -106,8 +106,8 @@
 .ruc-estado { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
 .ruc-estado:empty { display: none; }
 
-.ruc-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border-default, #D5DDE3); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
-.ruc-seg .ruc-seg-btn { border: 0; background: var(--surface-card, #fff); color: var(--fg-2, #445); padding: 6px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ruc-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border-default, #D5DDE3); border-radius: var(--radius-pill); overflow: hidden; margin-bottom: 10px; }
+.ruc-seg .ruc-seg-btn { border: 0; background: var(--surface-card, #fff); color: var(--fg-2, #445); padding: 6px 14px; font-size: var(--fs-body-s); font-weight: 600; cursor: pointer; }
 .ruc-seg .ruc-seg-btn + .ruc-seg-btn { border-left: 1px solid var(--border-default, #D5DDE3); }
 .ruc-seg .ruc-seg-btn.is-on { background: var(--accent, #0091D7); color: #fff; }
 .ruc-seg .ruc-seg-btn:focus-visible { outline: 2px solid var(--accent, #0091D7); outline-offset: -2px; }
@@ -120,10 +120,10 @@
 .ruc-parte .ruc-sel { min-width: 0; max-width: 190px; }
 .ruc-parte-libre { flex: 1; min-width: 200px; }
 .ruc-parte-libre .form-input { font-family: var(--font-mono); }
-.ruc-cap { font-size: 11px; font-weight: 600; color: var(--fg-3, #667); white-space: nowrap; }
+.ruc-cap { font-size: var(--fs-micro); font-weight: 600; color: var(--fg-3, #667); white-space: nowrap; }
 .ruc-guion { color: var(--fg-3, #667); font-family: var(--font-mono); font-weight: 600; padding-bottom: 9px; white-space: nowrap; }
 
-.ruc-nota { font-size: 13px; color: var(--fg-3, #667); line-height: 1.6; display: block; }
+.ruc-nota { font-size: var(--fs-dense); color: var(--fg-3, #667); line-height: 1.6; display: block; }
 .ruc-nota b { color: var(--fg-1, #1a2530); }
 .ruc-mono { font-family: var(--font-mono); }
 .ruc-nota.ruc-ok { color: var(--ok-deep); }
@@ -133,7 +133,7 @@
 .ruc-nota.ruc-warn { color: var(--warn-deep); background: var(--soft-warn, #FDF4E1); border-radius: 8px; padding: 7px 10px; }
 .ruc-nota.ruc-warn b { color: var(--warn-deep); }
 .ruc-confirma { cursor: pointer; color: var(--fg-2, #445); }
-.ruc-accion { padding: 1px 10px; font-size: 12px; margin-left: 6px; vertical-align: baseline; }
+.ruc-accion { padding: 1px 10px; font-size: var(--fs-caption); margin-left: 6px; vertical-align: baseline; }
 
 /* En error, solo la casilla que falta va en rojo (no las cuatro), y el
    mensaje sale una vez: el del campo, no también la nota gris. */
@@ -146,7 +146,7 @@
   .ruc-bloque { grid-template-columns: minmax(0, 1fr); }
   .ruc-bloque .ruc-dv { max-width: 120px; }
   .ruc-seg { display: flex; flex-wrap: nowrap; width: 100%; }
-  .ruc-seg .ruc-seg-btn { flex: 1 1 0; padding: 7px 6px; font-size: 13px; }
+  .ruc-seg .ruc-seg-btn { flex: 1 1 0; padding: 7px 6px; font-size: var(--fs-dense); }
   .ruc-seg .ruc-seg-largo { display: none; }
   .ruc-seg .ruc-seg-corto { display: inline; }
 }

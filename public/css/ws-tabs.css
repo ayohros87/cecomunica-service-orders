@@ -18,7 +18,7 @@
 .ws-tab {
   appearance: none; background: none; border: none; cursor: pointer;
   display: inline-flex; align-items: center; gap: 7px;
-  padding: 9px 14px; font: inherit; font-size: 14px; font-weight: 600;
+  padding: 9px 14px; font: inherit; font-size: var(--fs-body-s); font-weight: 600;
   color: var(--fg-3); text-decoration: none;
   border-bottom: 2px solid transparent; margin-bottom: -2px;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
@@ -51,8 +51,8 @@
 }
 
 .ws-tab-badge {
-  background: var(--warn-deep); color: #fff; border-radius: 999px;
-  font-size: 11px; font-weight: 700; padding: 0 7px; line-height: 16px;
+  background: var(--warn-deep); color: #fff; border-radius: var(--radius-pill);
+  font-size: var(--fs-micro); font-weight: 700; padding: 0 7px; line-height: 16px;
 }
 
 /* Sub-navegación (p.ej. Catálogo → Modelos | Piezas | Cargos). Antes se pintaba
@@ -61,7 +61,7 @@
    segundo nivel, y despeja la zona donde ahora vive el botón de crear. */
 .ws-tabs--sub { border-bottom: none; gap: 4px; margin-bottom: var(--sp-3); }
 .ws-tabs--sub .ws-tab {
-  padding: 5px 12px; font-size: 14px; border-radius: var(--radius-pill);
+  padding: 5px 12px; font-size: var(--fs-body-s); border-radius: var(--radius-pill);
   border-bottom: none; margin-bottom: 0; color: var(--fg-3);
 }
 .ws-tabs--sub .ws-tab:hover { background: var(--surface-sunken); }

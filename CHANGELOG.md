@@ -1,5 +1,27 @@
 # Changelog
 
+## [Design system · escala de letra de la app, radios y utilidades] — 2026-12-14
+
+> Tercera tanda de la auditoría. No cambia cómo se ve nada (cuatro pantallas
+> comparadas píxel a píxel antes y después): cambia de dónde sale el valor.
+>
+> - **Escala de letra propia de la app**, siete pasos: `--fs-micro` 11,
+>   `--fs-caption` 12, `--fs-dense` 13, `--fs-body-s` 14, `--fs-lead` 16,
+>   `--fs-title` 20, `--fs-page` 24. Los `--fs-display-*` / `--fs-h*` son los
+>   del sitio de marketing y siguen ahí.
+> - **754 tamaños y 179 radios escritos a mano** en las hojas CSS pasan a su
+>   token. Tamaño de letra con token: de 5 % a 90 %; radios: de 37 % a 73 %.
+>   Quedan a mano los valores fuera de escala (15 y 18 px; radios de 8 y 12 px),
+>   a decidir.
+> - **Utilidades `u-*`** en `ceco-ui.css` para lo que más se repite como
+>   `style="…"` en plantillas JS: `u-sec`, `u-nota`, `u-micro`, `u-fuerte`,
+>   `u-mono`, `u-num`, `u-der`, `u-centro`, `u-nowrap`, `u-fila` (`--wrap`,
+>   `--sep`), `u-pila`, `u-crece`.
+> - `ceco-command.css` define la escala y los radios con los mismos nombres
+>   (bandeja, rail y buscador cargan con cualquiera de las dos hojas);
+>   `check-tokens.js` los vigila y además comprueba que esas tres hojas no
+>   usen tokens que la portada no define.
+
 ## [Design system · una sola paleta de estado y el componente `.insignia`] — 2026-12-14
 
 > Segunda tanda de la auditoría. «Pendiente» se pintaba de siete maneras según

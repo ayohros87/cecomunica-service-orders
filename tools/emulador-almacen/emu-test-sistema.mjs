@@ -35,7 +35,7 @@ const medirEnPagina = () => {
   enlace.remove();
   const ths = [...document.querySelectorAll('table thead th')].filter(th => th.offsetParent && th.textContent.trim());
   const cTh = ths.map(window.__contraste);
-  return { border: tok('--border'), accentText: tok('--accent-text'), fg3: tok('--fg-3'), okDeep: tok('--ok-deep'), borde, cEnlace, ths: ths.length, thMin: cTh.length ? Math.min(...cTh) : null };
+  return { border: tok('--border'), accentText: tok('--accent-text'), fg3: tok('--fg-3'), okDeep: tok('--ok-deep'), escala: ['--fs-micro', '--fs-caption', '--fs-dense', '--fs-body-s', '--fs-lead', '--fs-title', '--fs-page', '--radius-sm', '--radius-md', '--radius-lg', '--radius-pill', '--tono-aviso-bg'].filter(n => !tok(n)), borde, cEnlace, ths: ths.length, thMin: cTh.length ? Math.min(...cTh) : null };
 };
 
 const s = await abrir({ email: USUARIOS.admin, viewport: { width: 1440, height: 900 }, carpeta: 'sistema' });
@@ -44,6 +44,7 @@ try {
     await s.ir(url, { esperar: 2000 });
     const r = await s.page.evaluate(medirEnPagina);
     ok(r.border && r.accentText && r.fg3 && r.okDeep, `A ${url}: --border, --accent-text, --fg-3 y --ok-deep definidos`);
+    ok(r.escala.length === 0, `A ${url}: escala de letra, radios y tonos definidos` + (r.escala.length ? ' — faltan ' + r.escala.join(', ') : ''));
     ok(r.borde === 'solid 1px', `A ${url}: un borde con var(--border) se dibuja (${r.borde})`);
     ok(r.cEnlace >= 4.5, `B ${url}: azul de texto ${r.cEnlace}:1 sobre blanco`);
     if (r.ths) ok(r.thMin >= 4.5, `B ${url}: encabezados de tabla ≥ 4.5:1 (el peor de ${r.ths}: ${r.thMin})`);

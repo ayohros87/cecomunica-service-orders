@@ -44,12 +44,12 @@ table.app-table tbody tr:nth-child(even):hover { background: var(--brand-soft); 
 .status-activo    { background:var(--ok); }
 .status-inactivo  { background:var(--bad); }
 .poc-estado-cell  { white-space: nowrap; }
-.poc-estado-txt   { font-size: 12px; color: var(--fg-3); vertical-align: 1px; }
+.poc-estado-txt   { font-size: var(--fs-caption); color: var(--fg-3); vertical-align: 1px; }
 /* Sello de baja (PocBaja): "desde 14/10/2026 · Falta de pago" bajo "Inactivo" */
-.poc-inactivo-sub { display:block; font-size:11px; line-height:1.2; margin-top:2px; color:var(--fg-3); white-space:nowrap; }
+.poc-inactivo-sub { display:block; font-size:var(--fs-micro); line-height:1.2; margin-top:2px; color:var(--fg-3); white-space:nowrap; }
 /* Segmento Todos/Activos/Inactivos */
 .poc-seg { display:inline-flex; border:1px solid var(--border-default); border-radius:var(--radius-pill); overflow:hidden; background:var(--surface-sunken); }
-.poc-seg label { display:inline-flex; align-items:center; gap:5px; padding:5px 11px; font-size:12px; font-weight:500; color:var(--fg-2); cursor:pointer; white-space:nowrap; }
+.poc-seg label { display:inline-flex; align-items:center; gap:5px; padding:5px 11px; font-size:var(--fs-caption); font-weight:500; color:var(--fg-2); cursor:pointer; white-space:nowrap; }
 .poc-seg label + label { border-left:1px solid var(--border-default); }
 .poc-seg input { position:absolute; opacity:0; pointer-events:none; }
 .poc-seg label:has(input:checked) { background:var(--accent-soft, rgba(0,180,216,0.10)); color:var(--accent-text); }
@@ -59,7 +59,7 @@ table.app-table tbody tr:nth-child(even):hover { background: var(--brand-soft); 
 /* Resumen badge (count of devices) */
 .resumen-badge {
   display:inline-flex; align-items:center; gap:6px;
-  font-size:14px; font-weight:500; color: var(--fg-3);
+  font-size:var(--fs-body-s); font-weight:500; color: var(--fg-3);
 }
 .resumen-badge strong { font-size:18px; color: var(--accent-text); font-weight:700; }
 
@@ -70,7 +70,7 @@ table.app-table tbody tr:nth-child(even):hover { background: var(--brand-soft); 
   background: var(--surface-sunken);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-pill);
-  font-size: 12px; font-weight: 500; color: var(--fg-2);
+  font-size: var(--fs-caption); font-weight: 500; color: var(--fg-2);
   cursor: pointer;
   transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
   white-space: nowrap;
@@ -83,7 +83,7 @@ table.app-table tbody tr:nth-child(even):hover { background: var(--brand-soft); 
 [aria-expanded="true"] > .menu-caret { transform: rotate(180deg); }
 
 /* Secondary domain suffix shown under the IP host */
-.ip-domain { display:block; font-size:11px; color:var(--fg-3); opacity:.85; letter-spacing:.2px; line-height:1.1; }
+.ip-domain { display:block; font-size:var(--fs-micro); color:var(--fg-3); opacity:.85; letter-spacing:.2px; line-height:1.1; }
 
 /* Devices table row action cell — keep the action buttons on one line */
 #devicesTable td:last-child { white-space: nowrap; }
@@ -96,7 +96,7 @@ table.app-table tbody tr:nth-child(even):hover { background: var(--brand-soft); 
 #devicesTable td.sim-cell-editable .sim-editar:focus-visible { opacity: 1; }
 @media (hover: none) { #devicesTable td.sim-cell-editable .sim-editar { opacity: 1; } }
 .sim-inline { display: flex; align-items: center; gap: 4px; min-width: 420px; }
-.sim-inline .table-input { font-size: 12px; padding: 3px 6px; }
+.sim-inline .table-input { font-size: var(--fs-caption); padding: 3px 6px; }
 .sim-inline-iccid { width: 180px; font-family: var(--font-mono, monospace); }
 .sim-inline-tel { width: 92px; }
 .sim-inline-op { width: 118px; }
@@ -108,7 +108,7 @@ table.app-table tbody tr:nth-child(even):hover { background: var(--brand-soft); 
   background: var(--gray-50, #f8fafc);
   border-top: 2px solid var(--line);
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: var(--fs-dense);
   white-space: normal;
 }
 #devicesTable tr.poc-dup-head > td .btn { margin-left: 8px; }
@@ -129,12 +129,12 @@ table.app-table tbody tr:nth-child(even):hover { background: var(--brand-soft); 
   position: sticky; top: 0; z-index: 1;
 }
 .drawer-header h3 {
-  margin: 0; font-size: 16px; font-weight: 600;
+  margin: 0; font-size: var(--fs-lead); font-weight: 600;
   display: flex; align-items: center; gap: var(--sp-2);
 }
 .drawer-close {
   background: transparent; border: none; color: #fff;
-  font-size: 24px; cursor: pointer;
+  font-size: var(--fs-page); cursor: pointer;
   width: 32px; height: 32px;
   display: flex; align-items: center; justify-content: center;
   border-radius: var(--radius-sm);
@@ -154,9 +154,9 @@ table.app-table tbody tr:nth-child(even):hover { background: var(--brand-soft); 
 
 /* Grupos del catálogo en el drawer — chips toggle (añadir/quitar) */
 .drawer-grupos-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--sp-2); }
-.drawer-grupos-empty { font-size: 12px; color: var(--fg-3); }
+.drawer-grupos-empty { font-size: var(--fs-caption); color: var(--fg-3); }
 .grupo-chip {
-  font-size: 12px; padding: 4px 10px; border-radius: var(--radius-pill);
+  font-size: var(--fs-caption); padding: 4px 10px; border-radius: var(--radius-pill);
   border: 1px solid var(--border-default); background: var(--surface-sunken);
   color: var(--fg-2); cursor: pointer;
   transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);

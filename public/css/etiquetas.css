@@ -10,11 +10,11 @@ body.et-pag { margin: 0; background: #E9EEF3; color: #0E1418; font-family: var(-
   padding: 10px 20px; background: #fff; border-bottom: 1px solid #DDE4EB; }
 .et-barra-t { flex: 1 1 280px; min-width: 0; }
 .et-barra h1 { margin: 0; font-size: 18px; font-weight: 700; }
-.et-barra p { margin: 2px 0 0; font-size: 13px; color: #6B7884; overflow-wrap: anywhere; }
-.et-barra label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #2F3942; }
-.et-barra input[type="date"] { height: 34px; padding: 0 8px; border: 1px solid #CBD5E1; border-radius: 6px; font: inherit; }
+.et-barra p { margin: 2px 0 0; font-size: var(--fs-dense); color: #6B7884; overflow-wrap: anywhere; }
+.et-barra label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-dense); color: #2F3942; }
+.et-barra input[type="date"] { height: 34px; padding: 0 8px; border: 1px solid #CBD5E1; border-radius: var(--radius-md); font: inherit; }
 .et-barra .btn svg { width: 15px; height: 15px; }
-.et-ayuda { margin: 12px auto 0; max-width: 215.9mm; padding: 0 4px; font-size: 13px; color: #6B7884; }
+.et-ayuda { margin: 12px auto 0; max-width: 215.9mm; padding: 0 4px; font-size: var(--fs-dense); color: #6B7884; }
 .et-vacio { margin: 48px auto; max-width: 520px; text-align: center; font-size: 15px; color: #6B7884; }
 
 /* Cada hoja carta, tal como sale de la impresora. */
