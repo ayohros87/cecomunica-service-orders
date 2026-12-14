@@ -155,7 +155,7 @@ Object.assign(window.Centro, {
             </select>
             <input class="form-input" type="number" id="wbDepMonto" min="0" step="0.01" placeholder="0.00" style="width:100px;" disabled></div></div>
       </div>
-      <p style="font-size:12px; color:var(--fg-4); margin:6px 0 0;">El término de facturación es referencial:
+      <p style="font-size:12px; color:var(--fg-3); margin:6px 0 0;">El término de facturación es referencial:
         la facturación aún no corre en la plataforma — queda registrado para cuando corra y no bloquea el cierre.</p>
       <div id="wbPen" style="margin-top:12px;"></div>`,
       footer: `

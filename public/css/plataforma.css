@@ -55,7 +55,7 @@
 .pl-grupo { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 13px; line-height: 1.5;
   background: var(--surface-sunken, #EEF2F6); color: var(--fg-2, #2F3942); white-space: nowrap; }
 .pl-grupo--falta { background: #FEF2F2; color: #991B1B; box-shadow: inset 0 0 0 1px #FCA5A5; }
-.pl-nada { font-size: 13px; color: var(--fg-4, #9AA7B4); }
+.pl-nada { font-size: 13px; color: var(--fg-3, #5C6975); }
 .pl-tabla-wrap { overflow-x: auto; border: 1px solid var(--border-subtle, #EEF2F6); border-radius: var(--radius-md, 6px); }
 /* Rejilla de <div> (no <table>): la hoja vive tambien dentro de la tabla de ordenes. */
 .pl-tabla { font-size: 14px; min-width: 520px; }

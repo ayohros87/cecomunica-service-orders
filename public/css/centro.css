@@ -23,7 +23,7 @@
               box-shadow:0 20px 40px -24px rgba(11,42,71,.4); overflow:hidden; max-height:70vh; overflow-y:auto; }
 .cg-busqres .grp { display:flex; align-items:center; gap:10px; padding:14px 16px 6px; }
 .cg-busqres .grp h3 { margin:0; font:700 12px var(--font-body); letter-spacing:.08em; text-transform:uppercase; color:var(--fg-3); }
-.cg-busqres .grp .n { font-size:12px; color:var(--fg-4); }
+.cg-busqres .grp .n { font-size:12px; color:var(--fg-3); }
 .cg-res { display:grid; grid-template-columns:40px minmax(0,1fr) auto; gap:14px; align-items:center; min-height:56px; padding:8px 16px; color:var(--fg-1); text-decoration:none; border-top:1px solid var(--border-subtle); }
 .cg-res:hover, .cg-res.on { background:#F2F9FD; }
 .cg-res .box { width:40px; height:40px; border-radius:10px; background:var(--surface-sunken, #EEF2F6); color:var(--fg-2); display:grid; place-items:center; font-family:var(--font-display); font-weight:800; font-size:14px; }
@@ -218,7 +218,7 @@
 .cg-senal.info { background:var(--accent-soft, #E6F4FB); color:#0B5E8A; }
 .cg-vida { min-width:150px; }
 .cg-vida .lbl { font-size:13px; font-weight:700; display:block; line-height:1.2; }
-.cg-vida .sub { font-size:11px; color:var(--fg-4); }
+.cg-vida .sub { font-size:11px; color:var(--fg-3); }
 .cg-vida .bar { height:5px; border-radius:999px; background:var(--surface-sunken, #EEF2F6); overflow:hidden; margin-top:4px; max-width:160px; }
 .cg-vida .bar i { display:block; height:100%; border-radius:999px; }
 .cg-venc { font-size:12px; font-weight:600; border-radius:999px; padding:1px 9px; white-space:nowrap; }
@@ -267,7 +267,7 @@
 .cg-menu { position:absolute; right:0; top:calc(100% + 6px); background:var(--surface-card); border:1px solid var(--border-default);
            border-radius:10px; box-shadow:0 10px 30px -12px rgba(11,42,71,.25); min-width:250px; z-index:50;
            max-height:70vh; overflow:auto; }
-.cg-menu .hd { font-size:11px; letter-spacing:.09em; text-transform:uppercase; font-weight:700; color:var(--fg-4); padding:8px 14px 3px; }
+.cg-menu .hd { font-size:11px; letter-spacing:.09em; text-transform:uppercase; font-weight:700; color:var(--fg-3); padding:8px 14px 3px; }
 /* `label` va en la lista: las acciones que suben un archivo (carta, anexo,
    contrato firmado) son <label> con un input file adentro, y sin esta
    regla salían con la letra del body, sin padding y sin separador. */
@@ -278,7 +278,7 @@
 /* Menú por intención (plan 2026-09-08 §4.2): un destacado arriba, grupos
    Dar equipos / Cambiar / Retirar, pistas de UNA línea, pie discreto. */
 .cg-menu .top { font-weight:600; background:var(--accent-soft, #E6F4FB); }
-.cg-menu .cg-menu-hint { display:block; font-size:11px; font-weight:400; color:var(--fg-4); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cg-menu .cg-menu-hint { display:block; font-size:11px; font-weight:400; color:var(--fg-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .cg-menu .pie { font-size:12px; color:var(--fg-3); border-bottom:0; }
 .cg-menu .off:hover { background:none; }
 /* Acciones del expediente (2026-09-09): UN menú por gestión o contrato,
@@ -325,12 +325,12 @@
 .cg-docs-enlace > span { flex:1 1 260px; min-width:0; overflow-wrap:anywhere; }
 .cg-docs-h { margin:16px 0 2px; font-size:14px; font-weight:700; }
 .cg-docs-h span { font-weight:500; color:var(--fg-3); }
-.cg-docs-nota { margin:0 0 6px; font-size:12px; color:var(--fg-4); }
+.cg-docs-nota { margin:0 0 6px; font-size:12px; color:var(--fg-3); }
 .cg-doc { display:flex; gap:10px; align-items:center; padding:9px 2px; border-bottom:1px solid var(--border-subtle); }
 .cg-doc > svg, .cg-doc > i { width:18px; height:18px; color:var(--fg-3); flex:none; }
 .cg-doc .t { flex:1; min-width:0; }
 .cg-doc .n { font-size:14px; font-weight:600; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-.cg-doc .m { font-size:12px; color:var(--fg-4); overflow-wrap:anywhere; }
+.cg-doc .m { font-size:12px; color:var(--fg-3); overflow-wrap:anywhere; }
 .cg-doc .a { display:flex; gap:6px; flex:none; flex-wrap:wrap; justify-content:flex-end; }
 .cg-doc.is-rev { background:linear-gradient(90deg, var(--cg-warn-soft), transparent 60%); }
 .cg-pedir-lista { display:flex; flex-direction:column; gap:8px; }
@@ -347,7 +347,7 @@
    la columna derecha, siempre visible, una tarjeta por fila con quién le
    toca y UN botón. Las filas las pinta pintarAhora. */
 .cg-ahora .hd { display:flex; align-items:center; gap:10px; padding:13px 16px 9px; }
-.cg-ahora .hd .mas { margin-left:auto; background:none; border:0; color:var(--accent); font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; }
+.cg-ahora .hd .mas { margin-left:auto; background:none; border:0; color:var(--accent-text); font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; }
 .cg-ahora .row { display:flex; flex-direction:column; gap:8px; padding:11px 16px; border-top:1px solid var(--border-subtle); }
 .cg-ahora .row .top { display:grid; grid-template-columns:10px minmax(0,1fr); gap:10px; align-items:start; }
 .cg-ahora .row .dot { width:10px; height:10px; border-radius:50%; background:var(--accent-line, #66BCE7); margin-top:5px; }

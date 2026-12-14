@@ -111,7 +111,7 @@ Object.assign(window.Centro, {
           placeholder="Serial real (si lo sabes)" aria-label="Serial real">
         <input class="form-input" data-csdet="${ix}" style="flex:1; min-width:180px;" placeholder="Detalle (opcional)">
       </div>
-      <div style="font-size:12px; color:var(--fg-4); padding-bottom:4px;">
+      <div style="font-size:12px; color:var(--fg-3); padding-bottom:4px;">
         Si no tienes el serial real a mano, déjalo en blanco: bodega lo confirma contra el radio.</div>
     </td>`,
     }));
@@ -242,7 +242,7 @@ Object.assign(window.Centro, {
         <div class="form-field"><label class="form-label">Devolución estimada (opcional)</label>
           <input class="form-input" type="date" id="wdDevol"></div>
       </div>
-      <p style="font-size:12px; color:var(--fg-4); margin:0 0 10px;">Sin fecha estimada, el recordatorio
+      <p style="font-size:12px; color:var(--fg-3); margin:0 0 10px;">Sin fecha estimada, el recordatorio
         al responsable sale a los 15 días de la salida; con fecha, al vencerse.</p>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button class="btn btn-ghost" onclick="Centro._cerrarModal()">Cancelar</button>

@@ -82,7 +82,7 @@
   background: var(--navy, #0B2A47); color: #fff;
   display: grid; place-items: center; font-size: 12px;
 }
-.cg-paso-t .hint { font-weight: 400; color: var(--fg-4); font-size: 12px; }
+.cg-paso-t .hint { font-weight: 400; color: var(--fg-3); font-size: 12px; }
 
 /* ── Expediente de gestión ────────────────────────────────────
    Grid responsivo (antes 1.5fr/1fr fijo que rompía en móvil) +

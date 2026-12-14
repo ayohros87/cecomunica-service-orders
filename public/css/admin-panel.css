@@ -30,11 +30,11 @@
   user-select: none;
   transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
 }
-.admin-toolbar .auto-pill:hover { border-color: var(--accent); color: var(--accent); }
+.admin-toolbar .auto-pill:hover { border-color: var(--accent); color: var(--accent-text); }
 .admin-toolbar .auto-pill.is-on {
   background: var(--accent-soft);
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .admin-toolbar .auto-pill .dot {
   width: 8px; height: 8px; border-radius: 50%;
@@ -148,7 +148,7 @@
   flex: 0 0 auto;
   width: 36px; height: 36px;
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--accent-soft); color: var(--accent);
+  background: var(--accent-soft); color: var(--accent-text);
   border-radius: var(--radius-sm);
 }
 .admin-launcher .ico .lucide { width: 18px; height: 18px; }
@@ -334,7 +334,7 @@ a.recent-card:hover { border-color: var(--accent); box-shadow: var(--shadow-sm);
   display: inline-flex; align-items: center; gap: 4px;
   padding: 4px 10px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   border: 1px solid var(--accent-line);
   border-radius: var(--radius-sm);
   font-size: 12px; font-weight: 600;
@@ -366,11 +366,11 @@ a.recent-card:hover { border-color: var(--accent); box-shadow: var(--shadow-sm);
   cursor: pointer;
   user-select: none;
 }
-.audit-toolbar .chip:hover { border-color: var(--accent); color: var(--accent); }
+.audit-toolbar .chip:hover { border-color: var(--accent); color: var(--accent-text); }
 .audit-toolbar .chip.is-active {
   background: var(--accent-soft);
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .audit-toolbar .search-input {
   flex: 1; min-width: 180px;
@@ -441,7 +441,7 @@ a.recent-card:hover { border-color: var(--accent); box-shadow: var(--shadow-sm);
   text-decoration: none;
   transition: border-color var(--dur-fast), color var(--dur-fast);
 }
-.cfg-nav a:hover { border-color: var(--accent); color: var(--accent); }
+.cfg-nav a:hover { border-color: var(--accent); color: var(--accent-text); }
 .cfg-nav a .lucide { width: 14px; height: 14px; }
 
 .cfg-section {

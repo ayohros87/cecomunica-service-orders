@@ -873,7 +873,7 @@ async function renderSalud(){
   box.innerHTML = `
     <div style="padding:var(--sp-3) var(--sp-4); display:flex; gap:12px; align-items:baseline; flex-wrap:wrap;">
       <b style="font-size:14px;">Salud del catálogo</b>
-      <span style="font-size:12px; color:var(--fg-4);">${conProblema.length ? `${conProblema.length} punto(s) por atender` : 'todo en orden'}${gen ? ` · pool y contratos al ${esc(gen)}` : ' · el cruce con pool y contratos llega con el reporte diario'}</span>
+      <span style="font-size:12px; color:var(--fg-3);">${conProblema.length ? `${conProblema.length} punto(s) por atender` : 'todo en orden'}${gen ? ` · pool y contratos al ${esc(gen)}` : ' · el cruce con pool y contratos llega con el reporte diario'}</span>
     </div>
     ${conProblema.length ? `<div style="padding:0 var(--sp-4) var(--sp-3); display:grid; gap:6px;">${conProblema.map(f => `
       <details style="font-size:14px;">

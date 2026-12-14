@@ -63,7 +63,7 @@ table.app-table tbody tr[id^="exp-"] > td { padding: 0; }
 .contrato-id {
   font-family: var(--font-mono, "IBM Plex Mono", monospace);
   font-weight: 600; font-size: 14px;
-  color: var(--accent, #0091D7); white-space: nowrap;
+  color: var(--accent-text, #0074AC); white-space: nowrap;
 }
 
 /* Equipos peek icon (inline emoji-style in table) */

@@ -792,7 +792,7 @@ Object.assign(window.Centro, {
             <td>${this.esc(l.modelo || '—')}</td><td class="num">$${Number(l.precio || 0).toFixed(2)}</td></tr>`).join('')}
           ${(a.cargos || []).map(c => `<tr><td class="num">${Number(c.cantidad || 0)}</td>
             <td style="color:var(--fg-3);">${this.esc(c.concepto || '—')} <span class="cg-venc ${c.recurrente ? 'vigente' : 'por_vencer'}" style="font-size:11px;">${c.recurrente ? 'mensual' : 'único'}</span>
-              ${(c.seriales || []).length ? `<div class="cg-mono" style="font-size:11px; color:var(--fg-4);">${c.seriales.map(s => this.esc(s)).join(', ')}</div>` : ''}</td>
+              ${(c.seriales || []).length ? `<div class="cg-mono" style="font-size:11px; color:var(--fg-3);">${c.seriales.map(s => this.esc(s)).join(', ')}</div>` : ''}</td>
             <td class="num">$${Number(c.monto || 0).toFixed(2)}</td></tr>`).join('')}
         </tbody></table></div>
         ${a.totales ? `<p style="font-size:14px; margin:8px 0 0;">
@@ -942,7 +942,7 @@ Object.assign(window.Centro, {
             <td class="cg-mono" style="${g.cierre?.derivacion ? 'color:var(--fg-3); text-decoration:line-through;' : ''}">${this.esc(it.serial || '—')}</td>
             <td>${this.esc(it.modelo || '—')}</td>
             <td class="cg-mono">${it.serial_nuevo
-              ? `${this.esc(it.serial_nuevo)}${g.cierre?.derivacion ? '' : ' <span style="color:var(--fg-4); font-family:inherit; font-size:12px;">(por confirmar)</span>'}`
+              ? `${this.esc(it.serial_nuevo)}${g.cierre?.derivacion ? '' : ' <span style="color:var(--fg-3); font-family:inherit; font-size:12px;">(por confirmar)</span>'}`
               : '<span style="color:var(--fg-3); font-family:inherit;">pendiente de bodega</span>'}</td>
             <td class="cg-mono" style="font-size:12px;">${this.esc(it.contrato_id || 'sin contrato')}</td>
             <td style="font-size:13px;">${this.esc(it.motivo_detalle || this.MOTIVOS_CAMBIO_SERIAL_LABEL[it.motivo_codigo] || it.motivo_codigo || '—')}</td>
@@ -1623,7 +1623,7 @@ Object.assign(window.Centro, {
         </tr></thead><tbody>
         ${(g.items || []).map((it, i) => `<tr>
           <td><input type="checkbox" data-gesel="${i}" checked></td>
-          <td class="cg-mono">${this.esc(it.serial_saliente || '—')}<div style="font-size:12px; color:var(--fg-4);">${this.esc(it.modelo || '')}</div></td>
+          <td class="cg-mono">${this.esc(it.serial_saliente || '—')}<div style="font-size:12px; color:var(--fg-3);">${this.esc(it.modelo || '')}</div></td>
           <td>${this._selModelo(`data-gemod="${i}" style="min-width:170px;"`, it.modelo_solicitado_id, it.modelo_solicitado)}</td>
           <td><select class="form-select" data-gemot="${i}" style="min-width:170px;">
             <option value="">— Motivo —</option>
@@ -1646,7 +1646,7 @@ Object.assign(window.Centro, {
         </tr></thead><tbody>
         ${(g.items || []).map((it, i) => `<tr>
           <td><input type="checkbox" data-gesel="${i}" checked></td>
-          <td class="cg-mono">${this.esc(it.serial || '—')}<div style="font-size:12px; color:var(--fg-4);">${this.esc(it.modelo || '')}</div></td>
+          <td class="cg-mono">${this.esc(it.serial || '—')}<div style="font-size:12px; color:var(--fg-3);">${this.esc(it.modelo || '')}</div></td>
           <td><select class="form-select" data-gemot="${i}" style="min-width:200px;">
             <option value="">— Qué pasó —</option>
             ${this.MOTIVOS_CAMBIO_SERIAL.map(([k, l]) => `<option value="${k}" ${k === it.motivo_codigo ? 'selected' : ''}>${this.esc(l)}</option>`).join('')}

@@ -1,5 +1,35 @@
 # Changelog
 
+## [Design system · día 1: bordes que faltaban, contraste y freno] — 2026-12-14
+
+> Primera tanda de la auditoría del design system (seis mejoras por impacto;
+> esta es la que se arregla con pocas líneas).
+>
+> - **46 bordes que no se dibujaban.** Las plantillas JS de Almacén (asignar
+>   equipos), gestiones, el asistente de importación y el asignador de seriales
+>   usan `var(--border)`, un token que no existía en ninguna hoja: el navegador
+>   descartaba la declaración entera. Ahora `--border` es alias de
+>   `--border-default` (`ceco-ui.css`) y de `--line` (`ceco-command.css`).
+> - **Gris secundario legible.** `--fg-3` pasa de #6B7884 a #5C6975: 5.6:1
+>   sobre blanco y 5.0:1 sobre `--surface-sunken` (antes 4.5 y 4.0; los
+>   encabezados de tabla no llegaban al mínimo de 4.5).
+> - **Azul para texto.** Nuevo `--accent-text` (#0074AC, 5.1:1). Lo usan los
+>   enlaces, pestañas y chips activos y números destacados que antes pintaban
+>   texto con `--accent` (#0091D7, 3.5:1). `--accent` sigue en fondos, bordes
+>   e iconos.
+> - **`--fg-4` solo para lo apagado.** Las notas y ayudas que usaban el gris
+>   claro (2.5:1) pasan a `--fg-3`; placeholders, iconos, separadores y
+>   estados deshabilitados se quedan como estaban.
+> - **Verde con texto blanco.** `.btn-accent` y `.btn--ok` usan `--ok-deep`
+>   (#157A4F, 5.4:1; antes #1FA56B, 3.2:1). Quedan definidos `--ok-deep`,
+>   `--warn-deep` y `--bad-deep`, que ya se usaban con valor de respaldo.
+> - **Freno a los estilos a mano** (`tools/check-estilos.js`, en CI): el total
+>   de `style="…"` y de colores hex en `public/` no puede superar
+>   `tools/estilos-base.json` (4,384 y 2,682). No obliga a migrar; impide
+>   empeorar. `--actualizar` cuando el total baja o si está justificado subirlo.
+> - Test nuevo `emu-test-sistema.mjs`: tokens definidos en las dos hojas base,
+>   el borde con `var(--border)` se pinta, y contraste ≥ 4.5 en encabezados de
+>   tabla y en el azul de texto, en seis pantallas.
 ## [Solicitudes de pago: lo que envía quien revisa va directo a aprobación] — 2026-12-14
 
 > Zuleika, correo del 2026-12-14 ("SOLICITUDES DE PAGO - APP DE CECOMUNICA"):

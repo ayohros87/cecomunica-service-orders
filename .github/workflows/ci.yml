@@ -76,6 +76,12 @@ jobs:
       - name: "@import al inicio de cada CSS"
         run: node tools/check-css-import-first.js public
 
+      # Freno a los estilos escritos a mano: el total de style="…" y de colores
+      # hex en public/ no puede superar tools/estilos-base.json. No obliga a
+      # migrar; impide empeorar. Si esta justificado: --actualizar en el commit.
+      - name: Estilos en linea y hex a mano no suben
+        run: node tools/check-estilos.js --estricto
+
       - name: Install functions deps
         working-directory: functions
         run: npm ci

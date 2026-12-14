@@ -678,7 +678,7 @@
     const cli = catalogos.clientesById[form.clienteId] || {};
     const itbmsRatePct = Math.round(FMT.ITBMS_RATE * 100);
     const exentoHint = cli.itbms_exento
-      ? `<span class="form-hint" style="font-size:11px; color:var(--accent);">Cliente exento de ITBMS</span>` : '';
+      ? `<span class="form-hint" style="font-size:11px; color:var(--accent-text);">Cliente exento de ITBMS</span>` : '';
     $('panelResumen').innerHTML = `
       <div class="cc-sum-controls">
         <div class="form-field">

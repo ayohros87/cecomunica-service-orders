@@ -117,7 +117,7 @@ table tbody tr:hover { background: var(--accent-soft, #f0f9ff); }
    filas con más aire. La cebra por PARES (fila+detalle) se conserva. */
 .orden-id {
   font-family: var(--font-mono, "IBM Plex Mono", monospace);
-  font-weight: 600; font-size: 14px; color: var(--accent, #0091D7);
+  font-weight: 600; font-size: 14px; color: var(--accent-text, #0074AC);
 }
 .tec-avatar {
   display: inline-flex; width: 22px; height: 22px; border-radius: 6px;
@@ -278,7 +278,7 @@ table tbody tr:nth-child(4n+4):hover { background: #f0f9ff; }
 }
 /* Franja de contexto (08 P8): cliente y contrato son enlaces a su módulo. */
 .orden-ctx-link { color: var(--navy); text-decoration: none; border-bottom: 1px dashed rgba(0,116,172,.45); }
-.orden-ctx-link:hover { border-bottom-style: solid; color: var(--accent); }
+.orden-ctx-link:hover { border-bottom-style: solid; color: var(--accent-text); }
 .orden-ctx-link--mono { font-family: var(--font-mono, "IBM Plex Mono", monospace); font-size: 12px; white-space: nowrap; }
 /* En la tarjeta del teléfono el contrato se suma a la fila 3: que baje de línea
    en vez de partir la fecha en cuatro renglones. */
@@ -653,7 +653,7 @@ body.hide-fecha-entrega .fecha-entrega { display: none !important; }
   color: var(--text);
   margin-bottom: 6px;
 }
-.modal-entrega__resumen-totales b { color: var(--accent, #2563eb); }
+.modal-entrega__resumen-totales b { color: var(--accent-text, #0074AC); }
 .modal-entrega__resumen-list {
   list-style: none;
   margin: 0;
@@ -742,7 +742,7 @@ body.hide-fecha-entrega .fecha-entrega { display: none !important; }
   padding: 4px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  color: var(--fg-4);
+  color: var(--fg-3);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1348,7 +1348,7 @@ tr.activo .flecha { color: var(--accent); transform: rotate(90deg); }
 .btn-flujo--asignar:hover, .btn-flujo--recibir:hover, .btn-flujo--completar:hover,
 .btn-flujo--entregar:hover, .btn-flujo--ver-entrega:hover, .btn-flujo--ver-recepcion:hover,
 .btn-flujo--qc-ok:hover, .btn-flujo--checkin-dev:hover {
-  color: var(--accent); border-color: var(--accent); background: var(--accent-soft);
+  color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft);
 }
 /* Excepciones con semántica de alerta — se quedan con su color. El Entregar
    bloqueado por QC pendiente sigue clickeable — entregarOrden avisa y abre
@@ -1709,7 +1709,7 @@ tr.activo .flecha { color: var(--accent); transform: rotate(90deg); }
   .mnav-label { font-size: 11px; color: var(--muted); }
   .mnav-primary { font-weight: 700; }
   .mnav-primary .mnav-ico { font-size: 20px; }
-  .mnav-primary .mnav-label { color: var(--accent); font-weight: 700; }
+  .mnav-primary .mnav-label { color: var(--accent-text); font-weight: 700; }
 
   /* Drawer backdrop */
   .mbackdrop {
@@ -1787,7 +1787,7 @@ tr.activo .flecha { color: var(--accent); transform: rotate(90deg); }
     background: var(--accent-soft);
     box-shadow: 0 0 0 2px rgba(0, 145, 215,.15);
     font-weight: 800;
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   /* Drawer menu */
@@ -3178,8 +3178,8 @@ tr.activo:hover { background: #f0f9ff !important; }
 /* Cabeceras ordenables (auditoría P2): reemplazan al select "Ordenar" +
    botón de dirección de la toolbar. La flecha la pinta syncSortHeaders(). */
 .orders-table thead th.th-sort { cursor: pointer; user-select: none; }
-.orders-table thead th.th-sort:hover { color: var(--accent, #2563eb); }
-.orders-table thead th.th-sort--active { color: var(--accent, #2563eb); }
+.orders-table thead th.th-sort:hover { color: var(--accent-text, #0074AC); }
+.orders-table thead th.th-sort--active { color: var(--accent-text, #0074AC); }
 .th-sort__dir { display: inline-block; min-width: 1em; font-weight: 800; }
 /* Estado pill column (5) keeps its own internal weight (pill is bold) —
    no override needed beyond the base. */
@@ -3243,7 +3243,7 @@ tr.activo:hover { background: #f0f9ff !important; }
   gap: 8px;
   margin-bottom: 12px;
   font-size: 12px;
-  color: var(--fg-4);
+  color: var(--fg-3);
   font-variant-numeric: tabular-nums;
 }
 
@@ -4057,7 +4057,7 @@ tr.activo:hover { background: #f0f9ff !important; }
 /* ── Ficha lateral de la orden (ordenes-ficha.js, 2026-10-09) ─────────────
    Lista → ficha, como en el Centro: hoja a la derecha con cabecera, verbos
    (los mismos de la fila), equipos e historial. Imprimir es un verbo más. */
-.orden-id--btn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-decoration: none; }
+.orden-id--btn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-text); cursor: pointer; text-decoration: none; }
 .orden-id--btn:hover, .orden-id--btn:focus-visible { text-decoration: underline; outline: none; }
 .modal-backdrop.of-drawer > .modal { --drawer-w: 640px; }
 .of-titulo .mono { font-family: var(--font-mono); }

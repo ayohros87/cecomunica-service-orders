@@ -217,7 +217,7 @@ Object.assign(window.Centro, {
                 <select class="form-select" id="waContrato" style="max-width:300px;">
                   ${activos.map(c => `<option value="${this.esc(c.id)}" ${c.id === cBase.id ? 'selected' : ''}>${this.esc(c.contrato_id || c.id)} · ${this.esc(c.tipo_contrato || '')}</option>`).join('')}
                 </select>
-                <span style="font-size:12px; color:var(--fg-4);">sale el de mayor facturación; cámbialo si prefieres otro</span>
+                <span style="font-size:12px; color:var(--fg-3);">sale el de mayor facturación; cámbialo si prefieres otro</span>
               </div>`
             : `<p style="margin:0; font-size:14px;"><span style="color:var(--fg-3); font-size:13px;">Las líneas entran en el contrato</span>
                 <span class="cg-mono">${this.esc(cBase.contrato_id || cBase.id)}</span></p>

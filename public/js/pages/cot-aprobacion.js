@@ -90,7 +90,7 @@
     const bloque = (titulo, b, sufijo, mostrarTitulo) => {
       if (!b.n) return '';
       return `
-        ${mostrarTitulo ? `<div style="font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--fg-4); margin:6px 0 4px;">${titulo}</div>` : ''}
+        ${mostrarTitulo ? `<div style="font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--fg-3); margin:6px 0 4px;">${titulo}</div>` : ''}
         ${b.descLineas > 0 ? `
         <div style="display:flex; justify-content:space-between;"><span>Precio de lista</span><strong>${FMT.money(b.bruto)}</strong></div>
         <div style="display:flex; justify-content:space-between;"><span>Descuento por renglón (máx ${maxDescLinea}%)</span><strong>−${FMT.money(b.descLineas)}</strong></div>` : ''}

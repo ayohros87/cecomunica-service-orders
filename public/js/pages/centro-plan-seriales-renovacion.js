@@ -178,7 +178,7 @@ Object.assign(window.Centro, {
         busca: `${x.u.serial || x.u.id} ${x.u.modelo_label || ''} ${x.u.asignacion?.contrato_id || ''}`,
         celdas: `
         <td class="cg-mono">${this.esc(x.u.serial || x.u.id)}</td>
-        <td>${this.esc(x.u.modelo_label || '—')}${x.u.propiedad === 'cliente' ? ' <span style="color:var(--fg-4); font-size:11px;">del cliente</span>' : ''}</td>
+        <td>${this.esc(x.u.modelo_label || '—')}${x.u.propiedad === 'cliente' ? ' <span style="color:var(--fg-3); font-size:11px;">del cliente</span>' : ''}</td>
         <td style="font-size:13px;">${this._wcFuenteHtml(x.fuente, x.u)}${x.enTaller
           ? ' <span data-wcp-taller style="color:var(--warn-deep, #92400E); white-space:nowrap;" title="Está en nuestro taller por una orden. Sigue siendo del contrato: al renovar solo cambia de contrato, la orden lo sigue llevando.">· en taller</span>' : ''}</td>
         <td>${fuera(x)

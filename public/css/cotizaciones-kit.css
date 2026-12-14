@@ -27,7 +27,7 @@
 .cc-stat--amber  .cc-stat-icon { background: #FFFBEB; color: #92400E; }
 .cc-stat-value { font-family: var(--font-display); font-weight: 700; font-size: 24px; line-height: 1; color: var(--fg-1); }
 .cc-stat-label { font-size: var(--fs-caption); color: var(--fg-3); margin-top: 4px; }
-.cc-stat-sub   { font-size: 11px; color: var(--fg-4); margin-top: 2px; }
+.cc-stat-sub   { font-size: 11px; color: var(--fg-3); margin-top: 2px; }
 
 /* ── Celdas de la tabla ────────────────────────────────────── */
 .cc-cell-cliente { font-weight: 600; color: var(--fg-1); }
@@ -36,7 +36,7 @@
 /* Reskin F4 familia 2 (propuesta .tbl .id): el N° en ACCENT azul como el
    resto del sistema (era navy --brand) + filas con aire y hover accent-soft,
    mismas recetas que la bandeja de órdenes (slice 3). */
-.cc-cell-num { font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-mono); color: var(--accent, #0091D7); white-space: nowrap; }
+.cc-cell-num { font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-mono); color: var(--accent-text, #0074AC); white-space: nowrap; }
 #tablaCotizaciones > tr > td { padding-top: 12px; padding-bottom: 12px; }
 #tablaCotizaciones > tr:hover { background: var(--accent-soft, #E6F4FA); }
 .cc-cell-total { font-family: var(--font-mono); font-weight: 600; color: var(--fg-1); text-align: right; }
@@ -82,7 +82,7 @@
 .cc-dp { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
 @media (max-width: 720px) { .cc-dp { grid-template-columns: 1fr; } }
 .cc-dp-card { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--sp-4); background: var(--surface-sunken); }
-.cc-dp-card .cc-dp-lbl { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: var(--sp-2); }
+.cc-dp-card .cc-dp-lbl { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-text); margin-bottom: var(--sp-2); }
 .cc-dp-card .cc-dp-co { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--fg-1); margin-bottom: 4px; }
 .cc-dp-card .cc-dp-ln { font-size: 12px; line-height: 1.5; color: var(--fg-3); }
 .cc-dp-ln .mono { font-family: var(--font-mono); }
@@ -101,7 +101,7 @@
 }
 .cc-items-head {
   padding: 0 var(--sp-2) var(--sp-2); font-size: 11px; font-weight: 700;
-  letter-spacing: .07em; text-transform: uppercase; color: var(--fg-4);
+  letter-spacing: .07em; text-transform: uppercase; color: var(--fg-3);
 }
 .cc-items-head .r { text-align: right; }
 .cc-items-head .c { text-align: center; }
@@ -149,7 +149,7 @@
 .cc-seg-btn:hover { color: var(--fg-1); }
 .cc-seg-btn.on { background: var(--surface-card); box-shadow: var(--shadow-xs); }
 .cc-seg-btn.cc-seg-venta.on    { color: var(--status-online, #1FA56B); }
-.cc-seg-btn.cc-seg-alquiler.on { color: var(--accent); }
+.cc-seg-btn.cc-seg-alquiler.on { color: var(--accent-text); }
 .cc-seg-btn:focus-visible { outline: none; box-shadow: var(--ring-focus); position: relative; z-index: 1; }
 
 /* Sufijo "/mes" — el mismo tratamiento donde aparezca un importe recurrente. */
@@ -166,7 +166,7 @@
   border-radius: var(--radius-xs); color: var(--fg-3);
   display: flex; align-items: center; justify-content: center;
 }
-.cc-arrow:hover { border-color: var(--accent); color: var(--accent); }
+.cc-arrow:hover { border-color: var(--accent); color: var(--accent-text); }
 .cc-arrow:focus-visible { outline: none; box-shadow: var(--ring-focus); }
 .cc-arrow i, .cc-arrow svg { width: 11px; height: 11px; }
 
@@ -200,7 +200,7 @@
 .cc-cat-item:hover, .cc-cat-item.active { background: var(--brand-soft); }
 .cc-cat-item .cc-cat-name { font-size: 14px; font-weight: 600; color: var(--fg-1); }
 .cc-cat-item .cc-cat-meta { font-size: 11px; color: var(--fg-3); margin-top: 2px; display: flex; gap: 8px; }
-.cc-cat-item .cc-cat-model { font-family: var(--font-mono); color: var(--accent); }
+.cc-cat-item .cc-cat-model { font-family: var(--font-mono); color: var(--accent-text); }
 .cc-cat-item .cc-cat-price { margin-left: auto; font-family: var(--font-mono); font-weight: 600; color: var(--fg-2); }
 
 /* Condiciones editor */
@@ -211,7 +211,7 @@
 .cc-summary { position: sticky; top: 72px; }
 .cc-sum-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 14px; color: var(--fg-3); border-bottom: 1px solid var(--border-subtle); }
 .cc-sum-row .v { font-family: var(--font-mono); color: var(--fg-1); }
-.cc-sum-row.disc .v { color: var(--accent); }
+.cc-sum-row.disc .v { color: var(--accent-text); }
 .cc-sum-total {
   margin-top: var(--sp-3); padding: var(--sp-4); border-radius: var(--radius-md);
   background: var(--brand); color: #fff; display: flex; justify-content: space-between; align-items: baseline;
@@ -228,7 +228,7 @@
 .cc-sum-grupo + .cc-sum-grupo { margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--border-subtle); }
 .cc-sum-cap {
   display: flex; align-items: center; gap: 7px; margin-bottom: var(--sp-2);
-  font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--fg-4);
+  font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--fg-3);
 }
 .cc-sum-cap i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
 /* Dos cajas oscuras idénticas se leen como una repetición y compiten entre sí.

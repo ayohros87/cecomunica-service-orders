@@ -35,7 +35,7 @@ window.ArchivoExpediente = {
     return `<li style="position:relative; padding-left:20px; margin-bottom:12px;">
       <span style="position:absolute; left:0; top:5px; width:9px; height:9px; border-radius:50%; background:${relleno}; border:2px solid ${color};"></span>
       <div style="font-size:14px; color:var(--fg-1);"><strong style="font-weight:600;">${titulo}</strong>${extra ? ` ${extra}` : ''}</div>
-      ${cuando ? `<div style="font-family:var(--font-mono,monospace); font-size:12px; color:var(--fg-4); margin-top:2px;">${this.esc(cuando)}</div>` : ''}
+      ${cuando ? `<div style="font-family:var(--font-mono,monospace); font-size:12px; color:var(--fg-3); margin-top:2px;">${this.esc(cuando)}</div>` : ''}
     </li>`;
   },
 

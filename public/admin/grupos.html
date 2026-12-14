@@ -40,12 +40,12 @@
     }
     .gp-cliente-item:last-child { border-bottom: 0; }
     .gp-cliente-item:hover { background: var(--surface-sunken); }
-    .gp-cliente-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .gp-cliente-item.active { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
     .gp-cliente-item .count {
       float: right; font-size: 11px; color: var(--fg-3); font-weight: normal;
       background: var(--surface-sunken); padding: 2px 8px; border-radius: 999px;
     }
-    .gp-cliente-item.active .count { background: var(--surface-card); color: var(--accent); }
+    .gp-cliente-item.active .count { background: var(--surface-card); color: var(--accent-text); }
 
     .gp-grupo-row {
       display: grid; grid-template-columns: 1fr 80px auto;
@@ -124,10 +124,10 @@
       color: var(--fg-2); cursor: pointer;
       transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
     }
-    .gp-chip-add:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .gp-chip-add:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-text); }
     .gp-chip-add.is-added { opacity: .6; cursor: default; border-style: dashed; }
     .gp-comunes-edit {
-      font-size: 11px; color: var(--accent); background: none; border: none; cursor: pointer;
+      font-size: 11px; color: var(--accent-text); background: none; border: none; cursor: pointer;
       padding: 2px 6px; margin-left: 2px;
     }
     .gp-comunes-edit:hover { text-decoration: underline; }
@@ -141,7 +141,7 @@
       background: var(--accent-soft); border: 1px solid var(--accent);
       padding: 3px 10px; border-radius: 999px;
     }
-    .gp-prefijo-pill strong { font-family: var(--font-mono); letter-spacing: 1px; color: var(--accent); }
+    .gp-prefijo-pill strong { font-family: var(--font-mono); letter-spacing: 1px; color: var(--accent-text); }
     .gp-prefijo-pill--none { background: #FEF3C7; color: #92400E; border-color: #FDE68A; }
 
     /* Los modales de esta página son del kit (.modal-backdrop de ceco-ui.css,
@@ -182,7 +182,7 @@
     .gp-glob-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .gp-glob-pfx {
       font-family: var(--font-mono); font-weight: 700; letter-spacing: 1px; text-align: center;
-      padding: 2px 6px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent);
+      padding: 2px 6px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent-text);
     }
     .gp-glob-pfx.is-none { background: #FEF3C7; color: #92400E; font-weight: 400; letter-spacing: 0; }
     .gp-glob-pfx.is-dup  { background: #FEF2F2; color: #991B1B; }
@@ -190,7 +190,7 @@
 
     /* Conteo de grupo clickeable (drill-down a equipos) */
     .gp-grupo-count--click { cursor: pointer; }
-    .gp-grupo-count--click:hover { background: var(--accent-soft); color: var(--accent); }
+    .gp-grupo-count--click:hover { background: var(--accent-soft); color: var(--accent-text); }
 
     /* Modal de equipos de un grupo */
     .gp-eq-head-row, .gp-eq-row {

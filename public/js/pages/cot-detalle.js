@@ -402,7 +402,7 @@
                   <li style="display:flex; align-items:center; gap:8px;">
                     <i data-lucide="${a.content_type === 'application/pdf' ? 'file-text' : 'image'}" style="color:var(--fg-3);"></i>
                     ${a.url
-                      ? `<a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${esc(a.nombre)}</a>`
+                      ? `<a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:var(--accent-text); text-decoration:none;">${esc(a.nombre)}</a>`
                       : esc(a.nombre)}
                   </li>`).join('')}
               </ul>

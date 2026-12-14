@@ -48,7 +48,7 @@ Object.assign(window.Centro, {
       return '';
     };
     const ids = (f) => (f.codigo === 'd1' || f.codigo === 'd7') && f.ids.length
-      ? `<div class="cg-mono" style="font-size:12px; color:var(--fg-4); margin-top:4px; word-break:break-word;">${f.ids.slice(0, 40).map(s => this.esc(s)).join(', ')}${f.ids.length > 40 ? ` … +${f.ids.length - 40}` : ''}</div>` : '';
+      ? `<div class="cg-mono" style="font-size:12px; color:var(--fg-3); margin-top:4px; word-break:break-word;">${f.ids.slice(0, 40).map(s => this.esc(s)).join(', ')}${f.ids.length > 40 ? ` … +${f.ids.length - 40}` : ''}</div>` : '';
     const puntuales = Number(r.gestiones_puntuales || 0);
     this._abrirModalA({
       titulo: `Qué falta para regularizar — ${this.esc(this.cliente.nombre)}`,

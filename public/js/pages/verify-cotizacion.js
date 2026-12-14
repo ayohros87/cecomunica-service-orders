@@ -24,7 +24,7 @@
       <div style="padding:80px 48px; text-align:center;">
         <h2 style="font-family:var(--font-display); color:#991B1B; margin-bottom:8px;">Cotización no disponible</h2>
         <p style="color:var(--fg-3);">${esc(msg)}</p>
-        <p style="font-size:11px; color:var(--fg-4); margin-top:24px;">Para cualquier consulta contacta a soporte@cecomunica.com.</p>
+        <p style="font-size:11px; color:var(--fg-3); margin-top:24px;">Para cualquier consulta contacta a soporte@cecomunica.com.</p>
       </div>
     `;
   }

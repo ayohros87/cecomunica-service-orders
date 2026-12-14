@@ -47,7 +47,7 @@
 .fk-seccion > :last-child { margin-bottom: 0; }
 .fk-cab + .form-field, .fk-cab + .form-grid-2, .fk-cab + .fk-enlaces { margin-top: 12px; }
 .fk-auditado {
-  font-size: 11px; font-weight: 600; color: var(--fg-4, #889);
+  font-size: 11px; font-weight: 600; color: var(--fg-3, #5C6975);
   display: inline-flex; align-items: center; gap: 5px;
 }
 .fk-auditado::before {
@@ -64,7 +64,7 @@
 }
 .fk-evidencia:hover, .fk-evidencia:focus-visible { border-color: var(--accent, #0091D7); outline: none; }
 .fk-evidencia b { color: var(--fg-2, #445); font-weight: 600; }
-.fk-evidencia .prog { margin-left: auto; font-weight: 600; color: var(--accent, #0091D7); }
+.fk-evidencia .prog { margin-left: auto; font-weight: 600; color: var(--accent-text, #0074AC); }
 
 /* ── Enlaces del expediente (solo lectura) ── */
 .fk-enlaces { display: flex; gap: 8px; flex-wrap: wrap; }

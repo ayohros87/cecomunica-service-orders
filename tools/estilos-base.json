@@ -1,0 +1,1104 @@
+{
+ "total": {
+  "estilos": 4384,
+  "hex": 2682
+ },
+ "archivos": {
+  "public/404.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/POC/editar-batch.html": {
+   "estilos": 1,
+   "hex": 0
+  },
+  "public/POC/etiquetas.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/POC/importar-poc.html": {
+   "estilos": 10,
+   "hex": 1
+  },
+  "public/POC/imprimir-equipos.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/POC/index.html": {
+   "estilos": 100,
+   "hex": 1
+  },
+  "public/POC/nueva-consola.html": {
+   "estilos": 11,
+   "hex": 8
+  },
+  "public/POC/nuevo-batch.html": {
+   "estilos": 19,
+   "hex": 18
+  },
+  "public/POC/plataforma.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/POC/sim-cards.html": {
+   "estilos": 21,
+   "hex": 6
+  },
+  "public/POC/vendedores-batch.html": {
+   "estilos": 13,
+   "hex": 3
+  },
+  "public/admin/alertas.html": {
+   "estilos": 2,
+   "hex": 1
+  },
+  "public/admin/auditoria.html": {
+   "estilos": 7,
+   "hex": 1
+  },
+  "public/admin/backfills.html": {
+   "estilos": 55,
+   "hex": 1
+  },
+  "public/admin/clientes-duplicados.html": {
+   "estilos": 2,
+   "hex": 1
+  },
+  "public/admin/config.html": {
+   "estilos": 3,
+   "hex": 1
+  },
+  "public/admin/email-preview.html": {
+   "estilos": 12,
+   "hex": 2
+  },
+  "public/admin/financiero.html": {
+   "estilos": 4,
+   "hex": 1
+  },
+  "public/admin/grupos.html": {
+   "estilos": 27,
+   "hex": 25
+  },
+  "public/admin/index.html": {
+   "estilos": 2,
+   "hex": 1
+  },
+  "public/admin/integridad.html": {
+   "estilos": 13,
+   "hex": 1
+  },
+  "public/admin/kpi-reporte-print.html": {
+   "estilos": 6,
+   "hex": 13
+  },
+  "public/admin/kpi-reportes.html": {
+   "estilos": 17,
+   "hex": 11
+  },
+  "public/admin/operacion.html": {
+   "estilos": 21,
+   "hex": 1
+  },
+  "public/admin/pii.html": {
+   "estilos": 13,
+   "hex": 2
+  },
+  "public/admin/refs-huerfanas.html": {
+   "estilos": 3,
+   "hex": 1
+  },
+  "public/admin/salud.html": {
+   "estilos": 20,
+   "hex": 1
+  },
+  "public/admin/uso.html": {
+   "estilos": 21,
+   "hex": 1
+  },
+  "public/admin/usuarios.html": {
+   "estilos": 5,
+   "hex": 1
+  },
+  "public/almacen/index.html": {
+   "estilos": 57,
+   "hex": 3
+  },
+  "public/caja/contabilidad.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/caja/index.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/clientes/anexo-aumento.html": {
+   "estilos": 10,
+   "hex": 25
+  },
+  "public/clientes/centro.html": {
+   "estilos": 8,
+   "hex": 1
+  },
+  "public/clientes/ficha.html": {
+   "estilos": 21,
+   "hex": 2
+  },
+  "public/clientes/index.html": {
+   "estilos": 23,
+   "hex": 3
+  },
+  "public/clientes/regularizacion.html": {
+   "estilos": 1,
+   "hex": 1
+  },
+  "public/compras/index.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/compras/recibir.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/contratos/cancelaciones.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/contratos/documento.html": {
+   "estilos": 21,
+   "hex": 31
+  },
+  "public/contratos/editar-contrato.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/contratos/imprimir-contrato.html": {
+   "estilos": 16,
+   "hex": 15
+  },
+  "public/contratos/index.html": {
+   "estilos": 79,
+   "hex": 2
+  },
+  "public/contratos/nuevo-cliente.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/contratos/nuevo-contrato.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/contratos/seriales.html": {
+   "estilos": 13,
+   "hex": 7
+  },
+  "public/contratos/transicion.html": {
+   "estilos": 3,
+   "hex": 1
+  },
+  "public/cotizaciones/detalle-cotizacion.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/cotizaciones/editar-cotizacion.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/cotizaciones/imprimir-cotizacion.html": {
+   "estilos": 2,
+   "hex": 1
+  },
+  "public/cotizaciones/index.html": {
+   "estilos": 58,
+   "hex": 1
+  },
+  "public/cotizaciones/nueva-cotizacion.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/css/admin-equipos-cliente.css": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/css/admin-panel.css": {
+   "estilos": 0,
+   "hex": 20
+  },
+  "public/css/almacen.css": {
+   "estilos": 0,
+   "hex": 41
+  },
+  "public/css/app-kit-extras.css": {
+   "estilos": 0,
+   "hex": 33
+  },
+  "public/css/bandeja.css": {
+   "estilos": 0,
+   "hex": 43
+  },
+  "public/css/caja.css": {
+   "estilos": 0,
+   "hex": 31
+  },
+  "public/css/ceco-command.css": {
+   "estilos": 0,
+   "hex": 37
+  },
+  "public/css/ceco-gestion.css": {
+   "estilos": 0,
+   "hex": 4
+  },
+  "public/css/ceco-rail.css": {
+   "estilos": 0,
+   "hex": 18
+  },
+  "public/css/ceco-ui.css": {
+   "estilos": 0,
+   "hex": 228
+  },
+  "public/css/centro.css": {
+   "estilos": 0,
+   "hex": 38
+  },
+  "public/css/clientes-regularizacion.css": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/css/compras.css": {
+   "estilos": 0,
+   "hex": 5
+  },
+  "public/css/contratos-index.css": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/css/cotizaciones-kit.css": {
+   "estilos": 0,
+   "hex": 29
+  },
+  "public/css/etiquetas.css": {
+   "estilos": 0,
+   "hex": 21
+  },
+  "public/css/facturacion-bandeja.css": {
+   "estilos": 0,
+   "hex": 39
+  },
+  "public/css/facturacion-comisiones.css": {
+   "estilos": 0,
+   "hex": 9
+  },
+  "public/css/form-kit.css": {
+   "estilos": 0,
+   "hex": 14
+  },
+  "public/css/ordenes-index.css": {
+   "estilos": 0,
+   "hex": 313
+  },
+  "public/css/pagos.css": {
+   "estilos": 0,
+   "hex": 12
+  },
+  "public/css/plataforma.css": {
+   "estilos": 0,
+   "hex": 38
+  },
+  "public/css/poc-index.css": {
+   "estilos": 0,
+   "hex": 6
+  },
+  "public/css/poc-vendedores-batch.css": {
+   "estilos": 0,
+   "hex": 21
+  },
+  "public/css/print-base.css": {
+   "estilos": 0,
+   "hex": 50
+  },
+  "public/css/print-carta.css": {
+   "estilos": 0,
+   "hex": 13
+  },
+  "public/css/print-cotizacion.css": {
+   "estilos": 0,
+   "hex": 12
+  },
+  "public/css/search-palette.css": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/css/ws-tabs.css": {
+   "estilos": 0,
+   "hex": 2
+  },
+  "public/dev-diag-senales.html": {
+   "estilos": 0,
+   "hex": 8
+  },
+  "public/documentos/index.html": {
+   "estilos": 1,
+   "hex": 37
+  },
+  "public/facturacion/activacion.html": {
+   "estilos": 12,
+   "hex": 1
+  },
+  "public/facturacion/bandeja.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/facturacion/clientes-qbo.html": {
+   "estilos": 12,
+   "hex": 5
+  },
+  "public/facturacion/comisiones.html": {
+   "estilos": 1,
+   "hex": 1
+  },
+  "public/facturacion/emision.html": {
+   "estilos": 7,
+   "hex": 3
+  },
+  "public/facturacion/index.html": {
+   "estilos": 1,
+   "hex": 0
+  },
+  "public/firma-correo.html": {
+   "estilos": 22,
+   "hex": 19
+  },
+  "public/firmar/index.html": {
+   "estilos": 5,
+   "hex": 38
+  },
+  "public/firmar/tablet.html": {
+   "estilos": 2,
+   "hex": 47
+  },
+  "public/index.html": {
+   "estilos": 8,
+   "hex": 5
+  },
+  "public/inventario/cargar-inventario.html": {
+   "estilos": 1,
+   "hex": 0
+  },
+  "public/inventario/cargos.html": {
+   "estilos": 10,
+   "hex": 2
+  },
+  "public/inventario/condiciones.html": {
+   "estilos": 7,
+   "hex": 5
+  },
+  "public/inventario/descartados.html": {
+   "estilos": 8,
+   "hex": 5
+  },
+  "public/inventario/equipos.html": {
+   "estilos": 1,
+   "hex": 1
+  },
+  "public/inventario/index.html": {
+   "estilos": 1,
+   "hex": 0
+  },
+  "public/inventario/modelos.html": {
+   "estilos": 39,
+   "hex": 15
+  },
+  "public/inventario/no-devueltos.html": {
+   "estilos": 10,
+   "hex": 20
+  },
+  "public/inventario/pendientes.html": {
+   "estilos": 1,
+   "hex": 0
+  },
+  "public/inventario/piezas-tarifas.html": {
+   "estilos": 12,
+   "hex": 10
+  },
+  "public/inventario/piezas.html": {
+   "estilos": 33,
+   "hex": 1
+  },
+  "public/inventario/vista-correo.html": {
+   "estilos": 1,
+   "hex": 0
+  },
+  "public/js/core/layout.js": {
+   "estilos": 2,
+   "hex": 12
+  },
+  "public/js/domain/documentoFirma.js": {
+   "estilos": 8,
+   "hex": 7
+  },
+  "public/js/domain/stockAgg.js": {
+   "estilos": 23,
+   "hex": 6
+  },
+  "public/js/firebase-init.js": {
+   "estilos": 1,
+   "hex": 2
+  },
+  "public/js/pages/admin-alertas.js": {
+   "estilos": 12,
+   "hex": 0
+  },
+  "public/js/pages/admin-auditoria.js": {
+   "estilos": 3,
+   "hex": 28
+  },
+  "public/js/pages/admin-backfills.js": {
+   "estilos": 9,
+   "hex": 0
+  },
+  "public/js/pages/admin-clientes-duplicados.js": {
+   "estilos": 3,
+   "hex": 4
+  },
+  "public/js/pages/admin-config.js": {
+   "estilos": 20,
+   "hex": 2
+  },
+  "public/js/pages/admin-financiero.js": {
+   "estilos": 4,
+   "hex": 3
+  },
+  "public/js/pages/admin-grupos.js": {
+   "estilos": 14,
+   "hex": 1
+  },
+  "public/js/pages/admin-integridad.js": {
+   "estilos": 15,
+   "hex": 11
+  },
+  "public/js/pages/admin-kpi-reporte-print.js": {
+   "estilos": 16,
+   "hex": 22
+  },
+  "public/js/pages/admin-kpi-reportes.js": {
+   "estilos": 7,
+   "hex": 5
+  },
+  "public/js/pages/admin-operacion.js": {
+   "estilos": 12,
+   "hex": 11
+  },
+  "public/js/pages/admin-pii.js": {
+   "estilos": 3,
+   "hex": 1
+  },
+  "public/js/pages/admin-refs-huerfanas.js": {
+   "estilos": 1,
+   "hex": 0
+  },
+  "public/js/pages/admin-salud.js": {
+   "estilos": 8,
+   "hex": 5
+  },
+  "public/js/pages/admin-uso.js": {
+   "estilos": 15,
+   "hex": 1
+  },
+  "public/js/pages/admin-usuarios.js": {
+   "estilos": 19,
+   "hex": 7
+  },
+  "public/js/pages/almacen-asignar.js": {
+   "estilos": 48,
+   "hex": 35
+  },
+  "public/js/pages/almacen-existencias.js": {
+   "estilos": 30,
+   "hex": 2
+  },
+  "public/js/pages/almacen-hoy.js": {
+   "estilos": 14,
+   "hex": 0
+  },
+  "public/js/pages/almacen-ordenes-internas.js": {
+   "estilos": 4,
+   "hex": 0
+  },
+  "public/js/pages/almacen-salidas-visita.js": {
+   "estilos": 23,
+   "hex": 4
+  },
+  "public/js/pages/archivo-expediente.js": {
+   "estilos": 42,
+   "hex": 3
+  },
+  "public/js/pages/archivo-gestiones.js": {
+   "estilos": 13,
+   "hex": 15
+  },
+  "public/js/pages/caja-contabilidad.js": {
+   "estilos": 4,
+   "hex": 0
+  },
+  "public/js/pages/cargos.js": {
+   "estilos": 6,
+   "hex": 1
+  },
+  "public/js/pages/centro-acciones.js": {
+   "estilos": 4,
+   "hex": 0
+  },
+  "public/js/pages/centro-cambio-serial.js": {
+   "estilos": 26,
+   "hex": 0
+  },
+  "public/js/pages/centro-directorio.js": {
+   "estilos": 14,
+   "hex": 3
+  },
+  "public/js/pages/centro-documentos.js": {
+   "estilos": 19,
+   "hex": 3
+  },
+  "public/js/pages/centro-editor-contrato.js": {
+   "estilos": 17,
+   "hex": 1
+  },
+  "public/js/pages/centro-ficha-bloques.js": {
+   "estilos": 123,
+   "hex": 17
+  },
+  "public/js/pages/centro-ficha.js": {
+   "estilos": 1,
+   "hex": 0
+  },
+  "public/js/pages/centro-firma.js": {
+   "estilos": 100,
+   "hex": 4
+  },
+  "public/js/pages/centro-gestiones.js": {
+   "estilos": 189,
+   "hex": 2
+  },
+  "public/js/pages/centro-menu-gestion.js": {
+   "estilos": 12,
+   "hex": 21
+  },
+  "public/js/pages/centro-orden-compra.js": {
+   "estilos": 16,
+   "hex": 0
+  },
+  "public/js/pages/centro-plan-seriales-renovacion.js": {
+   "estilos": 69,
+   "hex": 16
+  },
+  "public/js/pages/centro-regularizacion.js": {
+   "estilos": 21,
+   "hex": 9
+  },
+  "public/js/pages/centro-selector-seriales.js": {
+   "estilos": 10,
+   "hex": 0
+  },
+  "public/js/pages/centro-wiz-ajuste.js": {
+   "estilos": 23,
+   "hex": 0
+  },
+  "public/js/pages/centro-wiz-aumento.js": {
+   "estilos": 45,
+   "hex": 0
+  },
+  "public/js/pages/centro-wiz-baja.js": {
+   "estilos": 33,
+   "hex": 0
+  },
+  "public/js/pages/centro-wiz-contrato.js": {
+   "estilos": 45,
+   "hex": 0
+  },
+  "public/js/pages/centro-wiz-reemplazo-demo.js": {
+   "estilos": 26,
+   "hex": 0
+  },
+  "public/js/pages/clientes-ficha.js": {
+   "estilos": 23,
+   "hex": 8
+  },
+  "public/js/pages/clientes-index.js": {
+   "estilos": 6,
+   "hex": 0
+  },
+  "public/js/pages/clientes-regularizacion.js": {
+   "estilos": 5,
+   "hex": 0
+  },
+  "public/js/pages/compras-index.js": {
+   "estilos": 11,
+   "hex": 0
+  },
+  "public/js/pages/compras-recibir.js": {
+   "estilos": 2,
+   "hex": 0
+  },
+  "public/js/pages/contrato-documento.js": {
+   "estilos": 23,
+   "hex": 19
+  },
+  "public/js/pages/contrato-seriales-page.js": {
+   "estilos": 24,
+   "hex": 15
+  },
+  "public/js/pages/contrato-transicion-page.js": {
+   "estilos": 90,
+   "hex": 19
+  },
+  "public/js/pages/contratos-equipos.js": {
+   "estilos": 69,
+   "hex": 12
+  },
+  "public/js/pages/contratos-imprimir.js": {
+   "estilos": 2,
+   "hex": 0
+  },
+  "public/js/pages/contratos-list.js": {
+   "estilos": 28,
+   "hex": 45
+  },
+  "public/js/pages/cot-aprobacion.js": {
+   "estilos": 47,
+   "hex": 8
+  },
+  "public/js/pages/cot-detalle.js": {
+   "estilos": 59,
+   "hex": 12
+  },
+  "public/js/pages/cot-editor-state.js": {
+   "estilos": 113,
+   "hex": 50
+  },
+  "public/js/pages/cot-editor.js": {
+   "estilos": 36,
+   "hex": 0
+  },
+  "public/js/pages/cotizaciones-index.js": {
+   "estilos": 2,
+   "hex": 0
+  },
+  "public/js/pages/cotizar-orden.js": {
+   "estilos": 26,
+   "hex": 6
+  },
+  "public/js/pages/editar-orden.js": {
+   "estilos": 0,
+   "hex": 6
+  },
+  "public/js/pages/facturacion-activacion.js": {
+   "estilos": 38,
+   "hex": 1
+  },
+  "public/js/pages/facturacion-bandeja.js": {
+   "estilos": 15,
+   "hex": 1
+  },
+  "public/js/pages/facturacion-clientes-qbo.js": {
+   "estilos": 21,
+   "hex": 1
+  },
+  "public/js/pages/facturacion-comisiones.js": {
+   "estilos": 25,
+   "hex": 3
+  },
+  "public/js/pages/home-feed-devoluciones.js": {
+   "estilos": 4,
+   "hex": 0
+  },
+  "public/js/pages/home-signals.js": {
+   "estilos": 2,
+   "hex": 0
+  },
+  "public/js/pages/importar-exportar.js": {
+   "estilos": 2,
+   "hex": 0
+  },
+  "public/js/pages/imprimir-cotizacion.js": {
+   "estilos": 6,
+   "hex": 5
+  },
+  "public/js/pages/imprimir-orden.js": {
+   "estilos": 24,
+   "hex": 1
+  },
+  "public/js/pages/inventario-condiciones.js": {
+   "estilos": 1,
+   "hex": 0
+  },
+  "public/js/pages/inventario-descartados.js": {
+   "estilos": 6,
+   "hex": 1
+  },
+  "public/js/pages/inventario-equipos.js": {
+   "estilos": 28,
+   "hex": 18
+  },
+  "public/js/pages/inventario-modelos.js": {
+   "estilos": 49,
+   "hex": 5
+  },
+  "public/js/pages/inventario-no-devueltos.js": {
+   "estilos": 2,
+   "hex": 0
+  },
+  "public/js/pages/inventario-piezas-tarifas.js": {
+   "estilos": 28,
+   "hex": 13
+  },
+  "public/js/pages/nueva-orden.js": {
+   "estilos": 4,
+   "hex": 8
+  },
+  "public/js/pages/nuevo-batch.js": {
+   "estilos": 7,
+   "hex": 0
+  },
+  "public/js/pages/ordenes-cambio-serial.js": {
+   "estilos": 8,
+   "hex": 0
+  },
+  "public/js/pages/ordenes-casos-viejos.js": {
+   "estilos": 8,
+   "hex": 0
+  },
+  "public/js/pages/ordenes-devolucion.js": {
+   "estilos": 267,
+   "hex": 123
+  },
+  "public/js/pages/ordenes-devolver-bodega.js": {
+   "estilos": 9,
+   "hex": 6
+  },
+  "public/js/pages/ordenes-dividir.js": {
+   "estilos": 25,
+   "hex": 0
+  },
+  "public/js/pages/ordenes-entrega-parcial.js": {
+   "estilos": 51,
+   "hex": 32
+  },
+  "public/js/pages/ordenes-entrega-tardia.js": {
+   "estilos": 13,
+   "hex": 9
+  },
+  "public/js/pages/ordenes-equipos.js": {
+   "estilos": 21,
+   "hex": 7
+  },
+  "public/js/pages/ordenes-events.js": {
+   "estilos": 49,
+   "hex": 44
+  },
+  "public/js/pages/ordenes-filters.js": {
+   "estilos": 2,
+   "hex": 3
+  },
+  "public/js/pages/ordenes-flujo.js": {
+   "estilos": 41,
+   "hex": 14
+  },
+  "public/js/pages/ordenes-fotos.js": {
+   "estilos": 3,
+   "hex": 0
+  },
+  "public/js/pages/ordenes-index.js": {
+   "estilos": 4,
+   "hex": 14
+  },
+  "public/js/pages/ordenes-notas.js": {
+   "estilos": 0,
+   "hex": 3
+  },
+  "public/js/pages/ordenes-nuevo-batch.js": {
+   "estilos": 2,
+   "hex": 0
+  },
+  "public/js/pages/ordenes-qc.js": {
+   "estilos": 83,
+   "hex": 34
+  },
+  "public/js/pages/ordenes-reemplazo.js": {
+   "estilos": 29,
+   "hex": 3
+  },
+  "public/js/pages/ordenes-regularizar-reemplazo.js": {
+   "estilos": 19,
+   "hex": 10
+  },
+  "public/js/pages/ordenes-render.js": {
+   "estilos": 41,
+   "hex": 14
+  },
+  "public/js/pages/ordenes-ui.js": {
+   "estilos": 2,
+   "hex": 0
+  },
+  "public/js/pages/ordenes-visita.js": {
+   "estilos": 36,
+   "hex": 5
+  },
+  "public/js/pages/pagos-index.js": {
+   "estilos": 25,
+   "hex": 4
+  },
+  "public/js/pages/piezas.js": {
+   "estilos": 42,
+   "hex": 4
+  },
+  "public/js/pages/poc-baja.js": {
+   "estilos": 14,
+   "hex": 2
+  },
+  "public/js/pages/poc-bulk.js": {
+   "estilos": 11,
+   "hex": 0
+  },
+  "public/js/pages/poc-grupos-masa.js": {
+   "estilos": 5,
+   "hex": 0
+  },
+  "public/js/pages/poc-list.js": {
+   "estilos": 45,
+   "hex": 13
+  },
+  "public/js/pages/poc-sim-conflicto.js": {
+   "estilos": 10,
+   "hex": 0
+  },
+  "public/js/pages/poc-sim-inline.js": {
+   "estilos": 2,
+   "hex": 1
+  },
+  "public/js/pages/poc-sim-pool.js": {
+   "estilos": 5,
+   "hex": 2
+  },
+  "public/js/pages/poc-state.js": {
+   "estilos": 4,
+   "hex": 0
+  },
+  "public/js/pages/progreso-tecnicos.js": {
+   "estilos": 5,
+   "hex": 6
+  },
+  "public/js/pages/sim-cards.js": {
+   "estilos": 11,
+   "hex": 4
+  },
+  "public/js/pages/vendedores-batch.js": {
+   "estilos": 5,
+   "hex": 2
+  },
+  "public/js/pages/verify-cotizacion.js": {
+   "estilos": 7,
+   "hex": 19
+  },
+  "public/js/services/clientesService.js": {
+   "estilos": 5,
+   "hex": 0
+  },
+  "public/js/services/conflictosPoolService.js": {
+   "estilos": 4,
+   "hex": 0
+  },
+  "public/js/services/equiposPoolService.js": {
+   "estilos": 3,
+   "hex": 2
+  },
+  "public/js/ui/asignador-seriales.js": {
+   "estilos": 37,
+   "hex": 7
+  },
+  "public/js/ui/asistente-conteo.js": {
+   "estilos": 20,
+   "hex": 3
+  },
+  "public/js/ui/asistente-equipos-cliente.js": {
+   "estilos": 3,
+   "hex": 0
+  },
+  "public/js/ui/asistente-importar.js": {
+   "estilos": 75,
+   "hex": 34
+  },
+  "public/js/ui/asistente-lote.js": {
+   "estilos": 16,
+   "hex": 2
+  },
+  "public/js/ui/asistente-recibir.js": {
+   "estilos": 10,
+   "hex": 1
+  },
+  "public/js/ui/asistente-venta.js": {
+   "estilos": 10,
+   "hex": 1
+  },
+  "public/js/ui/bandeja.js": {
+   "estilos": 3,
+   "hex": 0
+  },
+  "public/js/ui/beta.js": {
+   "estilos": 1,
+   "hex": 3
+  },
+  "public/js/ui/clave-poc.js": {
+   "estilos": 40,
+   "hex": 15
+  },
+  "public/js/ui/compra-hoja.js": {
+   "estilos": 2,
+   "hex": 33
+  },
+  "public/js/ui/compra-recepcion.js": {
+   "estilos": 4,
+   "hex": 0
+  },
+  "public/js/ui/entity-picker.js": {
+   "estilos": 13,
+   "hex": 0
+  },
+  "public/js/ui/equipo-ficha.js": {
+   "estilos": 57,
+   "hex": 11
+  },
+  "public/js/ui/equipos-cliente.js": {
+   "estilos": 12,
+   "hex": 0
+  },
+  "public/js/ui/firmaPad.js": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/js/ui/intento.js": {
+   "estilos": 3,
+   "hex": 6
+  },
+  "public/js/ui/modal.js": {
+   "estilos": 12,
+   "hex": 0
+  },
+  "public/js/ui/plataforma-ui.js": {
+   "estilos": 3,
+   "hex": 0
+  },
+  "public/js/ui/rucInput.js": {
+   "estilos": 1,
+   "hex": 0
+  },
+  "public/js/ui/serial-field.js": {
+   "estilos": 2,
+   "hex": 0
+  },
+  "public/js/ui/solicitud-pago-hoja.js": {
+   "estilos": 0,
+   "hex": 20
+  },
+  "public/js/ui/venta-facturada.js": {
+   "estilos": 28,
+   "hex": 0
+  },
+  "public/js/ui/verComoPicker.js": {
+   "estilos": 4,
+   "hex": 0
+  },
+  "public/js/ui/workspace-tabs.js": {
+   "estilos": 1,
+   "hex": 0
+  },
+  "public/login.html": {
+   "estilos": 9,
+   "hex": 4
+  },
+  "public/ordenes/admin-equipos-cliente.html": {
+   "estilos": 8,
+   "hex": 1
+  },
+  "public/ordenes/agregar-equipo.html": {
+   "estilos": 1,
+   "hex": 1
+  },
+  "public/ordenes/config.html": {
+   "estilos": 4,
+   "hex": 1
+  },
+  "public/ordenes/cotizar-orden.html": {
+   "estilos": 0,
+   "hex": 29
+  },
+  "public/ordenes/editar-orden.html": {
+   "estilos": 11,
+   "hex": 2
+  },
+  "public/ordenes/estado_reparacion.html": {
+   "estilos": 11,
+   "hex": 1
+  },
+  "public/ordenes/importar-exportar.html": {
+   "estilos": 4,
+   "hex": 1
+  },
+  "public/ordenes/imprimir-orden.html": {
+   "estilos": 0,
+   "hex": 7
+  },
+  "public/ordenes/index.html": {
+   "estilos": 35,
+   "hex": 28
+  },
+  "public/ordenes/modelo-de-radio.html": {
+   "estilos": 1,
+   "hex": 0
+  },
+  "public/ordenes/nota-entrega-intervenciones.html": {
+   "estilos": 8,
+   "hex": 11
+  },
+  "public/ordenes/nueva-orden.html": {
+   "estilos": 13,
+   "hex": 1
+  },
+  "public/ordenes/nuevo-batch.html": {
+   "estilos": 38,
+   "hex": 27
+  },
+  "public/ordenes/progreso-tecnicos.html": {
+   "estilos": 20,
+   "hex": 4
+  },
+  "public/ordenes/reporte-pendientes.html": {
+   "estilos": 4,
+   "hex": 1
+  },
+  "public/ordenes/tecnicos.html": {
+   "estilos": 1,
+   "hex": 0
+  },
+  "public/pagos/index.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/perfil.html": {
+   "estilos": 7,
+   "hex": 1
+  },
+  "public/verificar-contrato.html": {
+   "estilos": 1,
+   "hex": 0
+  },
+  "public/verify/cotizacion.html": {
+   "estilos": 2,
+   "hex": 3
+  },
+  "public/verify/index.html": {
+   "estilos": 18,
+   "hex": 4
+  }
+ }
+}

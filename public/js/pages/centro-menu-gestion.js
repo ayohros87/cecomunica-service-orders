@@ -387,7 +387,7 @@ Object.assign(window.Centro, {
       <i data-lucide="${(d.content_type || '').includes('pdf') ? 'file-text' : 'camera'}" style="width:18px; height:18px; color:var(--fg-3); flex:none;"></i>
       <div style="flex:1; min-width:0;">
         <div style="font-size:14px; font-weight:600;">${this.esc(ClienteDocumentosService.labelFor(d.tipo))}</div>
-        <div style="font-size:12px; color:var(--fg-4); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${meta}</div>
+        <div style="font-size:12px; color:var(--fg-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${meta}</div>
       </div>
       <button type="button" class="btn btn-ghost cg-act" onclick="Centro.verDocumento('${this.esc(d.id)}', this)">Ver</button>
     </div>`;

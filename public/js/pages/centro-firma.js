@@ -401,9 +401,9 @@ Object.assign(window.Centro, {
         </tbody></table>
         ${pngOk ? `<div style="border:1px solid var(--border-subtle); border-radius:10px; padding:6px; margin-bottom:10px; background:#fff;">
           <img src="${f.png}" alt="firma" style="max-height:110px; display:block; margin:0 auto;"></div>`
-          : '<p style="font-size:12px; color:var(--fg-4); margin:0 0 10px;">La solicitud no trae el trazo de la firma.</p>'}
+          : '<p style="font-size:12px; color:var(--fg-3); margin:0 0 10px;">La solicitud no trae el trazo de la firma.</p>'}
         ${f.cedula_path && !veIdentidad
-          ? '<p style="font-size:12px; color:var(--fg-4); margin:0 0 10px;">La foto de la cédula y la selfie del firmante las ven administración y gerencia.</p>'
+          ? '<p style="font-size:12px; color:var(--fg-3); margin:0 0 10px;">La foto de la cédula y la selfie del firmante las ven administración y gerencia.</p>'
           : f.cedula_path ? `
         <div style="display:flex; gap:10px; margin-bottom:10px;">
           <div style="flex:1; text-align:center;"><div class="form-label" style="margin-bottom:4px;">Cédula del firmante</div>
@@ -411,22 +411,22 @@ Object.assign(window.Centro, {
           <div style="flex:1; text-align:center;"><div class="form-label" style="margin-bottom:4px;">Selfie</div>
             <img id="wvSelfie" style="max-width:100%; max-height:170px; border:1px solid var(--border-subtle); border-radius:8px;" alt="cargando…"></div>
         </div>
-        <p style="font-size:11px; color:var(--fg-4); margin:0 0 10px;">Evidencia de identidad — dato sensible (Ley 81):
+        <p style="font-size:11px; color:var(--fg-3); margin:0 0 10px;">Evidencia de identidad — dato sensible (Ley 81):
           cada vista queda auditada; los enlaces expiran en 5 minutos.</p>`
-        : '<p style="font-size:12px; color:var(--fg-4); margin:0 0 10px;">Sin evidencia de identidad adjunta (firma anterior a la actualización).</p>'}
+        : '<p style="font-size:12px; color:var(--fg-3); margin:0 0 10px;">Sin evidencia de identidad adjunta (firma anterior a la actualización).</p>'}
         ${hayAut || s.firmante_coincide !== true ? `
         <div class="form-label" style="margin:4px 0 4px;">Documento que lo autoriza a firmar</div>
         ${!hayAut
           ? `<div class="cg-senal warn" style="margin:0 0 10px;"><span>El firmante <b>no subió</b> documento de autorización
               (firma anterior al 2026-09-24). Revisa el expediente del cliente${soloLectura ? '' : '; si no hay respaldo, el motivo es obligatorio'}.</span></div>`
           : !veIdentidad
-          ? `<p style="font-size:12px; color:var(--fg-4); margin:0 0 10px;">Subió: <b>${this.esc(labelAut(f.autorizacion_tipo))}</b> — lo ven administración y gerencia.</p>`
+          ? `<p style="font-size:12px; color:var(--fg-3); margin:0 0 10px;">Subió: <b>${this.esc(labelAut(f.autorizacion_tipo))}</b> — lo ven administración y gerencia.</p>`
           : `<p style="font-size:14px; margin:0 0 6px;">Subió: <b>${this.esc(labelAut(f.autorizacion_tipo))}</b>
               <button type="button" class="btn btn-ghost cg-act" onclick="Centro._abrirAutorizacion('${this.esc(sid)}', this)">Abrir el documento</button></p>
              ${esPdfAut ? '' : '<img id="wvAut" style="max-width:100%; max-height:260px; border:1px solid var(--border-subtle); border-radius:8px; display:block; margin:0 auto 10px;" alt="cargando…">'}`}` : ''}
         ${this._puedeVerDocs() && s.firmante_coincide !== true ? `
         <div class="form-label" style="margin:4px 0 4px;">Expediente del cliente</div>
-        <div id="wvDocs" style="margin-bottom:10px;"><p style="font-size:12px; color:var(--fg-4); margin:0;">Cargando documentos…</p></div>` : ''}
+        <div id="wvDocs" style="margin-bottom:10px;"><p style="font-size:12px; color:var(--fg-3); margin:0;">Cargando documentos…</p></div>` : ''}
         ${s.validacion_motivo ? `<p style="font-size:13px; margin:0 0 10px;"><b>Motivo de la aceptación:</b> ${this.esc(s.validacion_motivo)}</p>` : ''}
         ${soloLectura ? `
         <div style="display:flex; gap:8px; justify-content:flex-end;">
@@ -486,7 +486,7 @@ Object.assign(window.Centro, {
             <a href="${urlSubir}" target="_blank" rel="noopener">Cargar uno ›</a></p>`;
     } catch (e) {
       console.warn('[centro] expediente no disponible', e?.message || e);
-      cont.innerHTML = '<p style="font-size:12px; color:var(--fg-4); margin:0;">No se pudo cargar el expediente.</p>';
+      cont.innerHTML = '<p style="font-size:12px; color:var(--fg-3); margin:0;">No se pudo cargar el expediente.</p>';
     }
   },
   // Abre el documento de autorización (PDF o foto) en pestaña nueva. La
@@ -761,7 +761,7 @@ Object.assign(window.Centro, {
       </tr></thead>`;
     cont.innerHTML = `
       ${cuenta}
-      ${tramiteIds.size ? `<p style="font-size:12px; color:var(--fg-4); margin:0 0 8px;">
+      ${tramiteIds.size ? `<p style="font-size:12px; color:var(--fg-3); margin:0 0 8px;">
         ${tramiteIds.size} contrato(s) <b>en trámite</b> (aprobación, seriales o firma) — atiéndelos arriba en “Ahora” o en Gestiones.</p>` : ''}
       ${principales.length ? `<table class="cg-tabla">${THEAD}<tbody>${filas}</tbody></table>`
         : operativos.length ? '' : '<div class="cg-empty">Sin contratos operativos.</div>'}
@@ -843,7 +843,7 @@ Object.assign(window.Centro, {
     if (!c) return '<span style="color:var(--fg-4);">—</span>';
     const p = Number(this._lineaDeEquipo(e, c)?.precio || 0);
     return p > 0
-      ? `<span class="num">$${p.toFixed(2)}<span style="font-size:11px;color:var(--fg-4);">/mes</span></span>`
+      ? `<span class="num">$${p.toFixed(2)}<span style="font-size:11px;color:var(--fg-3);">/mes</span></span>`
       : '<span style="color:var(--fg-4);" title="La línea del contrato no tiene precio">—</span>';
   },
 
@@ -1025,7 +1025,7 @@ Object.assign(window.Centro, {
           <div style="font-size:14px; line-height:1.45;">
             <strong>${this.esc((m.tipo || '').replace(/_/g, ' '))}</strong>${trans}
             ${m.notas ? `<div>${this.esc(m.notas)}</div>` : ''}
-            <div style="font-size:12px; color:var(--fg-4);">${this.esc(fecha)}${ref}${m.por_email ? ` · ${this.esc(m.por_email)}` : (m.por === 'system' ? ' · sistema' : '')}</div>
+            <div style="font-size:12px; color:var(--fg-3);">${this.esc(fecha)}${ref}${m.por_email ? ` · ${this.esc(m.por_email)}` : (m.por === 'system' ? ' · sistema' : '')}</div>
           </div></div>`;
       }).join('');
     } catch (err) {

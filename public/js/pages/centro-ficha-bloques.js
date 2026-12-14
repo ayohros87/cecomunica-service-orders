@@ -749,7 +749,7 @@ Object.assign(window.Centro, {
       <td style="text-align:right;" class="num">$${Number(l.precio || 0).toFixed(2)}</td>
       <td style="text-align:right;" class="num">$${(Number(l.cantidad || 0) * Number(l.precio || 0)).toFixed(2)}</td></tr>`).join('');
     const cargos = (c.cargos || []).map(x => `<tr>
-      <td>${this.esc(x.concepto || '—')} <span style="color:var(--fg-4); font-size:11px;">${x.recurrente ? 'mensual' : 'único'}</span></td>
+      <td>${this.esc(x.concepto || '—')} <span style="color:var(--fg-3); font-size:11px;">${x.recurrente ? 'mensual' : 'único'}</span></td>
       <td></td>
       <td style="text-align:right;">${Number(x.cantidad || 1)}</td>
       <td style="text-align:right;" class="num">$${Number(x.monto || 0).toFixed(2)}</td>
@@ -766,7 +766,7 @@ Object.assign(window.Centro, {
     const aAlmacen = [ROLES.ADMIN, ROLES.GERENTE, ROLES.INVENTARIO].includes(this.rol)
       || (typeof canRole === 'function' && canRole(this.rol, 'gestionar-seriales'));
     const lnkAlmacen = (e) => aAlmacen
-      ? ` <a href="../almacen/index.html?tab=existencias&serial=${encodeURIComponent(e.serial || e.id)}" title="Abrir ${this.esc(e.serial || e.id)} en Almacén" style="color:var(--fg-4); text-decoration:none; font-size:11px;">Almacén ↗</a>`
+      ? ` <a href="../almacen/index.html?tab=existencias&serial=${encodeURIComponent(e.serial || e.id)}" title="Abrir ${this.esc(e.serial || e.id)} en Almacén" style="color:var(--fg-3); text-decoration:none; font-size:11px;">Almacén ↗</a>`
       : '';
     const filasCampo = enCampoOrd.map(e => `<tr>
       <td class="cg-mono"><a href="#" onclick="Centro.verKardex('${this.esc(e.id)}'); return false;">${this.esc(e.serial || e.id)}</a>${P?.origenReemplazoHtml ? P.origenReemplazoHtml(e) : ''}${lnkAlmacen(e)}</td>

@@ -43,7 +43,7 @@ Object.assign(window.Centro, {
       const d = this._aumRegDestino[u.serial] || 'entra';
       return `<tr>
         <td class="cg-mono">${this.esc(u.serial)}${u.nuevo ? ' <span style="color:var(--ok-deep, #065F46); font-size:11px;">agregado</span>' : ''}</td>
-        <td style="font-size:13px;">${this.esc(u.modelo || '—')}${u.sinFicha ? ' <span style="color:var(--fg-4); font-size:11px;">sin ficha — se da de alta al aprobar</span>' : ''}</td>
+        <td style="font-size:13px;">${this.esc(u.modelo || '—')}${u.sinFicha ? ' <span style="color:var(--fg-3); font-size:11px;">sin ficha — se da de alta al aprobar</span>' : ''}</td>
         <td><select class="form-select" style="min-width:250px;" aria-label="Destino de ${this.esc(u.serial)}"
               onchange="Centro._aumRegDestinoSet('${this.esc(u.serial)}', this.value)">
           ${this.AUM_REG_DESTINOS.map(([v, l]) => `<option value="${v}" ${v === d ? 'selected' : ''}>${l}</option>`).join('')}

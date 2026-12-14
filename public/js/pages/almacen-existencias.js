@@ -408,7 +408,7 @@ window.AlmacenExistencias = (() => {
         ${celda(otros, false, true)}
         <td style="text-align:right; color:var(--fg-3);">${f.conteo ?? '—'}</td>
         ${difHtml}
-        <td class="ex-sec" style="text-align:right; color:var(--fg-4); font-size:12px; white-space:nowrap;">${ultimoConteo(f)}</td>
+        <td class="ex-sec" style="text-align:right; color:var(--fg-3); font-size:12px; white-space:nowrap;">${ultimoConteo(f)}</td>
       </tr>`;
     return fila + (abierta ? expansionHtml(f) : '');
   }

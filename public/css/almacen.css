@@ -36,7 +36,7 @@ tr.ex-expansion > td {
   border-radius: var(--radius-pill);
   font-family: var(--mono, monospace); font-size: 12px; color: var(--fg-1, inherit);
 }
-.ex-serial:hover { border-color: var(--accent); color: var(--accent); }
+.ex-serial:hover { border-color: var(--accent); color: var(--accent-text); }
 .ex-serial i {
   width: 7px; height: 7px; border-radius: 50%; display: block;
   background: var(--fg-4);
@@ -159,8 +159,8 @@ tr.ex-expansion > td {
   font-size:14px; font-weight:500; color:var(--fg-2); cursor:pointer;
   transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
 }
-.eq-tab:hover { border-color:var(--accent); color:var(--accent); }
-.eq-tab.is-active { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); font-weight:600; }
+.eq-tab:hover { border-color:var(--accent); color:var(--accent-text); }
+.eq-tab.is-active { background:var(--accent-soft); border-color:var(--accent); color:var(--accent-text); font-weight:600; }
 .eq-filtros-activos {
   display:flex; align-items:center; gap:8px; flex-wrap:wrap;
   padding:8px 14px; border-bottom:1px solid var(--border-default);

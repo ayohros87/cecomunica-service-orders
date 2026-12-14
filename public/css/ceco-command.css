@@ -90,10 +90,13 @@
   --surface-sunken:var(--gray-100);
   --rail:var(--navy-900);
 
-  --fg-1:var(--gray-900); --fg-2:var(--gray-700); --fg-3:var(--gray-500); --fg-4:var(--gray-400);
+  --fg-1:var(--gray-900); --fg-2:var(--gray-700); --fg-3:#5C6975; --fg-4:var(--gray-400);
   --line:var(--gray-200); --line-soft:var(--gray-100); --line-strong:var(--gray-300);
 
   --accent:var(--blue-500); --accent-hover:var(--blue-600); --accent-press:var(--blue-700);
+  --accent-text:var(--blue-600); /* azul para texto, 5.1:1; ver ceco-ui.css */
+  --border:var(--line);
+  --ok-deep:#157A4F; --warn-deep:#8A6415; --bad-deep:#A03030;
   --accent-soft:var(--blue-50); --accent-soft-2:var(--blue-100);
 
   --ok:#1FA56B; --ok-soft:#E4F6EE;
@@ -146,7 +149,7 @@ body{
 
 /* ============ TYPE HELPERS ============ */
 .font-mono{font-family:var(--font-mono);font-feature-settings:"tnum" 1}
-.eyebrow{font:600 12px/1.3 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.eyebrow{font:600 12px/1.3 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-text)}
 .eyebrow--mute{color:var(--fg-3)}
 h1,h2,h3,h4{margin:0;font-family:var(--font-display);color:var(--fg-1);font-weight:700;letter-spacing:-.01em}
 .h1{font-size:28px;line-height:1.15}
@@ -226,7 +229,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--font-display);color:var(--fg-1);font-weig
 .btn--ghost:hover,.btn-ghost:hover{background:var(--gray-100)}
 .btn--danger,.btn-danger{background:var(--bad);color:#fff;border-color:var(--bad)}
 .btn--danger:hover,.btn-danger:hover{background:#B83A3A;border-color:#B83A3A;color:#fff;box-shadow:var(--shadow-md)}
-.btn--ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.btn--ok{background:var(--ok-deep);color:#fff;border-color:var(--ok-deep)}
 .btn--sm{padding:6px 11px;font-size:14px;border-radius:var(--r-sm)}
 .btn--icon{padding:9px;width:38px}
 .btn--icon.btn--sm{padding:6px;width:30px}
@@ -289,7 +292,7 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
    decir que no había nada. Los nombres siguen siendo enlaces a su módulo. */
 .kpis[hidden],.kpis-zero[hidden]{display:none}
 .kpis-foot{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;margin-top:8px}
-.kpis-zero{flex:1 1 320px;min-width:0;font-size:12px;line-height:1.6;color:var(--fg-4)}
+.kpis-zero{flex:1 1 320px;min-width:0;font-size:12px;line-height:1.6;color:var(--fg-3)}
 .kpis-zero__label{font-weight:500;color:var(--fg-3);margin-right:6px}
 /* flujo de TEXTO, no flex: así la línea envuelve entre palabras y el "·"
    nunca queda solo al inicio de un renglón con la palabra en el siguiente. */
@@ -308,7 +311,7 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
 @media (pointer:coarse){.kpis-zero .kpi{display:inline-block;padding:6px 0}}
 /* De cuándo es el número + botón de recontar (auditoría UX 2026-09-28): la
    caché de 5 min contradecía la lista al volver de un módulo. */
-.kpis-meta{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;font-size:12px;color:var(--fg-4)}
+.kpis-meta{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;font-size:12px;color:var(--fg-3)}
 .kpis-meta__btn{display:inline-flex;align-items:center;gap:4px;font:500 12px/1 var(--font-body);color:var(--accent-hover);background:none;border:0;padding:6px 4px;cursor:pointer;border-radius:6px}
 .kpis-meta__btn:hover{text-decoration:underline}
 .kpis-meta__btn:disabled{opacity:.5;cursor:default}
@@ -348,12 +351,12 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
 .flow__dot{width:28px;height:28px;border-radius:50%;background:var(--surface);border:2px solid var(--line);
   display:grid;place-items:center;z-index:1;color:var(--fg-4);transition:.2s}
 .flow__dot i{width:14px;height:14px}
-.flow__lbl{font-size:12px;font-weight:600;color:var(--fg-4);max-width:96px;line-height:1.25}
+.flow__lbl{font-size:12px;font-weight:600;color:var(--fg-3);max-width:96px;line-height:1.25}
 .flow__step.done .flow__dot{background:var(--ok);border-color:var(--ok);color:#fff}
 .flow__step.done::before{background:var(--ok)}
 .flow__step.done .flow__lbl{color:var(--fg-2)}
 .flow__step.current .flow__dot{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 0 0 4px var(--accent-soft)}
-.flow__step.current .flow__lbl{color:var(--accent)}
+.flow__step.current .flow__lbl{color:var(--accent-text)}
 .flow__step.current::before{background:var(--ok)}
 
 /* ============ CHIPS / FILTROS ============ */
@@ -415,7 +418,7 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
 .launch__hi .who span{font-size:12px;color:rgba(255,255,255,.6)}
 .launch__signals{max-width:1120px;margin:-44px auto 0;padding:0 28px}
 .launch__search{max-width:1120px;margin:22px auto 26px;padding:0 28px;display:flex;gap:12px;align-items:center}
-.launch__search .hint-keys{font-size:12px;color:var(--fg-4);white-space:nowrap}
+.launch__search .hint-keys{font-size:12px;color:var(--fg-3);white-space:nowrap}
 .launch__search .hint-keys kbd{font:600 11px/1 var(--font-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:2px 6px;background:var(--surface);color:var(--fg-3);margin:0 2px}
 /* Aviso bajo el buscador del home: qué hace Enter / que se abrirá la búsqueda global (auditoría UX 2026-09-28). */
 .launch__search-hint{max-width:1120px;margin:-18px auto 18px;padding:0 28px;font-size:12px;color:var(--fg-3)}
@@ -430,7 +433,7 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
 .fo-head__ico{width:16px;height:16px;color:var(--accent-hover);flex:none}
 .fo-head__t{font:600 14px/1 var(--font-body);color:var(--fg-1)}
 .fo-count{font:600 12px/1 var(--font-mono);background:var(--warn-soft);color:#92400E;border:1px solid #FDE68A;border-radius:var(--r-pill);padding:3px 8px}
-.fo-head__hint{font-size:12px;color:var(--fg-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fo-head__hint{font-size:12px;color:var(--fg-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fo-chev{width:16px;height:16px;color:var(--fg-4);margin-left:auto;flex:none;transition:transform .18s var(--ease)}
 .fo-card.is-collapsed .fo-chev{transform:rotate(-90deg)}
 .fo-card.is-collapsed .fo-body{display:none}
@@ -490,7 +493,7 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
 .mcard__t{font:600 15px/1.2 var(--font-body);color:var(--fg-1);display:block}
 .mcard__s{font-size:13px;color:var(--fg-3);display:block;margin-top:3px;line-height:1.35}
 .mcard__key{
-  position:absolute;top:10px;right:10px;font:600 11px/1 var(--font-mono);color:var(--fg-4);
+  position:absolute;top:10px;right:10px;font:600 11px/1 var(--font-mono);color:var(--fg-3);
   border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:3px 6px;background:var(--gray-50);
 }
 

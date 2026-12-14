@@ -682,7 +682,7 @@
         <div style="display:flex; align-items:center; gap:8px; min-width:0;">
           <i data-lucide="${a.content_type === 'application/pdf' ? 'file-text' : 'image'}" style="flex:0 0 auto; color:var(--fg-3);"></i>
           <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-            ${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${esc(a.nombre)}</a>` : esc(a.nombre)}
+            ${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:var(--accent-text); text-decoration:none;">${esc(a.nombre)}</a>` : esc(a.nombre)}
             <span style="color:var(--fg-3); font-size:12px;"> · ${fmtBytes(a.size)}</span>
           </span>
         </div>
@@ -778,7 +778,7 @@
     const cli = catalogos.clientesById[draft.clienteId] || {};
     const itbmsRatePct = Math.round(FMT.ITBMS_RATE * 100);
     const exentoHint = cli.itbms_exento
-      ? `<span class="form-hint" style="font-size:11px; color:var(--accent);">Cliente exento de ITBMS${cli.itbms_motivo_exencion ? ' · ' + esc(cli.itbms_motivo_exencion) : ''}</span>`
+      ? `<span class="form-hint" style="font-size:11px; color:var(--accent-text);">Cliente exento de ITBMS${cli.itbms_motivo_exencion ? ' · ' + esc(cli.itbms_motivo_exencion) : ''}</span>`
       : '';
     $('panelResumen').innerHTML = `
       <div class="cc-sum-controls">

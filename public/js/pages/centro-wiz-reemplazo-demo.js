@@ -120,7 +120,7 @@ Object.assign(window.Centro, {
     // UN renglón de contexto bajo el título (2026-09-08): el campo va primero.
     return `<div class="cg-banda-reg" style="display:flex; gap:10px; align-items:center; margin:-4px 0 12px; font-size:13px; color:${bad ? 'var(--cg-bad-deep, #991B1B)' : 'var(--cg-warn-deep, #92400E)'};">
       <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><b>Cuenta por regularizar · ${puntos}</b> · gestión puntual #${n}${r.excede_margen ? ' · excede el margen' : ''}</span>
-      <button type="button" style="background:none; border:0; padding:0; font:inherit; font-weight:600; color:var(--accent); cursor:pointer; white-space:nowrap;" onclick="Centro.verRegularizacion()">Qué falta</button>
+      <button type="button" style="background:none; border:0; padding:0; font:inherit; font-weight:600; color:var(--accent-text); cursor:pointer; white-space:nowrap;" onclick="Centro.verRegularizacion()">Qué falta</button>
     </div>`;
   },
 
@@ -253,7 +253,7 @@ Object.assign(window.Centro, {
           onkeydown="if(event.key==='Enter'){event.preventDefault();Centro._wrAgregarSerial();}">
         ${this._selModelo('id="wrModeloNuevo" style="max-width:200px;" aria-label="Modelo del serial a declarar"')}
         <button type="button" class="btn btn-ghost cg-act" onclick="Centro._wrAgregarSerial()">+ Declarar serial</button>
-        <span style="font-size:12px; color:var(--fg-4); flex:1; min-width:220px;">Si el sistema no lo conoce, queda declarado
+        <span style="font-size:12px; color:var(--fg-3); flex:1; min-width:220px;">Si el sistema no lo conoce, queda declarado
           en la cuenta del cliente al enviar la solicitud — sin contrato, así que la cuenta seguirá pidiendo regularización.</span>
       </div>
       <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
@@ -294,7 +294,7 @@ Object.assign(window.Centro, {
         <td class="cg-mono">${this.esc(e.serial || e.id)}</td>
         <td>${this.esc(e.modelo_label || '—')}</td>
         <td class="cg-mono" style="font-size:12px;">${extra ? '<span style="color:var(--fg-4);">sin contrato</span>' : this.esc(contrato || '—')}</td>
-        <td style="font-size:13px;">${this.esc(el.label)}${el.why ? `<br><span style="color:var(--fg-4);font-size:12px;">${this.esc(el.why)}</span>` : ''}
+        <td style="font-size:13px;">${this.esc(el.label)}${el.why ? `<br><span style="color:var(--fg-3);font-size:12px;">${this.esc(el.why)}</span>` : ''}
           ${extra ? `<button type="button" class="btn btn-ghost" style="padding:1px 7px; margin-left:6px;" title="Quitar"
             onclick="Centro._wrQuitarSerial(${ix - this.equipos.length})">✕</button>` : ''}</td>`,
         cfgAttrs: `id="wcfg-${ix}" class="${extra ? '' : 'hidden'}"`,

@@ -7,6 +7,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "check:modular": "node tools/check-modular.js",
+    "check:estilos": "node tools/check-estilos.js",
     "sellar": "node tools/sellar-versiones.js"
   },
   "engines": {

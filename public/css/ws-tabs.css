@@ -25,7 +25,7 @@
   white-space: nowrap;
 }
 .ws-tab:hover { color: var(--fg-2); background: var(--surface-sunken); }
-.ws-tab.is-active { color: var(--accent); border-bottom-color: var(--accent); }
+.ws-tab.is-active { color: var(--accent-text); border-bottom-color: var(--accent); }
 /* El icono reserva su caja ANTES de que lucide lo pinte. La tira se pinta en
    el parse con <i data-lucide> vacíos (0 px) y lucide llega después con el
    módulo empaquetado: cada pestaña se ensanchaba 15 px al aparecer el svg y
@@ -66,6 +66,6 @@
 }
 .ws-tabs--sub .ws-tab:hover { background: var(--surface-sunken); }
 .ws-tabs--sub .ws-tab.is-active {
-  background: var(--brand-soft); color: var(--accent); border-bottom-color: transparent;
+  background: var(--brand-soft); color: var(--accent-text); border-bottom-color: transparent;
 }
 .ws-tabs--sub .ws-tab > i[data-lucide], .ws-tabs--sub .ws-tab > svg { width: 14px; height: 14px; flex-basis: 14px; }
