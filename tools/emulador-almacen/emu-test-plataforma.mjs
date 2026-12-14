@@ -24,6 +24,10 @@
 //      el SIM y la telefónica; las etiquetas de entrega salen llenas; los
 //      avisos llevan la tabla; quien prepara los SIM recibe copia y entra a
 //      Plataforma PoC.
+//   8. Cambios remotos (Brenda, 2026-12-14): al pedir un cambio se dice si
+//      los radios están en bodega o taller, o con el cliente; el remoto lo
+//      deja hecho plataforma, sin taller. Y un cambio ya procesado que
+//      esperaba al taller se cierra con "Los radios están con el cliente".
 //
 // La callable no corre en el emulador de functions (levantarlo dispara todos
 // los triggers): este script sirve el protocolo con el núcleo REAL
@@ -807,13 +811,145 @@ await db.collection('empresa').doc('config').set({
   poc_claves_lectores: cfgAntes.poc_claves_lectores === undefined ? FV.delete() : cfgAntes.poc_claves_lectores,
 }, { merge: true });
 
+// ── 7b. Cambios remotos: los radios están con el cliente ──────────────────
+// (Brenda, 2026-12-14: GANDER y SITE ONE tenían cambios ya hechos por
+// plataforma que seguían "pendientes de verificar" en el taller)
+s = await abrir({ email: USUARIOS.recepcion, carpeta: 'plataforma' }); p = s.page;
+await s.ir('/POC/index.html', { esperar: 1500 });
+await apuntar(s);
+await p.type('#filtroValor', CLIENTE);
+await p.waitForFunction(() => /en la búsqueda/.test(document.getElementById('resumenEquiposTop')?.textContent || ''), { timeout: 90000 });
+await s.quieto(800);
+ok((await marcar()) === 2, 'los dos radios están en la lista para pedir un cambio');
+await p.click('#btnPedirPlataforma');
+await p.waitForSelector('.modal-backdrop.open #plPedNota', { timeout: 10000 });
+const dondeOculto = () => p.evaluate(() => document.querySelector('.modal-backdrop.open [data-pl-donde]').hidden);
+ok(await dondeOculto(), 'al pedir crear IDs no se pregunta dónde están los radios');
+await p.evaluate(() => { document.querySelector('input[name="plTipo"][value="cambio"]').click(); });
+txt = (await hoja(p)).replace(/\s+/g, ' ');
+ok(!(await dondeOculto()) && /¿Dónde están los radios\?/.test(txt) && /En bodega o taller/.test(txt) && /Con el cliente \(cambio remoto\)/.test(txt),
+  'al elegir "Cambiar algo en radios que ya existen" pregunta dónde están: en bodega o taller, o con el cliente');
+ok(await p.evaluate(() => !document.querySelector('.modal-backdrop.open input[name="plDonde"]:checked')), 'sin ninguna marcada de entrada: hay que decirlo');
+await s.quieto(300);
+await p.click('.modal-backdrop.open #plPedNota');
+await p.type('.modal-backdrop.open #plPedNota', 'Quitar el grupo ZZ-EMU');
+await pulsar(p, 'ok');
+ok(await esperarToast(p, 'Di dónde están los radios'), 'sin decir dónde están no se envía');
+await p.evaluate(() => { document.querySelector('.modal-backdrop.open input[name="plDonde"][value="cliente"]').click(); });
+ok(/Como el cambio es remoto, no pasa por Taller/.test((await hoja(p)).replace(/\s+/g, ' ')), 'al marcar "Con el cliente" explica que no pasa por Taller');
+await foto(s, '16-pedir-cambio-remoto');
+await pulsar(p, 'ok');
+ok(await esperarToast(p, 'Pedido a plataforma: PL-\\d+'), 'se pide el cambio remoto');
+await s.quieto(800);
+const REM = (await todas()).filter(x => x.tipo === 'cambio').pop() || {};
+ok(REM.remoto === true && REM.estado === 'pendiente' && REM.n_equipos === 2 && REM.nota === 'Quitar el grupo ZZ-EMU', `la solicitud ${REM.numero} queda marcada como remota`);
+m = await correos(REM.id);
+ok(m.length === 1 && m[0].to === VICTOR && /: cambio remoto en 2 radios$/.test(m[0].subject) && /no pasa por Taller/.test(m[0].bodyContent) && elegidos.every(e => m[0].bodyContent.includes(e.serial)),
+  `el aviso a plataforma dice que es remoto y trae la tabla (${m[0]?.subject})`);
+sinErrores(s, 'Base PoC (pedir cambio remoto)');
+await s.cerrar();
+
+s = await abrir({ email: VICTOR, carpeta: 'plataforma' }); p = s.page;
+await s.ir(`/POC/plataforma.html?s=${REM.id}`, { esperar: 2500 });
+await apuntar(s);
+await p.waitForSelector('.pl-card.is-open .pl-det', { timeout: 8000 });
+txt = (await s.texto('.pl-card.is-open')).replace(/\s+/g, ' ');
+tt = await p.evaluate(() => { const x = document.querySelector('.pl-card.is-open .pl-tt'); return x ? { cls: x.className, txt: x.textContent.trim() } : null; });
+ok(!!tt && /pl-tt--cambio/.test(tt.cls) && tt.txt === 'Cambio remoto en 2 radios', `en la lista sale como "Cambio remoto en 2 radios" (${tt?.txt})`);
+ok(/Cambio remoto: los radios están con el cliente\. No pasa por Taller/.test(txt) && /grupos \(\d+\)/i.test(txt) && elegidos.every(e => txt.includes(e.serial)),
+  'la tarjeta avisa que es remoto y trae la tabla completa, con los grupos');
+let btsR = await p.evaluate(() => [...document.querySelectorAll('.pl-card.is-open [data-pl-accion]')].map(b => b.textContent.trim()));
+ok(btsR[0] === 'Marcar hecha' && !btsR.some(b => /procesada|con el cliente/.test(b)) && !(await p.$('.pl-card.is-open [data-pl-etiquetas]')),
+  `su acción es "Marcar hecha", sin etiquetas (${btsR.join(', ')})`);
+await foto(s, '17-cambio-remoto-en-la-bandeja');
+await p.click('.pl-card.is-open [data-pl-accion="procesar"]');
+await p.waitForSelector('.modal-backdrop.open #plHechaNota', { timeout: 8000 });
+ok(/ya hiciste el cambio en plataforma en los 2 radios\. Están con el cliente: no pasa por Taller/.test((await hoja(p)).replace(/\s+/g, ' ')), 'el diálogo pide confirmar que ya hizo el cambio, y recuerda que no pasa por Taller');
+// El diálogo le da el foco a su botón principal en el siguiente cuadro: se
+// espera a que pase, o un espacio de la nota pulsaría "Marcar hecha".
+await s.quieto(400);
+await p.click('#plHechaNota');
+await p.type('#plHechaNota', 'Que apaguen y enciendan');
+await pulsar(p, 'ok');
+ok(await esperarToast(p, `${REM.numero} hecha`), 'plataforma la marca hecha');
+await s.quieto(1500);
+d = await sol(REM.id);
+ok(d.estado === 'hecha' && d.abierta === false && d.correccion?.nota === 'Que apaguen y enciendan', `queda hecha y cerrada, sin pasar por el taller (${d.estado})`);
+m = (await correos(REM.id)).filter(x => x.meta.aviso !== 'pedida');
+ok(m.length === 1 && m[0].meta.aviso === 'hecha' && /cecrecep/.test(m[0].to) && !/marcos|solangel|ovidio/.test(`${m[0].to},${m[0].cc || ''}`) && /: cambio hecho en plataforma$/.test(m[0].subject),
+  `el único aviso es para quien la pidió; al taller no le llega nada (${m[0]?.subject})`);
+sinErrores(s, 'Plataforma PoC (cambio remoto)');
+await s.cerrar();
+
+// Un cambio pedido "en taller" que plataforma ya procesó, y resulta que los
+// radios estaban con el cliente: Recepción lo dice y deja de esperar al taller.
+const actorDe = async (email) => {
+  const u = (await db.collection('usuarios').where('email', '==', email).limit(1).get()).docs[0];
+  return { uid: u.id, email, rol: u.data().rol, nombre: u.data().nombre };
+};
+const TAR = await ejecutar({ actor: await actorDe(USUARIOS.recepcion), accion: 'pedir', datos: { tipo: 'cambio', device_ids: elegidos.map(e => e.id), nota: 'Renombrar los radios' } });
+await ejecutar({ actor: await actorDe(VICTOR), accion: 'procesar', datos: { id: TAR.id } });
+d = await sol(TAR.id);
+ok(d.estado === 'procesada' && !d.remoto, `${TAR.numero}: un cambio "en taller", procesado, espera la verificación del taller`);
+
+s = await abrir({ email: USUARIOS.tecnico, carpeta: 'plataforma' }); p = s.page;
+await s.ir(`/POC/plataforma.html?s=${TAR.id}`, { esperar: 2500 });
+await p.waitForSelector('.pl-card.is-open .pl-det', { timeout: 8000 });
+btsR = await p.evaluate(() => [...document.querySelectorAll('.pl-card.is-open [data-pl-accion]')].map(b => b.dataset.plAccion));
+txt = (await s.texto('.pl-wrap')).replace(/\n/g, ' ');
+ok(/Me tocan\s*[1-9]/.test(txt) && btsR.includes('verificar') && !btsR.includes('remoto'), `al técnico le toca verificarla, y él no puede decir que es remota (${btsR.join(', ')})`);
+await s.cerrar();
+
+s = await abrir({ email: USUARIOS.recepcion, carpeta: 'plataforma' }); p = s.page;
+await s.ir(`/POC/plataforma.html?s=${TAR.id}`, { esperar: 2500 });
+await apuntar(s);
+await p.waitForSelector('.pl-card.is-open .pl-det', { timeout: 8000 });
+ok((await p.evaluate(() => document.querySelector('.pl-card.is-open [data-pl-accion="remoto"]')?.textContent.trim())) === 'Los radios están con el cliente',
+  'Recepción tiene el botón "Los radios están con el cliente"');
+await foto(s, '18-boton-con-el-cliente');
+await p.click('.pl-card.is-open [data-pl-accion="remoto"]');
+await p.waitForSelector('.overlay [data-action="confirm"]', { timeout: 8000 });
+txt = await p.evaluate(() => [...document.querySelectorAll('.overlay')].pop()?.innerText || '');
+ok(/Los radios están con el cliente/.test(txt) && /queda hecha/.test(txt) && /sale de la lista de Taller/.test(txt), 'pide confirmar y dice que queda hecha y sale de la lista de Taller');
+await foto(s, '19-confirmar-con-el-cliente');
+await p.evaluate(() => { [...document.querySelectorAll('.overlay [data-action="confirm"]')].pop().click(); });
+ok(await esperarToast(p, `${TAR.numero} hecha: cambio remoto`), 'avisa que quedó hecha');
+await s.quieto(1500);
+d = await sol(TAR.id);
+ok(d.estado === 'hecha' && d.abierta === false && d.remoto === true && /Brenda/.test(d.remota?.por_nombre || '') && /cambio remoto/.test(d.historial[d.historial.length - 1].accion),
+  `queda hecha y cerrada, con quién lo indicó (${d.estado} · ${d.remota?.por_nombre})`);
+m = (await correos(TAR.id)).filter(x => x.meta.aviso === 'remota');
+ok(m.length === 1 && /marcos\.perez/.test(m[0].to) && /solangel\.hosang/.test(m[0].to) && /: cambio remoto, ya no hay que verificarla$/.test(m[0].subject) && elegidos.every(e => m[0].bodyContent.includes(e.serial)),
+  `al taller se le avisa que ya no tiene que verificarla (${m[0]?.subject})`);
+// Al cerrarse sale de las listas de pendientes: está en "Cerradas".
+await p.evaluate(() => { document.querySelector('[data-f="cerradas"]').click(); });
+await s.quieto(600);
+await p.click(`[data-pl-abrir="${TAR.id}"]`);
+await p.waitForSelector('.pl-card.is-open .pl-det', { timeout: 8000 });
+txt = (await s.texto('.pl-card.is-open')).replace(/\s+/g, ' ');
+ok(/Hecha en plataforma/.test(txt) && /Cambio remoto en 2 radios/.test(txt) && /lo indicó Brenda/.test(txt) && !(await p.$('.pl-card.is-open [data-pl-accion]'))
+  && /Brenda Martinez/.test(await p.evaluate(() => document.querySelector('.pl-card.is-open .pl-card-espera')?.textContent || '')),
+  'queda en "Cerradas" como "Hecha en plataforma", con quién indicó que era remota y sin acciones');
+await foto(s, '20-hecha-por-remoto');
+sinErrores(s, 'Plataforma PoC (los radios están con el cliente)');
+await s.cerrar();
+
+s = await abrir({ email: USUARIOS.tecnico, carpeta: 'plataforma' }); p = s.page;
+await s.ir(`/POC/plataforma.html?s=${TAR.id}`, { esperar: 2500 });
+await p.waitForSelector('.pl-card.is-open .pl-det', { timeout: 8000 });
+txt = (await s.texto('.pl-wrap')).replace(/\n/g, ' ');
+ok(/Me tocan\s*0/.test(txt) && !(await p.$('.pl-card.is-open [data-pl-accion]')), 'al técnico ya no le toca: "Me tocan" en 0 y sin nada que marcar');
+sinErrores(s, 'Plataforma PoC (técnico, tras el cambio remoto)');
+await s.cerrar();
+
 // ── 8. Las sondas de uso: lo recorrido quedó contado en uso_diario ────────
 // (PlataformaUI.uso → window.Uso.accion; se leen en admin/uso.html). Solo se
 // exige que existan: una sonda puede perderse si la página se cierra en el acto.
 const acciones = ((await db.collection('uso_diario').doc(HOY).get()).data() || {}).acciones || {};
 const SONDAS = ['base.como-funciona', 'base.pedir', 'base.pedir-crear:ok', 'bandeja.desde-correo', 'bandeja.procesar', 'bandeja.procesar:ok',
   'orden.hoja', 'orden.devolver:ok', 'orden.verificar:ok', 'auto.desconectar', 'auto.consola', 'bandeja.abrir', 'bandeja.filtro.cerradas',
-  'consola.generar', 'ver-consola', 'bandeja.verificar:ok', 'orden.programacion', 'orden.etiquetas', 'base.pedir-desconectar:ok', 'base.pedir-reconectar:ya'];
+  'consola.generar', 'ver-consola', 'bandeja.verificar:ok', 'orden.programacion', 'orden.etiquetas', 'base.pedir-desconectar:ok', 'base.pedir-reconectar:ya',
+  'base.pedir-cambio:ok', 'base.pedir-remoto', 'bandeja.remoto', 'bandeja.remoto:ok'];
 const sinSonda = SONDAS.filter(k => !(acciones[`plataforma.${k}`] > 0));
 ok(!sinSonda.length, `las sondas de uso contaron el recorrido (${SONDAS.length - sinSonda.length} de ${SONDAS.length}${sinSonda.length ? '; faltan: ' + sinSonda.join(', ') : ''})`);
 ok(Object.keys(acciones).filter(k => k.startsWith('plataforma.')).every(k => /^[a-z0-9._:#/-]{1,60}$/i.test(k)), 'y todas con un nombre que el contador acepta');

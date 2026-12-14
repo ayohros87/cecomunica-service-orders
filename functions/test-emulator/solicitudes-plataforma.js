@@ -771,6 +771,86 @@ async function reglas() {
   await llamar(BRENDA, "cancelar", { id: psm.id });
   ok("una solicitud de 45 radios lleva los 45 en el correo");
 
+  // ── Cambios remotos (Brenda, 2026-12-14): los radios están con el cliente ──
+  for (const n of [1, 2, 3, 4]) {
+    await db.collection("poc_devices").doc(`d-r${n}`).set(dev(n, { serial: `25219C${1000 + n}`, unit_id: String(290000 + n), radio_name: `GANDER*${n}` }));
+  }
+  // 1) Se dice al pedir: plataforma la deja hecha y el taller nunca entra.
+  await vaciarCorreos();
+  const rem = await llamar(BRENDA, "pedir", { tipo: "cambio", device_ids: ["d-r1", "d-r2"], nota: "Quitar todos los grupos", remoto: true });
+  s = await sol(rem.id);
+  assert.equal(s.remoto, true);
+  assert.equal(s.estado, "pendiente");
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.equal(q[0].to, "victor@empresa.com");
+  assert.match(q[0].subject, /: cambio remoto en 2 radios$/);
+  assert.match(q[0].bodyContent, /Los radios están con el cliente: el cambio es remoto y no pasa por Taller/);
+  assert.match(q[0].bodyContent, /Qué cambiar: Quitar todos los grupos/);
+  assert.match(q[0].bodyContent, /25219C1001/);
+  assert.match(q[0].bodyContent, /Grupos \(2\), los mismos en todos los radios/, "la tabla completa, con los grupos");
+  await rechaza(llamar(BRENDA, "pedir", { tipo: "cambio", device_ids: ["d-r2"], nota: "Otra cosa" }), "already-exists");
+  await rechaza(llamar(BRENDA, "remoto", { id: rem.id }), "failed-precondition", /no te toca|ya cambió/);
+  await rechaza(llamar(MARCOS, "verificar", { id: rem.id }), "failed-precondition");
+  await vaciarCorreos();
+  const remHecha = await llamar(VICTOR, "procesar", { id: rem.id, correccion: { nota: "Que apaguen y enciendan" } });
+  assert.equal(remHecha.estado, "hecha");
+  s = await sol(rem.id);
+  assert.equal(s.abierta, false);
+  assert.equal(s.procesada.por_uid, "u-victor");
+  assert.deepEqual(s.historial.map((h) => h.accion), ["pedida", "cambio hecho en plataforma"]);
+  q = await correos();
+  assert.equal(q.length, 1, "un solo aviso: a quien la pidió");
+  assert.equal(q[0].to, "recepcion@empresa.com");
+  assert.equal(q[0].cc, null);
+  assert.match(q[0].subject, /: cambio hecho en plataforma$/);
+  assert.match(q[0].bodyContent, /no pasa por Taller/);
+  assert.match(q[0].bodyContent, /Nota de plataforma: Que apaguen y enciendan/);
+  for (const quien of [MARCOS, SOLANGEL]) await rechaza(llamar(quien, "verificar", { id: rem.id }), "failed-precondition", /ya está cerrada/);
+  ok("un cambio remoto: plataforma lo deja hecho, se le avisa a quien lo pidió y el taller no recibe nada");
+
+  // 2) Se dice después, con la solicitud ya procesada y esperando al taller
+  //    (PL-0003 de GANDER y PL-0005 de SITE ONE): queda hecha.
+  const tar = await llamar(BRENDA, "pedir", { tipo: "cambio", device_ids: ["d-r3"], nota: "Renombrar el radio y el grupo" });
+  await llamar(VICTOR, "procesar", { id: tar.id });
+  s = await sol(tar.id);
+  assert.equal(s.estado, "procesada");
+  assert.ok(!("remoto" in s));
+  for (const quien of [MARCOS, SOLANGEL, VENDEDOR]) await rechaza(llamar(quien, "remoto", { id: tar.id }), "failed-precondition", /no te toca/);
+  await vaciarCorreos();
+  const tarHecha = await llamar(BRENDA, "remoto", { id: tar.id });
+  assert.equal(tarHecha.estado, "hecha");
+  s = await sol(tar.id);
+  assert.equal(s.remoto, true);
+  assert.equal(s.abierta, false);
+  assert.equal(s.remota.por_uid, "u-brenda");
+  assert.equal(s.historial[s.historial.length - 1].accion, "hecha: cambio remoto, sin verificación de Taller");
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.deepEqual(lista(q[0].to), ["marcos@empresa.com", "taller@empresa.com"]);
+  assert.match(q[0].subject, /: cambio remoto, ya no hay que verificarla$/);
+  assert.match(q[0].bodyContent, /Brenda Martinez indicó que el radio está con el cliente/);
+  assert.match(q[0].bodyContent, /25219C1003/);
+  await rechaza(llamar(MARCOS, "verificar", { id: tar.id }), "failed-precondition", /ya está cerrada/);
+  await rechaza(llamar(BRENDA, "remoto", { id: tar.id }), "failed-precondition", /ya está cerrada/);
+  ok("\"los radios están con el cliente\" sobre una ya procesada: queda hecha y al taller se le avisa que ya no la verifica");
+
+  // 3) Se dice después, antes de que plataforma la atienda: sigue en su
+  //    lista, sin correo y sin reiniciar la espera; al procesarla queda hecha.
+  const pen = await llamar(BRENDA, "pedir", { tipo: "cambio", device_ids: ["d-r4"], nota: "Agregar el grupo ADMIN" });
+  const penAntes = await sol(pen.id);
+  await vaciarCorreos();
+  const penR = await llamar(ADMIN, "remoto", { id: pen.id });
+  assert.equal(penR.estado, "pendiente");
+  s = await sol(pen.id);
+  assert.equal(s.remoto, true);
+  assert.equal(s.abierta, true);
+  assert.equal(s.esperando_desde.toMillis(), penAntes.esperando_desde.toMillis(), "sigue esperando a plataforma desde que se pidió");
+  assert.equal(s.historial[1].accion, "cambio remoto: los radios están con el cliente");
+  assert.equal((await correos()).length, 0, "nadie nuevo tiene que hacer nada");
+  assert.equal((await llamar(VICTOR, "procesar", { id: pen.id })).estado, "hecha");
+  ok("dicho antes de que plataforma la atienda: sigue pendiente y al procesarla queda hecha");
+
   // ── Las reglas ──
   await reglas();
   ok("desde el navegador nadie escribe la colección ni lee la bóveda de consolas; el personal lee las solicitudes; la lista de responsables la cambia solo administración");

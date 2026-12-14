@@ -27,6 +27,13 @@
 //   { accion: "devolver",   id, diferencias }   taller o Recepción: no coincide
 //   { accion: "cancelar",   id, motivo? }       quien pide, antes de procesada
 //
+// Cambios remotos (Brenda, 2026-12-14): un cambio en radios que están con el
+// cliente no pasa por el taller.
+//   { accion: "pedir", tipo: "cambio", remoto: true, … }   al procesarla queda hecha
+//   { accion: "remoto", id }                    quien pide, en un cambio abierto:
+//       si ya estaba procesada queda hecha (y se le avisa al taller que ya no
+//       tiene que verificarla); si no, sigue esperando a plataforma.
+//
 // Fase 3 — consolas de despacho (tipo "consola" | "consola_cambio", una por
 // solicitud). Las atiende quien crea las consolas
 // (empresa/config.plataforma_consolas; vacío = administración) y las verifica
@@ -147,8 +154,9 @@ function tablaEquipos(s) {
     ${resto > 0 ? `<p style="margin:4px 0 8px;font:13px Arial,sans-serif;color:#6b7280;">… y ${resto} más: la lista completa está en el app.</p>` : ""}`;
   }
   // Desconectar o reconectar: lo que plataforma necesita es el Unit ID y el
-  // nombre; el SIM va de referencia. Los grupos no cuentan.
-  if (!P.vaATaller(s)) {
+  // nombre; el SIM va de referencia. Los grupos no cuentan. (Un cambio remoto
+  // sí lleva la tabla completa: es lo que plataforma tiene que dejar igual.)
+  if (!P.deProgramacion(s)) {
     const conSim = eq.some((e) => e.sim);
     return `
     <table role="presentation" style="border-collapse:collapse;font:13px Arial,sans-serif;margin:8px 0 4px;">
@@ -193,7 +201,7 @@ function tablaTexto(s) {
   const eq = (s.equipos || []).slice(0, MAX_FILAS_CORREO);
   if (!eq.length) return [];
   const consolas = P.paraConsolas(s);
-  const taller = P.vaATaller(s);
+  const taller = P.deProgramacion(s);
   const filas = eq.map((e) => (consolas
     ? [e.unit_id || "—", e.radio_name, e.ip]
     : taller
@@ -292,7 +300,7 @@ async function pedir(actor, d, { sistema = false } = {}) {
       for (const s of abiertas) {
         if (!P.DE_PLATAFORMA.includes(s.estado)) continue;
         // Cada familia contra la suya: una consola pendiente no frena un radio.
-        if (deConsola ? !P.esDeConsola(s) : !P.vaATaller(s)) continue;
+        if (deConsola ? !P.esDeConsola(s) : !P.deProgramacion(s)) continue;
         const choca = (s.equipos || []).find((e) => pedidos.has(e.device_id));
         if (choca) {
           throw new HttpsError("already-exists", deConsola
@@ -350,6 +358,8 @@ async function pedir(actor, d, { sistema = false } = {}) {
     const ojo = cruce.parciales.map((p) => `Ojo: ${p.n === 1 ? cosas[0] : `${p.n} ${cosas[1]}`} en ${p.numero}, sin atender.`);
     const { errores, doc } = P.armar({
       tipo, nota: [P.texto(d.nota, 600), ...ojo].filter(Boolean).join(" · "),
+      // Un cambio en radios que están con el cliente: no pasa por el taller.
+      remoto: d.remoto === true,
       ...(sistema ? { sistema: true, gestion_id: d.gestion_id, origen: d.origen } : {}),
     }, devices);
     if (errores.length) throw new HttpsError("invalid-argument", errores[0]);
@@ -421,7 +431,8 @@ async function mover(actor, accion, d, cfg, llave) {
       estado: m.estado,
       abierta: P.ABIERTAS.includes(m.estado),
       [m.firmar]: firma,
-      esperando_desde: ahora,
+      // El reloj de "espera desde" solo se reinicia si cambió a quién espera.
+      ...(m.estado !== s.estado ? { esperando_desde: ahora } : {}),
       updated_at: FieldValue.serverTimestamp(),
     };
 
@@ -515,10 +526,12 @@ async function ejecutar({ actor, accion, datos, secreto }) {
     logger.info("[solicitudesPlataforma]", { accion, id: d.id, version: r.version, por: yo.uid });
     return r;
   }
-  if (["procesar", "no_procede", "verificar", "devolver", "cancelar"].includes(accion)) {
+  if (["procesar", "no_procede", "verificar", "devolver", "cancelar", "remoto"].includes(accion)) {
     const s = await mover(yo, accion, d, cfg, C.llaveDesde(secreto));
-    // Desconectar o reconectar no pasan por el taller: quedan hechas.
-    const paso = accion === "procesar" && s.estado === "hecha" ? "hecha" : PASO_AVISO[accion];
+    // Desconectar, reconectar o un cambio remoto no pasan por el taller: quedan hechas.
+    // "remoto" solo avisa si la solicitud ya esperaba al taller (y por eso se cerró).
+    const paso = accion === "remoto" ? (s.estado === "hecha" ? "remota" : "")
+      : accion === "procesar" && s.estado === "hecha" ? "hecha" : PASO_AVISO[accion];
     if (paso) await avisar(paso, s, yo, cfg);
     logger.info("[solicitudesPlataforma]", { accion, id: s.id, numero: s.numero, estado: s.estado, por: yo.uid });
     return { id: s.id, numero: s.numero, estado: s.estado };

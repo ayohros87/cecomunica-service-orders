@@ -1,5 +1,35 @@
 # Changelog
 
+## [Plataforma PoC: cambios remotos] — 2026-12-14
+
+> Brenda, correo del 2026-12-14 (mismo hilo): un cambio en un radio que ya
+> existe puede ser de radios que están en bodega o taller, o de radios que
+> están con el cliente y se cambian desde plataforma. Los segundos quedaban
+> en "Procesada · falta verificar" para siempre: el taller no tiene el radio
+> para comparar (PL-0003 de GANDER y PL-0005 de SITE ONE).
+>
+> - **Al pedir un cambio se dice dónde están los radios**: "En bodega o
+>   taller" o "Con el cliente (cambio remoto)". Hay que elegir una. El remoto
+>   se guarda con `remoto: true` y sigue el circuito corto de desconectar y
+>   reconectar: plataforma lo marca **hecha** y se le avisa a quien lo pidió;
+>   no pasa por el taller ni sale en la hoja de programación de una orden.
+>   En las listas sale como "Cambio remoto en N radios", con la tabla
+>   completa (los grupos son lo que plataforma tiene que dejar igual).
+> - **"Los radios están con el cliente"**, botón nuevo en los cambios abiertos
+>   para quien pide (Recepción y administración). Si plataforma ya la había
+>   procesado, la solicitud queda hecha en el momento y al taller le llega un
+>   aviso de que ya no tiene que verificarla; si todavía no, sigue esperando
+>   a plataforma (sin reiniciar el tiempo de espera) y al procesarla queda
+>   hecha. Sirve para las que ya estaban atascadas y para cuando se elige mal
+>   al pedir.
+> - `vaATaller(s)` ya no es solo el tipo: un cambio remoto no va. Lo que
+>   decide cómo se pinta la tabla (con o sin grupos) pasó a
+>   `deProgramacion(s)`, que sí es por tipo.
+>
+> Pruebas: `functions/test/solicitudPlataforma.test.js` (P22, P23),
+> `functions/test-emulator/solicitudes-plataforma.js` (tres bloques) y
+> `tools/emulador-almacen/emu-test-plataforma.mjs` (sección 7b).
+
 ## [Plataforma PoC: mejoras de la primera semana] — 2026-12-11
 
 > Seis peticiones de Brenda (correo del 2026-12-11, respuesta a "Desde hoy, lo

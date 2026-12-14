@@ -28,11 +28,11 @@ test("S2 — todos los nombres posibles de las sondas pasan el filtro del contad
   const re = new RegExp(m[1], "i");
   assert.ok(re.test("ordenes.entregar") && !re.test("con espacio") && !re.test("x".repeat(61)), `la expresión leída no es la esperada: ${m[1]}`);
   const ORIGENES = ["base", "lote", "bandeja", "orden"];
-  const ACCIONES = ["procesar", "verificar", "devolver", "no_procede", "cancelar"];
+  const ACCIONES = ["procesar", "verificar", "devolver", "no_procede", "cancelar", "remoto"];
   const TIPOS = Object.keys(P.TIPOS || {}).length ? Object.keys(P.TIPOS) : ["crear", "cambio", "desconectar", "reconectar", "consola", "consola_cambio"];
   const nombres = [];
   for (const o of ORIGENES) {
-    nombres.push(`${o}.pedir`, `${o}.copiar-tabla`, `${o}.copiar-grupos`, `${o}.programacion`, `${o}.etiquetas`);
+    nombres.push(`${o}.pedir`, `${o}.pedir-remoto`, `${o}.copiar-tabla`, `${o}.copiar-grupos`, `${o}.programacion`, `${o}.etiquetas`);
     for (const a of ACCIONES) nombres.push(`${o}.${a}`, `${o}.${a}:ok`);
     for (const t of TIPOS) nombres.push(`${o}.pedir-${t}:ok`, `${o}.pedir-${t}:ya`);
   }

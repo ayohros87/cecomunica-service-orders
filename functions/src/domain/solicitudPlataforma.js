@@ -57,6 +57,14 @@
 //   · todos los avisos llevan la tabla y lo que se pidió: el correo vuelve a
 //     servir de respaldo, como el de antes.
 //
+// Cambios remotos (Brenda, 2026-12-14): un CAMBIO puede ser de radios que ya
+// están con el cliente; se hace desde plataforma y el taller no tiene radio
+// que comparar. Esas solicitudes llevan `remoto: true` y siguen el circuito
+// corto:
+//   pendiente ──procesar──▶ hecha        (y se le avisa a quien la pidió)
+// Se dice al pedir, o después con la acción "remoto" (quien pide): si ya
+// estaba procesada y esperando al taller, queda hecha en ese momento.
+//
 // El navegador no escribe solicitudes_plataforma: cada paso entra por la
 // callable solicitudesPlataforma, que usa ESTAS funciones (copia idéntica en
 // functions/src/domain/; un test exige que no diverjan).
@@ -89,7 +97,13 @@
   };
   const tonoTipo = (s) => (s && TIPOS[s.tipo] && TIPOS[s.tipo].tono) || "crear";
   const OPUESTO = { desconectar: "reconectar", reconectar: "desconectar" };
-  const vaATaller = (s) => !s || !TIPOS[s.tipo] || TIPOS[s.tipo].taller !== false;
+  // ¿Es de las que llevan hoja de programación (radio, grupos, SIM)? Por tipo:
+  // decide cómo se muestra la tabla, no quién la verifica.
+  const deProgramacion = (s) => !s || !TIPOS[s.tipo] || TIPOS[s.tipo].taller !== false;
+  // Un cambio en radios que están con el cliente: se hace remoto.
+  const esRemoto = (s) => !!s && s.tipo === "cambio" && s.remoto === true;
+  // ¿La verifica el taller con el radio en mano?
+  const vaATaller = (s) => deProgramacion(s) && !esRemoto(s);
   const esDeConsola = (s) => !!s && !!TIPOS[s.tipo] && TIPOS[s.tipo].consola === true;
   // ¿Alguien confirma después que quedó bien? (El taller, o Recepción en las consolas.)
   const seVerifica = (s) => vaATaller(s) || esDeConsola(s);
@@ -301,6 +315,8 @@
     const o = d.sistema && d.origen ? d.origen : null;
     const doc = {
       tipo,
+      // Solo los cambios: los radios están con el cliente, no pasa por el taller.
+      ...(tipo === "cambio" && d.remoto === true ? { remoto: true } : {}),
       cliente_id: texto(p.cliente_id, 64),
       cliente_nombre: texto(p.cliente_nombre || p.cliente, 160),
       gestion_id: (d.sistema && texto(d.gestion_id, 64)) || unico("gestion_id"),
@@ -325,7 +341,7 @@
   // "Crear 9 IDs" · "Cambio en 3 radios" · "Desconectar 16 radios"
   function titulo(s) {
     const n = nEquipos(s);
-    if (s && s.tipo === "cambio") return `Cambio en ${plural(n, "radio", "radios")}`;
+    if (s && s.tipo === "cambio") return `Cambio${esRemoto(s) ? " remoto" : ""} en ${plural(n, "radio", "radios")}`;
     const cosa = paraConsolas(s) ? plural(n, "consola", "consolas") : plural(n, "radio", "radios");
     if (s && s.tipo === "desconectar") return `Desconectar ${cosa}`;
     if (s && s.tipo === "reconectar") return `Reconectar ${cosa}`;
@@ -370,7 +386,7 @@
       return [nombres.slice(0, 3).join(", ") + (nombres.length > 3 ? ` y ${nombres.length - 3} más` : ""), servidores(s).join(" y ")].filter(Boolean).join(" · ");
     }
     // Desconectar o reconectar: el título ya dice cuántos, y los grupos no cuentan.
-    if (!vaATaller(s)) return [modelo, servidores(s).join(" y ")].filter(Boolean).join(" · ");
+    if (!deProgramacion(s)) return [modelo, servidores(s).join(" y ")].filter(Boolean).join(" · ");
     return [plural(n, "radio", "radios"), m.length === 1 ? m[0] : (m.length ? plural(m.length, "modelo", "modelos") : ""),
       g ? plural(g, "grupo", "grupos") : "sin grupos", servidores(s).join(" y ")].filter(Boolean).join(" · ");
   }
@@ -418,6 +434,9 @@
       if (esTaller(yo) || admin) out.push("verificar");
       if (esTaller(yo) || puedePedir(yo)) out.push("devolver");
     }
+    // Un cambio que resultó ser de radios que están con el cliente: quien
+    // pide lo dice, y deja de esperar al taller.
+    if (s.tipo === "cambio" && !esRemoto(s) && ABIERTAS.includes(s.estado) && puedePedir(yo)) out.push("remoto");
     return out;
   }
 
@@ -539,6 +558,22 @@
       return { estado: "procesada", firmar: "procesada", historial: { accion: "procesada", nota: dicho },
         campos: { correccion: nota ? { nota, renombres: [] } : null }, credencial: cred };
     }
+    if (accion === "remoto") {
+      // Los radios están con el cliente. Si plataforma ya la había procesado,
+      // no queda nada por hacer: hecha. Si no, sigue esperando a plataforma y
+      // al procesarla quedará hecha.
+      const nota = texto(d.nota, 400);
+      const ya = s.estado === "procesada";
+      return { estado: ya ? "hecha" : s.estado, firmar: "remota",
+        historial: { accion: ya ? "hecha: cambio remoto, sin verificación de Taller" : "cambio remoto: los radios están con el cliente", nota },
+        campos: { remoto: true } };
+    }
+    if (accion === "procesar" && esRemoto(s)) {
+      // Un cambio remoto: no hay taller que verifique. Queda hecho.
+      const nota = texto(d.correccion && d.correccion.nota, 600);
+      return { estado: "hecha", firmar: "procesada", historial: { accion: "cambio hecho en plataforma", nota },
+        campos: { correccion: nota ? { nota, renombres: [] } : null } };
+    }
     if (accion === "procesar" && !vaATaller(s)) {
       // Desconectar o reconectar: no hay taller que verifique. Queda hecha.
       const nota = texto(d.correccion && d.correccion.nota, 600);
@@ -655,6 +690,7 @@
   // pidió y qué dijo (Brenda, 2026-12-11: "Víctor ya desconectó el radio de
   // SEPROSA" no decía cuál).
   //   paso: "pedida" | "procesada" | "hecha" | "devuelta" | "no_procede" | "cancelada"
+  //         | "remota" (un cambio que esperaba al taller y resultó ser remoto)
   //   → { para: [..], cc: [..], asunto, intro, lineas: [..], tabla, cta } | null
   // `para`/`cc` son papeles ("plataforma", "consolas", "taller", "pidio",
   // "sims"): el servidor los convierte en correos. El usuario y la clave de
@@ -700,6 +736,28 @@
         lineas, tabla: true, cta };
     }
 
+    if (esRemoto(s) && (paso === "pedida" || paso === "hecha" || paso === "remota")) {
+      const n = nEquipos(s);
+      const cuales = n === 1 ? "el radio" : `los ${n} radios`;
+      const donde = n === 1 ? "El radio está con el cliente" : "Los radios están con el cliente";
+      if (paso === "pedida") {
+        if (s.nota) lineas.push(`Qué cambiar: ${s.nota}`);
+        return { para: ["plataforma"], cc: [], asunto: `${base}: cambio remoto en ${plural(n, "radio", "radios")}`,
+          intro: `${por} pide un cambio en plataforma para ${cliente}. ${donde}: el cambio es remoto y no pasa por Taller. Cuando esté, márcala como hecha en el app: eso le avisa a quien la pidió.`,
+          lineas, tabla: true, cta };
+      }
+      if (paso === "remota") {
+        // Ya estaba procesada y el taller tenía el aviso de verificarla.
+        return { para: ["taller"], cc: [], asunto: `${base}: cambio remoto, ya no hay que verificarla`,
+          intro: `${por} indicó que ${n === 1 ? "el radio está" : "los radios están"} con el cliente: el cambio se hizo remoto y Taller no tiene nada que verificar. La solicitud queda hecha.`,
+          lineas, tabla: true, cta };
+      }
+      const nota = s.correccion && s.correccion.nota;
+      if (nota) lineas.push(`Nota de plataforma: ${nota}`);
+      return { para: ["pidio"], cc: [], asunto: `${base}: cambio hecho en plataforma`,
+        intro: `${por} ya hizo en plataforma el cambio en ${cuales} de ${cliente}. ${donde}: no pasa por Taller.`,
+        lineas, tabla: true, cta };
+    }
     if (!vaATaller(s) && (paso === "pedida" || paso === "hecha")) {
       const n = nEquipos(s);
       const re = s.tipo === "reconectar";
@@ -758,7 +816,7 @@
 
   const API = {
     ESTADOS, ABIERTAS, DE_PLATAFORMA, TIPOS, OPUESTO, ROLES_PIDE, ROLES_TALLER, MAX_EQUIPOS,
-    vaATaller, cruzar, motivoCruce, tonoTipo,
+    vaATaller, deProgramacion, esRemoto, cruzar, motivoCruce, tonoTipo,
     MOTIVOS_BAJA, motivoBaja, baja, ACTIVO_AL_PEDIR, cambianDeEstado, responsablesSims, etiquetas,
     SERIAL_CONSOLA, CLAVE_MIN, CLAVE_MAX, esConsola, esDeConsola, paraConsolas, seVerifica,
     responsablesConsolas, esDeConsolas, atiende, puedeVerCredencial, credencial,

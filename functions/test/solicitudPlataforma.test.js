@@ -24,6 +24,13 @@
 //   P20 — Todos los avisos llevan la tabla y lo que se pidió; el de crear IDs
 //         con SIM va con copia a quien prepara los SIM Cards.
 //   P21 — La orden trae un renglón con "Programación"; el detalle se abre aparte.
+//
+// Cambios remotos (Brenda, 2026-12-14; mismo hilo: GANDER y SITE ONE tenían
+// cambios procesados que el taller no podía verificar, porque los radios
+// estaban con el cliente):
+//   P22 — Un cambio remoto no pasa por el taller: al procesarlo queda hecho.
+//   P23 — "Los radios están con el cliente": se dice después, y la que ya
+//         esperaba al taller queda hecha.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -711,4 +718,134 @@ test("P21 — la orden trae un renglón con \"Programación\"; el detalle se abr
   assert.match(ui, /e\.target\.closest\('\[data-pl-programacion\], \[data-pl-etiquetas\]'\)/);
   assert.match(ui, /data-pl-filtro/, "con muchos radios, un filtro");
   assert.match(ui, /programacion, etiquetas, urlEtiquetas, cablear, iconos, esc, uso \}/);
+});
+
+const cambio = (o = {}) => {
+  const { doc } = P.armar({ tipo: "cambio", nota: "Quitar todos los grupos", ...(o.remoto ? { remoto: true } : {}) }, [dev(1), dev(2)]);
+  return { id: "s9", numero: "PL-0009", estado: "pendiente", abierta: true, vueltas: 0,
+    pedida: { por_uid: "bre", por_nombre: "Brenda Martinez" }, ...doc, ...o };
+};
+
+test("P22 — un cambio remoto no pasa por el taller: al procesarlo queda hecho", () => {
+  // Se dice al pedir, y solo vale para un cambio.
+  assert.equal(P.armar({ tipo: "cambio", nota: "x", remoto: true }, [dev(1)]).doc.remoto, true);
+  assert.ok(!("remoto" in P.armar({ tipo: "cambio", nota: "x" }, [dev(1)]).doc), "sin decirlo, es de taller como siempre");
+  assert.ok(!("remoto" in P.armar({ tipo: "cambio", nota: "x", remoto: "si" }, [dev(1)]).doc), "solo un true de verdad");
+  for (const tipo of ["crear", "desconectar", "reconectar"]) {
+    assert.ok(!("remoto" in P.armar({ tipo, remoto: true }, [dev(1)]).doc), `${tipo} no es remoto`);
+  }
+
+  const r = cambio({ remoto: true });
+  const t = cambio();
+  assert.equal(P.esRemoto(r), true);
+  assert.equal(P.esRemoto(t), false);
+  assert.equal(P.esRemoto({ tipo: "crear", remoto: true }), false);
+  assert.equal(P.vaATaller(r), false, "no la verifica el taller");
+  assert.equal(P.vaATaller(t), true);
+  assert.equal(P.seVerifica(r), false);
+  assert.equal(P.deProgramacion(r), true, "pero la tabla es la completa, con los grupos");
+  assert.equal(P.titulo(r), "Cambio remoto en 2 radios");
+  assert.equal(P.titulo(t), "Cambio en 2 radios");
+  assert.equal(P.resumen(r), "2 radios · HYTERA P50 · 2 grupos · main.cecomunica.net");
+  assert.equal(P.esperaA(r), "Espera a plataforma");
+
+  // Plataforma la deja hecha: no hay "procesada" ni taller de por medio.
+  assert.deepEqual(P.acciones(r, victor, cfg), ["procesar", "no_procede", "cancelar"]);
+  const m = P.mover(r, "procesar", { correccion: { nota: "Listo, que apaguen y enciendan" } }, victor, cfg);
+  assert.equal(m.estado, "hecha");
+  assert.equal(m.firmar, "procesada");
+  assert.deepEqual(m.historial, { accion: "cambio hecho en plataforma", nota: "Listo, que apaguen y enciendan" });
+  const hecha = { ...r, estado: "hecha", correccion: m.campos.correccion };
+  assert.deepEqual(P.acciones(hecha, marcos, cfg), [], "al taller no le queda nada");
+  assert.deepEqual(P.acciones(hecha, brenda, cfg), []);
+  assert.equal(P.meToca(r, victor, cfg), true);
+  assert.equal(P.meToca(hecha, marcos, cfg), false);
+  assert.equal(P.meToca(hecha, solangel, cfg), false);
+
+  // No sale en la hoja de programación de una orden.
+  assert.equal(P.hojaPorSerial([{ ...r, created_at: 2 }]).size, 0);
+  assert.equal(P.hojaPorSerial([{ ...t, created_at: 2 }]).size, 2);
+
+  // Los avisos: a plataforma al pedir, a quien la pidió al quedar hecha. Nunca al taller.
+  const p = P.aviso("pedida", r, "Brenda Martinez");
+  assert.deepEqual([p.para, p.cc], [["plataforma"], []]);
+  assert.equal(p.asunto, "PL-0009 · SHEBANDOWAN: cambio remoto en 2 radios");
+  assert.match(p.intro, /Los radios están con el cliente: el cambio es remoto y no pasa por Taller\. Cuando esté, márcala como hecha/);
+  assert.ok(p.lineas.includes("Qué cambiar: Quitar todos los grupos"));
+  assert.equal(p.tabla, true);
+  const h = P.aviso("hecha", hecha, "Victor Mariche");
+  assert.deepEqual([h.para, h.cc], [["pidio"], []]);
+  assert.equal(h.asunto, "PL-0009 · SHEBANDOWAN: cambio hecho en plataforma");
+  assert.match(h.intro, /^Victor Mariche ya hizo en plataforma el cambio en los 2 radios de SHEBANDOWAN\./);
+  assert.ok(h.lineas.includes("Nota de plataforma: Listo, que apaguen y enciendan"));
+  assert.ok(h.lineas.includes("Pidió: Brenda Martinez"));
+  // El de taller sigue como estaba.
+  assert.match(P.aviso("pedida", t, "Brenda Martinez").intro, /eso le avisa a Taller y a Recepción/);
+  assert.deepEqual(P.aviso("procesada", { ...t, estado: "procesada" }, "Victor").para, ["taller", "pidio"]);
+
+  // El servidor: guarda el dato, y la tabla del correo es la completa.
+  const srv = fs.readFileSync(path.join(__dirname, "..", "src", "callable", "solicitudesPlataforma.js"), "utf8");
+  assert.match(srv, /remoto: d\.remoto === true,/);
+  assert.match(srv, /if \(!P\.deProgramacion\(s\)\) \{/);
+  assert.match(srv, /if \(deConsola \? !P\.esDeConsola\(s\) : !P\.deProgramacion\(s\)\) continue;/, "un cambio remoto sin atender también frena pedir el mismo radio otra vez");
+  // La pantalla: al pedir un cambio se dice dónde están los radios.
+  const ui = lee("js", "ui", "plataforma-ui.js");
+  assert.match(ui, /name="plDonde" value="taller"/);
+  assert.match(ui, /name="plDonde" value="cliente"/);
+  assert.match(ui, /\.\.\.\(remoto \? \{ remoto: true \} : \{\}\)/);
+});
+
+test("P23 — \"los radios están con el cliente\": se dice después y deja de esperar al taller", () => {
+  // Quién: quien pide (Recepción y administración). En un cambio abierto que aún no es remoto.
+  const pend = cambio();
+  const proc = cambio({ estado: "procesada" });
+  assert.ok(P.acciones(pend, brenda, cfg).includes("remoto"));
+  assert.ok(P.acciones(proc, brenda, cfg).includes("remoto"));
+  assert.ok(P.acciones(cambio({ estado: "devuelta" }), alberto, cfg).includes("remoto"));
+  assert.ok(!P.acciones(proc, marcos, cfg).includes("remoto"), "el taller no");
+  assert.ok(!P.acciones(proc, solangel, cfg).includes("remoto"));
+  assert.ok(!P.acciones(proc, vendedor, cfg).includes("remoto"));
+  assert.ok(!P.acciones(cambio({ remoto: true }), brenda, cfg).includes("remoto"), "ya lo es");
+  assert.ok(!P.acciones(sol({ estado: "procesada" }), brenda, cfg).includes("remoto"), "crear IDs siempre pasa por el taller");
+  for (const estado of ["verificada", "hecha", "no_procede", "cancelada"]) {
+    assert.ok(!P.acciones(cambio({ estado }), brenda, cfg).includes("remoto"), `cerrada (${estado})`);
+  }
+  assert.throws(() => P.mover(proc, "remoto", {}, marcos, cfg), /no te toca/);
+
+  // Ya procesada y esperando al taller (GANDER, SITE ONE): queda hecha.
+  const m = P.mover(proc, "remoto", {}, brenda, cfg);
+  assert.equal(m.estado, "hecha");
+  assert.equal(m.firmar, "remota");
+  assert.deepEqual(m.campos, { remoto: true });
+  assert.equal(m.historial.accion, "hecha: cambio remoto, sin verificación de Taller");
+  const hecha = { ...proc, ...m.campos, estado: m.estado };
+  assert.deepEqual(P.acciones(hecha, marcos, cfg), []);
+  assert.equal(P.meToca(hecha, marcos, cfg), false);
+  // Al taller, que tenía el aviso de verificarla, se le dice que ya no.
+  const av = P.aviso("remota", hecha, "Brenda Martinez");
+  assert.deepEqual([av.para, av.cc], [["taller"], []]);
+  assert.equal(av.asunto, "PL-0009 · SHEBANDOWAN: cambio remoto, ya no hay que verificarla");
+  assert.match(av.intro, /Brenda Martinez indicó que los radios están con el cliente/);
+  assert.equal(av.tabla, true);
+
+  // Todavía sin procesar: sigue esperando a plataforma, y al procesarla queda hecha.
+  const m2 = P.mover(pend, "remoto", {}, brenda, cfg);
+  assert.equal(m2.estado, "pendiente");
+  assert.equal(m2.historial.accion, "cambio remoto: los radios están con el cliente");
+  const pend2 = { ...pend, ...m2.campos };
+  assert.equal(P.mover(pend2, "procesar", {}, victor, cfg).estado, "hecha");
+  assert.equal(P.mover(pend, "procesar", {}, victor, cfg).estado, "procesada", "sin decirlo, sigue yendo al taller");
+
+  // El servidor: la acción existe, solo avisa si cerró la solicitud y no reinicia la espera si no cambió de manos.
+  const srv = fs.readFileSync(path.join(__dirname, "..", "src", "callable", "solicitudesPlataforma.js"), "utf8");
+  assert.match(srv, /\["procesar", "no_procede", "verificar", "devolver", "cancelar", "remoto"\]\.includes\(accion\)/);
+  assert.match(srv, /accion === "remoto" \? \(s\.estado === "hecha" \? "remota" : ""\)/);
+  assert.match(srv, /\.\.\.\(m\.estado !== s\.estado \? \{ esperando_desde: ahora \} : \{\}\)/);
+  // La pantalla: el botón y su diálogo.
+  const ui = lee("js", "ui", "plataforma-ui.js");
+  assert.match(ui, /remoto:\s+\{ label: 'Los radios están con el cliente'/);
+  assert.match(ui, /if \(nombre === 'remoto'\) return remoto\(s\);/);
+  assert.match(ui, /S\(\)\.llamar\('remoto', \{ id: s\.id \}\)/);
+  // En la orden solo siguen "Coincide" y "No coincide".
+  assert.match(lee("js", "pages", "ordenes-plataforma.js"), /solo: \['verificar', 'devolver'\]/);
 });

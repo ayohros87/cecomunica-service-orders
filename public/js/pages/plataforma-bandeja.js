@@ -53,7 +53,10 @@
   function esperaHtml(s) {
     const t = P().esperaA(s);
     if (!t) {
-      const c = s.verificada || s.cerrada || (s.estado === 'hecha' ? s.procesada : null);
+      // Una hecha la cerró quien dio el último paso: plataforma al marcarla,
+      // o quien indicó después que el cambio era remoto.
+      const ult = (a, b) => (!a ? b : !b ? a : (S().ms(b.at) > S().ms(a.at) ? b : a));
+      const c = s.verificada || s.cerrada || (s.estado === 'hecha' ? ult(s.procesada, s.remota) : null);
       return c ? `<span class="pl-card-espera">${esc(c.por_nombre || '')} · ${esc(U().fecha(c.at))}</span>` : '';
     }
     const h = (Date.now() - S().ms(s.esperando_desde)) / 3600000;

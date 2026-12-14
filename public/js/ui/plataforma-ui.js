@@ -103,8 +103,9 @@ window.PlataformaUI = (() => {
     </div></div>`;
     }
     // Desconectar o reconectar: plataforma busca por Unit ID y nombre; el SIM
-    // va de referencia y los grupos no cuentan.
-    if (!P().vaATaller(s)) {
+    // va de referencia y los grupos no cuentan. (Un cambio remoto sí lleva
+    // la tabla completa: es lo que plataforma tiene que dejar igual.)
+    if (!P().deProgramacion(s)) {
       const conSim = eq.some(e => e.sim);
       const variosS = new Set(eq.map(e => e.ip)).size > 1;
       const colsD = ['minmax(70px,.7fr)', 'minmax(110px,1.4fr)', 'minmax(104px,1.1fr)', 'minmax(90px,1.1fr)',
@@ -162,8 +163,11 @@ window.PlataformaUI = (() => {
     devolver:   { label: 'No coincide', icono: 'undo-2', cls: 'btn-ghost pl-btn-alerta' },
     no_procede: { label: 'No procede', icono: 'ban', cls: 'btn-ghost' },
     cancelar:   { label: 'Cancelar la solicitud', icono: 'x', cls: 'btn-ghost' },
+    // Un cambio en radios que no están en el taller (Brenda, 2026-12-14).
+    remoto:     { label: 'Los radios están con el cliente', icono: 'map-pin', cls: 'btn-ghost' },
   };
-  // Desconectar o reconectar no pasan por el taller: "procesar" es dejarla hecha.
+  // Desconectar, reconectar o un cambio remoto no pasan por el taller:
+  // "procesar" es dejarla hecha.
   const etiqueta = (a, s) => (a === 'procesar' && !P().vaATaller(s) ? 'Marcar hecha' : ACCION[a].label);
   function botonesHtml(s, yo, cfg, { solo = null } = {}) {
     let acc = P().acciones(s, yo, cfg);
@@ -176,6 +180,7 @@ window.PlataformaUI = (() => {
   // la corrección de plataforma, el motivo.
   function notasHtml(s) {
     const out = [];
+    if (P().esRemoto(s)) out.push(`<p class="pl-nota pl-nota--info" data-pl-remoto><b>Cambio remoto:</b> ${(s.equipos || []).length === 1 ? 'el radio está' : 'los radios están'} con el cliente. No pasa por Taller${s.remota?.por_nombre ? ` (lo indicó ${esc(s.remota.por_nombre)})` : ''}.</p>`);
     if (s.nota) out.push(`<p class="pl-nota"><b>${s.tipo === 'desconectar' ? 'Motivo' : 'Nota de quien la pidió'}:</b> ${esc(s.nota)}</p>`);
     const consola = P().esDeConsola(s);
     if (s.estado === 'devuelta' && s.diferencias) {
@@ -252,7 +257,7 @@ window.PlataformaUI = (() => {
   function detalleHtml(s, yo, cfg) {
     const consola = P().esDeConsola(s);
     const taller = P().vaATaller(s);
-    const grupos = taller || consola ? P().gruposDe(s) : [];
+    const grupos = P().deProgramacion(s) || consola ? P().gruposDe(s) : [];
     const iguales = P().gruposIguales(s);
     const faltan = s.estado === 'devuelta' && s.diferencias ? (s.diferencias.faltan || []) : [];
     const ref = [
@@ -287,7 +292,7 @@ window.PlataformaUI = (() => {
     else if (P().paraConsolas(s)) {
       txt = ['Unit ID\tNombre\tServidor\tGrupos',
         ...(s.equipos || []).map(e => [e.unit_id, e.radio_name, e.ip, (e.grupos || []).join(', ')].join('\t'))].join('\n');
-    } else if (!P().vaATaller(s)) {
+    } else if (!P().deProgramacion(s)) {
       txt = ['Unit ID\tNombre\tSerial\tModelo\tSIM',
         ...(s.equipos || []).map(e => [e.unit_id, e.radio_name, e.serial, e.modelo, e.sim || ''].join('\t'))].join('\n');
     } else {
@@ -404,15 +409,18 @@ window.PlataformaUI = (() => {
   async function hecha(s) {
     const n = (s.equipos || []).length;
     const re = s.tipo === 'reconectar';
+    const remoto = P().esRemoto(s);
     const cuales = P().paraConsolas(s)
       ? (n === 1 ? 'la consola' : `las <b>${n}</b> consolas`)
       : (n === 1 ? 'el radio' : `los <b>${n}</b> radios`);
     return Modal.sheet({
       title: 'Marcar como hecha', icon: 'check', size: 'sm',
       html: `<div class="pl-dlg">${cabecera(s)}
-        <p class="pl-dlg-txt">Confirmas que ya <b>${re ? 'reconectaste' : 'desconectaste'}</b> en plataforma ${cuales}. Quien la pidió recibe el aviso.</p>
+        <p class="pl-dlg-txt">${remoto
+          ? `Confirmas que ya <b>hiciste el cambio</b> en plataforma en ${cuales}. ${n === 1 ? 'Está' : 'Están'} con el cliente: no pasa por Taller. Quien la pidió recibe el aviso.`
+          : `Confirmas que ya <b>${re ? 'reconectaste' : 'desconectaste'}</b> en plataforma ${cuales}. Quien la pidió recibe el aviso.`}</p>
         <label class="form-label" for="plHechaNota">Nota <span class="optional">opcional</span></label>
-        <textarea class="form-textarea" id="plHechaNota" rows="2" maxlength="600" placeholder="Ej.: dos ya estaban desconectados"></textarea></div>`,
+        <textarea class="form-textarea" id="plHechaNota" rows="2" maxlength="600" placeholder="${remoto ? 'Ej.: el cliente debe apagar y encender el radio' : 'Ej.: dos ya estaban desconectados'}"></textarea></div>`,
       buttons: [{ action: 'no', label: 'Todavía no' }, { action: 'ok', label: 'Marcar hecha', icon: 'check', primary: true }],
       onAction: async (action, root) => {
         if (action !== 'ok') return null;
@@ -646,7 +654,28 @@ window.PlataformaUI = (() => {
     } catch (e) { fallo(e); return null; }
   }
 
+  // Un cambio que resultó ser de radios que están con el cliente: no hay
+  // radio que comparar en el taller. Si plataforma ya lo hizo, queda hecha.
+  async function remoto(s) {
+    const n = (s.equipos || []).length;
+    const ya = s.estado === 'procesada';
+    const si = await Modal.confirm({
+      title: n === 1 ? 'El radio está con el cliente' : 'Los radios están con el cliente',
+      message: `El cambio de <b>${esc(s.numero || '')}</b> (${esc(s.cliente_nombre || '')}) se hace remoto: Taller no tiene ${n === 1 ? 'el radio' : 'los radios'} para comparar. ${ya
+        ? 'Plataforma ya lo hizo, así que la solicitud <b>queda hecha</b> y sale de la lista de Taller.'
+        : 'Cuando plataforma la marque hecha, queda cerrada sin pasar por Taller.'}`,
+      confirmLabel: ya ? 'Sí, dejarla hecha' : 'Sí, es remoto',
+    });
+    if (!si) return null;
+    try {
+      const r = await S().llamar('remoto', { id: s.id });
+      aviso(r.estado === 'hecha' ? `${s.numero} hecha: cambio remoto. Taller ya no tiene que verificarla.` : `${s.numero} es un cambio remoto: no pasará por Taller.`);
+      return r;
+    } catch (e) { fallo(e); return null; }
+  }
+
   function accion(nombre, s, opts) {
+    if (nombre === 'remoto') return remoto(s);
     if (nombre === 'procesar') return procesar(s);
     if (nombre === 'devolver') return devolver(s, opts);
     if (nombre === 'verificar') return verificar(s);
@@ -780,6 +809,13 @@ window.PlataformaUI = (() => {
         </div>
         ${P().gruposIguales(s) && P().gruposDe(s).length ? `<div class="pl-bloque"><div class="pl-bloque-t"><span>Grupos (${P().gruposDe(s).length})</span></div>${gruposHtml(P().gruposDe(s))}</div>` : ''}
         ${equiposHtml(s, { max: 8, sim: false })}
+        <div data-pl-donde hidden>
+          <label class="form-label">¿Dónde ${n === 1 ? 'está el radio' : 'están los radios'}?</label>
+          <div class="pl-cuales" role="radiogroup" aria-label="Dónde están los radios">
+            <label class="pl-check"><input type="radio" name="plDonde" value="taller"> En bodega o taller</label>
+            <label class="pl-check"><input type="radio" name="plDonde" value="cliente"> Con el cliente (cambio remoto)</label>
+          </div>
+        </div>
         <div data-pl-baja hidden>
           <label class="form-label" for="plPedMotivo">Motivo de la baja</label>
           <select class="form-select" id="plPedMotivo">${P().MOTIVOS_BAJA.map(m => `<option value="${esc(m.v)}">${esc(m.t)}</option>`).join('')}</select>
@@ -795,13 +831,18 @@ window.PlataformaUI = (() => {
           const op = root.querySelector('[data-pl-nota-op]');
           op.textContent = t === 'cambio' ? 'di qué hay que cambiar' : t === 'desconectar' ? 'el detalle, si hace falta' : 'opcional';
           root.querySelector('[data-pl-baja]').hidden = t !== 'desconectar';
+          // Un cambio puede ser de radios que ya están con el cliente: se
+          // hace remoto y no espera la verificación del taller.
+          root.querySelector('[data-pl-donde]').hidden = t !== 'cambio';
+          const remoto = t === 'cambio' && root.querySelector('input[name="plDonde"]:checked')?.value === 'cliente';
           const ay = root.querySelector('[data-pl-ayuda]');
           if (ay) ay.textContent = AYUDA[t]
-            || 'Plataforma recibe el aviso con esta tabla. Cuando la marque procesada, Taller la ve en la orden y confirma, con el radio en mano, que coincide.';
+            || (remoto ? 'Plataforma recibe el aviso con esta tabla. Como el cambio es remoto, no pasa por Taller: cuando plataforma la marque hecha, te llega el aviso a ti.'
+              : 'Plataforma recibe el aviso con esta tabla. Cuando la marque procesada, Taller la ve en la orden y confirma, con el radio en mano, que coincide.');
           const al = root.querySelector('[data-pl-sin-id]');
           if (al) al.hidden = t !== 'crear';
         };
-        root.addEventListener('change', (e) => { if (e.target.name === 'plTipo') pinta(); });
+        root.addEventListener('change', (e) => { if (e.target.name === 'plTipo' || e.target.name === 'plDonde') pinta(); });
         pinta();
       },
       onAction: async (action, root) => {
@@ -814,14 +855,19 @@ window.PlataformaUI = (() => {
         const nota = baja ? [P().motivoBaja(baja.motivo), escrito.trim()].filter(Boolean).join(' — ') : escrito;
         const { errores } = P().armar({ tipo: t, nota }, lista);
         if (errores.length) { aviso(errores[0], 'warn'); return false; }
+        // Un cambio: ¿los radios están aquí (Taller verifica) o con el cliente (remoto)?
+        const donde = t === 'cambio' ? (root.querySelector('input[name="plDonde"]:checked')?.value || '') : '';
+        if (t === 'cambio' && !donde) { aviso(`Di dónde ${n === 1 ? 'está el radio' : 'están los radios'}: en bodega o taller, o con el cliente.`, 'warn'); return false; }
+        const remoto = donde === 'cliente';
         ocupado(root, true);
         try {
-          const r = await S().llamar('pedir', { tipo: t, device_ids: lista.map(d => d.id), nota, ...(baja ? { baja } : {}) });
+          const r = await S().llamar('pedir', { tipo: t, device_ids: lista.map(d => d.id), nota, ...(baja ? { baja } : {}), ...(remoto ? { remoto: true } : {}) });
           aviso((r.numero ? `Pedido a plataforma: ${r.numero}.`
             : (r.canceladas || []).length ? `Plataforma no había atendido lo contrario (${r.canceladas.join(', ')}): se canceló y no hay nada que hacer allá.`
             : `Eso ya estaba pedido a plataforma${(r.ya || []).length ? ` (${r.ya.join(', ')})` : ''}.`) + textoEstado(t, r), r.numero ? 'ok' : 'warn');
           uso(`${origen}.pedir-${t}:${r.numero ? 'ok' : 'ya'}`);
-          return { ...r, tipo: t, baja };
+          if (remoto && r.numero) uso(`${origen}.pedir-remoto`);
+          return { ...r, tipo: t, baja, remoto };
         } catch (e) { fallo(e); ocupado(root, false); return false; }
       },
     });
