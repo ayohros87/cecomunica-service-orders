@@ -345,6 +345,17 @@ module.exports = onDocumentWritten(
         && norm(after.estado_reparacion) === ENTREGADO) {
       for (const g2 of absorbidos) await entregaAbsorbida(g2, ordenId);
     }
+    // Bodega cerró un reemplazo con una orden YA ENTREGADA (2026-12-14,
+    // lib/cierrePorOrden.js): no habrá flanco de entrega, así que la entrega
+    // se registra cuando la orden gana la marca. entregaAbsorbida es
+    // idempotente (sale si la gestión ya tiene cierre.entrega).
+    if (esProgramacion(after) && norm(after.estado_reparacion) === ENTREGADO
+        && norm(before?.estado_reparacion) === ENTREGADO) {
+      const antes = before?.reemplazos_absorbidos || {};
+      for (const g2 of absorbidos) {
+        if (!antes[g2]) await entregaAbsorbida(g2, ordenId);
+      }
+    }
 
     // ── Orden de VENTA entregada → aumentos que esperaban esos radios
     //    (SHEBANDOWAN 2026-12-03): el cliente compró los radios aparte y el

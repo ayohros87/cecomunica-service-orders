@@ -673,6 +673,66 @@ const GestionesService = {
     });
   },
 
+  // Bodega CIERRA un reemplazo con la orden por la que el radio ya salió
+  // (2026-12-14): la venta facturada crea su propia orden y la gestión se
+  // quedaba esperando a bodega. Solo deja el pedido; onGestionWrite valida y
+  // escribe gestión y orden (functions/src/lib/cierrePorOrden.js).
+  async pedirCierrePorOrden(gestionId, ordenId, pares) {
+    const lista = (pares || [])
+      .filter(p => p && String(p.saliente || '').trim() && String(p.entrante || '').trim())
+      .map(p => ({ saliente: String(p.saliente).trim(), entrante: String(p.entrante).trim() }));
+    if (!ordenId || !lista.length) throw new Error('Falta la orden o el radio que sustituye.');
+    const user = firebase.auth().currentUser;
+    await firebase.firestore().collection(this.COL).doc(gestionId).update({
+      cierre_por_orden_pendiente: {
+        orden_id: String(ordenId),
+        pares: lista,
+        por_uid: user?.uid || null,
+        por_email: user?.email || null,
+        at: new Date().toISOString(),
+      },
+    });
+  },
+
+  // Órdenes de PROGRAMACIÓN del cliente por las que el radio de un reemplazo
+  // pudo haber salido: desde (casi) la creación de la gestión, sin otra
+  // gestión dueña, con al menos un radio del modelo que se sustituye que no
+  // haya cerrado ya otro reemplazo. Las más recientes primero.
+  async ordenesParaCierre(g, gid) {
+    if (!g?.cliente_id) return [];
+    const ns = (s) => String(s || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const nm = (s) => String(s || '').trim().toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/^(HYTERA|KENWOOD|MOTOROLA|INRICO|SONIM)\s+/, '').replace(/[^A-Z0-9]/g, '');
+    const ms = (t) => (t?.toMillis ? t.toMillis() : (t ? new Date(t).getTime() : 0)) || 0;
+    const t0 = ms(g.creado_at || g.created_at || g.fecha_creacion || g.aprobacion?.at);
+    const desde = t0 ? t0 - 3 * 86400000 : Date.now() - 180 * 86400000;
+    const ids = new Set(), noms = new Set();
+    (g.items || []).forEach(it => {
+      [it.modelo_id, it.modelo_solicitado_id].filter(Boolean).forEach(x => ids.add(x));
+      [it.modelo, it.modelo_solicitado].filter(Boolean).forEach(x => noms.add(nm(x)));
+    });
+    const delModelo = (e) => (e.modelo_id && ids.has(e.modelo_id)) || noms.has(nm(e.modelo || e.MODEL));
+    const snap = await firebase.firestore().collection('ordenes_de_servicio').where('cliente_id', '==', g.cliente_id).get();
+    const out = [];
+    snap.forEach(d => {
+      const o = d.data() || {};
+      if (o.eliminado || !/^PROGRAMA/.test(String(o.tipo_de_servicio || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))) return;
+      if (ms(o.fecha_creacion) < desde) return;
+      if (o.gestion?.id && o.gestion.id !== gid) return;
+      const tomados = new Set();
+      Object.entries(o.reemplazos_absorbidos || {}).forEach(([g2, ab]) => {
+        if (g2 === gid || !ab) return;
+        [ab.entrante, ...(ab.pares || []).map(p => p?.entrante)].filter(Boolean).forEach(s => tomados.add(ns(s)));
+      });
+      const radios = (Array.isArray(o.equipos) ? o.equipos : [])
+        .filter(e => e && !e.eliminado)
+        .map(e => ({ serial: ns(e.numero_de_serie || e.serial || e.SERIAL), modelo: e.modelo || e.MODEL || '', del_modelo: delModelo(e) }))
+        .filter(r => r.serial && !tomados.has(r.serial));
+      if (!radios.some(r => r.del_modelo)) return;
+      out.push({ id: d.id, at: ms(o.fecha_creacion), estado: o.estado_reparacion || '', nota: o.contrato?.motivo_no_aplica || o.contrato?.contrato_id || '', radios });
+    });
+    return out.sort((a, b) => b.at - a.at).slice(0, 6);
+  },
+
   // Bodega asigna los seriales de un DEMO.
   async asignarDemo(gestionId, seriales) {
     await firebase.firestore().collection(this.COL).doc(gestionId).update({

@@ -2188,6 +2188,67 @@ module.exports = onDocumentWritten(
       logger.error("[onGestionWrite] aviso de la marca del taller falló", { gid, message: e.message });
     }
 
+    // ── C4) Bodega CIERRA el reemplazo con la orden por la que ya salió ──
+    // (2026-12-14, lib/cierrePorOrden.js). El radio salió por otra orden (casi
+    // siempre la venta facturada) y la gestión seguía esperando a bodega.
+    // Se consume el pedido en la misma transacción que escribe gestión y
+    // orden: un evento re-entregado ya no lo encuentra. La entrega, el linaje
+    // y el cierre los hace onOrdenWriteGestion con `reemplazos_absorbidos`.
+    try {
+      if (after.cierre_por_orden_pendiente && after.cierre_por_orden_pendiente.orden_id) {
+        const CPO = require("../../lib/cierrePorOrden");
+        const { FieldValue } = require("firebase-admin/firestore");
+        const r = await db.runTransaction(async (tx) => {
+          const s = await tx.get(ref);
+          const d = s.exists ? s.data() : null;
+          const p = d && d.cierre_por_orden_pendiente;
+          if (!d || !p || !p.orden_id) return null;
+          const ordenId = String(p.orden_id).trim();
+          const oRef = db.collection("ordenes_de_servicio").doc(ordenId);
+          const oSnap = await tx.get(oRef);
+          const plan = CPO.planCierrePorOrden(d, gid, oSnap.exists ? oSnap.data() : null, ordenId, p.pares);
+          const por = p.por_email || p.por_uid || "bodega";
+          if (!plan.ok) {
+            tx.set(ref, {
+              cierre_por_orden_pendiente: FieldValue.delete(),
+              cierre_por_orden_rechazo: { orden_id: ordenId, motivo: plan.motivo, por, at_iso: new Date().toISOString() },
+            }, { merge: true });
+            return { ok: false, ordenId, motivo: plan.motivo, por };
+          }
+          tx.set(ref, {
+            cierre_por_orden_pendiente: FieldValue.delete(),
+            cierre_por_orden_rechazo: FieldValue.delete(),
+            items: plan.items,
+            estado: "en_proceso",
+            cierre: { ...(d.cierre || {}), asignacion: true },
+            ordenes: {
+              ...(d.ordenes || {}),
+              programacion_id: ordenId,
+              programacion_ids: FieldValue.arrayUnion(ordenId),
+              cerrada_por_orden: { orden_id: ordenId, por, at_iso: new Date().toISOString() },
+            },
+          }, { merge: true });
+          tx.set(oRef, {
+            reemplazos_absorbidos: { [gid]: { ...plan.absorbido, at: FieldValue.serverTimestamp() } },
+          }, { merge: true });
+          return { ok: true, ordenId, pares: plan.pares, entregada: plan.entregada, por };
+        });
+        if (r && r.ok) {
+          await G.registrarEvento(gid, "asignar",
+            `Bodega cerró el reemplazo con la orden ${r.ordenId}, por la que el radio ya había salido: `
+            + r.pares.map(x => `${x.saliente}→${x.entrante}`).join(", ")
+            + (r.entregada ? ". La orden ya estaba entregada: se registra la entrega." : ". La entrega se registra cuando esa orden se entregue.")
+            + ` (${r.por})`);
+          logger.info("[onGestionWrite] reemplazo cerrado con una orden existente", { gid, orden: r.ordenId, entregada: r.entregada });
+        } else if (r) {
+          await G.registrarEvento(gid, "asignar", `Bodega intentó cerrar el reemplazo con la orden ${r.ordenId}, pero no se pudo: ${r.motivo} (${r.por})`);
+          logger.warn("[onGestionWrite] cierre por orden rechazado", { gid, orden: r.ordenId, motivo: r.motivo });
+        }
+      }
+    } catch (e) {
+      logger.error("[onGestionWrite] cierre por orden falló", { gid, error: e.message, stack: String(e.stack || "").split("\n").slice(0, 4).join(" | ") });
+    }
+
     // ── C3) CORRECCIÓN de los seriales ya asignados de una gestión ───────
     // Bodega deja los pares {anterior, nuevo} en `correccion_seriales_pendiente`
     // desde Almacén · Asignar y aquí se aplican: gestión, sus órdenes y el pool

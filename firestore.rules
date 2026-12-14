@@ -1340,6 +1340,17 @@ service cloud.firestore {
       // levantar la mano, no corregir: deja el serial señalado con su motivo y
       // bodega pone el que va. Por eso el técnico solo puede tocar ESE campo —
       // ni los seriales asignados, ni el estado, ni el cierre.
+      // Bodega CIERRA un reemplazo con la orden por la que el radio ya salió
+      // (2026-12-14): casi siempre la venta facturada, que crea su propia OS y
+      // dejaba la gestión esperando a bodega para siempre. Solo el PEDIDO;
+      // onGestionWrite valida (mismo cliente, PROGRAMACIÓN, radio en la orden)
+      // y escribe gestión y orden en una transacción (lib/cierrePorOrden.js).
+      function esCierrePorOrdenGestion() {
+        return userRole() in ["administrador","inventario"]
+          && soloTocaG(["cierre_por_orden_pendiente"])
+          && resource.data.tipo == "reemplazo"
+          && resource.data.estado in ["pendiente_bodega","en_proceso"];
+      }
       function esMarcaTallerGestion() {
         return userRole() in ["tecnico","tecnico_operativo","jefe_taller","administrador"]
           && soloTocaG(["correccion_solicitada"])
@@ -1418,6 +1429,7 @@ service cloud.firestore {
                       || esAprobacionActualizacionSeriales()
                       || esEnlaceFirmaGestion() || esAsignacionGestion()
                       || esCorreccionSerialesGestion() || esMarcaTallerGestion()
+                      || esCierrePorOrdenGestion()
                       || esEdicionGestion() || esRefrendoAnexoGestion()
                       || esDecisionTardiaCambioModelo());
       allow delete: if false;

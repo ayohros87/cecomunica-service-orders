@@ -871,12 +871,88 @@ window.AlmacenAsignar = (() => {
       } else {
         toolbar([`<button type="button" class="btn btn-primary btn-sm" data-as="tomar"><i data-lucide="scan-barcode"></i> Tomar del estante</button>`, BTN_IMPRIMIR]);
         footer([`<button type="button" class="btn btn-primary" data-as="guardar-gestion"><i data-lucide="save"></i> Guardar asignación</button>`]);
+        if (g.tipo === 'reemplazo') pintarCierrePorOrden(g, gid);
       }
     } else {
       footer([]);
     }
     asg.refresh();
     if (window.lucide) lucide.createIcons();
+  }
+
+  // ── Reemplazo que ya salió por OTRA orden (2026-12-14) ─────────────────
+  // Recepción registra la venta facturada del radio y la venta crea su propia
+  // orden: el radio llega al cliente y la gestión se quedaba aquí para
+  // siempre (Solangel: 9 pendientes que José "ya gestionó"). Bodega elige la
+  // orden por la que salió y qué radio sustituye a cada uno; el servidor
+  // valida y cierra (lib/cierrePorOrden.js). Nada sale del estante.
+  async function pintarCierrePorOrden(g, gid) {
+    const cont = document.createElement('div');
+    cont.id = 'asCierreOrden';
+    $('asBanner').appendChild(cont);
+    const rech = g.cierre_por_orden_rechazo;
+    let ordenes = [];
+    try { ordenes = await GestionesService.ordenesParaCierre(g, gid); } catch (e) { console.warn('[Asignar] órdenes para cierre:', e?.code || e); }
+    if (st.trabajo?.gid !== gid || !document.body.contains(cont)) return;   // ya se cambió de trabajo
+    const items = (g.items || []).filter(it => String(it.serial_saliente || it.serial || '').trim());
+    if (!ordenes.length || !items.length) {
+      if (rech) cont.innerHTML = banner('warn', `<strong>No se pudo cerrar con la orden ${esc(rech.orden_id)}:</strong> ${esc(rech.motivo)}`);
+      return;
+    }
+    const fecha = (ms) => ms ? new Date(ms).toLocaleDateString('es-PA', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+    const tarjeta = (o) => {
+      const opciones = (sel) => o.radios.map(r => `<option value="${esc(r.serial)}" ${r.serial === sel ? 'selected' : ''}>${esc(r.serial)}${r.modelo ? ` · ${esc(r.modelo)}` : ''}${r.del_modelo ? '' : ' (otro modelo)'}</option>`).join('');
+      const delModelo = o.radios.filter(r => r.del_modelo);
+      const filas = items.map((it, i) => {
+        const sal = String(it.serial_saliente || it.serial).trim();
+        const def = (delModelo[i] || delModelo[0] || o.radios[0]).serial;
+        return `<div class="as-cpo-fila">
+          <span class="u-mono">${esc(sal)}</span><span class="u-sec">lo sustituye</span>
+          <select class="input as-cpo-sel" data-cpo-sal="${esc(sal)}">${opciones(def)}</select></div>`;
+      }).join('');
+      return `<div class="as-cpo" data-cpo-orden="${esc(o.id)}">
+        <div class="u-fila u-fila--wrap">
+          <b>Orden ${esc(o.id)}</b><span class="u-sec">${esc(fecha(o.at))} · ${esc(o.estado || '—')}</span>
+          ${o.nota ? `<span class="u-sec">· ${esc(o.nota)}</span>` : ''}
+        </div>
+        ${filas}
+        <button type="button" class="btn btn-primary btn-sm as-cpo-btn" data-as="cerrar-por-orden" data-orden="${esc(o.id)}"><i data-lucide="link"></i> Cerrar con esta orden</button>
+      </div>`;
+    };
+    cont.innerHTML = banner('info',
+      `<strong>¿El radio ya salió por otra orden?</strong> Si recepción lo entregó con una venta u otra orden de programación, `
+      + `no saques nada del estante: elige esa orden y ciérralo aquí. La gestión queda amarrada a esa orden y se cierra sola cuando esté entregada.`
+      + (rech ? `<br><span class="as-cpo-rech">El intento anterior con la orden ${esc(rech.orden_id)} no pasó: ${esc(rech.motivo)}</span>` : '')
+      + ordenes.map(tarjeta).join(''));
+    if (window.lucide) lucide.createIcons();
+  }
+
+  async function cerrarPorOrden(btn) {
+    const t = st.trabajo;
+    if (!t || t.tipo !== 'gestion') return;
+    const ordenId = btn.getAttribute('data-orden');
+    const caja = btn.closest('[data-cpo-orden]');
+    const pares = [...caja.querySelectorAll('select[data-cpo-sal]')].map(s => ({ saliente: s.getAttribute('data-cpo-sal'), entrante: s.value }));
+    const entrantes = pares.map(p => p.entrante);
+    if (new Set(entrantes).size !== entrantes.length) { toast('Pusiste el mismo radio para dos salientes.', 'warn'); return; }
+    const ok = await Modal.confirm({
+      title: `Cerrar ${esc(t.gid)} con la orden ${esc(ordenId)}`,
+      message: `El radio ya salió por la orden <b>${esc(ordenId)}</b>: `
+        + pares.map(p => `<b>${esc(p.saliente)}</b> → <b>${esc(p.entrante)}</b>`).join(', ')
+        + '.<br><br>No se saca nada del estante ni se crea otra orden. La gestión se cierra sola cuando esa orden esté entregada.',
+      confirmLabel: 'Cerrar con esta orden',
+    });
+    if (!ok) return;
+    btn.disabled = true;
+    try {
+      await GestionesService.pedirCierrePorOrden(t.gid, ordenId, pares);
+      toast(`${t.gid} cerrado con la orden ${ordenId}.`, 'ok');
+      await siguiente({ cerrado: true });
+    } catch (e) {
+      console.error('[Asignar] cerrar por orden:', e);
+      toast('No se pudo cerrar con esa orden. Intenta de nuevo.', 'bad');
+      btn.disabled = false;
+    }
   }
 
   // norm(serial) → objeto guardado {serial, pool_doc_id, modelo, modelo_id}
@@ -1447,6 +1523,7 @@ window.AlmacenAsignar = (() => {
       else if (a === 'guardar-gestion') guardarGestion();
       else if (a === 'corregir') abrirGestion(st.trabajo?.gid, { corregir: true });
       else if (a === 'guardar-correccion') guardarCorreccion();
+      else if (a === 'cerrar-por-orden') cerrarPorOrden(btn);
     });
   });
 

@@ -1,5 +1,32 @@
 # Changelog
 
+## [Almacén · bodega cierra un reemplazo con la orden por la que ya salió] — 2026-12-14
+
+> Correo de Solangel: 9 pendientes en Almacén · Asignar que José "ya
+> gestionó". Eran reemplazos (GR…) aprobados cuyo radio salió por la **venta
+> facturada**: la venta crea su propia orden de PROGRAMACIÓN, el radio llega
+> al cliente y la gestión se quedaba esperando a bodega para siempre, con
+> recordatorio diario.
+>
+> - **Panel «¿El radio ya salió por otra orden?»** en el reemplazo por
+>   asignar: lista las órdenes de PROGRAMACIÓN del mismo cliente desde la
+>   fecha de la gestión, con un radio del modelo que se sustituye que no haya
+>   cerrado ya otro reemplazo. Bodega elige qué radio de la orden sustituye a
+>   cada saliente y pulsa **Cerrar con esta orden**. Nada sale del estante y
+>   no se crea otra orden.
+> - El navegador solo deja el pedido (`cierre_por_orden_pendiente`, regla
+>   `esCierrePorOrdenGestion`: administración/inventario, solo ese campo,
+>   reemplazo en bodega). `onGestionWrite` (sección C4,
+>   `lib/cierrePorOrden.js`) valida — mismo cliente, PROGRAMACIÓN, radio en la
+>   orden, sin repetir — y en una transacción amarra los seriales, pone la
+>   orden como su programación y la marca con `reemplazos_absorbidos` (el
+>   enganche de la orden de origen). Si no cuadra, deja el motivo en
+>   `cierre_por_orden_rechazo` y bodega lo ve en el panel.
+> - `onOrdenWriteGestion`: si la orden **ya estaba entregada**, la entrega se
+>   registra al ganar la marca; si no, al entregarse. La gestión cierra sola.
+>   Anularla después no elimina esa orden.
+> - `cierrePorOrden.test.js` (6) y `emu-test-cierre-por-orden` (16, con
+>   functions; siembra importada para no encolar triggers de clientes).
 ## [Centro del cliente · cifras en la cabecera, aviso en palabras y barra de cuatro tramos] — 2026-12-14
 
 > Sexta de siete pantallas de la revisión «las más usadas».

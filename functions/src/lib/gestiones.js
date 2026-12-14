@@ -869,6 +869,10 @@ async function limpiarAnulacion(gid, g) {
       }
       if (o && !o.eliminado && (g.ordenes?.en_orden_origen === true || o.reemplazos_absorbidos?.[gid])) {
         const ab = o.reemplazos_absorbidos?.[gid] || {};
+        if (ab.via === "bodega") {
+          acciones.push(`la orden ${pid} ya existía (bodega cerró el reemplazo con ella: el radio ${ab.entrante || "—"} salió por ahí) — no se elimina`);
+          continue;
+        }
         acciones.push(`la orden ${pid} es la del contrato (el radio ${ab.entrante || "de reemplazo"} entró en ella en lugar del ${ab.saliente || "saliente"}) — no se elimina; retirar ese radio a mano si ya no procede`);
         continue;
       }
