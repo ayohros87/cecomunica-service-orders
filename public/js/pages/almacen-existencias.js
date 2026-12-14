@@ -360,9 +360,9 @@ window.AlmacenExistencias = (() => {
     set('exKpiCuarentena', c ? c.libres : t.cuarentena);
     // Una línea por cifra (2026-12-14): la explicación larga pasa al title
     // de la casilla, que antes crecía a cuatro renglones.
-    const nota = (id, corta, larga) => { const el = $(id); if (!el) return; el.textContent = corta; const caja = el.closest('.ex-cifra') || el; caja.title = larga; };
+    const nota = (id, corta, larga) => { const el = $(id); if (!el) return; el.textContent = corta; const caja = (el.closest && el.closest('.ex-cifra')) || el; caja.title = larga; };
     nota('exKpiCuarentenaSub',
-      c ? (c.taller ? `${c.taller.toLocaleString()} más en entrada abierta` : 'sin tiquete de taller') : 'devueltos, con y sin tiquete',
+      c ? (c.taller ? `${c.taller.toLocaleString()} más en ENTRADA abierta` : 'sin tiquete de taller') : 'devueltos, con y sin tiquete',
       c ? `Devueltos sin tiquete de taller: los inspecciona bodega.${c.taller ? ` Otros ${c.taller.toLocaleString()} tienen ENTRADA abierta y los inspecciona el taller.` : ''}`
         : 'Devueltos por inspeccionar (no se pudo separar los que están en taller).');
     set('exKpiDif', t.difs);

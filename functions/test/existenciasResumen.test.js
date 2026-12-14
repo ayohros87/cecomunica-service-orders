@@ -165,7 +165,7 @@ test("E2b · los KPIs usan el criterio de Hoy: devueltos en ENTRADA y conteos vi
     assert.equal(els.get("exKpiCuarentena").textContent, "0", "el devuelto con ENTRADA abierta lo inspecciona el taller");
     assert.match(els.get("exKpiCuarentenaSub").textContent, /1 más en ENTRADA abierta/);
     assert.equal(els.get("exKpiDif").textContent, "0", "contra un conteo de 45 días no es diferencia reciente");
-    assert.match(els.get("exKpiDifSub").textContent, /1 sin recontar/);
+    assert.match(els.get("exKpiDifSub").textContent, /1 modelo sin recontar/);
     assert.match(els.get("exTabla").innerHTML, /viejo/, "la fila la muestra apagada y dicha");
     // Una sola fila "(sin modelo)", y al final (C1).
     const filas = els.get("exTabla").innerHTML.split("<tr class=\"ex-fila").slice(1);
