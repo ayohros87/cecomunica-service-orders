@@ -2109,8 +2109,13 @@ function _crearFilaDetalle(ordenId, ordenData, equiposNormalizados) {
   filaDetalle.setAttribute("data-orden-id", ordenId);
   filaDetalle.setAttribute("data-equipos-loaded", "false");
 
+  // El colspan cuenta las columnas VISIBLES: con «Fecha entrega» oculta son 7.
+  // Con 8 fijo la celda le inventaba a la tabla (table-layout: fixed) una
+  // columna de más, que le quitaba la mitad del ancho al cliente: al abrir
+  // cualquier orden, la columna Cliente bajaba de ~180 a 90 px (2026-12-14).
+  // ordenes-filters.js lo reajusta si la columna cambia con órdenes abiertas.
   filaDetalle.innerHTML = `
-    <td colspan="8" class="orden-expandida-wrapper">
+    <td colspan="${document.body.classList.contains('hide-fecha-entrega') ? 7 : 8}" class="orden-expandida-wrapper">
       <div class="orden-expandida-card ${ordenCerrada ? 'orden-cerrada' : 'orden-activa'}">
         <div class="orden-header-compacto">
           <div class="header-col-izq header-line" title="Cliente: ${escapeHtml(nombreClienteDe(ordenData))} · Técnico: ${escapeHtml(ordenData.tecnico_asignado || 'Sin asignar')}">

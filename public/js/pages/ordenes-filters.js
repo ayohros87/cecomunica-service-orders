@@ -260,6 +260,9 @@ function setFechaEntregaVisible(visible) {
   const body = document.body;
   if (!body) return;
   body.classList.toggle("hide-fecha-entrega", !visible);
+  // Las órdenes abiertas abarcan las columnas visibles (ver filaDetalle en
+  // ordenes-render.js): 8 con «Fecha entrega», 7 sin ella.
+  document.querySelectorAll("#ordersTable td.orden-expandida-wrapper").forEach(td => { td.colSpan = visible ? 8 : 7; });
 
   document.querySelectorAll(".toggle-fecha-entrega-btn").forEach(btn => {
     btn.textContent = visible ? "Ocultar fecha entrega" : "Mostrar fecha entrega";
