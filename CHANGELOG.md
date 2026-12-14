@@ -1,5 +1,23 @@
 # Changelog
 
+## [Órdenes · la orden abierta: botón de intervención, accesorios enteros y línea de tiempo plegada] — 2026-12-14
+
+> Cuarta de siete pantallas de la revisión «las más usadas».
+>
+> - **«Abrir intervención» es un botón** (azul, primario) donde había una
+>   píldora ámbar que decía «Pendiente». Es la acción más usada de la app
+>   (387 veces en 25 días). Mismo `data-action`, misma sonda.
+> - **Los seis accesorios y su conteo caben en una línea** (el sexto chip y
+>   el «2/6» se cortaban) y **la observación se lee en tres líneas** en vez
+>   de cortarse a 20 letras.
+> - **La línea de tiempo nace plegada** en una línea con el último paso y
+>   «Ver los N pasos»; antes ocupaba ~150 px encima de los equipos. Nace
+>   abierta si algún paso trae una acción (subir la nota firmada). La ficha
+>   de solo lectura la sigue mostrando entera.
+> - **Abrir una orden ya no encoge la columna Cliente a 90 px** (la fila de
+>   detalle abarcaba una columna de más; publicado aparte en `dc418a6b`).
+> - Los anchos de columna de la tabla de equipos pasan de `style=""` a CSS.
+
 ## [Cotizaciones · lista de una línea y filtros en dos filas] — 2026-12-14
 
 > Tercera de siete pantallas de la revisión «las más usadas».

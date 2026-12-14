@@ -351,7 +351,7 @@ window._buildTimelineHTML = (o) => _buildTimelineHTML(o);
 // array carries `{ action, by }` but lacks per-entry timestamps
 // (Firestore disallows serverTimestamp() in arrayUnion); the fecha_*
 // fields give us both. ORDENES_INDEX_IMPROVEMENTS.md §5.7.
-function _buildTimelineHTML(ordenData) {
+function _buildTimelineHTML(ordenData, opts = {}) {
   const safe = (s) => escapeHtml(String(s ?? ''));
   const entries = [];
 
@@ -511,6 +511,26 @@ function _buildTimelineHTML(ordenData) {
       </div>
     </div>`).join('');
 
+  // Plegada (orden abierta en la bandeja, 2026-12-14): el historial ocupaba
+  // 150 px antes de los equipos, que es a lo que se viene. Queda en una línea
+  // con el último paso y se despliega con un clic. Si algún paso trae una
+  // acción (subir la nota firmada), nace abierta para no esconderla. La ficha
+  // de solo lectura la sigue mostrando entera.
+  if (opts.plegada) {
+    const ultimo = entries[entries.length - 1];
+    const abierta = opts.abierta || entries.some(e => e.accion);
+    return `
+    <details class="timeline-orden timeline-orden--plegada" data-plegada="1" data-timeline-orden="${safe(ordenData.ordenId || ordenData.id || '')}"${abierta ? ' open' : ''}>
+      <summary class="timeline-header" data-stop-propagation="true" data-sonda="orden-linea-tiempo">
+        <span class="icon"><i data-lucide="history"></i></span>
+        <strong>Línea de tiempo</strong>
+        <span class="timeline-resumen">${safe(ultimo.label)} · ${safe(formatFechaHora(ultimo.ts))}${ultimo.by ? ' · ' + safe(ultimo.by) : ''}</span>
+        <span class="timeline-ver"><span class="timeline-ver__mas">Ver los ${entries.length} pasos</span><span class="timeline-ver__menos">Ocultar</span></span>
+      </summary>
+      <div class="timeline-entries">${rowsHtml}</div>
+    </details>`;
+  }
+
   return `
     <div class="timeline-orden" data-timeline-orden="${safe(ordenData.ordenId || ordenData.id || '')}">
       <div class="timeline-header">
@@ -561,7 +581,7 @@ function _gestionesReemplazo(ordenData) {
     if (!o) return;
     document.querySelectorAll('.timeline-orden[data-timeline-orden]').forEach((el) => {
       if (el.dataset.timelineOrden !== ordenId) return;
-      const html = _buildTimelineHTML(o);
+      const html = _buildTimelineHTML(o, { plegada: el.dataset.plegada === '1', abierta: !!el.open });
       if (!html) return;
       el.outerHTML = html;
     });
@@ -671,12 +691,12 @@ function renderEquiposTabla(ordenId, equipos, filaDetalle) {
              serial MAS los chips del pool, por eso es ancha; Observaciones se
              trunca a una linea con tooltip, por eso cedio espacio. -->
         <colgroup>
-          <col style="width: 16%;">
-          <col style="width: 12%;">
-          <col style="width: 24%;">
-          <col style="width: 22%;">
-          <col style="width: 20%;">
-          <col style="width: 6%;">
+          <col class="ec-serie">
+          <col class="ec-modelo">
+          <col class="ec-intervencion">
+          <col class="ec-accesorios">
+          <col class="ec-observaciones">
+          <col class="ec-acciones">
         </colgroup>
         <thead>
           <tr>
@@ -753,7 +773,7 @@ function renderEquiposTabla(ordenId, equipos, filaDetalle) {
                       : `<div class="intervencion-badge pendiente ${ordenCerrada ? 'historico' : 'activo'}" title="${ordenCerrada ? 'No se registró intervención (orden cerrada)' : 'Pendiente de intervención'}">
                            <button class="btn-intervencion" data-action="abrir-intervencion-desktop" data-stop-propagation="true" data-orden-id="${ordenId}" data-equipo-id="${e.id}">
                              <span class="icon">${ordenCerrada ? '<i data-lucide="file-x"></i>' : '<i data-lucide="clipboard-list"></i>'}</span>
-                             <span class="label">${ordenCerrada ? 'No registrada' : 'Pendiente'}</span>
+                             <span class="label">${ordenCerrada ? 'No registrada' : 'Abrir intervención'}</span>
                              <span class="chev"><i data-lucide="chevron-right"></i></span>
                            </button>
                          </div>`
@@ -2201,7 +2221,7 @@ function _crearFilaDetalle(ordenId, ordenData, equiposNormalizados) {
           </div>
         </div>
 
-        ${_buildTimelineHTML(ordenData)}
+        ${_buildTimelineHTML(ordenData, { plegada: true })}
 
         ${window.OrdenPlataforma ? OrdenPlataforma.hueco(ordenId, ordenData) : ''}
 

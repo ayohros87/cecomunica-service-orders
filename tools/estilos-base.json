@@ -1,6 +1,6 @@
 {
  "total": {
-  "estilos": 4377,
+  "estilos": 4371,
   "hex": 2239
  },
  "archivos": {
@@ -821,7 +821,7 @@
    "hex": 10
   },
   "public/js/pages/ordenes-render.js": {
-   "estilos": 41,
+   "estilos": 35,
    "hex": 14
   },
   "public/js/pages/ordenes-ui.js": {
