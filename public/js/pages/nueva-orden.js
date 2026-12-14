@@ -82,7 +82,7 @@
     // El campo trae un error fijo ("Selecciona un contrato o marca 'No
     // aplica'") que sale con cualquier has-error; aquí no aplica y confunde.
     function avisoSerialesSinCerrar(mostrar) {
-      const campo = contratoSelect.closest(".form-field");
+      const campo = contratoSelect.closest?.(".form-field");
       campo?.querySelectorAll(".form-error-msg:not([data-no-err])").forEach(m => { m.style.display = mostrar ? "none" : ""; });
       if (mostrar) {
         const ref = contratoSelect.selectedOptions[0]?.dataset.ref || "este contrato";
