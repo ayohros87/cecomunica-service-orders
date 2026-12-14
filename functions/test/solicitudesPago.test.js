@@ -275,6 +275,20 @@ test("S10 — el paquete impreso: media carta, portada y carta completa", () => 
   assert.deepEqual(S.paquete([]).paginas, []);
 });
 
+test("S12 — lo que envía quien revisa va directo a aprobación", () => {
+  // Zuleika, 2026-12-14: no se revisa a sí misma.
+  assert.equal(S.saltaRevision(zuleika, cfg), true);
+  assert.equal(S.saltaRevision(cheila, cfg), false);
+  assert.equal(S.saltaRevision(alberto, cfg), false, "quien aprueba sigue pasando por la revisión");
+  assert.equal(S.saltaRevision(zuleika, {}), false, "sin configurar, nadie se la salta");
+  assert.equal(S.saltaRevision({ rol: "administrador" }, cfg), false);
+  const una = S.aviso("aprobacion", [sp()], { por: "Zuleika Diaz", directo: true });
+  assert.equal(una.asunto, "Por aprobar · SP-0001: ZEGNATEX, S.A. $3,373.16");
+  assert.equal(una.intro, "Zuleika Diaz te envió una solicitud de pago para aprobar. Como la envió quien revisa, ya va revisada.");
+  const dos = S.aviso("aprobacion", [sp(), sp({ id: "s2" })], { por: "Zuleika Diaz", directo: true, urgente: true });
+  assert.match(dos.intro, /te envió 2 solicitudes de pago para aprobar, con urgencia\. Como las envió quien revisa, ya van revisadas\.$/);
+});
+
 test("S8 — los correos", () => {
   const a = sp();
   const b = sp({ id: "s2", numero: "SP-0002", beneficiario: "CABLE & WIRELESS", monto: 420.5, concepto: "Internet noviembre" });

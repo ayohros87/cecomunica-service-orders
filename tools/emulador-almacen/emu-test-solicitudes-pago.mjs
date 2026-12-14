@@ -547,6 +547,34 @@ ok(pagadas.every(x => x.estado === 'pagada' && x.pago.metodo === 'cheque' && x.p
 ok(/3 pagos registrados/.test(await ultimoToast(che)) && !(await che.page.$(hoja)), `y lo dice: "${await ultimoToast(che)}"`);
 ok(await insignia(che, 'pagos') === '', `sin nada pendiente, el contador del menú se apaga: "${await insignia(che, 'pagos')}"`);
 
+// ═══ 10) La que prepara quien revisa va directo a aprobación ═══════════════
+// Zuleika, 2026-12-14: "al ser yo quien genera la solicitud, esta debería
+// enviarse directamente a tu persona para aprobación".
+console.log('\n10) Zuleika prepara y envía: no se revisa a sí misma');
+const z1 = await llamar('zuleika', { accion: 'guardar', datos: { beneficiario: 'DHL EXPRESS', monto: 182.4, mediante: 'ach', concepto: 'Gastos de aduana awb 2745618455', mes: '2026-12' } });
+await zul.ir('/pagos/index.html', { esperar: 1800 });
+await filtrar(zul, 'borrador');
+await abrirTarjeta(zul, z1.id);
+ok(/Enviar a aprobación/.test(await zul.texto(hoja)) && !/Enviar a revisión/.test(await zul.texto(hoja)), 'a quien revisa, el botón le dice "Enviar a aprobación"');
+await accion(zul, 'enviar');
+ok(/ya revisadas/.test((await zul.texto(hoja)).replace(/\s+/g, ' ')) && /a Alberto Yohros le llega un correo/.test((await zul.texto(hoja)).replace(/\s+/g, ' ')), 'antes de enviar explica que van ya revisadas y a quién le llega');
+const antesZ = (await correos()).length;
+await accion(zul, 'ok');
+ok(/a aprobación\.$/.test(await ultimoToast(zul)), `y lo confirma: "${await ultimoToast(zul)}"`);
+const z1d = await sp(z1.numero);
+ok(z1d.estado === 'aprobacion' && z1d.envio?.por_uid === 'zuleika' && z1d.revision?.por_uid === 'zuleika' && z1d.revision?.al_enviar === true
+  && z1d.revision.codigo !== z1d.envio.codigo && z1d.historial.some(h => h.accion === 'enviada a aprobación') && z1d.historial.some(h => h.accion === 'revisada'),
+  `queda esperando a Alberto, revisada con la firma de Zuleika (su propio código): ${z1d.estado}`);
+const nuevosZ = (await correos()).slice(antesZ);
+ok(nuevosZ.length === 1 && nuevosZ[0].to === GENTE.alberto.email && !nuevosZ[0].cc && /^Por aprobar · SP-\d+: DHL EXPRESS/.test(nuevosZ[0].subject) && /ya va revisada/.test(nuevosZ[0].preheader),
+  `un solo correo, a Alberto y no a Zuleika: ${nuevosZ.map(c => `${c.to} «${c.subject}»`).join(' | ')}`);
+await llamar('alberto', { accion: 'aprobar', ids: [z1.id] });
+ok((await sp(z1.numero)).estado === 'aprobada', 'y Alberto la aprueba como cualquier otra');
+// Lo de contabilidad sigue igual: pasa por la revisión de Zuleika.
+const c1 = await llamar('cheila', { accion: 'guardar', datos: { beneficiario: 'ENSA', monto: 120.5, mediante: 'ach', concepto: 'Luz de diciembre', mes: '2026-12' } });
+await llamar('cheila', { accion: 'enviar', ids: [c1.id] });
+ok((await sp(c1.numero)).estado === 'revision', 'la que envía contabilidad sigue yendo a revisión');
+
 // Las hojas, a la vista (para revisar cómo quedan impresas).
 const visor = await che.page.browser().newPage();
 await visor.setViewport({ width: 900, height: 1100 });

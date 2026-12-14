@@ -1,5 +1,38 @@
 # Changelog
 
+## [Solicitudes de pago: lo que envía quien revisa va directo a aprobación] — 2026-12-14
+
+> Zuleika, correo del 2026-12-14 ("SOLICITUDES DE PAGO - APP DE CECOMUNICA"):
+> cuando ella genera una solicitud, el sistema le manda a ella misma el correo
+> para revisarla; al ser ella quien la genera, debería ir directo a Alberto
+> para aprobación.
+>
+> - **Si envía quien revisa, el lote pasa directo a aprobación**
+>   (`saltaRevision(yo, cfg)` en `domain/solicitudesPago.js`, la misma en
+>   pantalla y servidor). La solicitud queda con dos firmas de Zuleika, cada
+>   una con su código: la del envío y la de la revisión (`revision.al_enviar:
+>   true`), y en el historial "enviada a aprobación" + "revisada". Lo impreso
+>   la muestra como revisada por ella.
+> - **Un solo correo, a quien aprueba**, que dice que ya va revisada. A ella
+>   no le llega nada.
+> - El botón y la ventana dicen "Enviar a aprobación" cuando quien envía es
+>   quien revisa. Lo que envía contabilidad sigue igual (revisión → aprobación),
+>   y quien aprueba no se salta la revisión.
+>
+> Pruebas: `functions/test/solicitudesPago.test.js` (S12) y
+> `tools/emulador-almacen/emu-test-solicitudes-pago.mjs` (bloque 10).
+
+## [COPASECUVA: 20 radios más liberados de la orden 2026081205] — 2026-12-14
+
+> Brenda, correo del 2026-12-14: soltar otros 20 radios de la orden de
+> programación 2026081205 (tenía 62, queda en 42) para asignarlos a otros
+> clientes. `functions/scripts/libera-20-mas-copasecuva-2026081205.js`, mismo
+> procedimiento que la primera tanda; ahora resuelve cada ficha con el modelo
+> de la línea de la orden (uno era PNC460-R, no PNC360S-R). Brenda escribió
+> "5220A0504": es 25220A0504. El contrato ALQ20260723-01 sigue en 82, sin
+> firma, con 42 seriales. Ejecutado en producción: los 20 en bodega, sin
+> contrato ni orden, por verificar.
+
 ## [Plataforma PoC: cambios remotos] — 2026-12-14
 
 > Brenda, correo del 2026-12-14 (mismo hilo): un cambio en un radio que ya

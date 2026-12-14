@@ -98,6 +98,14 @@
     return !!c.revisor_uid && !!c.aprobador_uid && c.revisor_uid !== c.aprobador_uid;
   }
 
+  // Quien revisa también prepara (Zuleika, 2026-12-14: "al ser yo quien genera
+  // la solicitud, esta debería enviarse directamente a tu persona para
+  // aprobación"). Su envío ya es su revisión: el lote pasa directo a quien
+  // aprueba y no le llega a ella un correo para revisar lo que acaba de mandar.
+  function saltaRevision(yo, cfg) {
+    return !!(yo && yo.uid) && yo.uid === config(cfg).revisor_uid;
+  }
+
   const puedePreparar = (rol) => ROLES.includes(rol);
   // Quién firma el Vo.Bo.: cambia de $5,000 hacia arriba. TODA solicitud lo
   // lleva, también la que repone la caja menuda (Alberto, 2026-11-30: "esa
@@ -487,7 +495,7 @@
   //         "aprobacion" → a quien aprueba (ya están revisadas)
   //         "aprobada"   → a quien las preparó (imprimir / pagar)
   //         "devuelta"   → a quien las preparó (corregir y reenviar)
-  function aviso(paso, lista, { por = "", motivo = "", urgente = false } = {}) {
+  function aviso(paso, lista, { por = "", motivo = "", urgente = false, directo = false } = {}) {
     const sps = (lista || []).filter(Boolean);
     if (!sps.length) return null;
     const total = sps.reduce((n, s) => n + centavos(s.monto), 0) / 100;
@@ -505,7 +513,9 @@
     }
     if (paso === "aprobacion") {
       return { ...base, asunto: `${pre}Por aprobar · ${cuantas}`,
-        intro: `${por || "Quien revisa"} ya revisó ${una ? "esta solicitud de pago" : `estas ${n} solicitudes de pago`}. Falta tu aprobación.`,
+        intro: directo
+          ? `${por || "Quien revisa"} te envió ${una ? "una solicitud de pago" : `${n} solicitudes de pago`} para aprobar${urg ? ", con urgencia" : ""}. Como la${una ? "" : "s"} envió quien revisa, ya va${una ? "" : "n"} revisada${una ? "" : "s"}.`
+          : `${por || "Quien revisa"} ya revisó ${una ? "esta solicitud de pago" : `estas ${n} solicitudes de pago`}. Falta tu aprobación.`,
         cta: { label: una ? "Aprobar la solicitud" : "Aprobar el lote", path: "/pagos/index.html?ver=mias" } };
     }
     if (paso === "aprobada") {
@@ -523,7 +533,7 @@
 
   const API = {
     CONFIG_DEFECTO, ROLES, MEDIANTE, ESTADOS, ABIERTAS, MAX_FACTURAS, MAX_ADJUNTOS, MAX_LOTE, MONTO_MAXIMO,
-    num, dinero, fechaPanama, numero, numeroLote, config, configLista, puedePreparar, voboDe,
+    num, dinero, fechaPanama, numero, numeroLote, config, configLista, saltaRevision, puedePreparar, voboDe,
     acciones, meToca, esperaA, validar, contenido, desdeGasto, desdeReposicion, desdeCompras, origenTxt,
     enLetras, fechaLarga, horaPanama, CODIGO_LETRAS, codigoTxt, hoja, PORTADA_MEDIA, cabeEnMedia, paquete, descripcionBanco, cuadroBanco, aviso,
   };

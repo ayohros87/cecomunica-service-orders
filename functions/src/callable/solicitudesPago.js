@@ -26,6 +26,7 @@ const Co = require("../domain/compras");
  *       mediante, monto?, concepto? } la saca de una o varias órdenes de
  *       compra del mismo proveedor: pago total o abono de cada una.
  *   { accion: "enviar",   ids, urgente? }             contabilidad → revisión
+ *       (si la envía quien revisa, pasa directo a aprobación: saltaRevision)
  *   { accion: "revisar",  ids }                       quien revisa → aprobación
  *   { accion: "aprobar",  ids }                       quien aprueba → Vo.Bo. (papel) o pago
  *   { accion: "devolver", ids, motivo }               quien revisa o aprueba → borrador
@@ -276,6 +277,8 @@ async function mover(yo, accion, d, cfg) {
     throw new HttpsError("failed-precondition", "Falta decir quién revisa y quién aprueba (y no pueden ser la misma persona). Lo fija administración en Solicitudes de pago · Quién aprueba.");
   }
   const urgente = d.urgente === true;
+  // Si envía quien revisa, su envío cuenta como revisión: va directo a aprobar.
+  const directo = accion === "enviar" && S.saltaRevision(yo, cfg);
 
   const movidas = await db.runTransaction(async (tx) => {
     const snaps = await tx.getAll(...ids.map((id) => col().doc(id)));
@@ -301,7 +304,21 @@ async function mover(yo, accion, d, cfg) {
       const firma = firmaDe(yo, ahora);
       let cambio;
       let nota = "";
-      if (accion === "enviar") {
+      if (directo) {
+        // Dos firmas, cada una con su código: la del envío y la de la revisión.
+        const rev = { ...firmaDe(yo, ahora), al_enviar: true };
+        cambio = { estado: "aprobacion", urgente, lote, envio: firma, revision: rev,
+          devolucion: FieldValue.delete(), aprobacion: FieldValue.delete() };
+        tx.update(col().doc(sp.id), {
+          ...cambio,
+          historial: FieldValue.arrayUnion(
+            { ...firma, accion: "enviada a aprobación", nota: urgente ? `${lote} · urgente` : lote },
+            { ...rev, accion: "revisada", nota: "la envió quien revisa" }),
+          updated_at: FieldValue.serverTimestamp(),
+        });
+        out.push({ ...sp, urgente });
+        continue;
+      } else if (accion === "enviar") {
         cambio = { estado: "revision", urgente, lote, envio: firma, devolucion: FieldValue.delete(),
           revision: FieldValue.delete(), aprobacion: FieldValue.delete() };
         nota = urgente ? `${lote} · urgente` : lote;
@@ -330,12 +347,13 @@ async function mover(yo, accion, d, cfg) {
   });
 
   const { sps, lote } = movidas;
-  const ctx = { por: yo.nombre, motivo, urgente };
-  if (accion === "enviar") await avisar("revision", sps, ctx, [cfg.revisor_uid]);
+  const ctx = { por: yo.nombre, motivo, urgente, directo };
+  if (directo) await avisar("aprobacion", sps, ctx, [cfg.aprobador_uid]);
+  else if (accion === "enviar") await avisar("revision", sps, ctx, [cfg.revisor_uid]);
   if (accion === "revisar") await avisar("aprobacion", sps, ctx, [cfg.aprobador_uid]);
   if (accion === "aprobar") await avisar("aprobada", sps, ctx, sps.map((s) => s.preparado && s.preparado.por_uid));
   if (accion === "devolver") await avisar("devuelta", sps, ctx, sps.map((s) => s.preparado && s.preparado.por_uid));
-  return { ids: sps.map((s) => s.id), n: sps.length, lote };
+  return { ids: sps.map((s) => s.id), n: sps.length, lote, directo };
 }
 
 // ── pagar ────────────────────────────────────────────────────────────────

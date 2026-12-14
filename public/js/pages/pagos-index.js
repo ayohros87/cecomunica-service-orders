@@ -41,6 +41,8 @@
     // Solo en la barra: el cuadro de las ACH para que Finanzas las apruebe en el banco.
     cuadro: { label: 'Cuadro para el banco', icon: 'table' },
   };
+  // Lo que envía quien revisa va directo a aprobación (saltaRevision).
+  const etiqueta = (a) => (a === 'enviar' && C().saltaRevision(yo, cfg) ? 'Enviar a aprobación' : BOTONES[a].label);
 
   let yo = null, cfg = null;
   let nombres = {};   // uid → nombre (administración)
@@ -152,7 +154,7 @@
     barra.innerHTML = `<span class="sp-barra-n"><b>${lista.length}</b> ${lista.length === 1 ? 'marcada' : 'marcadas'} · <b>${d(suma(lista))}</b></span>
       <span class="sp-barra-b">
         <button type="button" class="btn btn-ghost btn-sm" data-sp-lote="limpiar">Quitar marcas</button>
-        ${comunes.length ? comunes.map(a => `<button type="button" class="btn ${BOTONES[a].primary ? 'btn-primary' : BOTONES[a].danger ? 'btn-danger' : 'btn-ghost'} btn-sm" data-sp-lote="${a}"><i data-lucide="${BOTONES[a].icon || 'x'}"></i> ${esc(BOTONES[a].label)}</button>`).join('')
+        ${comunes.length ? comunes.map(a => `<button type="button" class="btn ${BOTONES[a].primary ? 'btn-primary' : BOTONES[a].danger ? 'btn-danger' : 'btn-ghost'} btn-sm" data-sp-lote="${a}"><i data-lucide="${BOTONES[a].icon || 'x'}"></i> ${esc(etiqueta(a))}</button>`).join('')
           : '<span class="sp-barra-no">Están en pasos distintos: marca solo las de un mismo paso.</span>'}
       </span>`;
     iconos(barra);
@@ -167,7 +169,7 @@
     const acciones = C().acciones(s, yo, cfg);
     const orden = [...acciones].sort((a, b) => (BOTONES[a].primary ? 1 : 0) - (BOTONES[b].primary ? 1 : 0));
     cont.innerHTML = detalleHtml(s) + (orden.length ? `<div class="sp-acciones">${orden.map(a =>
-      `<button type="button" class="btn ${BOTONES[a].danger ? 'btn-danger' : BOTONES[a].primary ? 'btn-primary' : 'btn-ghost'}" data-sp-accion="${a}">${BOTONES[a].icon ? `<i data-lucide="${BOTONES[a].icon}"></i> ` : ''}${esc(BOTONES[a].label)}</button>`).join('')}</div>` : '');
+      `<button type="button" class="btn ${BOTONES[a].danger ? 'btn-danger' : BOTONES[a].primary ? 'btn-primary' : 'btn-ghost'}" data-sp-accion="${a}">${BOTONES[a].icon ? `<i data-lucide="${BOTONES[a].icon}"></i> ` : ''}${esc(etiqueta(a))}</button>`).join('')}</div>` : '');
     iconos(cont);
     cont.scrollTop = 0;
     cargarAdjuntos(cont.querySelector('[data-sp-adjuntos]'), [...(s.adjuntos || []), ...(s.pago?.comprobante ? [s.pago.comprobante] : [])], { incrustar: true });
@@ -203,10 +205,15 @@
           return false;
         case 'enviar': {
           if (!C().configLista(cfg)) { Toast.show('Falta decir quién revisa y quién aprueba.', 'warn'); return false; }
+          // Quien revisa no se revisa a sí misma: lo suyo va directo a aprobar.
+          const directo = C().saltaRevision(yo, cfg);
+          const aprueba = esc(nombres[cfg.aprobador_uid] || 'quien aprueba');
           const res = await Modal.sheet({
-            title: 'Enviar a revisión', icon: 'send', size: 'sm',
+            title: directo ? 'Enviar a aprobación' : 'Enviar a revisión', icon: 'send', size: 'sm',
             html: `<div class="cm-form">
-              <p class="cm-aviso cm-aviso--info">Envías <b>${esc(cuantas(lista))}</b> en un solo lote. A ${esc(nombres[cfg.revisor_uid] || 'quien revisa')} le llega <b>un correo</b> con todas; después pasan a ${esc(nombres[cfg.aprobador_uid] || 'quien aprueba')}.</p>
+              <p class="cm-aviso cm-aviso--info">${directo
+                ? `Envías <b>${esc(cuantas(lista))}</b> en un solo lote. Como tú revisas, van <b>ya revisadas</b> con tu firma y a ${aprueba} le llega <b>un correo</b> para aprobarlas.`
+                : `Envías <b>${esc(cuantas(lista))}</b> en un solo lote. A ${esc(nombres[cfg.revisor_uid] || 'quien revisa')} le llega <b>un correo</b> con todas; después pasan a ${aprueba}.`}</p>
               <label class="sp-urgente"><input type="checkbox" id="spUrgente"> <span><b>Es urgente</b><small>El correo sale marcado URGENTE. Úsalo solo cuando no puede esperar al próximo lote.</small></span></label>
             </div>`,
             buttons: [{ action: 'cancelar', label: 'Cancelar' }, { action: 'ok', label: 'Enviar', primary: true, icon: 'send' }],
@@ -219,7 +226,7 @@
             },
           });
           if (!res || res === 'cancelar') return false;
-          Toast.show(`Lote ${res.lote} enviado: ${res.n} ${res.n === 1 ? 'solicitud' : 'solicitudes'} a revisión.`, 'ok');
+          Toast.show(`Lote ${res.lote} enviado: ${res.n} ${res.n === 1 ? 'solicitud' : 'solicitudes'} a ${res.directo ? 'aprobación' : 'revisión'}.`, 'ok');
           return true;
         }
         case 'revisar':
@@ -403,7 +410,7 @@
     let pendiente = null; // lo que se hace al cerrarse esta hoja (abre otra)
     const res = await Modal.sheet({
       title: `Solicitud de pago ${s.numero || ''}`, icon: 'file-check', size: 'md', html: detalleHtml(s),
-      buttons: orden.map(a => ({ action: a, ...BOTONES[a] })),
+      buttons: orden.map(a => ({ action: a, ...BOTONES[a], label: etiqueta(a) })),
       onMount(root) { cargarAdjuntos(root.querySelector('[data-sp-adjuntos]'), [...(s.adjuntos || []), ...(s.pago?.comprobante ? [s.pago.comprobante] : [])]); },
       async onAction(action) {
         if (action === 'imprimir') { hacer('imprimir', [s]); return false; }
