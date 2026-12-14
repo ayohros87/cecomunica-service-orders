@@ -209,3 +209,67 @@ table.app-table[aria-label="Base PoC"] thead th:last-child { position: sticky; r
 /* La SIM SÍ parte línea (ICCID / teléfono). En una línea medía 338 px y, con
    los datos reales, la tabla pasaba 48 px del marco a 1920: "Cerrar ficha"
    quedaba fuera de la vista. Visto en producción al publicar (2026-12-11). */
+
+/* ── Base PoC a una línea por radio y agrupada por cliente (2026-12-14) ──
+   Revisión de las pantallas más usadas. La tabla medía 1627 px en un marco
+   de 1170 a 1440 (457 px de scroll de lado: Grupos y SIM quedaban fuera) y
+   cada radio ocupaba 63–101 px. Ahora: ancho fijo por columna, filas de
+   44 px y, cuando las filas contiguas comparten cliente y contrato, el
+   nombre sube a una cabecera (js/pages/poc-agrupar.js) y la columna Cliente
+   se oculta. Con campos abiertos (.poc-editando) la tabla vuelve al ancho
+   libre de antes. */
+[aria-label="Base PoC"] { --poc-w-cliente: 204px; }
+table.app-table[aria-label="Base PoC"] tbody td { font-size: var(--fs-dense); padding-top: 6px; padding-bottom: 6px; height: 44px; line-height: 1.25; }
+table.app-table[aria-label="Base PoC"] thead th,
+table.app-table[aria-label="Base PoC"] td { padding-left: 8px; padding-right: 8px; }
+table.app-table[aria-label="Base PoC"]:not(.poc-editando) { table-layout: fixed; min-width: 1340px; }
+table.app-table[aria-label="Base PoC"].poc-agrupada:not(.poc-editando) { min-width: 1120px; }
+table.app-table[aria-label="Base PoC"] thead th:nth-child(2)  { width: var(--poc-w-cliente); }
+table.app-table[aria-label="Base PoC"] thead th:nth-child(3)  { width: 86px; }
+table.app-table[aria-label="Base PoC"] thead th:nth-child(4)  { width: 94px; }
+table.app-table[aria-label="Base PoC"] thead th:nth-child(5)  { width: 108px; }
+table.app-table[aria-label="Base PoC"] thead th:nth-child(6)  { width: 58px; }
+table.app-table[aria-label="Base PoC"] thead th:nth-child(7)  { width: 74px; }
+table.app-table[aria-label="Base PoC"] thead th:nth-child(9)  { width: 140px; }
+table.app-table[aria-label="Base PoC"] thead th:nth-child(10) { width: 150px; }
+table.app-table[aria-label="Base PoC"] thead th:nth-child(11) { width: 184px; }
+table.app-table[aria-label="Base PoC"] thead th:nth-child(12) { width: 122px; }
+table.app-table[aria-label="Base PoC"]:not(.poc-editando) thead th { overflow: hidden; text-overflow: ellipsis; }
+table.app-table[aria-label="Base PoC"]:not(.poc-editando) td:nth-child(3) { overflow: hidden; text-overflow: ellipsis; }
+/* El modelo parte en dos líneas (marca / modelo) antes que cortarse. */
+table.app-table[aria-label="Base PoC"]:not(.poc-editando) td:nth-child(9) { white-space: normal; }
+table.app-table[aria-label="Base PoC"]:not(.poc-editando) td:nth-child(5),
+table.app-table[aria-label="Base PoC"]:not(.poc-editando) td:nth-child(8) { overflow-wrap: anywhere; }
+/* El dominio completo de la IP va en el title de la celda; en la fila, el host. */
+table.app-table[aria-label="Base PoC"]:not(.poc-editando) .ip-domain { display: none; }
+/* SIM arriba, teléfono abajo: «8950… / 6761…» partía la línea donde cayera. */
+#devicesTable td.sim-cell-editable > .lucide { display: none; }
+#devicesTable .sim-txt { display: inline-block; vertical-align: middle; font-variant-numeric: tabular-nums; }
+#devicesTable .sim-num { display: block; font-family: var(--font-mono); font-size: var(--fs-caption); color: var(--fg-1); }
+#devicesTable .sim-tel { display: block; font-size: var(--fs-caption); color: var(--fg-3); }
+#devicesTable .sim-sep { display: none; }
+/* El lápiz queda en la misma línea que el número, no debajo. */
+table.app-table[aria-label="Base PoC"]:not(.poc-editando) td.sim-cell-editable { white-space: nowrap; }
+#devicesTable td.sim-cell-editable .sim-editar { padding: 4px 3px; margin-left: 2px; }
+#devicesTable .sim-num:empty, #devicesTable .sim-tel:empty { display: none; }
+/* Botones de fila ceñidos: tres iconos en 122 px. */
+table.app-table[aria-label="Base PoC"] td.poc-acciones .btn-icon { padding-left: 7px; padding-right: 7px; }
+/* Agrupada: la columna Cliente se oculta (sigue en el DOM) y cada tramo
+   lleva su cabecera. Sin cebra: la cabecera ya separa. */
+table.app-table.poc-agrupada thead th:nth-child(2),
+table.app-table.poc-agrupada #devicesTable > tr[data-id] > td:nth-child(2) { display: none; }
+table.app-table.poc-agrupada #devicesTable > tr[data-id]:nth-child(even) { background: var(--surface-card); }
+table.app-table.poc-agrupada #devicesTable > tr[data-id]:hover { background: var(--brand-soft); }
+table.app-table.poc-agrupada #devicesTable > tr[data-incompleta] { box-shadow: inset 3px 0 0 var(--bad); }
+#devicesTable > tr.poc-grp,
+#devicesTable > tr.poc-grp:hover { background: var(--surface-sunken); cursor: default; }
+#devicesTable > tr.poc-grp > td { height: 34px; padding-top: 5px; padding-bottom: 5px; border-top: 1px solid var(--border-default); }
+.poc-grp__fila { display: flex; align-items: center; gap: 10px; min-width: 0; position: sticky; left: 8px; max-width: calc(100vw - 340px); }
+.poc-grp__nombre { font-size: var(--fs-dense); font-weight: 600; color: var(--fg-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.poc-grp__contrato { font-family: var(--font-mono); font-size: var(--fs-micro); color: var(--fg-3); white-space: nowrap; }
+.poc-grp__n { font-size: var(--fs-caption); color: var(--fg-3); white-space: nowrap; }
+/* La lupa de «ver todos los grupos» medía 24 px y partía la celda en dos. */
+#devicesTable .truncate-cell .expand-btn { display: inline-flex; vertical-align: -2px; margin-left: 3px; color: var(--fg-3); cursor: pointer; }
+#devicesTable .truncate-cell .expand-btn .lucide { width: 13px; height: 13px; }
+/* El buscador no se queda en 60 px cuando los filtros llenan la fila. */
+.ds-card > .filter-bar > .filter-search { flex: 1 1 300px; min-width: 300px; }

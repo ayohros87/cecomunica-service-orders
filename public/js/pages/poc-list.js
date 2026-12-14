@@ -419,7 +419,7 @@ window.PocList = {
     const tdSim = document.createElement('td');
     const simNum = FMT.esc(this._campoVisible(d, 'sim_number'));
     const simTel = FMT.esc(this._campoVisible(d, 'sim_phone'));
-    tdSim.innerHTML = `<i data-lucide="smartphone"></i> <span class="sim-txt">${simNum} / ${simTel}</span>`;
+    tdSim.innerHTML = `<i data-lucide="smartphone"></i> <span class="sim-txt"><span class="sim-num">${simNum}</span><span class="sim-sep"> / </span><span class="sim-tel">${simTel}</span></span>`;
     if (cerrada && (simNum || simTel)) tdSim.title = 'SIM que tenía al cerrarse la ficha (ya liberado del equipo)';
     // SIM en la fila (P5): el editor en sitio (PocSimInline) se abre con el
     // lápiz, no con un clic en el texto. Antes toda la celda era el botón y
@@ -685,7 +685,8 @@ window.PocList = {
       tbody.appendChild(this._buildRow(d.id, d));
     });
 
-    const total = tbody.rows.length;
+    // Solo radios: las cabeceras de grupo (poc-agrupar.js) no llevan data-id.
+    const total = tbody.querySelectorAll('tr[data-id]').length;
     const COL = PocState.COL;
     let activos = 0, incompletos = 0, sinSim = 0;
     [...tbody.rows].forEach(r => {
@@ -1173,7 +1174,7 @@ window.PocList = {
         tbody.appendChild(this._buildRow(d.id, d));
       });
 
-      const total = tbody.rows.length;
+      const total = tbody.querySelectorAll('tr[data-id]').length;
       let activos = 0;
       [...tbody.rows].forEach(r => {
         if (r.cells[PocState.COL.activo]?.dataset.activo === 'true') activos++;

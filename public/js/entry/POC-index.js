@@ -36,6 +36,7 @@ import '/js/pages/poc-sim.js';
 import '/js/pages/poc-sim-pool.js';
 import '/js/pages/poc-sim-inline.js'; // SIM en la fila: editor en sitio con lector (P5)
 import '/js/pages/poc-list.js';
+import '/js/pages/poc-agrupar.js'; // una cabecera por cliente/contrato en vez de repetirlo en cada fila (2026-12-14)
 import '/js/pages/poc-index.js';
 import '/js/vendor/lucide.min.js';
 import '/js/core/icons.js';

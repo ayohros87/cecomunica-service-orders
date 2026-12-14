@@ -1,5 +1,27 @@
 # Changelog
 
+## [Base PoC · agrupada por cliente y sin scroll de lado] — 2026-12-14
+
+> Segunda de siete pantallas de la revisión «las más usadas».
+>
+> - **Una cabecera por cliente/contrato** (`js/pages/poc-agrupar.js`): cuando
+>   las filas contiguas comparten cliente y contrato, el nombre sube a una
+>   cabecera con el número de radios y la columna Cliente se oculta. Al
+>   ordenar por Unit ID (cada radio sería su propio tramo) la columna vuelve
+>   sola. La vista de duplicados no cambia.
+> - **La tabla cabe en su marco a 1440**: medía 1627 px en 1170 y Grupos y SIM
+>   quedaban detrás de un scroll de lado. Ahora 1170 en 1170.
+> - **Filas de 44 px** (antes 63–101): caben 16–17 radios donde cabían 6. El
+>   SIM va arriba y el teléfono abajo; de la IP se ve el host y el dominio
+>   queda en el title; la lupa de Grupos mide 13 px en vez de 24.
+> - El buscador ya no se encoge a 60 px cuando los filtros llenan la fila.
+> - Con campos abiertos (edición en masa, SIM en la fila) la tabla vuelve al
+>   ancho libre. Las cabeceras no llevan `data-id`: ni la selección ni los
+>   conteos las ven (dos `tbody.rows.length` pasaron a contar `tr[data-id]`).
+> - Prueba nueva `emu-test-poc-agrupar.mjs` (19 comprobaciones); además
+>   `-poc-sondas`, `-poc-masa`, `-poc-activos-seleccion`, `-baja-poc`,
+>   `-clave-poc` y `-plataforma` en verde.
+
 ## [Almacén · cerrar la asignación de seriales con "Listo para programar"] — 2026-12-14
 
 > Solangel (14-dic): a José le seguía saliendo "Asignar seriales" en el inicio
