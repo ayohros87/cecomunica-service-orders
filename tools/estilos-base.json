@@ -1,7 +1,7 @@
 {
  "total": {
-  "estilos": 4330,
-  "hex": 2213
+  "estilos": 4303,
+  "hex": 2212
  },
  "archivos": {
   "public/404.html": {
@@ -121,7 +121,7 @@
    "hex": 1
   },
   "public/almacen/index.html": {
-   "estilos": 57,
+   "estilos": 43,
    "hex": 3
   },
   "public/caja/contabilidad.html": {
@@ -505,8 +505,8 @@
    "hex": 35
   },
   "public/js/pages/almacen-existencias.js": {
-   "estilos": 30,
-   "hex": 2
+   "estilos": 17,
+   "hex": 1
   },
   "public/js/pages/almacen-hoy.js": {
    "estilos": 14,

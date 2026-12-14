@@ -1,5 +1,27 @@
 # Changelog
 
+## [Almacén · Existencias con tira de cifras, modelo primero y diferencias en palabras] — 2026-12-14
+
+> Séptima y última pantalla de la revisión «las más usadas».
+>
+> - **Una tira de cifras** en vez de cinco tarjetas de alto desigual; la
+>   explicación larga de «Por inspeccionar» y «Diferencias recientes» pasa
+>   al `title` y queda una línea («72 más en entrada abierta»).
+> - **El modelo va primero y la marca en gris al lado** («AP516U Hytera»);
+>   «HYTERA» y «Hytera» se muestran igual. El buscador y el Excel siguen
+>   usando la marca como está guardada.
+> - **Las casillas vacías son un punto tenue**, no una raya por celda.
+> - **Diferencia en palabras:** «cuadra» y «sin conteo» en gris; la píldora
+>   queda para la diferencia que hay que mirar (ámbar si sobra, roja si
+>   falta) y gris para la que es contra un conteo viejo, que lo dice junto a
+>   la fecha.
+> - **Fechas como «8 sep 2025»** (antes 09/08/2025, que se lee como 9 de
+>   agosto).
+> - El filtro de estado usa el `select` del kit; «Copiar reporte» y «Excel»
+>   pasan a botones discretos. Caben 15 modelos en pantalla (eran 11).
+> - **Hoy:** la nota de la cola de transiciones ya no nombra el archivo
+>   donde se enciende.
+
 ## [Almacén · bodega cierra un reemplazo con la orden por la que ya salió] — 2026-12-14
 
 > Correo de Solangel: 9 pendientes en Almacén · Asignar que José "ya

@@ -358,13 +358,17 @@ window.AlmacenExistencias = (() => {
     set('exKpiTaller', t.taller);
     const c = ctx.cuarentena;
     set('exKpiCuarentena', c ? c.libres : t.cuarentena);
-    set('exKpiCuarentenaSub', c
-      ? (c.taller ? `sin tiquete de taller · ${c.taller.toLocaleString()} más en ENTRADA abierta (las inspecciona el taller)` : 'sin tiquete de taller')
-      : 'devueltos (no se pudo separar los que están en taller)');
+    // Una línea por cifra (2026-12-14): la explicación larga pasa al title
+    // de la casilla, que antes crecía a cuatro renglones.
+    const nota = (id, corta, larga) => { const el = $(id); if (!el) return; el.textContent = corta; const caja = el.closest('.ex-cifra') || el; caja.title = larga; };
+    nota('exKpiCuarentenaSub',
+      c ? (c.taller ? `${c.taller.toLocaleString()} más en entrada abierta` : 'sin tiquete de taller') : 'devueltos, con y sin tiquete',
+      c ? `Devueltos sin tiquete de taller: los inspecciona bodega.${c.taller ? ` Otros ${c.taller.toLocaleString()} tienen ENTRADA abierta y los inspecciona el taller.` : ''}`
+        : 'Devueltos por inspeccionar (no se pudo separar los que están en taller).');
     set('exKpiDif', t.difs);
-    set('exKpiDifSub', t.difsViejas
-      ? `conteos de ≤${UMBRAL_CONTEO_DIAS} días · meta: 0 · ${t.difsViejas.toLocaleString()} sin recontar desde hace más de ${UMBRAL_CONTEO_DIAS} días`
-      : `conteos de ≤${UMBRAL_CONTEO_DIAS} días · meta: 0`);
+    nota('exKpiDifSub',
+      t.difsViejas ? `${t.difsViejas.toLocaleString()} modelo${t.difsViejas === 1 ? '' : 's'} sin recontar en ${UMBRAL_CONTEO_DIAS} días` : `contra conteos de ≤${UMBRAL_CONTEO_DIAS} días`,
+      `Modelos cuya bodega no cuadra con un conteo de los últimos ${UMBRAL_CONTEO_DIAS} días (meta: 0).${t.difsViejas ? ` Otros ${t.difsViejas.toLocaleString()} tienen diferencia contra un conteo más viejo: se cuadran recontando.` : ''}`);
     const difCard = $('exKpiDif');
     if (difCard) difCard.classList.toggle('kpi-warn', t.difs !== 0);
   }
@@ -372,9 +376,17 @@ window.AlmacenExistencias = (() => {
   // `sec`: columna secundaria — en tablet (≤1024 px) se esconde y su número
   // pasa a la fila expandida (ver .ex-sec en almacen/index.html).
   function celda(n, danger = false, sec = false) {
-    const cls = sec ? ' class="ex-sec"' : '';
-    if (!n) return `<td${cls} style="text-align:right; color:var(--fg-4);">—</td>`;
-    return `<td${cls} style="text-align:right; font-variant-numeric:tabular-nums; ${danger ? 'color:#991B1B; font-weight:600;' : ''}">${n}</td>`;
+    // Sin unidades: un punto tenue, no una raya por casilla (2026-12-14).
+    if (!n) return `<td class="u-num ex-vacio${sec ? ' ex-sec' : ''}">·</td>`;
+    return `<td class="u-num${sec ? ' ex-sec' : ''}${danger ? ' ex-alerta' : ''}">${n}</td>`;
+  }
+
+  // «HYTERA» y «Hytera» conviven en el catálogo: en pantalla, una sola forma.
+  // Solo se toca lo que viene todo en mayúsculas o todo en minúsculas.
+  function marcaLegible(m) {
+    const t = String(m || '').trim();
+    if (!t || (t !== t.toUpperCase() && t !== t.toLowerCase())) return t;
+    return t.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (x) => x.toUpperCase());
   }
 
   function filaHtml(f) {
@@ -383,22 +395,28 @@ window.AlmacenExistencias = (() => {
     // Una diferencia contra un conteo viejo se muestra, pero apagada y
     // dicha: no es una alarma, es un modelo sin recontar (R2).
     const vieja = f.dif != null && f.dif !== 0 && !conteoReciente(f);
+    // Lo normal va en palabras y sin color («cuadra», «sin conteo»); la
+    // píldora queda para la diferencia que hay que mirar. Antes cada fila
+    // que cuadraba llevaba un «0» verde.
+    const signo = f.dif > 0 ? '+' : '';
     const difHtml = f.dif == null
-      ? '<td style="text-align:right; color:var(--fg-4);">—</td>'
+      ? '<td class="u-num ex-quieto">sin conteo</td>'
       : f.dif === 0
-        ? '<td style="text-align:right;"><span class="badge completo">0</span></td>'
+        ? '<td class="u-num ex-quieto">cuadra</td>'
         : vieja
-          ? `<td style="text-align:right; white-space:nowrap;" title="Contra un conteo de hace más de ${UMBRAL_CONTEO_DIAS} días: se cuadra recontando"><span class="badge" style="opacity:.55;">${f.dif > 0 ? '+' : ''}${f.dif}</span> <small style="color:var(--fg-4);">viejo</small></td>`
-          : `<td style="text-align:right;"><span class="badge ${f.dif > 0 ? 'pendiente' : 'danger'}">${f.dif > 0 ? '+' : ''}${f.dif}</span></td>`;
+          ? `<td class="u-num u-nowrap" title="Contra un conteo de hace más de ${UMBRAL_CONTEO_DIAS} días: se cuadra recontando"><span class="insignia insignia--sm">${signo}${f.dif}</span></td>`
+          : `<td class="u-num"><span class="insignia insignia--sm" data-tono="${f.dif > 0 ? 'aviso' : 'alerta'}">${signo}${f.dif}</span></td>`;
     // La fila "(sin modelo)" no es un modelo: dice qué es y qué hacer (C1).
     const notaSinModelo = f.sinModelo
-      ? `<div style="font-weight:400; font-size:12px; color:var(--fg-3); margin-top:2px;">Fichas sin modelo: no suman en ningún modelo hasta clasificarlas. Despliega la fila o ${linkAvanzado({ estado: 'todos' }, 'búscalas en Avanzado →')}</div>`
+      ? `<div class="ex-nota-modelo">Fichas sin modelo: no suman en ningún modelo hasta clasificarlas. Despliega la fila o ${linkAvanzado({ estado: 'todos' }, 'búscalas en Avanzado →')}</div>`
       : '';
+    const marca = marcaLegible(f.marca);
+    const uc = ultimoConteo(f);
     const fila = `
       <tr class="ex-fila${abierta ? ' is-abierta' : ''}" onclick="AlmacenExistencias.toggleFila('${esc(f.key).replace(/'/g, "\\'")}')">
-        <td class="td-primary" style="cursor:pointer;">
-          <i data-lucide="${abierta ? 'chevron-down' : 'chevron-right'}" style="width:14px;height:14px; vertical-align:-2px;"></i>
-          ${esc(f.marca ? `${f.marca} ` : '')}<b>${esc(f.label)}</b>${notaSinModelo}
+        <td class="td-primary ex-modelo">
+          <i data-lucide="${abierta ? 'chevron-down' : 'chevron-right'}"></i>
+          <b>${esc(f.label)}</b>${marca ? ` <span class="ex-marca">${esc(marca)}</span>` : ''}${notaSinModelo}
         </td>
         ${celda(f.est['en_bodega'] || 0)}
         ${celda(f.est['asignado_contrato'] || 0, false, true)}
@@ -406,15 +424,19 @@ window.AlmacenExistencias = (() => {
         ${celda(f.est['en_taller'] || 0, false, true)}
         ${celda(f.est['devuelto_revision'] || 0, true)}
         ${celda(otros, false, true)}
-        <td style="text-align:right; color:var(--fg-3);">${f.conteo ?? '—'}</td>
+        ${f.conteo == null ? '<td class="u-num ex-vacio">·</td>' : `<td class="u-num ex-conteo">${f.conteo}</td>`}
         ${difHtml}
-        <td class="ex-sec" style="text-align:right; color:var(--fg-3); font-size:12px; white-space:nowrap;">${ultimoConteo(f)}</td>
+        <td class="ex-sec ex-fecha u-nowrap">${uc === '—' ? '' : esc(uc)}${vieja ? ' <span class="ex-viejo">conteo viejo</span>' : ''}</td>
       </tr>`;
     return fila + (abierta ? expansionHtml(f) : '');
   }
 
+  // «8 sep 2025»: con el mes en letras no hay que adivinar si 09/08 es
+  // septiembre o agosto.
+  const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   function ultimoConteo(f) {
-    return f.data?.ultima_actualizacion?.toDate ? f.data.ultima_actualizacion.toDate().toLocaleDateString('es-PA') : '—';
+    const d = f.data?.ultima_actualizacion?.toDate ? f.data.ultima_actualizacion.toDate() : null;
+    return d && !isNaN(d) ? `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}` : '—';
   }
 
   // Lo que la tabla esconde en tablet, dicho en la fila expandida (solo se
@@ -426,7 +448,7 @@ window.AlmacenExistencias = (() => {
       <span>Cliente <b>${f.est['en_cliente'] || 0}</b></span>
       <span>Taller <b>${f.est['en_taller'] || 0}</b></span>
       <span>Otros <b>${otros}</b></span>
-      <span>Últ. conteo <b>${esc(ultimoConteo(f))}</b></span>
+      <span>Último conteo <b>${esc(ultimoConteo(f))}</b>${f.dif != null && f.dif !== 0 && !conteoReciente(f) ? ' (viejo)' : ''}</span>
     </div>`;
   }
 

@@ -129,46 +129,48 @@
     <!-- ============ EXISTENCIAS — grid unificado modelo → serial → ficha ============ -->
     <section id="tab-existencias" style="display:none;">
 
-      <div class="kpi-grid" style="margin:0 0 var(--sp-4);">
-        <div class="kpi-card">
-          <span class="kpi-card-label">En bodega</span>
-          <span class="kpi-card-value kpi-accent" id="exKpiBodega">—</span>
+      <!-- Una tira de cifras (2026-12-14; eran cinco tarjetas de alto desigual).
+           Las dos últimas usan el MISMO criterio que la bandeja Hoy (auditoría
+           de módulos 2026-09-30, R2): por inspeccionar = sin ENTRADA de taller;
+           diferencias = solo contra conteos recientes. -->
+      <div class="ex-cifras">
+        <div class="ex-cifra">
+          <span class="ex-cifra-l">En bodega</span>
+          <span class="ex-cifra-v kpi-accent" id="exKpiBodega">—</span>
         </div>
-        <div class="kpi-card">
-          <span class="kpi-card-label">Con clientes</span>
-          <span class="kpi-card-value" id="exKpiCliente">—</span>
-          <span class="kpi-card-sub">asignados + entregados</span>
+        <div class="ex-cifra">
+          <span class="ex-cifra-l">Con clientes</span>
+          <span class="ex-cifra-v" id="exKpiCliente">—</span>
+          <span class="ex-cifra-s">asignados y entregados</span>
         </div>
-        <div class="kpi-card">
-          <span class="kpi-card-label">En taller</span>
-          <span class="kpi-card-value" id="exKpiTaller">—</span>
+        <div class="ex-cifra">
+          <span class="ex-cifra-l">En taller</span>
+          <span class="ex-cifra-v" id="exKpiTaller">—</span>
         </div>
-        <!-- Los dos siguientes usan el MISMO criterio que la bandeja Hoy
-             (auditoría de módulos 2026-09-30, R2): por inspeccionar = sin
-             ENTRADA de taller; diferencias = solo contra conteos recientes. -->
-        <div class="kpi-card">
-          <span class="kpi-card-label">Por inspeccionar en bodega</span>
-          <span class="kpi-card-value" id="exKpiCuarentena">—</span>
-          <span class="kpi-card-sub" id="exKpiCuarentenaSub">sin tiquete de taller</span>
+        <div class="ex-cifra">
+          <span class="ex-cifra-l">Por inspeccionar</span>
+          <span class="ex-cifra-v" id="exKpiCuarentena">—</span>
+          <span class="ex-cifra-s" id="exKpiCuarentenaSub">sin tiquete de taller</span>
         </div>
-        <div class="kpi-card">
-          <span class="kpi-card-label">Diferencias recientes</span>
-          <span class="kpi-card-value" id="exKpiDif">—</span>
-          <span class="kpi-card-sub" id="exKpiDifSub">conteos de ≤30 días · meta: 0</span>
+        <div class="ex-cifra">
+          <span class="ex-cifra-l">Diferencias recientes</span>
+          <span class="ex-cifra-v" id="exKpiDif">—</span>
+          <span class="ex-cifra-s" id="exKpiDifSub">contra conteos de ≤30 días</span>
         </div>
       </div>
 
       <div class="ds-card">
         <div class="filter-bar">
-          <div class="filter-search" style="max-width:360px;">
+          <div class="filter-search ex-buscar" title="Enter abre la ficha del serial">
             <span class="search-icon"><i data-lucide="search"></i></span>
             <input id="exBuscador" type="search"
-              placeholder="Modelo… o serial (Enter abre la ficha)"
-              aria-label="Buscar modelo o serial"
+              placeholder="Modelo o serial…"
+              aria-label="Buscar modelo o serial; Enter abre la ficha del serial"
               oninput="AlmacenExistencias.onBuscar(this.value)"
               onkeydown="if(event.key==='Enter'){event.preventDefault();AlmacenExistencias.onBuscarEnter();}">
+            <kbd class="ex-kbd" aria-hidden="true">Enter</kbd>
           </div>
-          <select class="cc-input" style="max-width:190px;" aria-label="Filtrar por estado"
+          <select class="form-select ex-filtro-estado" aria-label="Filtrar por estado"
             onchange="AlmacenExistencias.setFiltroEstado(this.value)">
             <option value="">Con unidades en…</option>
             <option value="en_bodega">Bodega</option>
@@ -179,24 +181,24 @@
             <option value="otros">Otros (venta/baja/clasificar/no retirado)</option>
           </select>
           <label class="toggle-pill"><input type="checkbox" onchange="AlmacenExistencias.toggleSoloDif(this)"> Solo con diferencia</label>
-          <div style="flex:1;"></div>
-          <button class="btn btn-sm" onclick="AlmacenExistencias.copiarReporte()"><i data-lucide="mail"></i> Copiar reporte</button>
-          <button class="btn btn-sm" onclick="AlmacenExistencias.exportarExcel()"><i data-lucide="download"></i> Excel</button>
+          <div class="u-crece"></div>
+          <button class="btn btn-ghost btn-sm" onclick="AlmacenExistencias.copiarReporte()"><i data-lucide="mail"></i> Copiar reporte</button>
+          <button class="btn btn-ghost btn-sm" onclick="AlmacenExistencias.exportarExcel()"><i data-lucide="download"></i> Excel</button>
         </div>
-        <div class="app-table-wrap app-table-wrap--sticky" style="border:none; box-shadow:none; border-radius:0;">
-          <table class="app-table">
+        <div class="app-table-wrap app-table-wrap--sticky ex-tabla-wrap">
+          <table class="app-table ex-tabla">
             <thead>
               <tr>
                 <th>Modelo</th>
-                <th style="text-align:right;">Bodega</th>
-                <th class="ex-sec" style="text-align:right;">Asignado</th>
-                <th class="ex-sec" style="text-align:right;">Cliente</th>
-                <th class="ex-sec" style="text-align:right;">Taller</th>
-                <th style="text-align:right;" title="Devuelto · por inspeccionar">Devueltos</th>
-                <th class="ex-sec" style="text-align:right;" title="Vendidos, bajas, por clasificar, no devueltos y no retirados">Otros</th>
-                <th style="text-align:right;">Conteo</th>
-                <th style="text-align:right;" title="Bodega − conteo físico (meta 0)">Dif.</th>
-                <th class="ex-sec" style="text-align:right;">Últ. conteo</th>
+                <th class="u-num">Bodega</th>
+                <th class="ex-sec u-num">Asignado</th>
+                <th class="ex-sec u-num">Cliente</th>
+                <th class="ex-sec u-num">Taller</th>
+                <th class="u-num" title="Devuelto · por inspeccionar">Devueltos</th>
+                <th class="ex-sec u-num" title="Vendidos, bajas, por clasificar, no devueltos y no retirados">Otros</th>
+                <th class="u-num">Conteo</th>
+                <th class="u-num" title="Bodega − conteo físico (meta 0)">Diferencia</th>
+                <th class="ex-sec">Último conteo</th>
               </tr>
             </thead>
             <tbody id="exTabla"></tbody>

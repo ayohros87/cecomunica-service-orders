@@ -435,9 +435,11 @@ window.AlmacenHoy = (() => {
     total += deContratos.length;
     let notaTransicion = '';
     if (!ColaInventarioService.COLA_TRANSICIONES_ACTIVA && ctx.rol === ROLES.ADMIN) {
-      notaTransicion = `<p class="bj-nota">Cola de transiciones apagada (atraso histórico sin triar) —
-        se enciende en <code>colaInventarioService.js</code>; la mayoría de casos nuevos se
-        auto-registra al confirmar la entrega.</p>`;
+      // Sin el nombre del archivo donde se enciende (2026-12-14): eso es una
+      // nota para quien programa (COLA_TRANSICIONES_ACTIVA, en
+      // colaInventarioService.js), no para quien abre la bandeja.
+      notaTransicion = `<p class="bj-nota">La cola de transiciones está apagada (atraso histórico sin triar).
+        La mayoría de los casos nuevos se registra sola al confirmar la entrega.</p>`;
     }
     // Sin tope: esta bandeja ES la superficie primaria de estas colas.
     partes.push(grupo('De contratos', deContratos.length,

@@ -197,3 +197,34 @@ tr.ex-expansion > td {
 .eq-barra-lote .btn:hover { background:#D1FAE5; }
 #tab-serial table.app-table tbody td { font-size:var(--fs-body-s); }
 #tab-serial table.app-table tbody tr:nth-child(even) { background:#f1f5f9; }
+
+/* ── Existencias: tira de cifras, modelo primero y diferencias en palabras
+   (2026-12-14, revisión «las más usadas») ─────────────────────────── */
+.ex-cifras { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); margin:0 0 var(--sp-4); overflow:hidden;
+  background:var(--surface-card); border:1px solid var(--border-default); border-radius:var(--radius-lg); }
+.ex-cifra { display:flex; flex-direction:column; gap:2px; min-width:0; padding:12px 16px 13px; box-shadow:-1px 0 0 var(--border-subtle), 0 -1px 0 var(--border-subtle); }
+.ex-cifra-l { font-size:var(--fs-micro); font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--fg-3); }
+.ex-cifra-v { font-family:var(--font-display); font-size:var(--fs-title); font-weight:800; line-height:1.15; color:var(--fg-1); font-variant-numeric:tabular-nums; }
+.ex-cifra-v.kpi-accent { color:var(--accent-text); }
+.ex-cifra-v.kpi-warn { color:var(--tono-aviso-fg); }
+.ex-cifra-s { font-size:var(--fs-caption); color:var(--fg-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* Barra: buscador con la pista «Enter» y el filtro con el aspecto del kit. */
+#tab-existencias .ex-buscar { max-width:300px; }
+.ex-kbd { flex:none; padding:1px 6px; border:1px solid var(--border-default); border-radius:var(--radius-xs); background:var(--surface-card); color:var(--fg-3); font:500 var(--fs-micro) var(--font-mono); }
+#tab-existencias .ex-filtro-estado { width:auto; max-width:230px; height:34px; min-height:0; padding-top:0; padding-bottom:0; font-size:var(--fs-body-s); }
+/* Tabla */
+.ex-tabla-wrap { border:0; border-radius:0; box-shadow:none; }
+table.ex-tabla td { padding-top:10px; padding-bottom:10px; }
+table.ex-tabla td.ex-modelo { cursor:pointer; font-family:var(--font-body); font-size:var(--fs-body-s); font-weight:400; }
+table.ex-tabla td.ex-modelo > i, table.ex-tabla td.ex-modelo > svg { width:14px; height:14px; margin-right:6px; vertical-align:-2px; color:var(--fg-3); }
+table.ex-tabla td.ex-modelo b { font-weight:700; color:var(--fg-1); }
+.ex-marca { margin-left:4px; font-size:var(--fs-caption); color:var(--fg-3); }
+.ex-nota-modelo { margin-top:2px; font-size:var(--fs-caption); font-weight:400; color:var(--fg-3); }
+table.ex-tabla td:nth-child(2) { font-weight:600; color:var(--fg-1); }
+table.ex-tabla td.ex-vacio { font-weight:400; color:var(--fg-4); }
+table.ex-tabla td.ex-alerta { color:var(--tono-alerta-fg); font-weight:600; }
+table.ex-tabla td.ex-conteo, table.ex-tabla td.ex-quieto { color:var(--fg-3); }
+table.ex-tabla td.ex-quieto { font-size:var(--fs-dense); }
+table.ex-tabla td.ex-fecha { color:var(--fg-2); font-size:var(--fs-dense); }
+.ex-viejo { margin-left:6px; font-size:var(--fs-caption); color:var(--fg-3); }
+@media (max-width:1100px) { .ex-cifra-s { white-space:normal; } }
