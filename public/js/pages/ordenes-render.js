@@ -217,7 +217,7 @@ function renderizarOrdenYEquipos(ordenId, ordenData, equipos, contenedor) {
       return ini ? `<span class="tec-avatar" title="${escapeHtml(ordenData.tecnico_asignado)}" aria-hidden="true">${ini}</span>` : '';
     })()}<span class="tec-nombre">${escapeHtml(ordenData.tecnico_asignado)}</span>${indicadorNota}</td>
     <td>${tipoChip(ordenData.tipo_de_servicio)}</td>
-    <td><span class="chip-estado ${getEstadoClass(estado, ordenData)}" title="${estadoTooltip(estado, ordenData)}">${estadoCompacto(estado, ordenData)}</span></td>
+    <td><span class="chip-estado ${getEstadoClass(estado, ordenData)}" title="${estadoTooltip(estado, ordenData)}">${estadoLegible(estadoCompacto(estado, ordenData))}</span></td>
     <td>${formatFecha(ordenData.fecha_creacion)}${edadChip(ordenData, estado)}</td>
     <td class="col-fecha-entrega">${formatFecha(ordenData.fecha_entrega)}</td>
     <td class="acciones"><div class="acciones-wrap">${botonesFlujo(ordenId, estado, ordenData)}${botonesGestion(ordenId, estado, tooltipNota, estiloNota)}</div></td>

@@ -1,7 +1,7 @@
 {
  "total": {
   "estilos": 4384,
-  "hex": 2247
+  "hex": 2239
  },
  "archivos": {
   "public/404.html": {
@@ -327,10 +327,6 @@
   "public/css/ws-tabs.css": {
    "estilos": 0,
    "hex": 1
-  },
-  "public/dev-diag-senales.html": {
-   "estilos": 0,
-   "hex": 8
   },
   "public/documentos/index.html": {
    "estilos": 1,

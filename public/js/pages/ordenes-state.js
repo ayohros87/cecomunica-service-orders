@@ -331,6 +331,13 @@ function getEstadoClass(estado, orden) {
   return "chip-espera"; // estados legacy/extendidos: neutral
 }
 
+// Etiqueta de pantalla de la etapa: «POR ASIGNAR» → «Por asignar». Solo cambia
+// cómo se lee en la fila; el valor guardado y los filtros siguen en mayúsculas.
+function estadoLegible(texto) {
+  const t = String(texto || '').toLowerCase();
+  return (t.charAt(0).toUpperCase() + t.slice(1)).replace(/\bqc\b/g, 'QC');
+}
+
 function tipoChip(tipo) {
   if (!tipo) return '';
   const t = tipo.trim().toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -485,6 +492,6 @@ function esOrdenEntrada(orden) {
 // módulo ES dejarían de serlo. El puente los publica de forma explícita.
 Object.assign(window, {
   esOrdenDevolucion, esOrdenEntrada, esOrdenProgramacion, esOrdenVisita,
-  escapeHtml, estadoCompacto, estadoTooltip, formatFecha, formatFechaHora, getEstadoClass,
+  escapeHtml, estadoCompacto, estadoLegible, estadoTooltip, formatFecha, formatFechaHora, getEstadoClass,
   nombreClienteDe, normTxt, pendientesDevolucion, tipoChip
 });

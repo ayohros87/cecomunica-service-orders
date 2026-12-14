@@ -245,16 +245,6 @@
       <input type="text" id="filtroRapido" placeholder="Buscar orden, cliente o serial..." class="input-compact" />
       <button class="btn btn-primary" data-action="filtrar-rapido"><i data-lucide="search"></i> Buscar</button>        <!-- §4.4 BarcodeDetector scan-to-search for field techs -->
         <button class="btn btn-ghost" id="btnScanSerial" data-action="scan-serial" title="Escanear serial con cámara" style="display:none;"><i data-lucide="scan-line"></i> Escanear</button>      <button class="btn btn-secondary" data-action="limpiar-filtros">Limpiar</button>
-      <button class="btn btn-ghost" data-action="toggle-filtros-avanzados" id="btnToggleAvanzados">
-        <i data-lucide="chevron-down" class="icon-avanzado" id="iconoAvanzados"></i> Avanzado
-      </button>
-      <div class="overflow-menu" id="presetsMenuWrap">
-        <button class="btn btn-ghost" data-action="toggle-presets-menu" data-stop-propagation="true"
-                title="Filtros guardados" aria-haspopup="true" aria-expanded="false">
-          <i data-lucide="bookmark"></i> Presets
-        </button>
-        <div class="overflow-menu-dropdown" id="presetsMenu"></div>
-      </div>
       <!-- Tipo y Técnico viven en ESTA fila desde 2026-09-03 (revisión de
            densidad): tenían una banda propia con etiquetas encima que costaba
            ~56px; los selects se explican solos ("Tipo (todos)"). El select de
@@ -265,6 +255,16 @@
       <select id="filtroTecnico" class="filter-select" data-action="filtrar-tecnico" aria-label="Filtrar por técnico">
         <option value="">Técnico (todos)</option>
       </select>
+      <button class="btn btn-ghost" data-action="toggle-filtros-avanzados" id="btnToggleAvanzados">
+        <i data-lucide="chevron-down" class="icon-avanzado" id="iconoAvanzados"></i> Avanzado
+      </button>
+      <div class="overflow-menu" id="presetsMenuWrap">
+        <button class="btn btn-ghost" data-action="toggle-presets-menu" data-stop-propagation="true"
+                title="Filtros guardados" aria-haspopup="true" aria-expanded="false">
+          <i data-lucide="bookmark"></i> Presets
+        </button>
+        <div class="overflow-menu-dropdown" id="presetsMenu"></div>
+      </div>
       <select id="filtroEstado" class="filter-select" data-action="filtrar-estado" hidden aria-hidden="true" tabindex="-1">
         <option value="">Todos</option>
         <option value="por_recibir">Por recibir</option>
@@ -446,9 +446,9 @@
     <th scope="col" class="th-sort" data-action="sort-col" data-sort-key="tecnico_asignado" title="Ordenar por técnico">Técnico<span class="th-sort__dir" aria-hidden="true"></span></th>
     <th scope="col">Tipo</th>
     <th scope="col" class="th-sort" data-action="sort-col" data-sort-key="estado_reparacion" title="Ordenar por estado">Estado<span class="th-sort__dir" aria-hidden="true"></span></th>
-    <th scope="col" class="th-sort" data-action="sort-col" data-sort-key="fecha_creacion" title="Ordenar por fecha de creación">Fecha Creación<span class="th-sort__dir" aria-hidden="true"></span></th>
+    <th scope="col" class="th-sort" data-action="sort-col" data-sort-key="fecha_creacion" title="Ordenar por fecha de creación">Creada<span class="th-sort__dir" aria-hidden="true"></span></th>
     <th scope="col" class="th-sort col-fecha-entrega" data-action="sort-col" data-sort-key="fecha_entrega" title="Ordenar por fecha de entrega">Fecha Entrega<span class="th-sort__dir" aria-hidden="true"></span></th>
-    <th scope="col">Acciones</th>
+    <th scope="col" title="Lo que le toca a cada orden; imprimir y más acciones quedan al final de la fila">Siguiente paso</th>
   </tr>
 </thead>
 

@@ -1,5 +1,26 @@
 # Changelog
 
+## [Órdenes · bandeja de una línea por orden] — 2026-12-14
+
+> Primera de siete pantallas de la revisión «las más usadas, antes y después»
+> (Órdenes es el 17 % de las vistas).
+>
+> - **Filas de 44 px** (antes 55, y 91 cuando las acciones partían): a 1440×900
+>   caben 13–15 órdenes donde cabían 10. La edad («28 d») va junto a la fecha
+>   y no debajo.
+> - **La etapa es una píldora neutra** con el punto del mismo color que su chip
+>   de filtro, y se lee «Por recibir» en vez de «POR RECIBIR». El rojo y el
+>   ámbar quedan solo para la edad, que es lo que avisa.
+> - **El cliente ya no se corta:** parte en dos líneas y el contrato o la
+>   gestión siguen al nombre en vez de bajar a una línea propia.
+> - **Acciones a la derecha**, con imprimir y ⋯ siempre en el mismo sitio; la
+>   cabecera dice «Siguiente paso». «Fecha creación» pasa a «Creada».
+> - **Filtros en una línea** a 1440: Tipo y Técnico quedan junto al buscador,
+>   antes de «Avanzado» y «Presets».
+> - Sin cambios en la vista de tarjetas (teléfono), ni en ids, `data-action` o
+>   filtros. Probado con `emu-test-aspecto`, `-sistema`, `-ficha-orden`,
+>   `-imprimir-orden`, `-p4`, `-barra-unica`, `-sondas-auto` y `-poc-sondas`.
+
 ## [Design system · página de referencia viva y documentación al día] — 2026-12-14
 
 > Cuarta tanda de la auditoría.
