@@ -1,6 +1,6 @@
 {
  "total": {
-  "estilos": 4384,
+  "estilos": 4377,
   "hex": 2239
  },
  "archivos": {
@@ -209,7 +209,7 @@
    "hex": 1
   },
   "public/cotizaciones/index.html": {
-   "estilos": 58,
+   "estilos": 53,
    "hex": 1
   },
   "public/cotizaciones/nueva-cotizacion.html": {
@@ -670,10 +670,6 @@
   },
   "public/js/pages/cot-editor.js": {
    "estilos": 36,
-   "hex": 0
-  },
-  "public/js/pages/cotizaciones-index.js": {
-   "estilos": 2,
    "hex": 0
   },
   "public/js/pages/cotizar-orden.js": {

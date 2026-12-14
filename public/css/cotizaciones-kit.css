@@ -344,8 +344,58 @@ tr.cc-row-eliminada .cc-cell-num { text-decoration: line-through; }
 }
 
 /* Avanzado: ocupa su propia fila dentro de la barra de filtros. */
-.cc-avanzado-btn { margin-left: auto; }
+.cc-avanzado-btn { margin-left: 0; }
 .cc-avanzado-n { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 4px; border-radius: var(--radius-pill); background: var(--accent-hover, #0074AC); color: #fff; font: 700 11px/1 var(--font-mono, monospace); }
 .cc-avanzado-n[hidden] { display: none; }
 .cc-avanzado { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); padding-top: var(--sp-2); border-top: 1px dashed var(--border-subtle, #e5e7eb); }
 .cc-avanzado[hidden] { display: none; }
+
+/* ── Lista de cotizaciones de una línea (2026-12-14) ─────────────────────
+   Revisión de las pantallas más usadas: 6 cotizaciones por pantalla a
+   1440×900. La tabla medía 1243 px en un marco de 1170 (las acciones caían
+   fuera y solo aparecían al pasar el ratón), los estados partían en dos
+   filas y «Taller | Ventas | Todas» ocupaba una fila propia. */
+/* Taller | Ventas | Todas: los mismos chips de la barra única, con una raya
+   que los separa de «Mías» (emu-test-barra-unica mide que todos sean iguales). */
+.cc-tipo-seg { flex: none; flex-wrap: nowrap; padding-right: var(--sp-3); border-right: 1px solid var(--border-default); }
+.filter-bar > .cc-encabezado__meta { margin-left: auto; white-space: nowrap; }
+.filter-bar > .cc-estados { flex-basis: 100%; gap: 6px; }
+/* Tira de números: la leyenda va bajo su etiqueta y ya no se corta. */
+.cc-stats--tira .cc-stat-body { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; }
+.cc-stats--tira .cc-stat-value { grid-row: 1 / span 2; }
+.cc-stats--tira .cc-stat-label { line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-stats--tira .cc-stat-sub { line-height: 1.2; }
+@media (min-width: 901px) {
+  table.app-table[aria-label="Cotizaciones"] { table-layout: fixed; }
+  table.app-table[aria-label="Cotizaciones"] thead th,
+  table.app-table[aria-label="Cotizaciones"] tbody td { padding-left: 10px; padding-right: 10px; }
+  #tablaCotizaciones > tr[data-id] > td { padding-top: 5px; padding-bottom: 5px; height: 44px; font-size: var(--fs-dense); }
+  table.app-table[aria-label="Cotizaciones"] .cc-th-num    { width: 132px; }
+  table.app-table[aria-label="Cotizaciones"] .cc-th-fecha  { width: 104px; }
+  table.app-table[aria-label="Cotizaciones"] .cc-th-estado { width: 216px; }
+  table.app-table[aria-label="Cotizaciones"] .cc-th-vend   { width: 126px; }
+  table.app-table[aria-label="Cotizaciones"] .cc-th-total  { width: 124px; text-align: right; }
+  table.app-table[aria-label="Cotizaciones"] .cc-th-acc    { width: 190px; text-align: right; }
+  table.app-table[aria-label="Cotizaciones"] .cc-cell-cliente { font-size: var(--fs-dense); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+  table.app-table[aria-label="Cotizaciones"] .cc-aten { font-size: var(--fs-micro); margin-top: 0; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table.app-table[aria-label="Cotizaciones"] .cc-cell-vend { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table.app-table[aria-label="Cotizaciones"] .cc-cell-total { font-size: var(--fs-dense); font-variant-numeric: tabular-nums; }
+  /* Dos chips caben en una línea; el tercero (vista «Todas», taller ya
+     facturado) baja a una segunda. */
+  table.app-table[aria-label="Cotizaciones"] .cc-cell-estado { flex-wrap: wrap; gap: 2px 8px; }
+  /* El origen se lee como texto; el chip de color queda para el estado. */
+  table.app-table[aria-label="Cotizaciones"] .chip-estado.chip-cot-taller { background: transparent; border-color: transparent; color: var(--fg-3); padding-left: 0; padding-right: 0; font-weight: 500; }
+  table.app-table[aria-label="Cotizaciones"] .chip-estado.chip-cot-taller::before { display: none; }
+  /* Acciones siempre a la vista, en gris, dentro de la tabla. */
+  table.app-table[aria-label="Cotizaciones"] td.td-actions { opacity: 1; text-align: right; white-space: nowrap; }
+  table.app-table[aria-label="Cotizaciones"] .cc-row-actions { gap: 0; }
+  table.app-table[aria-label="Cotizaciones"] .cc-row-actions .btn-icon { padding-left: 6px; padding-right: 6px; }
+}
+/* Pantalla ancha: los tres chips («Taller · Aceptada · Facturada 11330»)
+   caben en una línea, como antes. */
+@media (min-width: 1561px) {
+  table.app-table[aria-label="Cotizaciones"] .cc-th-estado { width: 272px; }
+  table.app-table[aria-label="Cotizaciones"] .cc-cell-estado { flex-wrap: nowrap; }
+}
+/* Las flechas de orden medían 24 px junto a un rótulo de 11. */
+table.app-table[aria-label="Cotizaciones"] thead .sort-icon .lucide { width: 12px; height: 12px; vertical-align: -1px; }

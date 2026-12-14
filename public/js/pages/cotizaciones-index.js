@@ -201,6 +201,9 @@
     renderTipo();
     renderSegments();
     renderStats(filtradas);
+    // La leyenda de cada número puede cortarse en una pantalla angosta: va
+    // entera en el title (la del monto ya trae su propia explicación).
+    document.querySelectorAll('#statsRegion .cc-stat-sub').forEach(e => { if (e.id !== 'statMontoSub') e.title = e.textContent; });
     renderTabla(filtradas);
     renderCards(filtradas);
     renderSortIcons();
@@ -246,7 +249,9 @@
       // existe en la práctica (el taller aprueba y envía de una vez), así que
       // los segmentos vacíos que no significan nada ahí se esconden.
       ...CotState.ESTADO_ORDEN
-        .filter(e => filtroTipo !== 'taller' || counts[e] > 0 || ['borrador', 'enviada', 'convertida'].includes(e) || filtroEstado === e)
+        // Desde 2026-12-14 en las tres vistas: un chip en 0 («Aprobada 0») no
+        // lleva a nada y partía la fila de estados en dos líneas.
+        .filter(e => counts[e] > 0 || ['borrador', 'enviada', 'convertida'].includes(e) || filtroEstado === e)
         .map(e => ({ key: e, label: filtroTipo === 'taller' && e === 'convertida' ? 'Aceptada' : CotState.ESTADOS[e].label, count: counts[e] })),
     ];
     // Solo aparecen cuando hay algo que contar: en una lista de puras
@@ -394,7 +399,8 @@
     if (!tbody) return;
     tbody.innerHTML = lista.map(c => {
       const id = c.cotizacion_id || c.id;
-      const total = FMT.money(Number(c.total || 0));
+      // La moneda va en la cabecera («Total USD»), no repetida en cada fila.
+      const total = FMT.money(Number(c.total || 0)).replace(/^USD\s*/, '');
       const mutable = puedeMutarFila(c);
       // Fila eliminada (toggle "Mostrar eliminadas"): atenuada, con etiqueta y
       // solo Ver / Imprimir / Restaurar — sin Editar ni Duplicar (auditoría UX 2026-09-28, P0 #18).
@@ -402,10 +408,10 @@
         return `
         <tr data-id="${c.id}" class="cc-row-eliminada">
           <td><span class="cc-cell-num">${id}</span></td>
-          <td><div class="cc-cell-cliente">${c.cliente_nombre ? FMT.esc(c.cliente_nombre) : '—'}</div></td>
+          <td><div class="cc-cell-cliente" title="${FMT.esc(c.cliente_nombre || '')}">${c.cliente_nombre ? FMT.esc(c.cliente_nombre) : '—'}</div></td>
           <td class="td-muted">${fmtFechaCorta(fechaIso(c))}</td>
           <td><div class="cc-cell-estado"><span class="chip-estado chip-cot-eliminada">Eliminada</span>${estadoChip(c.estado || 'borrador', c.cierre_motivo || c.rechazo_motivo, c)}</div></td>
-          <td style="font-size:14px;">${c.ejecutivo_nombre ? FMT.esc(c.ejecutivo_nombre) : '—'}</td>
+          <td class="cc-cell-vend" title="${FMT.esc(c.ejecutivo_nombre || '')}">${c.ejecutivo_nombre ? FMT.esc(c.ejecutivo_nombre) : '—'}</td>
           <td class="cc-cell-total">${total}</td>
           <td class="td-actions">
             <span class="cc-row-actions">
@@ -420,12 +426,12 @@
         <tr data-id="${c.id}" data-sonda="fila-cotizacion">
           <td><span class="cc-cell-num">${id}</span></td>
           <td>
-            <div class="cc-cell-cliente">${c.cliente_nombre ? FMT.esc(c.cliente_nombre) : '—'}</div>
+            <div class="cc-cell-cliente" title="${FMT.esc(c.cliente_nombre || '')}">${c.cliente_nombre ? FMT.esc(c.cliente_nombre) : '—'}</div>
             ${c.cliente_email ? '<div class="cc-aten">' + FMT.esc(c.cliente_email) + '</div>' : ''}
           </td>
           <td class="td-muted">${fmtFechaCorta(fechaIso(c))}</td>
           <td><div class="cc-cell-estado">${filtroTipo === 'todas' && esTallerC(c) ? '<span class="chip-estado chip-cot-taller" title="Cotización de servicio técnico (taller)">Taller</span>' : ''}${estadoChip(c.estado || 'borrador', c.cierre_motivo || c.rechazo_motivo, c)}${facturacionChip(c)}</div></td>
-          <td style="font-size:14px;">${c.ejecutivo_nombre ? FMT.esc(c.ejecutivo_nombre) : '—'}</td>
+          <td class="cc-cell-vend" title="${FMT.esc(c.ejecutivo_nombre || '')}">${c.ejecutivo_nombre ? FMT.esc(c.ejecutivo_nombre) : '—'}</td>
           <td class="cc-cell-total">${total}</td>
           <td class="td-actions">
             <span class="cc-row-actions">

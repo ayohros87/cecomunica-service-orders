@@ -1,5 +1,25 @@
 # Changelog
 
+## [Cotizaciones · lista de una línea y filtros en dos filas] — 2026-12-14
+
+> Tercera de siete pantallas de la revisión «las más usadas».
+>
+> - **Filas de 44 px** (antes 61–82): 13 cotizaciones por pantalla a 1440×900
+>   donde cabían 6. Cliente en una línea (entero en el title) con el correo
+>   debajo en letra chica.
+> - **La tabla cabe en su marco** (medía 1243 px en 1170) y las acciones de
+>   cada fila están siempre a la vista, en gris, en vez de aparecer al pasar
+>   el ratón fuera del borde.
+> - **Filtros:** «Taller | Ventas | Todas» baja junto al buscador (antes una
+>   fila propia), los estados van en una sola línea y los chips en 0
+>   («Aprobada 0») se ocultan en las tres vistas, no solo en Taller.
+> - **«Total USD»** en la cabecera y solo el número en la fila; «Taller» se
+>   lee como texto junto al chip de estado, que es el único con color.
+> - La tira de números ya no corta sus leyendas: van bajo la etiqueta y
+>   enteras en el title.
+> - `emu-test-aspecto`, `-barra-unica`, `-sistema`, `-sondas-auto`,
+>   `-cotizacion-servicios` y `-cotizar-contacto` en verde.
+
 ## [Base PoC · agrupada por cliente y sin scroll de lado] — 2026-12-14
 
 > Segunda de siete pantallas de la revisión «las más usadas».

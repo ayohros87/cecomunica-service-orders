@@ -62,10 +62,6 @@
     <!-- Taller | Ventas (2026-09-25): son dos documentos distintos con dos
          desenlaces distintos. La jefa de taller aterriza en Taller; ventas en
          Ventas; administración ve las dos. -->
-    <div class="cc-encabezado">
-      <div class="bj-filtros" id="tipoSeg" role="tablist" aria-label="Tipo de cotización"></div>
-      <span class="cc-encabezado__meta" id="headerSubtitle">Cargando…</span>
-    </div>
 
     <!-- Tira de una línea (2026-12-11): los mismos cuatro números, sin ocupar
          una fila de tarjetas encima de la lista. -->
@@ -98,7 +94,9 @@
           <span class="search-icon"><i data-lucide="search"></i></span>
           <input id="filtroTexto" type="search" placeholder="Buscar N°, cliente…" aria-label="Buscar cotizaciones">
         </div>
-        <div class="bj-filtros" id="segments"></div>
+        <!-- Taller | Ventas | Todas junto al buscador (2026-12-14): es el primer
+             recorte de la lista, no un título; antes ocupaba una fila propia. -->
+        <div class="bj-filtros cc-tipo-seg" id="tipoSeg" role="tablist" aria-label="Tipo de cotización"></div>
         <!-- Rango de fecha de creación (auditoría UX 2026-09-28, §4.5 #12).
              Recorta en memoria el alcance cargado: tarjetas, segmentos y tabla
              cuentan lo mismo (auditoría de módulos 2026-09-30, C1). Vacío =
@@ -113,6 +111,8 @@
         <button type="button" class="btn btn-ghost btn-sm cc-avanzado-btn" id="btnAvanzado" aria-expanded="false" aria-controls="filtrosAvanzados">
           <i data-lucide="sliders-horizontal"></i> Avanzado <span class="cc-avanzado-n" id="avanzadoN" hidden></span>
         </button>
+        <span class="cc-encabezado__meta" id="headerSubtitle">Cargando…</span>
+        <div class="bj-filtros cc-estados" id="segments"></div>
         <div class="cc-avanzado" id="filtrosAvanzados" hidden>
           <label class="filter-toggle" title="Creada desde" style="gap:6px;">
             <span class="toggle-label">Desde</span>
@@ -134,13 +134,13 @@
       <table class="app-table" aria-label="Cotizaciones">
         <thead>
           <tr>
-            <th class="sortable" data-sort="id" style="width:130px;">N° <span class="sort-icon"><i data-lucide="chevron-down"></i></span></th>
+            <th class="sortable cc-th-num" data-sort="id">N° <span class="sort-icon"><i data-lucide="chevron-down"></i></span></th>
             <th class="sortable" data-sort="cliente">Cliente <span class="sort-icon"><i data-lucide="chevron-down"></i></span></th>
-            <th class="sortable" data-sort="fecha" style="width:110px;">Fecha <span class="sort-icon"><i data-lucide="chevron-down"></i></span></th>
+            <th class="sortable cc-th-fecha" data-sort="fecha">Fecha <span class="sort-icon"><i data-lucide="chevron-down"></i></span></th>
             <th class="cc-th-estado">Estado</th>
-            <th style="width:150px;">Vendedor</th>
-            <th class="sortable" data-sort="total" style="width:120px; text-align:right;">Total <span class="sort-icon"><i data-lucide="chevron-down"></i></span></th>
-            <th style="width:170px; text-align:right;">Acciones</th>
+            <th class="cc-th-vend">Vendedor</th>
+            <th class="sortable cc-th-total" data-sort="total" title="Total en dólares">Total USD <span class="sort-icon"><i data-lucide="chevron-down"></i></span></th>
+            <th class="cc-th-acc">Acciones</th>
           </tr>
         </thead>
         <tbody id="tablaCotizaciones">
