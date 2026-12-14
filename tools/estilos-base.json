@@ -1,7 +1,7 @@
 {
  "total": {
-  "estilos": 4371,
-  "hex": 2239
+  "estilos": 4356,
+  "hex": 2227
  },
  "archivos": {
   "public/404.html": {
@@ -661,8 +661,8 @@
    "hex": 8
   },
   "public/js/pages/cot-detalle.js": {
-   "estilos": 59,
-   "hex": 12
+   "estilos": 44,
+   "hex": 0
   },
   "public/js/pages/cot-editor-state.js": {
    "estilos": 113,

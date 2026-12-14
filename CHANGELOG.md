@@ -1,5 +1,25 @@
 # Changelog
 
+## [Cotizaciones · detalle con un solo botón lleno y los renglones primero] — 2026-12-14
+
+> Quinta de siete pantallas de la revisión «las más usadas».
+>
+> - **Un solo botón lleno:** el paso que toca («Respuesta del cliente»,
+>   «Aprobar y enviar», «Enviar al cliente»…). Antes convivían tres rellenos
+>   (verde, azul marino y el azul de «Imprimir / PDF»). Imprimir y Reenviar
+>   van con borde; Duplicar y Rehacer pasan al menú «Más». Imprimir solo es
+>   el primario cuando no hay otro paso (cotización ya cerrada).
+> - **Los renglones van antes que los datos del cliente**, que ahora caben en
+>   una rejilla de tres por fila.
+> - **Los pasos del taller en una línea** (eran cuatro cajas de color), y el
+>   paso resaltado dice «Siguiente» en vez de «Estás aquí»: es el primero sin
+>   hacer, y en una cotización Enviada caía sobre «Aceptada · en facturación».
+> - **«Cambiar estado» no pinta una tarjeta vacía** cuando no hay nada que
+>   cambiar (estado final o vista de solo lectura).
+> - Mismos `id` en todos los botones. `emu-test-cotizacion-servicios`,
+>   `-no-devueltos-taller`, `-cotizar-contacto`, `-aspecto`, `-sistema` y
+>   `-sondas-auto` en verde.
+
 ## [Órdenes · la orden abierta: botón de intervención, accesorios enteros y línea de tiempo plegada] — 2026-12-14
 
 > Cuarta de siete pantallas de la revisión «las más usadas».

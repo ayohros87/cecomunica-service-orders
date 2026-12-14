@@ -399,3 +399,30 @@ tr.cc-row-eliminada .cc-cell-num { text-decoration: line-through; }
 }
 /* Las flechas de orden medían 24 px junto a un rótulo de 11. */
 table.app-table[aria-label="Cotizaciones"] thead .sort-icon .lucide { width: 12px; height: 12px; vertical-align: -1px; }
+
+/* ── Detalle de cotización (2026-12-14) ──────────────────────────────────
+   Revisión de las pantallas más usadas: un solo botón lleno, los renglones
+   antes que los datos del cliente, los pasos del taller en una línea y sin
+   tarjeta «Cambiar estado» cuando no hay nada que cambiar. */
+.cc-panel[hidden] { display: none; }
+.cc-pasos-panel { margin-bottom: var(--sp-4); }
+.cc-pasos { list-style: none; margin: 0; padding: 10px var(--sp-5); display: flex; flex-wrap: wrap; gap: 6px 0; }
+.cc-paso { display: flex; align-items: center; gap: 8px; flex: 1 1 170px; min-width: 0; color: var(--fg-3); font-size: var(--fs-dense); }
+.cc-paso::after { content: ""; flex: 1 1 12px; height: 1px; min-width: 12px; margin: 0 10px 0 2px; background: var(--border-default); }
+.cc-paso:last-child::after { display: none; }
+.cc-paso__punto { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--tono-neutro-bg); color: var(--fg-3); font-size: var(--fs-micro); font-weight: 700; }
+.cc-paso__t { font-weight: 600; white-space: nowrap; }
+.cc-paso__e { font-size: var(--fs-micro); white-space: nowrap; }
+.cc-paso.is-hecho { color: var(--fg-2); }
+.cc-paso.is-hecho .cc-paso__punto { background: var(--tono-listo-bg); color: var(--ok-deep); }
+.cc-paso.is-aqui { color: var(--fg-1); }
+.cc-paso.is-aqui .cc-paso__punto { background: var(--accent-text); color: var(--surface-card); }
+.cc-paso.is-aqui .cc-paso__e { color: var(--accent-text); font-weight: 700; }
+.cc-paso.is-cortada { opacity: .55; text-decoration: line-through; }
+.cc-pasos-nota { padding-top: 0; font-size: var(--fs-dense); color: var(--fg-3); }
+.cc-pasos-nota--fuerte { color: var(--fg-2); }
+/* Datos del cliente en rejilla: etiqueta arriba, dato abajo, tres por fila. */
+.cc-kv--rejilla { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 24px; }
+.cc-dato { min-width: 0; }
+.cc-dato dt { font-size: var(--fs-micro); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+.cc-dato dd { overflow-wrap: anywhere; }

@@ -48,25 +48,27 @@
     const iNext = pasos.findIndex(p => !p.done && !p.cortada);
     const cerrada = ['rechazada', 'descartada', 'vencida'].includes(cot.estado);
     return `
-      <div class="cc-panel" style="margin-bottom:var(--sp-4);">
-        <div class="cc-panel-body" style="display:flex; gap:6px; flex-wrap:wrap; align-items:stretch;">
+      <div class="cc-panel cc-pasos-panel">
+        <ol class="cc-pasos">
           ${pasos.map((p, i) => {
+            // «Siguiente» y no «Estás aquí» (2026-12-14): el paso resaltado es el
+            // primero SIN hacer. Una cotización Enviada decía «Estás aquí» sobre
+            // «Aceptada · en facturación», que es lo que todavía falta.
             const aqui = i === iNext;
-            const bg = p.done ? 'var(--ok-soft, #E7F6EE)' : aqui ? 'var(--warn-soft, #FFF7E6)' : 'var(--bg-2, #F5F7FA)';
-            const fg = p.done ? 'var(--ok-deep, #17714B)' : aqui ? 'var(--warn-deep, #8A5A00)' : 'var(--fg-3)';
-            return `<div style="flex:1 1 150px; min-width:140px; padding:10px 12px; border-radius:8px; background:${bg}; color:${fg};${p.cortada ? ' opacity:.55; text-decoration:line-through;' : ''}">
-              <div style="font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;">${p.done ? '✓ Hecho' : aqui ? '● Estás aquí' : 'Pendiente'}</div>
-              <div style="font-size:14px; font-weight:600; margin-top:2px;">${esc(p.t)}</div>
-            </div>`;
+            return `<li class="cc-paso${p.done ? ' is-hecho' : aqui ? ' is-aqui' : ''}${p.cortada ? ' is-cortada' : ''}">
+              <span class="cc-paso__punto" aria-hidden="true">${p.done ? '✓' : i + 1}</span>
+              <span class="cc-paso__t">${esc(p.t)}</span>
+              <span class="cc-paso__e">${p.done ? 'Hecho' : aqui ? 'Siguiente' : 'Pendiente'}</span>
+            </li>`;
           }).join('')}
-        </div>
-        ${cerrada ? `<div class="cc-panel-body" style="padding-top:0; font-size:13px; color:var(--fg-3);">
+        </ol>
+        ${cerrada ? `<div class="cc-panel-body cc-pasos-nota">
           Cerrada como <b>${esc(CotState.estadoLabel(cot.estado, cot))}</b>${cot.cierre_motivo ? ' — ' + esc(cot.cierre_motivo) : ''}. ${cot.estado === 'vencida' && !(cot.gestion_id || (cot.gestion_ids || []).length)
             ? 'Si ya corresponde facturarla, usa <b>Respuesta del cliente</b> → <b>Pasar a facturar sin respuesta del cliente</b>.'
             : 'No va a facturación.'}</div>` : ''}
         ${(cot.gestion_id || (cot.gestion_ids || []).length) ? (() => {
           const gs = [...new Set([cot.gestion_id, ...(cot.gestion_ids || [])].filter(Boolean))];
-          return `<div class="cc-panel-body" style="padding-top:0; font-size:13px; color:var(--fg-2);">
+          return `<div class="cc-panel-body cc-pasos-nota cc-pasos-nota--fuerte">
           <b>Reposición por daño</b> · ${gs.length > 1 ? `${gs.length} gestiones` : 'gestión'} <span style="font-family:var(--font-mono);">${esc(gs.join(', '))}</span>.
           Al aceptarla, Bodega recibe el aviso para asignar ${gs.length > 1 ? 'los radios' : 'el radio'} de reposición; si el cliente no la acepta, el caso pasa a cobranza.
           ${cot.estado === 'borrador' ? 'Si se aprueban más reposiciones de la misma orden antes de enviarla, se suman aquí.' : ''}</div>`;
@@ -181,13 +183,13 @@
   function botonAccionPrincipal(estado) {
     if (estado !== 'borrador') return '';
     if (puedeAprobarCotizacion(userRol, cot)) {
-      return '<button class="btn btn-secondary" id="btnAprobar" style="background:#065F46; color:#fff; border-color:#065F46;"><i data-lucide="check-circle"></i> Aprobar y enviar</button>';
+      return '<button class="btn btn-primary" id="btnAprobar"><i data-lucide="check-circle"></i> Aprobar y enviar</button>';
     }
     if (canRole(userRol, 'enviar-cotizacion') && !polEnvio.requiere) {
-      return '<button class="btn btn-secondary" id="btnEnviarDirecto" style="background:#065F46; color:#fff; border-color:#065F46;"><i data-lucide="send"></i> Enviar al cliente</button>';
+      return '<button class="btn btn-primary" id="btnEnviarDirecto"><i data-lucide="send"></i> Enviar al cliente</button>';
     }
     if (canRole(userRol, 'enviar-cotizacion') && polEnvio.requiere) {
-      return '<button class="btn btn-secondary" id="btnSolicitar"><i data-lucide="shield-check"></i> Solicitar aprobación</button>';
+      return '<button class="btn btn-primary" id="btnSolicitar"><i data-lucide="shield-check"></i> Solicitar aprobación</button>';
     }
     return '';
   }
@@ -289,6 +291,13 @@
     // ya había mandado a aprobación.
     polEnvio = T.evaluarPolitica(cot, policyCfg);
     const vence = T.validezVence(cot);
+    // Un solo botón lleno por pantalla (2026-12-14): el paso que toca. Antes
+    // convivían tres (verde, azul marino y el azul de «Imprimir / PDF», que
+    // casi nunca es lo que toca). Imprimir solo es primario si no hay otro;
+    // Duplicar y Rehacer viven en «Más».
+    const principal = soloLectura ? '' : botonAccionPrincipal(cot.estado);
+    const hayCerrar = !soloLectura && (cot.estado === 'aprobada' || cot.estado === 'enviada' || (cot.estado === 'vencida' && !(cot.gestion_id || (cot.gestion_ids || []).length)));
+    const hayPrimario = hayCerrar || !!principal;
 
     $('detalleMount').innerHTML = `
       <nav class="app-breadcrumbs" aria-label="Breadcrumb">
@@ -303,16 +312,21 @@
           <p>${esTaller() ? `<b>Servicio técnico</b> · orden ${esc(cot.orden_id || '—')} · ` : ''}${esc(cli.razon || '—')} · ${resumenImporte(t)} · ${cot.items.length} renglones</p>
         </div>
         <div class="app-page-header-actions">
-          ${soloLectura ? '' : botonAccionPrincipal(cot.estado)}
-          ${soloLectura ? '' : '<button class="btn btn-ghost" id="btnDuplicar"><i data-lucide="copy"></i> Duplicar</button>'}
-          ${!soloLectura && ['enviada', 'aprobada', 'vencida'].includes(cot.estado) ? '<button class="btn btn-ghost" id="btnRehacer" title="La descarta con motivo y abre la copia para corregirla"><i data-lucide="refresh-cw"></i> Rehacer</button>' : ''}
-          ${!soloLectura && (cot.estado === 'aprobada' || cot.estado === 'enviada' || cot.estado === 'convertida') ? '<button class="btn btn-ghost" id="btnEnviar"><i data-lucide="send"></i> Reenviar al cliente</button>' : ''}
-          ${!soloLectura && (cot.estado === 'aprobada' || cot.estado === 'enviada' || (cot.estado === 'vencida' && !(cot.gestion_id || (cot.gestion_ids || []).length))) ? (esTaller()
-            ? '<button class="btn btn-secondary" id="btnCerrar" style="background:#065F46; color:#fff; border-color:#065F46;"><i data-lucide="circle-check"></i> Respuesta del cliente</button>'
-            : '<button class="btn btn-secondary" id="btnCerrar" style="background:#0B2A47; color:#fff; border-color:#0B2A47;"><i data-lucide="flag"></i> Cerrar cotización</button>') : ''}
+          ${soloLectura ? '' : `<div class="overflow-menu" id="cotMasWrap">
+            <button type="button" class="btn btn-ghost" id="btnMasCot" aria-haspopup="true" aria-expanded="false" title="Duplicar, rehacer"><i data-lucide="more-horizontal"></i> Más</button>
+            <div class="overflow-menu-dropdown" id="cotMasDrop">
+              <button type="button" class="overflow-menu-item" id="btnDuplicar"><i data-lucide="copy"></i> Duplicar</button>
+              ${['enviada', 'aprobada', 'vencida'].includes(cot.estado) ? '<button type="button" class="overflow-menu-item" id="btnRehacer" title="La descarta con motivo y abre la copia para corregirla"><i data-lucide="refresh-cw"></i> Rehacer</button>' : ''}
+            </div>
+          </div>`}
+          <button class="btn ${hayPrimario ? 'btn-secondary' : 'btn-primary'}" id="btnImprimir"><i data-lucide="printer"></i> Imprimir / PDF</button>
+          ${!soloLectura && (cot.estado === 'aprobada' || cot.estado === 'enviada' || cot.estado === 'convertida') ? '<button class="btn btn-secondary" id="btnEnviar"><i data-lucide="send"></i> Reenviar al cliente</button>' : ''}
           ${!soloLectura && CotState.esEditable(cot.estado) ? '<button class="btn btn-secondary" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>' : ''}
           ${enlaceFacturacionHtml()}
-          <button class="btn btn-primary" id="btnImprimir"><i data-lucide="printer"></i> Imprimir / PDF</button>
+          ${principal}
+          ${hayCerrar ? (esTaller()
+            ? '<button class="btn btn-primary" id="btnCerrar"><i data-lucide="circle-check"></i> Respuesta del cliente</button>'
+            : '<button class="btn btn-primary" id="btnCerrar"><i data-lucide="flag"></i> Cerrar cotización</button>') : ''}
         </div>
       </div>
 
@@ -322,22 +336,6 @@
 
       <div class="cc-detail-grid">
         <div>
-          <!-- Cliente -->
-          <div class="cc-panel">
-            <div class="cc-panel-head"><h3><i data-lucide="building-2"></i> Cliente</h3></div>
-            <div class="cc-panel-body">
-              <dl class="cc-kv">
-                <dt>Razón social</dt><dd>${esc(cli.razon || '—')}</dd>
-                ${cli.representante ? `<dt>Representante legal</dt><dd>${esc(cli.representante)}</dd>` : ''}
-                <dt>Dirigido a</dt><dd>${esc(dirigidoA || '—')}</dd>
-                <dt>Email destinatario</dt><dd>${esc(dirigidoEmail || '—')}</dd>
-                <dt>RUC</dt><dd style="font-family:var(--font-mono);">${esc(cli.ruc || '—')}</dd>
-                <dt>Teléfono</dt><dd style="font-family:var(--font-mono);">${esc(cli.tel || '—')}</dd>
-                <dt>Correo cliente</dt><dd>${esc(cli.email || '—')}</dd>
-              </dl>
-            </div>
-          </div>
-
           <!-- Renglones -->
           <div class="cc-panel">
             <div class="cc-panel-head">
@@ -380,6 +378,23 @@
           </div>
 
           ${resumenPiezasPanel(cot.items)}
+
+          <!-- Cliente: después de los renglones (2026-12-14); a esta pantalla se viene a
+               leer qué se cotizó, y los datos del cliente caben en una rejilla. -->
+          <div class="cc-panel">
+            <div class="cc-panel-head"><h3><i data-lucide="building-2"></i> Cliente</h3></div>
+            <div class="cc-panel-body">
+              <dl class="cc-kv cc-kv--rejilla">
+                <div class="cc-dato"><dt>Razón social</dt><dd>${esc(cli.razon || '—')}</dd></div>
+                ${cli.representante ? `<div class="cc-dato"><dt>Representante legal</dt><dd>${esc(cli.representante)}</dd></div>` : ''}
+                <div class="cc-dato"><dt>Dirigido a</dt><dd>${esc(dirigidoA || '—')}</dd></div>
+                <div class="cc-dato"><dt>Email destinatario</dt><dd>${esc(dirigidoEmail || '—')}</dd></div>
+                <div class="cc-dato"><dt>RUC</dt><dd class="u-mono">${esc(cli.ruc || '—')}</dd></div>
+                <div class="cc-dato"><dt>Teléfono</dt><dd class="u-mono">${esc(cli.tel || '—')}</dd></div>
+                <div class="cc-dato"><dt>Correo cliente</dt><dd>${esc(cli.email || '—')}</dd></div>
+              </dl>
+            </div>
+          </div>
 
           ${cot.condiciones.length ? `
           <!-- Condiciones (una de taller sin condiciones no pinta el bloque) -->
@@ -471,6 +486,22 @@
       } catch (e) { /* señal opcional: sin red o sin espejo no rompe el detalle */ }
     })();
 
+    // Menú «Más»: abre y cierra con su botón; un clic fuera lo cierra.
+    const btnMas = $('btnMasCot'), dropMas = $('cotMasDrop');
+    if (btnMas && dropMas) {
+      const cerrarMas = () => { dropMas.classList.remove('open'); btnMas.setAttribute('aria-expanded', 'false'); };
+      btnMas.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const abrir = !dropMas.classList.contains('open');
+        dropMas.classList.toggle('open', abrir);
+        btnMas.setAttribute('aria-expanded', String(abrir));
+      });
+      dropMas.addEventListener('click', cerrarMas);
+      if (!render._cierreMas) {
+        render._cierreMas = true;
+        document.addEventListener('click', (e) => { if (!e.target.closest('#cotMasWrap')) { const d = $('cotMasDrop'); if (d) d.classList.remove('open'); $('btnMasCot')?.setAttribute('aria-expanded', 'false'); } });
+      }
+    }
     const btnDup = $('btnDuplicar');
     if (btnDup) btnDup.addEventListener('click', duplicar);
     const btnReh = $('btnRehacer');
@@ -548,8 +579,10 @@
 
   function renderTransiciones() {
     const cont = $('panelTransiciones');
+    cont.closest('.cc-panel').hidden = false;
     if (soloLectura) {
-      cont.innerHTML = '<p style="font-size:13px; color:var(--fg-3); margin:0;">Vista de supervisión — solo lectura.</p>';
+      // Sin nada que cambiar, la tarjeta no se pinta (2026-12-14).
+      cont.closest('.cc-panel').hidden = true;
       return;
     }
     if (cot.estado === 'borrador') {
@@ -573,7 +606,7 @@
     // "Marcar Aceptada" suelto en este panel se saltaría esa pregunta.
     const opts = (TRANSICIONES[cot.estado] || []).filter(e => !(esTaller() && e === 'convertida'));
     if (!opts.length) {
-      cont.innerHTML = '<p style="font-size:13px; color:var(--fg-3); margin:0;">Estado final — sin transiciones disponibles.</p>';
+      cont.closest('.cc-panel').hidden = true;
       return;
     }
     cont.innerHTML = '<div style="display:flex; flex-wrap:wrap; gap:8px;">' +
