@@ -405,6 +405,11 @@ window.AlmacenHoy = (() => {
       const items = (r.cambio?.items || []).map(i => `<span class="bj-eq"><b>${esc(i.serial || '—')}</b>${i.modelo ? ` · ${esc(i.modelo)}` : ''}</span>`).join('');
       const motivo = r.cambio?.motivo_tipo || r.cambio?.motivo || '';
       detalle = ` — ${items}${motivo ? ` <span style="color:var(--fg-3);">${esc(motivo)}</span>` : ''}`;
+    } else if (r.tipo === 'seriales' && r.unidades > 0 && r.resueltos >= r.unidades) {
+      // Todo guardado con "Guardar avance" pero sin cerrar: decir qué falta
+      // en vez de un "25/25" que parece terminado (Solangel, 2026-12-14).
+      detalle = ` — ${r.resueltos}/${r.unidades} guardados · <b>falta pulsar Listo para programar</b>`;
+      c.ctaHtml = ctaAsignar({ contrato: r.doc_id }, 'check', 'Cerrar: Listo para programar');
     } else {
       detalle = ` — ${r.resueltos}/${r.unidades} unidades`;
     }

@@ -71,6 +71,26 @@
     // muestra en la lista de contratos y queda editable.
     let _vendedoresCache = null;             // [{ id, nombre, email }]
     const _vendedorPorContrato = new Map();  // contrato_doc_id → uid del elaborador
+    // Contratos cuyos seriales bodega NO ha cerrado con "Listo para programar"
+    // (seriales_estado 'pendiente'). Una PROGRAMACIÓN sobre ellos se bloquea:
+    // la orden se creaba igual con "Guardar avance" y el contrato quedaba
+    // pendiente para siempre en Almacén (Solangel, 2026-12-14).
+    const _serialesSinCerrar = new Set();
+    const MSG_SERIALES_SIN_CERRAR = (ref) =>
+      `Bodega todavía no cerró los seriales de ${ref}: falta que pulse "Listo para programar" en Almacén · Asignar. `
+      + `La orden de programación se crea después de ese paso.`;
+    // El campo trae un error fijo ("Selecciona un contrato o marca 'No
+    // aplica'") que sale con cualquier has-error; aquí no aplica y confunde.
+    function avisoSerialesSinCerrar(mostrar) {
+      const campo = contratoSelect.closest(".form-field");
+      campo?.querySelectorAll(".form-error-msg:not([data-no-err])").forEach(m => { m.style.display = mostrar ? "none" : ""; });
+      if (mostrar) {
+        const ref = contratoSelect.selectedOptions[0]?.dataset.ref || "este contrato";
+        errorJuntoAlCampo(contratoSelect, MSG_SERIALES_SIN_CERRAR(ref));
+      } else {
+        campo?.classList.remove("has-error");
+      }
+    }
 
     async function getVendedores() {
       if (!_vendedoresCache) _vendedoresCache = await UsuariosService.getVendedores();
@@ -168,6 +188,7 @@
     async function cargarContratosDelCliente(clienteId) {
       contratoSelect.innerHTML = '<option value="">Seleccione contrato</option>';
       mostrarHintVendedor("");
+      _serialesSinCerrar.clear();
 
       if (!clienteId) return;
 
@@ -197,7 +218,10 @@
           const vend = nombre ? ` — 🧑‍💼 ${nombre}` : "";
 
           option.dataset.ref = contratoId;
-          option.textContent = `${contratoId} — ${tipoContrato} — ${estado}${extra}${vend}`;
+          const sinCerrar = contrato.seriales_estado === "pendiente";
+          if (sinCerrar) _serialesSinCerrar.add(contrato.id);
+          option.textContent = `${contratoId} — ${tipoContrato} — ${estado}${extra}${vend}`
+            + (sinCerrar ? " — ⏳ seriales sin cerrar en bodega" : "");
           contratoSelect.appendChild(option);
         });
 
@@ -260,7 +284,11 @@
     });
 
     // Elegir contrato fija el vendedor (el que lo elaboró).
-    contratoSelect.addEventListener("change", () => { aplicarVendedorDelContrato(); });
+    contratoSelect.addEventListener("change", () => {
+      aplicarVendedorDelContrato();
+      avisoSerialesSinCerrar(false);
+      if (esProgramacion(tipoSelect.value) && _serialesSinCerrar.has(contratoSelect.value)) avisoSerialesSinCerrar(true);
+    });
     
     // Event listener para checkbox "No aplica"
     contratoNoAplica.addEventListener("change", function() {
@@ -603,6 +631,10 @@
           if (!contratoSelect.value) {
             const t = esEntrada(tipoSelect.value) ? "ENTRADA" : "PROGRAMACIÓN";
             errorJuntoAlCampo(contratoSelect, `Para ${t} selecciona un contrato o marca 'No aplica'.`);
+            return;
+          }
+          if (esProgramacion(tipoSelect.value) && _serialesSinCerrar.has(contratoSelect.value)) {
+            avisoSerialesSinCerrar(true);
             return;
           }
         } else {

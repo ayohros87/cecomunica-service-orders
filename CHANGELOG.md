@@ -1,5 +1,27 @@
 # Changelog
 
+## [Almacén · cerrar la asignación de seriales con "Listo para programar"] — 2026-12-14
+
+> Solangel (14-dic): a José le seguía saliendo "Asignar seriales" en el inicio
+> aunque ya había asignado y la orden ya existía. Causa: asignaba con
+> **Guardar avance**, que deja el contrato `pendiente`; solo **Listo para
+> programar** lo pasa a `asignados`. Y nueva orden dejaba crear la
+> PROGRAMACIÓN igual, así que nadie notaba que faltaba el cierre (ni el PDF a
+> activaciones, que sale con ese paso).
+>
+> - **Almacén · Asignar**: leyenda que explica qué hace cada botón; si los
+>   seriales ya están guardados, aviso ámbar "falta pulsar Listo para
+>   programar". Pie con recordatorio y tooltips en los dos botones.
+> - **Guardar avance con todo lleno** ofrece cerrar en el acto ("Listo para
+>   programar" / "Lo cierro después"); si se pospone, el aviso dice que el
+>   contrato sigue pendiente.
+> - **Almacén · Hoy**: la fila de un contrato con todo guardado dice
+>   "N/N guardados · falta pulsar Listo para programar" y su botón es
+>   "Cerrar: Listo para programar".
+> - **Nueva orden**: una PROGRAMACIÓN sobre un contrato con seriales sin
+>   cerrar se bloquea con el motivo; la opción del contrato lo marca
+>   ("⏳ seriales sin cerrar en bodega"). ENTRADA no cambia.
+> - Prueba: `tools/emulador-almacen/emu-test-cierre-seriales.mjs`.
 ## [Órdenes · bandeja de una línea por orden] — 2026-12-14
 
 > Primera de siete pantallas de la revisión «las más usadas, antes y después»
