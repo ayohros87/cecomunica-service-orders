@@ -135,6 +135,7 @@
   --ok-deep:var(--tono-listo-fg);
   --warn-deep:var(--tono-aviso-fg);
   --bad-deep:var(--tono-alerta-fg);
+  --bad-solid:#C23B3B; --bad-solid-hover:#A83232;  /* fondo lleno con texto blanco: 5.3:1 (--bad daba 4.49) */
   --accent-soft:      var(--brand-soft);    /* pale cyan — chip/badge bg (#E6F4FB) */
   --accent-soft-hov:#CCE9F7;                /* design-system --blue-100 */
   --accent-soft-strong:#99D3EF;             /* design-system --blue-200 */
@@ -388,8 +389,8 @@ body{
 .btn-secondary:hover{ background:var(--line); }
 .btn-ghost     { background:transparent; border-color: transparent; }
 .btn-ghost:hover    { background:#f8fafc; }
-.btn-danger    { background:var(--bad); color:#fff; border-color:var(--bad); }
-.btn-danger:hover   { background:#dc2626; box-shadow: var(--shadow-md); }
+.btn-danger    { background:var(--bad-solid); color:#fff; border-color:var(--bad-solid); }
+.btn-danger:hover   { background:var(--bad-solid-hover); border-color:var(--bad-solid-hover); box-shadow: var(--shadow-md); }
 /* Acción destructiva repetida en CADA fila de una tabla (cerrar ficha en Base
    PoC, quitar SIM del pool): icono callado como sus vecinos, rojo solo al
    pasar el cursor o enfocarlo. Cincuenta botones rojos llenos eran lo más
@@ -417,8 +418,8 @@ body{
 .btn--secondary:hover, .btn.secondary:hover { background:var(--line); }
 .btn--ghost, .btn.ghost, .btn-g { background:transparent; border-color: transparent; }
 .btn--ghost:hover, .btn.ghost:hover, .btn-g:hover { background:#f8fafc; }
-.btn--danger, .btn.danger { background:var(--bad); color:#fff; border-color:var(--bad); }
-.btn--danger:hover, .btn.danger:hover { background:#dc2626; color:#fff; box-shadow: var(--shadow-md); }
+.btn--danger, .btn.danger { background:var(--bad-solid); color:#fff; border-color:var(--bad-solid); }
+.btn--danger:hover, .btn.danger:hover { background:var(--bad-solid-hover); border-color:var(--bad-solid-hover); color:#fff; box-shadow: var(--shadow-md); }
 .fo-btn { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:var(--radius-md); border:1px solid #cbd5e1;
   background:#f1f5f9; color:var(--text); font-size:var(--fs-caption); font-weight:600; cursor:pointer; text-decoration:none; transition: var(--transition); }
 .fo-btn:hover { background:var(--line); }

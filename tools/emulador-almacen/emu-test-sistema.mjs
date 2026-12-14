@@ -6,7 +6,8 @@
 //   B · el texto secundario pasa 4.5:1: encabezados de tabla (--fg-3 sobre
 //       --surface-sunken) y el azul usado como texto (--accent-text);
 //   C · un tono de estado se pinta igual en todas las familias de chips y
-//       en la .insignia nueva, con texto ≥ 4.5:1.
+//       en la .insignia nueva, con texto ≥ 4.5:1;
+//   D · la página de referencia /sistema.html carga y todo su texto pasa.
 // Necesita el emulador sembrado y `npm run build`:
 //   node tools/emulador-almacen/emu-test-sistema.mjs
 import { abrir, USUARIOS } from './emu-lib.mjs';
@@ -87,7 +88,22 @@ try {
       ok(peor >= 4.5, `C ${url}: «${tono}» ≥ 4.5:1 (el peor: ${peor})`);
     }
   }
-  ok(s.errores.length === 0, 'sin errores de consola ' + s.errores.slice(0, 2).join(' | '));
+  // ── D · la página de referencia ───────────────────────────────────────
+  await s.ir('/sistema.html', { esperar: 1200 });
+  await s.page.evaluate(medirEnPagina);
+  const d = await s.page.evaluate(() => {
+    const de = document.documentElement;
+    const sel = '.insignia, .badge, .chip-estado, .btn, th, td, .u-nota, .u-micro, .u-sec, .form-label, h1, h2, p, code, li';
+    const malos = [...document.querySelectorAll(sel)].filter(el => el.offsetParent && el.textContent.trim() && !el.disabled)
+      .map(el => ({ t: (el.className || el.tagName) + ' «' + el.textContent.trim().slice(0, 18) + '»', k: window.__contraste(el) })).filter(x => x.k < 4.5);
+    return { desb: de.scrollWidth - de.clientWidth, insignias: document.querySelectorAll('.insignia').length, malos: malos.map(x => x.t + ' ' + x.k) };
+  });
+  ok(d.insignias >= 8 && d.desb <= 2, `D /sistema.html carga (${d.insignias} insignias) sin barra horizontal (${d.desb} px)`);
+  ok(d.malos.length === 0, 'D /sistema.html: todo el texto ≥ 4.5:1' + (d.malos.length ? ' — ' + d.malos.slice(0, 6).join(' · ') : ''));
+  // /sistema.html no lleva JS: el aviso de emu-lib de que ahí no corrió el
+  // parche del emulador es lo esperado.
+  const errores = s.errores.filter(e => !/sistema\.html/.test(e));
+  ok(errores.length === 0, 'sin errores de consola ' + errores.slice(0, 2).join(' | '));
 } finally { await s.cerrar(); }
 
 console.log(fallos ? `\n${fallos} FALLO(S)` : '\nTODO OK');

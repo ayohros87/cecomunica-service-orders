@@ -1,5 +1,29 @@
 # Changelog
 
+## [Design system · página de referencia viva y documentación al día] — 2026-12-14
+
+> Cuarta tanda de la auditoría.
+>
+> - **`/sistema.html`**: referencia viva. Carga `ceco-ui.css` de producción y
+>   muestra cada pieza con su clase real: insignias y tonos, colores de texto,
+>   escala de letra, botones, formularios, tabla, avisos, radios y utilidades.
+>   Sin JS ni datos. `emu-test-sistema.mjs` (bloque D) mide que todo su texto
+>   pase 4.5:1.
+> - **Botón rojo legible.** Esa medición encontró que `.btn-danger` (blanco
+>   sobre `--bad`) daba 4.49:1. Ahora usa `--bad-solid` (#C23B3B, 5.3:1) con
+>   `--bad-solid-hover`, en las dos hojas base.
+> - **Documentación de `design-system/`**: el README dice qué manda para la app
+>   (tokens de producción, tonos, `.insignia`, escala, guardas) y reconoce la
+>   deuda (emoji, colores a mano en plantillas JS). `colors_and_type.css` se
+>   igualó a producción (`--blue-600`, bordes, `--fg-3`, `--fs-body-s`) y
+>   suma tonos, `--accent-text` y la escala de la app. `SKILL.md`: navy y
+>   azules corregidos.
+>
+> Pendiente de la auditoría, a decidir: sacar los estilos en línea de las
+> plantillas JS (4,384; el freno ya impide que suban), capas `z-index` y
+> cortes de pantalla con nombre, radios de 8 y 12 px, y los tokens que nadie
+> usa.
+
 ## [Design system · escala de letra de la app, radios y utilidades] — 2026-12-14
 
 > Tercera tanda de la auditoría. No cambia cómo se ve nada (cuatro pantallas

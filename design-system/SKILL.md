@@ -42,7 +42,8 @@ Then act as an expert designer for this brand and produce HTML artifacts (or pro
 
 ## Brand snapshot (cheat sheet)
 
-- **Primary blue:** `#0091D7` (`--blue-500`) · **Accent cyan:** `#1FA0E1` · **Hero navy:** `#0A2540`
+- **Brand navy:** `#0B2A47` (`--navy-800`) · **Signal cyan (accent):** `#0091D7` — fondos, bordes, iconos · **Blue for text and filled buttons:** `#0074AC` (5.1:1) · **Accent cyan 2:** `#1FA0E1`
+- **App (service orders):** see the live reference at `/sistema.html`; status colors come from the five `--tono-*` tones and the `.insignia` component
 - **Display font:** Barlow · **Body:** IBM Plex Sans · **Mono:** IBM Plex Mono *(all substitutes — see README)*
 - **Tagline:** *Soluciones en Comunicaciones*
 - **Voice:** serious, declarative, technical, vendor-grade Spanish for procurement buyers

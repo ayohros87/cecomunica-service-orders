@@ -105,7 +105,7 @@
   --tono-aviso-bg:#FDF4E1;  --tono-aviso-fg:#8A6415;  --tono-aviso-bd:#EFD9A7;
   --tono-alerta-bg:#FAEAEA; --tono-alerta-fg:#A03030; --tono-alerta-bd:#F0C7C7;
   --tono-listo-bg:#E4F6EE;  --tono-listo-fg:#157A4F;  --tono-listo-bd:#B5E0CB;
-  --ok-deep:var(--tono-listo-fg); --warn-deep:var(--tono-aviso-fg); --bad-deep:var(--tono-alerta-fg);
+  --ok-deep:var(--tono-listo-fg); --warn-deep:var(--tono-aviso-fg); --bad-deep:var(--tono-alerta-fg); --bad-solid:#C23B3B; --bad-solid-hover:#A83232;
   /* Escala de letra y radios con los nombres de ceco-ui.css: bandeja.css,
      ceco-rail.css y search-palette.css cargan con cualquiera de las dos. */
   --fs-micro:11px; --fs-caption:12px; --fs-dense:13px; --fs-body-s:14px; --fs-lead:16px; --fs-title:20px; --fs-page:24px;
@@ -240,8 +240,8 @@ h1,h2,h3,h4{margin:0;font-family:var(--font-display);color:var(--fg-1);font-weig
 .btn--secondary:hover,.btn-secondary:hover{background:var(--gray-100)}
 .btn--ghost,.btn-ghost{background:transparent;border-color:transparent;color:var(--fg-2)}
 .btn--ghost:hover,.btn-ghost:hover{background:var(--gray-100)}
-.btn--danger,.btn-danger{background:var(--bad);color:#fff;border-color:var(--bad)}
-.btn--danger:hover,.btn-danger:hover{background:#B83A3A;border-color:#B83A3A;color:#fff;box-shadow:var(--shadow-md)}
+.btn--danger,.btn-danger{background:var(--bad-solid);color:#fff;border-color:var(--bad-solid)}
+.btn--danger:hover,.btn-danger:hover{background:var(--bad-solid-hover);border-color:var(--bad-solid-hover);color:#fff;box-shadow:var(--shadow-md)}
 .btn--ok{background:var(--ok-deep);color:#fff;border-color:var(--ok-deep)}
 .btn--sm{padding:6px 11px;font-size:var(--fs-body-s);border-radius:var(--r-sm)}
 .btn--icon{padding:9px;width:38px}

@@ -19,7 +19,7 @@
   --blue-300: #66BCE7;
   --blue-400: #33C3E0;
   --blue-500: #0091D7;  /* Signal cyan (accent) — production canonical */
-  --blue-600: #0091B0;
+  --blue-600: #0074AC;  /* hover del acento y azul para TEXTO (5.1:1) — igual que producción */
   --blue-700: #005781;
   --blue-800: #003A56;
   --blue-900: #001D2B;
@@ -75,14 +75,14 @@
   /* Foreground / text */
   --fg-1: var(--gray-900);   /* primary text, headings */
   --fg-2: var(--gray-700);   /* body */
-  --fg-3: var(--gray-500);   /* secondary, captions */
+  --fg-3: #5C6975;           /* secondary, captions — 5.6:1 sobre blanco (producción, 2026-12-14) */
   --fg-4: var(--gray-400);   /* placeholder, disabled */
   --fg-on-brand:   var(--gray-0);
   --fg-on-inverse: var(--gray-0);
 
   /* Borders / dividers */
-  --border-subtle: var(--gray-200);
-  --border-default:var(--gray-300);
+  --border-subtle: var(--gray-100);  /* como en producción (public/css/ceco-ui.css) */
+  --border-default:var(--gray-200);
   --border-strong: var(--gray-500);
   --border-brand:  var(--blue-500);
 
@@ -96,6 +96,16 @@
   --brand-soft-hov:  var(--blue-100);
   --accent:          var(--blue-500);   /* signal cyan — #0091D7 */
   --accent-hover:    var(--blue-600);
+  --accent-text:     var(--blue-600);   /* azul para texto; --accent (3.5:1) solo en fondos, bordes e iconos */
+
+  /* Tonos de estado — una paleta para chips, badges y avisos.
+     bg = fondo suave · fg = texto (≥4.5:1 sobre su bg) · bd = borde suave.
+     Fuente de verdad: public/css/ceco-ui.css (y ceco-command.css). */
+  --tono-neutro-bg:#EEF2F6; --tono-neutro-fg:#4A5560; --tono-neutro-bd:#DDE4EB;
+  --tono-info-bg:#E6F4FB;   --tono-info-fg:#005781;   --tono-info-bd:#B9DDF1;
+  --tono-aviso-bg:#FDF4E1;  --tono-aviso-fg:#8A6415;  --tono-aviso-bd:#EFD9A7;
+  --tono-alerta-bg:#FAEAEA; --tono-alerta-fg:#A03030; --tono-alerta-bd:#F0C7C7;
+  --tono-listo-bg:#E4F6EE;  --tono-listo-fg:#157A4F;  --tono-listo-bd:#B5E0CB;
 
   /* Hero / signature dark surface — used behind product photos,
      section headers, and CTA bands. Anchored on navy. */
@@ -135,10 +145,13 @@
   --fs-h4:         18px;  --lh-h4:         1.35;  --tr-h4:          0;
   --fs-body-l:     17px;  --lh-body-l:     1.55;
   --fs-body:       15px;  --lh-body:       1.55;
-  --fs-body-s:     13px;  --lh-body-s:     1.50;
+  --fs-body-s:     14px;  --lh-body-s:     1.50;   /* 14 en producción: el texto base de la app */
   --fs-caption:    12px;  --lh-caption:    1.40;
   --fs-eyebrow:    12px;  --lh-eyebrow:    1.30;  --tr-eyebrow:    0.14em;
   --fs-mono:       13px;  --lh-mono:       1.50;
+
+  /* Escala de la APP (los display/h* de arriba son del sitio web). */
+  --fs-micro: 11px; --fs-dense: 13px; --fs-lead: 16px; --fs-title: 20px; --fs-page: 24px;
 
   /* -----------------------------------------------------------
      SPACING — 4px base

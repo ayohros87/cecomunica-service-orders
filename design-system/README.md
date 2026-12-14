@@ -8,6 +8,30 @@
 > `ceco-command.css`, etc.), que son la fuente de verdad en producción. Las
 > exploraciones y entregas ya cerradas están en [`archivo/`](archivo/README.md)
 > y **no** representan trabajo pendiente.
+>
+> **La app (2026-12-14).** Las secciones 3 a 5 de este documento describen la
+> marca y el sitio web. Para la app de órdenes de servicio manda lo que está en
+> producción:
+>
+> - **Referencia viva:** `/sistema.html` (fuente: `public/sistema.html`). Carga
+>   `ceco-ui.css` real y muestra cada componente con su clase.
+> - **Tokens de verdad:** el bloque `:root` de `public/css/ceco-ui.css`, con los
+>   compartidos repetidos en `ceco-command.css` (la portada). El
+>   `colors_and_type.css` de esta carpeta es una copia para maquetas.
+> - **Estados:** cinco tonos (`--tono-{neutro,info,aviso,alerta,listo}-{bg,fg,bd}`)
+>   y un componente, `.insignia[data-tono]`. No se escriben ámbar, verde ni rojo
+>   a mano.
+> - **Texto:** `--fg-1` a `--fg-3` para texto real; `--fg-4` solo para lo
+>   apagado. Azul de texto: `--accent-text` (#0074AC). `--accent` (#0091D7) no
+>   pasa el contraste como texto: va en fondos, bordes e iconos.
+> - **Letra:** siete pasos, de `--fs-micro` (11) a `--fs-page` (24).
+> - **Guardas en CI:** `tools/check-estilos.js` (no suben los `style="…"` ni
+>   los hex a mano), `tools/check-tokens.js` (las dos hojas base coinciden) y
+>   `tools/check-css-import-first.js`.
+> - **Iconos:** Lucide servido desde `/js/vendor/lucide.min.js`, no desde CDN.
+> - **Deuda conocida:** la regla «sin emoji» no se cumple en la app (unos 400,
+>   casi todos ⚠ ✅ ❌ en avisos) y quedan colores de estado escritos a mano
+>   dentro de plantillas JS.
 
 ---
 

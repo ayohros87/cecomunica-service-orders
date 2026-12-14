@@ -33,7 +33,7 @@ const CSS = path.join(RAIZ, 'public', 'css');
 const estricto = process.argv.includes('--estricto');
 
 const COMPARTIDOS = [
-  /^--tono-/, /^--(ok|warn|bad)(-deep)?$/, /^--accent(-hover|-press|-text)?$/,
+  /^--tono-/, /^--(ok|warn|bad)(-deep|-solid|-solid-hover)?$/, /^--accent(-hover|-press|-text)?$/,
   /^--fg-[1-4]$/, /^--border$/,
   /^--fs-(micro|caption|dense|body-s|lead|title|page)$/, /^--radius-(xs|sm|md|lg|xl|pill)$/,
 ];

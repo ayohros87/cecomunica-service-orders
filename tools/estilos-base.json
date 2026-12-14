@@ -1,7 +1,7 @@
 {
  "total": {
   "estilos": 4384,
-  "hex": 2251
+  "hex": 2247
  },
  "archivos": {
   "public/404.html": {
@@ -242,7 +242,7 @@
   },
   "public/css/ceco-command.css": {
    "estilos": 0,
-   "hex": 28
+   "hex": 26
   },
   "public/css/ceco-gestion.css": {
    "estilos": 0,
@@ -254,7 +254,7 @@
   },
   "public/css/ceco-ui.css": {
    "estilos": 0,
-   "hex": 161
+   "hex": 159
   },
   "public/css/centro.css": {
    "estilos": 0,

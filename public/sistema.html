@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link rel="icon" type="image/svg+xml" href="/brand/cecomunica-monogram.svg">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Sistema de diseño — Cecomunica</title>
+  <link rel="stylesheet" href="css/ceco-ui.css?v=1">
+  <!-- Referencia viva: esta página carga la hoja REAL de producción y usa las
+       clases reales. Si algo se ve mal aquí, se ve mal en la app. No lleva JS
+       ni datos. La mide tools/emulador-almacen/emu-test-sistema.mjs (bloque D).
+       El <style> de abajo es solo la maqueta de esta página. -->
+  <style>
+    body { background: var(--surface-page); margin: 0; color: var(--fg-2); font-family: var(--font-body); font-size: var(--fs-body-s); line-height: 1.5; }
+    .kit { max-width: 1040px; margin: 0 auto; padding: var(--sp-8) var(--sp-5) var(--sp-16); }
+    .kit h1 { font: 700 var(--fs-page)/1.2 var(--font-display); color: var(--fg-1); margin: 0 0 var(--sp-2); }
+    .kit h2 { font: 600 var(--fs-title)/1.25 var(--font-display); color: var(--fg-1); margin: var(--sp-10) 0 var(--sp-1); }
+    .kit h2 + p { margin: 0 0 var(--sp-4); color: var(--fg-3); max-width: 70ch; }
+    .kit code { font-family: var(--font-mono); font-size: var(--fs-caption); background: var(--surface-sunken); padding: 1px 5px; border-radius: var(--radius-sm); color: var(--fg-1); }
+    .kit-caja { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: var(--sp-5); }
+    .kit-fila { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-5); align-items: flex-end; }
+    .kit-mu { display: flex; flex-direction: column; gap: var(--sp-2); align-items: flex-start; }
+    .kit-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--sp-4); }
+    .kit-sw { width: 100%; height: 44px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); }
+    .kit-sw--fg1 { background: var(--fg-1); } .kit-sw--fg2 { background: var(--fg-2); } .kit-sw--fg3 { background: var(--fg-3); } .kit-sw--fg4 { background: var(--fg-4); }
+    .kit-sw--accent { background: var(--accent); } .kit-sw--atext { background: var(--accent-text); } .kit-sw--navy { background: var(--navy); }
+    .kit-sw--sunken { background: var(--surface-sunken); } .kit-sw--borde { background: var(--border-default); }
+    .kit-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-4); }
+    .kit-letra > div { display: grid; grid-template-columns: 190px 1fr; gap: var(--sp-3); align-items: baseline; padding: var(--sp-2) 0; border-bottom: 1px solid var(--border-subtle); }
+    .kit-letra > div:last-child { border-bottom: 0; }
+    .kit-l-page { font: 700 var(--fs-page)/1.2 var(--font-display); color: var(--fg-1); }
+    .kit-l-title { font: 600 var(--fs-title)/1.25 var(--font-display); color: var(--fg-1); }
+    .kit-l-lead { font-size: var(--fs-lead); font-weight: 600; color: var(--fg-1); }
+    .kit-l-body { font-size: var(--fs-body-s); } .kit-l-dense { font-size: var(--fs-dense); }
+    .kit-r { width: 64px; height: 44px; background: var(--accent-soft); border: 1px solid var(--accent-line); }
+    .kit-r--sm { border-radius: var(--radius-sm); } .kit-r--md { border-radius: var(--radius-md); } .kit-r--lg { border-radius: var(--radius-lg); } .kit-r--xl { border-radius: var(--radius-xl); } .kit-r--pill { border-radius: var(--radius-pill); }
+    .kit-tabla td, .kit-tabla th { text-align: left; }
+    @media (max-width: 560px) { .kit-letra > div { grid-template-columns: 1fr; gap: 2px; } }
+  </style>
+</head>
+<body>
+<main class="kit">
+  <h1>Sistema de diseño</h1>
+  <p class="u-sec">Referencia viva de la app. Carga <code>ceco-ui.css</code> de producción y usa sus clases reales. Para código nuevo: una clase o un token, nunca un color ni un <code>style=&quot;…&quot;</code> a mano.</p>
+
+  <h2 id="estados">Estados</h2>
+  <p>Un tono dice qué tan serio es, no de qué módulo viene. Cinco tonos, una clase: <code>.insignia</code> con <code>data-tono</code>.</p>
+  <div class="kit-caja u-pila">
+    <div class="kit-fila">
+      <div class="kit-mu"><span class="insignia">Entregada</span><code>neutro (por defecto)</code></div>
+      <div class="kit-mu"><span class="insignia" data-tono="info">En revisión</span><code>data-tono="info"</code></div>
+      <div class="kit-mu"><span class="insignia" data-tono="aviso">Pendiente</span><code>data-tono="aviso"</code></div>
+      <div class="kit-mu"><span class="insignia" data-tono="alerta">Vencido</span><code>data-tono="alerta"</code></div>
+      <div class="kit-mu"><span class="insignia" data-tono="listo">Listo</span><code>data-tono="listo"</code></div>
+    </div>
+    <div class="kit-fila">
+      <div class="kit-mu"><span class="insignia insignia--sm" data-tono="aviso">Pendiente</span><code>.insignia--sm</code></div>
+      <div class="kit-mu"><span class="insignia insignia--punto" data-tono="listo">Activo</span><code>.insignia--punto</code></div>
+      <div class="kit-mu"><span class="insignia insignia--borde" data-tono="alerta">Cancelada</span><code>.insignia--borde</code></div>
+    </div>
+    <p class="u-nota">Las clases anteriores siguen funcionando y ya toman los mismos colores (<code>--tono-*</code>):</p>
+    <div class="kit-fila">
+      <div class="kit-mu"><span class="badge pendiente">Pendiente</span><code>.badge.pendiente</code></div>
+      <div class="kit-mu"><span class="badge completo">Completo</span><code>.badge.completo</code></div>
+      <div class="kit-mu"><span class="badge danger">Vencido</span><code>.badge.danger</code></div>
+      <div class="kit-mu"><span class="badge info">Info</span><code>.badge.info</code></div>
+      <div class="kit-mu"><span class="chip-estado chip-cotizada">Cotizada</span><code>.chip-estado.chip-cotizada</code></div>
+      <div class="kit-mu"><span class="chip-estado chip-lista">Lista</span><code>.chip-estado.chip-lista</code></div>
+      <div class="kit-mu"><span class="chip-estado chip-cancelada">Cancelada</span><code>.chip-estado.chip-cancelada</code></div>
+    </div>
+    <p class="u-nota">Las etapas de una orden con matiz propio no son tonos y conservan su color:</p>
+    <div class="kit-fila">
+      <span class="chip-estado chip-recibida">Recibida</span>
+      <span class="chip-estado chip-diagnostico">Diagnóstico</span>
+      <span class="chip-estado chip-reparacion">En reparación</span>
+      <span class="chip-estado chip-entregada">Entregada</span>
+    </div>
+  </div>
+
+  <h2 id="color">Color de texto y de marca</h2>
+  <p>Texto real: <code>--fg-1</code> a <code>--fg-3</code>. El gris claro <code>--fg-4</code> es solo para placeholder, iconos apagados y deshabilitado. El azul para texto es <code>--accent-text</code>; <code>--accent</code> queda para fondos, bordes e iconos.</p>
+  <div class="kit-caja kit-swatches">
+    <div class="kit-mu"><span class="kit-sw kit-sw--fg1"></span><code>--fg-1</code><span class="u-nota">Títulos</span></div>
+    <div class="kit-mu"><span class="kit-sw kit-sw--fg2"></span><code>--fg-2</code><span class="u-nota">Cuerpo</span></div>
+    <div class="kit-mu"><span class="kit-sw kit-sw--fg3"></span><code>--fg-3</code><span class="u-nota">Secundario, notas</span></div>
+    <div class="kit-mu"><span class="kit-sw kit-sw--fg4"></span><code>--fg-4</code><span class="u-nota">Solo apagado</span></div>
+    <div class="kit-mu"><span class="kit-sw kit-sw--atext"></span><code>--accent-text</code><span class="u-nota">Enlaces, activo</span></div>
+    <div class="kit-mu"><span class="kit-sw kit-sw--accent"></span><code>--accent</code><span class="u-nota">Fondos, bordes, iconos</span></div>
+    <div class="kit-mu"><span class="kit-sw kit-sw--navy"></span><code>--navy</code><span class="u-nota">Marca, rail</span></div>
+    <div class="kit-mu"><span class="kit-sw kit-sw--sunken"></span><code>--surface-sunken</code><span class="u-nota">Encabezados, pistas</span></div>
+    <div class="kit-mu"><span class="kit-sw kit-sw--borde"></span><code>--border-default</code><span class="u-nota">Bordes (alias <code>--border</code>)</span></div>
+  </div>
+
+  <h2 id="letra">Escala de letra</h2>
+  <p>Siete pasos. Nada de medios píxeles ni tamaños intermedios.</p>
+  <div class="kit-caja kit-letra">
+    <div><code>--fs-page · 24</code><span class="kit-l-page">Órdenes de servicio</span></div>
+    <div><code>--fs-title · 20</code><span class="kit-l-title">Equipos del contrato</span></div>
+    <div><code>--fs-lead · 16</code><span class="kit-l-lead">Total: B/. 1,284.00</span></div>
+    <div><code>--fs-body-s · 14</code><span class="kit-l-body">Texto base de la app y de los formularios</span></div>
+    <div><code>--fs-dense · 13</code><span class="kit-l-dense">Tablas compactas y fichas con mucho dato</span></div>
+    <div><code>--fs-caption · 12</code><span class="u-nota">Notas, insignias y ayudas bajo el campo (<code>.u-nota</code>)</span></div>
+    <div><code>--fs-micro · 11</code><span class="u-micro">Encabezados de tabla (.u-micro)</span></div>
+  </div>
+
+  <h2 id="botones">Botones</h2>
+  <p>Un botón, cuatro variantes. Una sola acción primaria por pantalla.</p>
+  <div class="kit-caja kit-fila">
+    <div class="kit-mu"><button type="button" class="btn btn-primary">Guardar</button><code>.btn.btn-primary</code></div>
+    <div class="kit-mu"><button type="button" class="btn btn-secondary">Cancelar</button><code>.btn.btn-secondary</code></div>
+    <div class="kit-mu"><button type="button" class="btn btn-ghost">Más</button><code>.btn.btn-ghost</code></div>
+    <div class="kit-mu"><button type="button" class="btn btn-danger">Eliminar</button><code>.btn.btn-danger</code></div>
+    <div class="kit-mu"><button type="button" class="btn btn-secondary btn-sm">Editar</button><code>.btn-sm</code></div>
+    <div class="kit-mu"><button type="button" class="btn btn-primary" disabled>Guardando…</button><code>disabled</code></div>
+  </div>
+
+  <h2 id="formularios">Formularios</h2>
+  <p>Etiqueta arriba, campo de 38 px, ayuda debajo.</p>
+  <div class="kit-caja kit-rejilla">
+    <div class="form-field">
+      <label class="form-label" for="kit-cliente">Cliente</label>
+      <input class="form-input" id="kit-cliente" type="text" placeholder="Nombre o RUC">
+      <span class="u-nota">Empieza a escribir para buscar.</span>
+    </div>
+    <div class="form-field">
+      <label class="form-label" for="kit-tipo">Tipo de servicio</label>
+      <select class="form-select" id="kit-tipo"><option>Reparación</option><option>Programación</option><option>Visita</option></select>
+    </div>
+  </div>
+
+  <h2 id="tablas">Tablas</h2>
+  <p>Encabezado en mayúscula pequeña sobre gris; el estado va con insignia.</p>
+  <div class="app-table-wrap">
+    <table class="app-table kit-tabla" aria-label="Ejemplo de tabla">
+      <thead><tr><th>Contrato</th><th>Cliente</th><th>Estado</th><th class="u-num">Equipos</th></tr></thead>
+      <tbody>
+        <tr><td class="u-mono">CT-2041</td><td>Naviera del Istmo<br><span class="u-nota">Vence en 12 días</span></td><td><span class="insignia" data-tono="aviso">Por vencer</span></td><td class="u-num">14</td></tr>
+        <tr><td class="u-mono">CT-2038</td><td>Logística Colón</td><td><span class="insignia" data-tono="listo">Activo</span></td><td class="u-num">32</td></tr>
+        <tr><td class="u-mono">CT-1997</td><td>Terminal Pacífico</td><td><span class="insignia" data-tono="alerta">Vencido</span></td><td class="u-num">8</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="avisos">Avisos</h2>
+  <p>Mismos tonos que las insignias.</p>
+  <div class="u-pila">
+    <div class="alert-banner alert-info"><div class="alert-banner-body">Informa algo que no pide acción.</div></div>
+    <div class="alert-banner alert-warning"><div class="alert-banner-body">Avisa de algo que conviene revisar.</div></div>
+    <div class="alert-banner alert-error"><div class="alert-banner-body">Dice qué falló y cómo arreglarlo.</div></div>
+    <div class="alert-banner alert-success"><div class="alert-banner-body">Confirma que algo se hizo.</div></div>
+  </div>
+
+  <h2 id="radios">Radios</h2>
+  <p>Controles 6, tarjetas 10, paneles grandes 16; píldora solo para insignias y filtros.</p>
+  <div class="kit-caja kit-fila">
+    <div class="kit-mu"><span class="kit-r kit-r--sm"></span><code>--radius-sm · 4</code></div>
+    <div class="kit-mu"><span class="kit-r kit-r--md"></span><code>--radius-md · 6</code></div>
+    <div class="kit-mu"><span class="kit-r kit-r--lg"></span><code>--radius-lg · 10</code></div>
+    <div class="kit-mu"><span class="kit-r kit-r--xl"></span><code>--radius-xl · 16</code></div>
+    <div class="kit-mu"><span class="kit-r kit-r--pill"></span><code>--radius-pill</code></div>
+  </div>
+
+  <h2 id="utilidades">Utilidades</h2>
+  <p>Para lo que antes se escribía como <code>style=&quot;…&quot;</code> dentro de una plantilla.</p>
+  <div class="kit-caja u-pila">
+    <div class="u-fila u-fila--sep"><span><code>.u-fila.u-fila--sep</code> reparte a los extremos</span><span class="u-sec">.u-sec</span></div>
+    <div class="u-fila u-fila--wrap"><code>.u-fila</code><span class="u-nota">.u-nota</span><span class="u-micro">.u-micro</span><span class="u-fuerte">.u-fuerte</span><span class="u-mono">.u-mono 4C00A1</span><span class="u-nowrap">.u-nowrap</span></div>
+    <div class="u-fila"><span class="u-crece"><code>.u-crece</code> ocupa el espacio libre</span><span class="u-num">.u-num 1,284.00</span></div>
+  </div>
+
+  <h2 id="reglas">Lo que vigila el CI</h2>
+  <p>Tres guardas en <code>tools/</code>, corren en cada push.</p>
+  <div class="kit-caja">
+    <ul class="u-pila">
+      <li><code>check-estilos.js</code>: el total de <code>style=&quot;…&quot;</code> y de colores hex en <code>public/</code> no puede subir.</li>
+      <li><code>check-tokens.js</code>: los tokens compartidos valen lo mismo en <code>ceco-ui.css</code> y <code>ceco-command.css</code>, y avisa de tokens usados que nadie define.</li>
+      <li><code>check-css-import-first.js</code>: el <code>@import</code> va al inicio de cada hoja.</li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>
