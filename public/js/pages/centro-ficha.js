@@ -75,7 +75,7 @@ Object.assign(window.Centro, {
       const skel = (n, h) => Array.from({ length: n }, () =>
         `<div class="cg-skel" style="height:${h}px; margin-bottom:8px;"></div>`).join('');
       document.getElementById('fAhora').innerHTML = skel(1, 64);
-      document.getElementById('fResumen').innerHTML = skel(1, 120);
+      document.getElementById('fResumen').innerHTML = skel(1, 44);
       const sk = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
       sk('fResumenTab', skel(3, 38));
       sk('fContacto', skel(1, 90));
@@ -155,12 +155,16 @@ Object.assign(window.Centro, {
     document.getElementById('fNombre').textContent = c.nombre || '(sin nombre)';
     // Meta en piezas (2026-09-28): en escritorio una línea con " · " (CSS);
     // en el teléfono cada pieza es una línea corta y el vendedor va sin dominio.
-    const ident = [this._rucLegible(c), c.telefono || null].filter(Boolean);
+    // Cada dato con su icono (2026-12-14): antes era una frase corrida
+    // «RUC · DV · teléfono · correo · Vendedor» sin nada que los separara.
     const [vUser, vDom] = String(c.vendedor_email || '').split('@');
+    const M = (icono, html) => `<span class="m"><i data-lucide="${icono}"></i>${html}</span>`;
+    const ruc = this._rucLegible(c);
     const meta = [
-      ident.length ? `<span class="m">${this.esc(ident.join(' · '))}</span>` : '',
-      c.email ? `<span class="m">${this.esc(c.email)}</span>` : '',
-      c.vendedor_email ? `<span class="m">Vendedor: ${this.esc(vUser)}${vDom ? `<span class="dom">@${this.esc(vDom)}</span>` : ''}</span>` : '',
+      ruc ? M('landmark', this.esc(ruc)) : '',
+      c.telefono ? M('phone', this.esc(c.telefono)) : '',
+      c.email ? M('mail', this.esc(c.email)) : '',
+      c.vendedor_email ? M('user', `Vendedor: ${this.esc(vUser)}${vDom ? `<span class="dom">@${this.esc(vDom)}</span>` : ''}`) : '',
     ].filter(Boolean);
     document.getElementById('fMeta').innerHTML = meta.join('') || '—';
     this._pintarChipReg(c);

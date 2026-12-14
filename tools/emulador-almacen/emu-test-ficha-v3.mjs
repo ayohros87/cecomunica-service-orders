@@ -64,7 +64,7 @@ async function abrirFicha(s, id, extra = '') {
   ok(f.verbos.length === 6 && /^Cotizar/.test(f.verbos[0]) && /Más acciones/.test(f.verbos[5]), 'seis verbos en orden fijo');
   ok(f.tabs.length === 6 && f.tabActiva === 'blkResumen', 'seis pestañas (admin ve Documentos) y Resumen activa');
   ok(f.esperando.length >= 1, '"Qué está esperando" trae filas');
-  ok(f.tiles.length === 4 && /Mensual/.test(f.tiles[3]), 'cuatro tiles con Mensual (admin)');
+  ok(f.tiles.length === 5 && /Mensual/.test(f.tiles[3]) && /Órdenes abiertas/.test(f.tiles[4]), 'cinco cifras en la cabecera, con Mensual (admin)');
   ok(f.resumenFilas.length >= 5 && f.resumenFilas.some(x => /Sin contrato|Por clasificar/.test(x)), 'equipos por contrato con sus grupos especiales');
   ok(f.movimientos.length >= 3, 'línea de tiempo con movimientos');
   ok(f.skeletons === 0, 'sin esqueletos colgados');

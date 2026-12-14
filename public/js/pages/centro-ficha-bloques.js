@@ -22,7 +22,7 @@ Object.assign(window.Centro, {
   // la acción sugerida (_accionPrimaria).
   _itemsAhora() {
     const acc = this._itemsAccion().map(x => ({ tono: x.tono === 'info' ? 'info' : 'warn', t: x.t, s: x.s, btns: x.btns, rol: x.rol }));
-    const sen = this._itemsSenal().map(x => ({ tono: x.tipo, t: this.esc(x.txt), s: '', btns: x.extra || '', rol: x.rol }));
+    const sen = this._itemsSenal().map(x => ({ tono: x.tipo, t: this.esc(x.txt), s: this.esc(x.sub || ''), btns: x.extra || '', rol: x.rol }));
     const peso = { bad: 0, warn: 1, info: 2 };
     return [...acc, ...sen].sort((a, b) => (peso[a.tono] ?? 3) - (peso[b.tono] ?? 3));
   },
@@ -75,6 +75,23 @@ Object.assign(window.Centro, {
 
   // Los números de la cuenta que usan la cabecera, las pestañas y la tarjeta
   // "La cuenta": calculados UNA vez por pintado.
+  // «en 4 meses», «en 12 días», «hace 3 días»: cuánto falta, no la fecha.
+  _enCuanto(dias) {
+    if (dias == null || isNaN(dias)) return '';
+    const a = Math.abs(dias);
+    const cuanto = a === 0 ? '' : a === 1 ? '1 día' : a < 60 ? `${a} días`
+      : a < 700 ? `${Math.round(a / 30.44)} meses` : `${Math.round(a / 365.25)} años`;
+    return a === 0 ? 'hoy' : dias < 0 ? `hace ${cuanto}` : `en ${cuanto}`;
+  },
+  // La deuda de regularización dicha en palabras («116 radios en campo sin
+  // contrato»), no en puntos. Sin D7: lo de bodega no es deuda de la cuenta.
+  _deudaEnPalabras(reg) {
+    if (typeof Regularizacion === 'undefined' || !reg) return [];
+    return Regularizacion.desglose(reg).filter(x => x.codigo !== 'd7' && x.n > 0).map(x => {
+      const c = Regularizacion.COMPONENTES[x.codigo] || {};
+      return `${x.n} ${x.n === 1 ? (c.singular || x.label) : String(c.label || x.label).replace(/\(s\)/g, 's')}`;
+    });
+  },
   _numerosCuenta() {
     const enTram = this._idsEnTramite();
     const vig = this.contratos.filter(c => this._esOperativo(c, enTram));
@@ -97,42 +114,43 @@ Object.assign(window.Centro, {
     return { vig, mensual, enCampo: enCampoL.length, enContrato, sinContrato, porClasificar, taller, abiertas, vencidos, proxima, proximaC, diasProx };
   },
 
-  // Tarjeta "La cuenta" (columna derecha) + línea meta de la cabecera +
+  // Tira de cifras de la cabecera (antes tarjeta "La cuenta") + línea meta +
   // estado en palabras + conteos de las pestañas + barra de verbos.
   pintarResumen() {
     const N = this._numerosCuenta();
     const cont = document.getElementById('fResumen');
     const c = this.cliente || {};
     if (cont) {
-      const T = (l, v, { tab = '', tono = '', sm = false, icono = '' } = {}) => {
-        const cuerpo = `<div class="l">${l}${icono ? `<i data-lucide="${icono}" style="width:11px;height:11px;"></i>` : ''}</div><div class="v${sm ? ' sm' : ''}${tono ? ` ${tono}` : ''}">${v}</div>`;
-        return `<div class="cg-tile">${tab ? `<button type="button" onclick="Centro.mostrarTab('${tab}')" title="Abrir la pestaña">${cuerpo}</button>` : cuerpo}</div>`;
+      // Tira de cifras de la cabecera (2026-12-14): eran cuatro cajas en la
+      // columna derecha, debajo de «Qué está esperando». Cada cifra lleva su
+      // contexto al lado (en contrato, en cuánto vence, radios en taller) en
+      // vez de la fila de enlaces sueltos que había debajo.
+      const T = (l, v, { tab = '', href = '', title = '', tono = '', sm = false, sub = '' } = {}) => {
+        const cuerpo = `<div class="l">${l}</div><div class="v${sm ? ' sm' : ''}${tono ? ` ${tono}` : ''}">${v}${sub ? `<span class="x">${sub}</span>` : ''}</div>`;
+        return `<div class="cg-tile">${tab ? `<button type="button" onclick="Centro.mostrarTab('${tab}')" title="Abrir la pestaña">${cuerpo}</button>`
+          : href ? `<a href="${href}" title="${this.esc(title)}">${cuerpo}</a>` : cuerpo}</div>`;
       };
       const venc = N.vencidos
         ? T('Vencimiento', `${N.vencidos} vencido${N.vencidos === 1 ? '' : 's'}`, { tab: 'blkContratos', tono: 'bad', sm: true })
         : N.proxima
-          ? T('Próximo vencimiento', this._fmtFecha(N.proxima), { tab: 'blkContratos', tono: N.diasProx != null && N.diasProx <= this.AVISO_DIAS ? 'warn' : '', sm: true })
+          ? T('Próximo vencimiento', this._fmtFecha(N.proxima), { tab: 'blkContratos', tono: N.diasProx != null && N.diasProx <= this.AVISO_DIAS ? 'warn' : '', sm: true, sub: this._enCuanto(N.diasProx) })
           : T('Próximo vencimiento', '—', { sm: true });
       // El monto mensual lo ven quienes trabajan la cuenta; bodega no lo
       // necesita (entra solo a asignar seriales).
       const verMensual = this.rol !== ROLES.INVENTARIO;
-      const extras = [
-        N.abiertas ? `<button type="button" onclick="Centro.mostrarTab('blkGestiones')">En trámite <b>${N.abiertas}</b></button>` : '',
-        N.sinContrato ? `<button type="button" onclick="Centro.mostrarTab('blkEquipos')">Sin contrato <b>${N.sinContrato}</b></button>` : '',
-        // "Por clasificar" es cola de BODEGA, no deuda de la cuenta (decisión 8, 1-oct-2026).
-        N.porClasificar ? `<button type="button" onclick="Centro.mostrarTab('blkEquipos')" title="${N.porClasificar} radio(s) por clasificar: los revisa bodega, no cuentan como deuda de la cuenta">Bodega <b>${N.porClasificar}</b></button>` : '',
-        N.taller ? `<button type="button" onclick="Centro.mostrarTab('blkEquipos')">En taller <b>${N.taller}</b></button>` : '',
-        (this.ordenesAbiertas || []).length
-          ? `<a href="../ordenes/index.html?ids=${this.ordenesAbiertas.slice(0, 60).map(o => encodeURIComponent(o.id)).join(',')}" title="${this.ordenesAbiertas.slice(0, 6).map(o => `${o.id} · ${o.estado_reparacion || ''}`).join('\n')}">Órdenes abiertas <b>${this.ordenesAbiertas.length}</b></a>` : '',
-      ].filter(Boolean);
-      cont.innerHTML = `<div class="cg-cardhd"><h2 class="cg-h2">La cuenta</h2></div>
-        <div class="cg-tiles">
+      const ords = this.ordenesAbiertas || [];
+      const enTaller = N.taller ? `${N.taller} radio${N.taller === 1 ? '' : 's'} en taller` : '';
+      const ordenes = T('Órdenes abiertas', ords.length, ords.length
+        ? { href: `../ordenes/index.html?ids=${ords.slice(0, 60).map(o => encodeURIComponent(o.id)).join(',')}`,
+            title: ords.slice(0, 6).map(o => `${o.id} · ${o.estado_reparacion || ''}`).join('\n'), sub: enTaller }
+        : { sub: enTaller });
+      cont.innerHTML = `<div class="cg-tiles">
           ${T('Contratos vigentes', N.vig.length, { tab: 'blkContratos' })}
-          ${T('Radios con el cliente', N.enCampo, { tab: 'blkEquipos' })}
+          ${T('Radios con el cliente', N.enCampo, { tab: 'blkEquipos', sub: N.enCampo ? `${N.enContrato} en contrato` : '' })}
           ${venc}
           ${verMensual ? T('Mensual', `<span class="num">$${N.mensual.toFixed(2)}</span>`, { sm: true }) : T('En trámite', N.abiertas, { tab: 'blkGestiones' })}
-        </div>
-        ${extras.length ? `<div style="display:flex; flex-wrap:wrap; gap:6px 16px; padding:0 16px 14px; font-size:13px; color:var(--fg-3);">${extras.map(x => x.replace('<button type="button"', '<button type="button" style="background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; border-bottom:1px dotted var(--accent-line, #66BCE7);"').replace('<a href', '<a style="color:inherit; text-decoration:none; border-bottom:1px dotted var(--accent-line, #66BCE7);" href')).join('')}</div>` : ''}`;
+          ${ordenes}
+        </div>`;
     }
     // La línea bajo el nombre es IDENTIDAD (RUC, teléfono, correo, vendedor:
     // la pinta _pintarEncabezado); los números viven en "La cuenta".
@@ -172,7 +190,13 @@ Object.assign(window.Centro, {
     const partes = [];
     if (vencidos) partes.push(`${vencidos} contrato${vencidos === 1 ? '' : 's'} vencido${vencidos === 1 ? '' : 's'}`);
     if (tram) partes.push(`${tram} trámite${tram === 1 ? '' : 's'} en curso`);
-    if (puntos > 0) partes.push(`${c?.regularizacion?.nivel === 'critica' ? 'cuenta sin regularizar' : 'por regularizar'} (${puntos} punto${puntos === 1 ? '' : 's'})`);
+    // En palabras y no en puntos (2026-12-14): «cuenta sin regularizar (118
+    // puntos)» no decía qué había que arreglar.
+    if (puntos > 0) {
+      const deuda = this._deudaEnPalabras(c?.regularizacion);
+      if (deuda.length) partes.push(...deuda);
+      else partes.push(`${c?.regularizacion?.nivel === 'critica' ? 'cuenta sin regularizar' : 'por regularizar'} (${puntos} punto${puntos === 1 ? '' : 's'})`);
+    }
     const hayBad = vencidos > 0 || items.some(x => x.tono === 'bad') || chip?.tono === 'bad';
     const link = `<a href="#esperando" onclick="event.preventDefault(); Centro.irAEsperando()">Ver qué está esperando</a>`;
     let tono, icono, html;
@@ -184,7 +208,7 @@ Object.assign(window.Centro, {
       html = `<b>${items.length === 1 ? 'Una cosa espera' : `${items.length} cosas esperan`} una acción.</b> ${link}`;
     } else {
       tono = hayBad ? 'bad' : 'warn'; icono = 'alert-circle';
-      html = `<b>La cuenta pide atención:</b> ${this.esc(partes.join(' · '))}. ${link}`;
+      html = `<b>La cuenta pide atención.</b> ${this.esc(partes.join(' · '))}. ${link}`;
     }
     el.className = `cg-estado ${tono}`;
     el.innerHTML = `<i data-lucide="${icono}"></i><span>${html}</span>`;
@@ -388,68 +412,74 @@ Object.assign(window.Centro, {
       else if (e.estado === 'por_clasificar') add('__bodega', e);
       else if (['en_cliente', 'asignado_contrato'].includes(e.estado)) add(e.asignacion?.contrato_doc_id ? `c:${e.asignacion.contrato_doc_id}` : '__sin', e);
     }
-    const PAL = ['#0B2A47', '#0074AC', '#66BCE7', '#0F3A5F', '#005781', '#99D3EF', '#1D4ED8', '#334155'];
     const modelos = (items) => { const m = {}; items.forEach(e => { const k = e.modelo_label || 'sin modelo'; m[k] = (m[k] || 0) + 1; });
-      const xs = Object.entries(m).sort((a, b) => b[1] - a[1]); return esc(xs.slice(0, 2).map(([k, n]) => `${k} ×${n}`).join(', ')) + (xs.length > 2 ? ` <span style="color:var(--fg-3);">+${xs.length - 2}</span>` : ''); };
+      const xs = Object.entries(m).sort((a, b) => b[1] - a[1]); return esc(xs.slice(0, 2).map(([k, n]) => `${k} ×${n}`).join(', ')) + (xs.length > 2 ? ` <span class="u-sec">+${xs.length - 2}</span>` : ''); };
     const venceDe = (c) => { const d = c?.fecha_vencimiento?.toDate ? c.fecha_vencimiento.toDate() : (c?.fecha_vencimiento ? new Date(c.fecha_vencimiento) : null); return d && !isNaN(d) ? d.getTime() : Infinity; };
     const contratosConRadios = [...grupos.keys()].filter(k => k.startsWith('c:')).map(k => ({ k, c: this.contratos.find(x => x.id === k.slice(2)) }))
       .sort((a, b) => venceDe(a.c) - venceDe(b.c));
-    const filas = []; const segs = [];
-    let col = 0;
-    const chipVenc = (c) => {
-      if (!c) return '';
+    const filas = [];
+    // Vence: la fecha y cuánto falta. La píldora queda para lo que SÍ pide
+    // mirar (vencido, por vencer, o un estado sin vencimiento); antes las 12
+    // filas decían «Vigente» en verde y no distinguían nada (2026-12-14).
+    const vence = (c) => {
+      if (!c) return '—';
       if (!this._aplicaVenc(c)) return `<span class="cg-chip cg-chip--muted">${esc(this._estadoLabel(c))}</span>`;
+      if (!c.fecha_vencimiento) return '—';
       const v = this._vencInfo(c);
-      if (!v) return `<span class="cg-chip cg-chip--ok">Vigente</span>`;
-      if (v.estado === 'vencido') return `<span class="cg-chip cg-chip--bad">Venció hace ${-v.dias} día${-v.dias === 1 ? '' : 's'}</span>`;
-      if (v.estado === 'por_vencer') return `<span class="cg-chip cg-chip--warn">Vence en ${v.dias} día${v.dias === 1 ? '' : 's'}</span>`;
-      return `<span class="cg-chip cg-chip--ok">Vigente</span>`;
+      const f = this._fmtFecha(c.fecha_vencimiento);
+      if (!v) return f;
+      if (v.estado === 'vencido') return `${f} <span class="cg-chip cg-chip--bad">Venció ${this._enCuanto(v.dias)}</span>`;
+      if (v.estado === 'por_vencer') return `${f} <span class="cg-chip cg-chip--warn">Vence ${this._enCuanto(v.dias)}</span>`;
+      return `${f} <span class="cg-cuando">${this._enCuanto(v.dias)}</span>`;
     };
+    let nContrato = 0;
     for (const { k, c } of contratosConRadios) {
-      const items = grupos.get(k); const color = PAL[col++ % PAL.length];
-      segs.push({ n: items.length, color });
+      const items = grupos.get(k);
+      nContrato += items.length;
       filas.push(`<tr>
-        <td style="white-space:nowrap;"><span class="cg-sw" style="background:${color};"></span>${c ? `<a class="cg-mono" href="#" onclick="Centro.verContrato('${esc(c.id)}'); return false;">${esc(c.contrato_id || c.id)}</a>` : `<span class="cg-mono">${esc(items[0].asignacion?.contrato_id || '—')}</span>`}</td>
-        <td>${modelos(items)}${items.some(e => e.propiedad === 'cliente') ? ` <span style="color:var(--fg-3);">· ${items.filter(e => e.propiedad === 'cliente').length} del cliente</span>` : ''}</td>
-        <td style="text-align:right;"><b>${items.length}</b></td>
-        <td style="white-space:nowrap;">${c?.fecha_vencimiento && this._aplicaVenc(c) ? this._fmtFecha(c.fecha_vencimiento) : '—'}</td>
-        <td>${chipVenc(c)}</td></tr>`);
+        <td class="u-nowrap">${c ? `<a class="cg-mono" href="#" onclick="Centro.verContrato('${esc(c.id)}'); return false;">${esc(c.contrato_id || c.id)}</a>` : `<span class="cg-mono">${esc(items[0].asignacion?.contrato_id || '—')}</span>`}</td>
+        <td>${modelos(items)}${items.some(e => e.propiedad === 'cliente') ? ` <span class="u-sec">· ${items.filter(e => e.propiedad === 'cliente').length} del cliente</span>` : ''}</td>
+        <td class="u-num"><b>${items.length}</b></td>
+        <td class="u-nowrap">${vence(c)}</td></tr>`);
     }
+    // La barra dice DÓNDE están los radios, en cuatro tramos con leyenda. Antes
+    // pintaba un color por contrato (hasta ocho azules) y no se podía leer.
+    const segs = [];
+    if (nContrato) segs.push({ cls: 'contrato', n: nContrato, txt: 'En contrato' });
     const puedeG = this.puedeCrearGestion();
     const sin = grupos.get('__sin');
     if (sin) {
-      segs.push({ n: sin.length, color: '#E0A93A' });
+      segs.push({ cls: 'sin', n: sin.length, txt: 'Con el cliente, sin contrato' });
       const tram = this._renovacionEnTramite();
       const salida = !puedeG ? '' : tram
-        ? `<a href="#" onclick="Centro.abrirGestion('ct-${esc(tram.id)}'); return false;" style="font-weight:600;">Los cubre la renovación en trámite ›</a>`
+        ? `<a class="u-fuerte" href="#" onclick="Centro.abrirGestion('ct-${esc(tram.id)}'); return false;">Los cubre la renovación en trámite ›</a>`
         : operativos.some(c => this._aplicaVenc(c))
-          ? `<a href="#" onclick="Centro.wizRegularizarCuenta(); return false;" style="font-weight:600;">Actualizar seriales ›</a>`
-          : `<a href="#" onclick="Centro.wizContrato({renovarCuenta:true}); return false;" style="font-weight:600;">Nuevo contrato que los cubra ›</a>`;
-      filas.push(`<tr><td><span class="cg-sw" style="background:#E0A93A;"></span><b>Sin contrato</b></td><td>${modelos(sin)}</td><td style="text-align:right;"><b>${sin.length}</b></td><td>—</td><td>${salida || '<span class="cg-chip cg-chip--warn">Por regularizar</span>'}</td></tr>`);
+          ? `<a class="u-fuerte" href="#" onclick="Centro.wizRegularizarCuenta(); return false;">Actualizar seriales ›</a>`
+          : `<a class="u-fuerte" href="#" onclick="Centro.wizContrato({renovarCuenta:true}); return false;">Nuevo contrato que los cubra ›</a>`;
+      filas.push(`<tr><td><span class="cg-sw cg-sw--sin"></span><b>Sin contrato</b></td><td>${modelos(sin)}</td><td class="u-num"><b>${sin.length}</b></td><td>${salida || '<span class="cg-chip cg-chip--warn">Por regularizar</span>'}</td></tr>`);
     }
     const tal = grupos.get('__taller');
     if (tal) {
-      segs.push({ n: tal.length, color: '#9AA7B4' });
+      segs.push({ cls: 'taller', n: tal.length, txt: 'En taller' });
       const ids = [...new Set(tal.map(e => e.orden_actual_id).filter(Boolean))].slice(0, 60);
-      filas.push(`<tr><td><span class="cg-sw" style="background:#9AA7B4;"></span><b>En taller</b></td><td>${modelos(tal)}</td><td style="text-align:right;"><b>${tal.length}</b></td><td>—</td>
-        <td>${ids.length ? `<a class="cg-mono" href="../ordenes/index.html?ids=${ids.map(encodeURIComponent).join(',')}" style="font-size:13px;">${ids.length === 1 ? ids[0] : `${ids.length} órdenes`}</a>` : '<span style="color:var(--fg-3);">vuelven al entregarse la orden</span>'}</td></tr>`);
+      filas.push(`<tr><td><span class="cg-sw cg-sw--taller"></span><b>En taller</b></td><td>${modelos(tal)}</td><td class="u-num"><b>${tal.length}</b></td>
+        <td>${ids.length ? `<a class="cg-mono" href="../ordenes/index.html?ids=${ids.map(encodeURIComponent).join(',')}">${ids.length === 1 ? ids[0] : `${ids.length} órdenes`}</a>` : '<span class="u-sec">vuelven al entregarse la orden</span>'}</td></tr>`);
     }
     const bod = grupos.get('__bodega');
     if (bod) {
-      segs.push({ n: bod.length, color: '#C9D6E3' });
-      filas.push(`<tr><td><span class="cg-sw" style="background:#C9D6E3;"></span><b>Por clasificar</b></td><td>${modelos(bod)}</td><td style="text-align:right;"><b>${bod.length}</b></td><td>—</td><td><span style="color:var(--fg-3);">cola de bodega, no es deuda de la cuenta</span></td></tr>`);
+      segs.push({ cls: 'bodega', n: bod.length, txt: 'Por clasificar en bodega' });
+      filas.push(`<tr><td><span class="cg-sw cg-sw--bodega"></span><b>Por clasificar</b></td><td>${modelos(bod)}</td><td class="u-num"><b>${bod.length}</b></td><td><span class="u-sec">cola de bodega, no es deuda de la cuenta</span></td></tr>`);
     }
     const total = segs.reduce((s, x) => s + x.n, 0);
     const sinRadios = operativos.filter(c => !grupos.has(`c:${c.id}`)).length;
-    const N = this._numerosCuenta();
-    const sub = [`${this.equipos.length} radio${this.equipos.length === 1 ? '' : 's'}`, `${N.enContrato} en contrato`, N.sinContrato ? `${N.sinContrato} sin contrato` : '', N.taller ? `${N.taller} en taller` : '', N.porClasificar ? `${N.porClasificar} por clasificar` : ''].filter(Boolean).join(' · ');
     const equiposHtml = `
-      <div class="cg-sechd"><h2 class="cg-h2">Equipos por contrato</h2><span class="sub">${sub}</span>
+      <div class="cg-sechd"><h2 class="cg-h2">${total ? `Dónde están los ${total} radios` : 'Equipos por contrato'}</h2>
         <a class="mas" href="#" onclick="Centro.mostrarTab('blkContratos'); return false;">Ver contratos ›</a></div>
-      ${total ? `<div class="cg-barra" aria-hidden="true">${segs.map(s => `<span style="flex:${s.n}; background:${s.color};"></span>`).join('')}</div>` : ''}
-      ${filas.length ? `<div class="cg-twrap"><table class="cg-tabla"><thead><tr><th>Contrato</th><th>Modelos</th><th style="text-align:right;">Radios</th><th>Vence</th><th>Estado</th></tr></thead><tbody>${filas.join('')}</tbody></table></div>`
+      ${total ? `<div class="cg-barra" aria-hidden="true">${segs.map(s => `<span class="cg-seg cg-seg--${s.cls}" data-n="${s.n}"></span>`).join('')}</div>
+        <ul class="cg-leyenda">${segs.map(s => `<li><span class="cg-sw cg-sw--${s.cls}"></span>${s.txt} <b>${s.n}</b></li>`).join('')}</ul>` : ''}
+      ${filas.length ? `<div class="cg-twrap"><table class="cg-tabla cg-tabla--donde"><thead><tr><th>Contrato</th><th>Modelos</th><th class="u-num">Radios</th><th>Vence</th></tr></thead><tbody>${filas.join('')}</tbody></table></div>`
         : `<div class="cg-empty">Sin equipos en el inventario de esta cuenta.</div>`}
-      ${sinRadios ? `<p style="margin:10px 0 0; font-size:13px; color:var(--fg-3);">${sinRadios === 1 ? 'Otro contrato vigente no tiene' : `Otros ${sinRadios} contratos vigentes no tienen`} radios en campo (consola, servicios o pendiente de entrega). ${sinRadios === 1 ? 'Está' : 'Están'} en la pestaña Contratos.</p>` : ''}`;
+      ${sinRadios ? `<p class="cg-nota-pie">${sinRadios === 1 ? 'Otro contrato vigente no tiene' : `Otros ${sinRadios} contratos vigentes no tienen`} radios en campo (consola, servicios o pendiente de entrega). ${sinRadios === 1 ? 'Está' : 'Están'} en la pestaña Contratos.</p>` : ''}`;
     // Últimos movimientos: contratos, gestiones y órdenes abiertas en una
     // sola línea de tiempo (lo que ya está cargado; nada se consulta de más).
     const ev = this._eventosRecientes().slice(0, 8);
@@ -459,6 +489,8 @@ Object.assign(window.Centro, {
       ${ev.length ? `<ol class="cg-tl">${ev.map(x => `<li><span class="cu">${esc(this._cuandoCorto(x.at))}</span><span class="ic ${x.tono || ''}"><i data-lucide="${x.icono}"></i></span><span class="tx">${x.html}</span></li>`).join('')}</ol>`
         : `<p style="margin:0; font-size:14px; color:var(--fg-3);">Sin movimientos registrados en esta cuenta.</p>`}`;
     cont.innerHTML = equiposHtml + movHtml;
+    // El ancho de cada tramo es un dato, no un estilo: se pone aquí.
+    cont.querySelectorAll('.cg-barra [data-n]').forEach(el => { el.style.flexGrow = el.dataset.n; });
   },
   _cuandoCorto(d) {
     if (!d || isNaN(d)) return '—';
@@ -620,9 +652,9 @@ Object.assign(window.Centro, {
         ? `<button class="btn btn-ghost cg-act cg-senal-cta" onclick="Centro.abrirGestion('ct-${this.esc(tram.id)}')">Ver trámite</button>`
         : `<button class="btn btn-ghost cg-act cg-senal-cta" onclick="Centro.wizContrato({renovarCuenta:true})">Renovar cuenta</button>`;
       if (v.estado === 'vencido') {
-        out.push({ tipo: 'bad', rol: 'cuenta', txt: `El contrato ${c.contrato_id || c.id} venció hace ${-v.dias} día(s) — coordinar renovación o terminación.`, extra: cta });
+        out.push({ tipo: 'bad', rol: 'cuenta', txt: `El contrato ${c.contrato_id || c.id} venció hace ${-v.dias} día${-v.dias === 1 ? '' : 's'} — coordinar renovación o terminación.`, extra: cta });
       } else if (v.estado === 'por_vencer') {
-        out.push({ tipo: 'warn', rol: 'cuenta', txt: `El contrato ${c.contrato_id || c.id} vence en ${v.dias} día(s) — iniciar renovación.`, extra: cta });
+        out.push({ tipo: 'warn', rol: 'cuenta', txt: `El contrato ${c.contrato_id || c.id} vence en ${v.dias} día${v.dias === 1 ? '' : 's'} — iniciar renovación.`, extra: cta });
       }
     }
     // Regla 2026-08-27: una cuenta con equipos FUERA de contrato formal ya
@@ -637,14 +669,18 @@ Object.assign(window.Centro, {
       const tram = this._renovacionEnTramite();
       out.unshift({
         tipo: reg.nivel === 'critica' ? 'bad' : reg.nivel === 'leve' ? 'info' : 'warn', rol: 'cuenta',
-        txt: `${Regularizacion.resumen(reg)}${tram ? ` — la renovación en trámite (${tram.contrato_id || ''}) cubre la custodia al activarse.` : '.'}`,
+        // Título corto y el detalle debajo, en palabras (antes una sola frase
+        // en negrita con «radio(s)» y los puntos entre paréntesis).
+        txt: Regularizacion.NIVEL_LABEL[reg.nivel] || 'Por regularizar',
+        sub: [this._deudaEnPalabras(reg).join(' · ') || Regularizacion.resumen(reg),
+          tram ? `la renovación en trámite (${tram.contrato_id || ''}) cubre la custodia al activarse` : ''].filter(Boolean).join(' — '),
         extra: `<button class="btn btn-ghost cg-act cg-senal-cta" onclick="Centro.verRegularizacion()">Qué falta</button>`,
       });
-      if (reg.d7 > 0) out.push({ tipo: 'info', rol: 'bodega', txt: `${reg.d7} radio(s) por clasificar — cola de bodega, no cuentan como deuda de la cuenta.` });
+      if (reg.d7 > 0) out.push({ tipo: 'info', rol: 'bodega', txt: `${reg.d7} radio${reg.d7 === 1 ? '' : 's'} por clasificar`, sub: 'cola de bodega, no cuenta como deuda de la cuenta' });
     } else if (reg && reg.d7 > 0) {
       // Solo D7 (decisión 8, 1-oct-2026): se informa, le toca a bodega y no
       // empuja ninguna gestión de la cuenta.
-      out.push({ tipo: 'info', rol: 'bodega', txt: `${reg.d7} radio(s) por clasificar — cola de bodega, no cuentan como deuda de la cuenta.`,
+      out.push({ tipo: 'info', rol: 'bodega', txt: `${reg.d7} radio${reg.d7 === 1 ? '' : 's'} por clasificar`, sub: 'cola de bodega, no cuenta como deuda de la cuenta',
         extra: `<button class="btn btn-ghost cg-act cg-senal-cta" onclick="Centro.verRegularizacion()">Cuáles</button>` });
     } else if (sinContrato) {
       const tram = this._renovacionEnTramite();
@@ -668,12 +704,12 @@ Object.assign(window.Centro, {
       })());
     }
     const pendDev = this.equipos.filter(e => e.pendiente_devolucion).length;
-    if (pendDev) out.push({ tipo: 'warn', rol: 'cliente', txt: `${pendDev} equipo(s) pendiente(s) de devolución.` });
+    if (pendDev) out.push({ tipo: 'warn', rol: 'cliente', txt: `${pendDev} equipo${pendDev === 1 ? ' pendiente' : 's pendientes'} de devolución` });
     const eqTaller = this.equipos.filter(e => ['en_taller', 'devuelto_revision'].includes(e.estado));
     if (eqTaller.length) {
       // Las órdenes donde están esos radios, enlazadas (08 P8).
       const ids = [...new Set(eqTaller.map(e => e.orden_actual_id).filter(Boolean))].slice(0, 60);
-      out.push({ tipo: 'info', rol: 'taller', txt: `${eqTaller.length} equipo(s) en taller o en revisión.`,
+      out.push({ tipo: 'info', rol: 'taller', txt: `${eqTaller.length} equipo${eqTaller.length === 1 ? '' : 's'} en taller o en revisión`,
         extra: ids.length ? `<a class="btn btn-ghost cg-act" href="../ordenes/index.html?ids=${ids.map(encodeURIComponent).join(',')}">Ver ${ids.length === 1 ? 'la orden' : `las ${ids.length} órdenes`}</a>` : '' });
     }
     // Las gestiones abiertas NO se repiten aquí: ya viven en el KPI, en

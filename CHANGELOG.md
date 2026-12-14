@@ -1,5 +1,32 @@
 # Changelog
 
+## [Centro del cliente · cifras en la cabecera, aviso en palabras y barra de cuatro tramos] — 2026-12-14
+
+> Sexta de siete pantallas de la revisión «las más usadas».
+>
+> - **Cinco cifras en la cabecera** (contratos vigentes, radios con el
+>   cliente, próximo vencimiento, mensual, órdenes abiertas), cada una con su
+>   contexto al lado: «36 en contrato», «en 4 meses», «13 radios en taller».
+>   Eran cuatro cajas en la columna derecha, debajo de «Qué está esperando»,
+>   más una fila de enlaces sueltos. Bodega sigue sin ver el Mensual.
+> - **El aviso dice qué falta, no cuántos puntos:** «116 radios en campo sin
+>   contrato · 2 contratos sin seriales declarados» en vez de «cuenta sin
+>   regularizar (118 puntos)». Va en una banda bajo las cifras.
+> - **Identidad con iconos** (RUC, teléfono, correo, vendedor) en vez de una
+>   frase corrida.
+> - **El verbo sugerido es el único botón lleno.** El orden de los seis no
+>   cambia.
+> - **«Dónde están los N radios»:** la barra pasa de un color por contrato a
+>   cuatro tramos con leyenda (en contrato · con el cliente sin contrato · en
+>   taller · por clasificar en bodega).
+> - **La tabla dice cuándo vence** («3 abr 2027 · en 4 meses») en vez de
+>   repetir «Vigente» en cada fila; la píldora queda para vencido y por
+>   vencer. Sin la columna Estado, los modelos caben en una línea.
+> - **«Qué está esperando»:** título corto y detalle debajo, sin «radio(s)»,
+>   y los botones de cada fila se ven como botones.
+> - `emu-test-ficha-v3` espera ahora cinco cifras. Los verbos llevan
+>   `scroll-margin` para no quedar bajo la barra superior fija.
+
 ## [Cotizaciones · detalle con un solo botón lleno y los renglones primero] — 2026-12-14
 
 > Quinta de siete pantallas de la revisión «las más usadas».

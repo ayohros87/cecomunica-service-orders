@@ -1,7 +1,7 @@
 {
  "total": {
-  "estilos": 4356,
-  "hex": 2227
+  "estilos": 4330,
+  "hex": 2213
  },
  "archivos": {
   "public/404.html": {
@@ -137,7 +137,7 @@
    "hex": 25
   },
   "public/clientes/centro.html": {
-   "estilos": 8,
+   "estilos": 7,
    "hex": 1
   },
   "public/clientes/ficha.html": {
@@ -557,8 +557,8 @@
    "hex": 1
   },
   "public/js/pages/centro-ficha-bloques.js": {
-   "estilos": 123,
-   "hex": 17
+   "estilos": 98,
+   "hex": 3
   },
   "public/js/pages/centro-ficha.js": {
    "estilos": 1,

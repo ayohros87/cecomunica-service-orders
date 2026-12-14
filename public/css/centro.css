@@ -460,3 +460,63 @@
    lo invalidó entre el 26-ago y el 9-sep-2026 dejando los modales al pie
    de la página. El del kit está en la hoja compartida y con guardias. */
 .hidden { display:none !important; }
+
+/* ── Cabecera con cifras, aviso en palabras y barra de cuatro tramos
+   (2026-12-14, revisión «las más usadas») ─────────────────────────── */
+#vistaFicha { --cg-taller:#7A52CC; }   /* único tono fuera de la paleta: validado contra ámbar y gris para daltonismo */
+/* Identidad: cada dato con su icono, sin « · ». */
+.cg-meta { margin:0; display:flex; flex-wrap:wrap; gap:4px 18px; color:var(--fg-2); font-size:var(--fs-body-s); }
+.cg-meta .m { display:inline-flex; align-items:center; gap:6px; min-width:0; }
+.cg-meta .m + .m::before { content:none; }
+.cg-meta .m i, .cg-meta .m svg { width:14px; height:14px; flex:none; color:var(--fg-3); }
+/* La cuenta en cifras: una tira dentro de la cabecera. */
+.cg-cifras { border-top:1px solid var(--border-subtle); overflow:hidden; }
+.cg-cifras:empty { display:none; }
+.cg-cifras .cg-skel { margin:12px 22px; }
+.cg-cifras .cg-tiles { grid-template-columns:repeat(auto-fit, minmax(176px, 1fr)); gap:0; padding:0; }
+.cg-cifras .cg-tile { padding:12px 22px 13px; border:0; border-radius:0; box-shadow:-1px 0 0 var(--border-subtle), 0 -1px 0 var(--border-subtle); min-width:0; }
+.cg-cifras .cg-tile .v, .cg-cifras .cg-tile .v.sm { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; margin-top:3px; font-size:var(--fs-title); }
+.cg-cifras .cg-tile .v .x { font:400 var(--fs-dense) var(--font-body); color:var(--fg-3); white-space:nowrap; }
+.cg-cifras .cg-tile button, .cg-cifras .cg-tile a { display:block; width:100%; color:inherit; text-decoration:none; }
+.cg-cifras .cg-tile a:hover .v { text-decoration:underline; }
+/* Estado de la cuenta: banda cuando pide algo, línea discreta cuando no. */
+.cg-ficha > .cg-estado { margin:12px 22px 14px; }
+.cg-ficha > .cg-estado:empty { display:none; }
+.cg-ficha > .cg-estado.warn, .cg-ficha > .cg-estado.bad { padding:9px 14px; border:1px solid var(--tono-aviso-bd); border-radius:var(--radius-md); background:var(--tono-aviso-bg); color:var(--tono-aviso-fg); }
+.cg-ficha > .cg-estado.bad { border-color:var(--tono-alerta-bd); background:var(--tono-alerta-bg); color:var(--tono-alerta-fg); }
+.cg-ficha > .cg-estado a { color:inherit; text-decoration:underline; white-space:nowrap; }
+/* Verbos: el sugerido es el único botón lleno; el orden no cambia. */
+.cg-verbos .lbl { display:none; }
+.cg-verbo.is-sug:not(.off) { background:var(--accent-text); border-color:var(--accent-text); color:var(--surface-card); box-shadow:none; }
+.cg-verbo.is-sug:not(.off):hover { background:var(--accent-press); border-color:var(--accent-press); }
+.cg-verbo.is-sug:not(.off) i, .cg-verbo.is-sug:not(.off) svg { color:inherit; }
+.cg-verbo .sug { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+/* scroll-margin: al llegar con Tab (o un clic programado) desde abajo, el verbo
+   no queda tapado por la barra superior fija. */
+.cg-verbo { position:relative; scroll-margin-top:76px; }
+/* Dónde están los radios: cuatro tramos con su leyenda. */
+.cg-barra { margin-bottom:8px; }
+.cg-seg { flex:1 1 0; min-width:4px; }
+.cg-seg--contrato, .cg-sw--contrato { background:var(--accent-text); }
+.cg-seg--sin, .cg-sw--sin { background:var(--status-warning); }
+.cg-seg--taller, .cg-sw--taller { background:var(--cg-taller); }
+.cg-seg--bodega, .cg-sw--bodega { background:var(--fg-4); }
+.cg-leyenda { list-style:none; display:flex; flex-wrap:wrap; gap:4px 20px; margin:0 0 14px; padding:0; font-size:var(--fs-dense); color:var(--fg-2); }
+.cg-leyenda li { display:inline-flex; align-items:center; }
+.cg-leyenda b { margin-left:6px; color:var(--fg-1); font-variant-numeric:tabular-nums; }
+.cg-cuando { margin-left:6px; color:var(--fg-3); font-size:var(--fs-dense); }
+.cg-tabla--donde .cg-chip { margin-left:6px; }
+.cg-tabla--donde td:last-child > .cg-chip:first-child { margin-left:0; }
+.cg-tabla--donde th:nth-child(2) { width:48%; }
+.cg-ahora .row .btns a.btn { display:inline-flex; align-items:center; text-decoration:none; }
+.cg-nota-pie { margin:10px 0 0; font-size:var(--fs-dense); color:var(--fg-3); }
+/* Qué está esperando: los botones de cada fila se ven como botones. */
+.cg-ahora .row .btns .btn-ghost { border:1px solid var(--border-default); background:var(--surface-card); }
+.cg-ahora .row .btns .btn-ghost:hover { border-color:var(--accent); }
+@media (max-width:760px) {
+  .cg-meta { flex-direction:column; gap:3px; }
+  .cg-cifras .cg-tiles { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .cg-cifras .cg-tile { padding:8px 14px 9px; }
+  .cg-cifras .cg-tile .v, .cg-cifras .cg-tile .v.sm { font-size:var(--fs-lead); }
+  .cg-ficha > .cg-estado { margin:10px 14px 12px; }
+}

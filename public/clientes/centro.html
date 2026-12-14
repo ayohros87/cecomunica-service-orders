@@ -97,12 +97,14 @@
         <div class="cg-av" id="fAvatar" style="width:52px;height:52px;font-size:18px;border-radius:13px;"></div>
         <div class="cg-txt">
           <h2 id="fNombre"></h2>
-          <p id="fMeta" class="cg-meta" style="margin:0; color:var(--fg-2); font-size:14px;"></p>
-          <!-- Estado de la cuenta en palabras (lo pinta _pintarChipReg → _pintarEstado). -->
-          <p id="fEstado" class="cg-estado"></p>
+          <p id="fMeta" class="cg-meta"></p>
         </div>
         <div class="cg-edit" id="fEditar"></div>
       </div>
+      <!-- La cuenta en cifras (pintarResumen): una tira en la cabecera. -->
+      <section class="cg-cifras" id="fResumen" aria-label="La cuenta"></section>
+      <!-- Estado de la cuenta en palabras (lo pinta _pintarChipReg). -->
+      <p id="fEstado" class="cg-estado"></p>
       <!-- Cotizar · Agregar equipos · Reemplazar · Temporal · [cuenta] · Más acciones (pintarVerbos). -->
       <div class="cg-verbos" id="cgVerbos"></div>
     </section>
@@ -143,8 +145,6 @@
         <!-- Qué está esperando: la cola "Ahora" de antes, siempre visible, con
              quién le toca y un botón por fila (pintarAhora). -->
         <section class="cg-card cg-ahora" id="fAhora" aria-label="Qué está esperando"></section>
-        <!-- La cuenta en números (pintarResumen). -->
-        <section class="cg-card" id="fResumen" aria-label="La cuenta"></section>
         <!-- Contacto y representante (pintarContacto). -->
         <section class="cg-card" id="fContacto" aria-label="Contacto"></section>
       </aside>
