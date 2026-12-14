@@ -247,7 +247,7 @@ window.AlmacenAsignar = (() => {
       <div id="asToolbar" class="as-toolbar"></div>
       <div id="asBody"></div>
       <div id="asFoot" class="as-foot" style="display:none;">
-        <span class="as-foot-prog" id="asProg" style="white-space:nowrap;">0 / 0</span>
+        <span class="as-foot-prog u-nowrap" id="asProg">0 / 0</span>
         <span style="flex:1;"></span>
         <span id="asFootBtns" style="display:flex; gap:8px; align-items:center;"></span>
       </div>`;
@@ -438,9 +438,9 @@ window.AlmacenAsignar = (() => {
               + `<b>Guardar avance</b> es solo para dejarlo a medias y seguir después: el contrato sigue pendiente.`);
         }
         footer([
-          esLegacy ? '' : `<span style="font-size:12px; color:var(--fg-3); max-width:240px; text-align:right; line-height:1.3;">¿Terminaste? Usa <b>Listo para programar</b>. Guardar avance deja el contrato pendiente.</span>`,
-          `<button type="button" class="btn btn-ghost" style="white-space:nowrap;" data-as="guardar" title="Guarda lo que llevas sin cerrar. El contrato sigue pendiente y la orden no se puede crear."><i data-lucide="save"></i> Guardar avance</button>`,
-          esLegacy ? '' : `<button type="button" class="btn btn-primary" style="white-space:nowrap;" data-as="listo" title="Cierra la asignación: escaneas cada radio, el contrato sale de tu lista y pasa a programación."><i data-lucide="check"></i> Listo para programar</button>`,
+          esLegacy ? '' : `<span class="as-foot-nota">¿Terminaste? Usa <b>Listo para programar</b>. Guardar avance deja el contrato pendiente.</span>`,
+          `<button type="button" class="btn btn-ghost u-nowrap" data-as="guardar" title="Guarda lo que llevas sin cerrar. El contrato sigue pendiente y la orden no se puede crear."><i data-lucide="save"></i> Guardar avance</button>`,
+          esLegacy ? '' : `<button type="button" class="btn btn-primary u-nowrap" data-as="listo" title="Cierra la asignación: escaneas cada radio, el contrato sale de tu lista y pasa a programación."><i data-lucide="check"></i> Listo para programar</button>`,
         ]);
       } else {
         footer([]);
