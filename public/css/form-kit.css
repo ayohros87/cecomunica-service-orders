@@ -26,7 +26,7 @@
   background: var(--surface-sunken, #EEF2F6); color: var(--fg-2, #445);
   border: 1px solid var(--border-subtle, #E5EAEF);
 }
-.fk-chip.ok { background: var(--soft-ok, #E4F5EC); color: #17714B; border-color: transparent; }
+.fk-chip.ok { background: var(--soft-ok, #E4F5EC); color: var(--ok-deep); border-color: transparent; }
 .fk-chip.off { background: var(--soft-bad, #FBE9E9); color: #A03030; border-color: transparent; }
 .fk-acciones { display: flex; gap: 8px; align-items: center; }
 
@@ -126,12 +126,12 @@
 .ruc-nota { font-size: 13px; color: var(--fg-3, #667); line-height: 1.6; display: block; }
 .ruc-nota b { color: var(--fg-1, #1a2530); }
 .ruc-mono { font-family: var(--font-mono); }
-.ruc-nota.ruc-ok { color: #17714B; }
-.ruc-nota.ruc-ok b { color: #17714B; }
+.ruc-nota.ruc-ok { color: var(--ok-deep); }
+.ruc-nota.ruc-ok b { color: var(--ok-deep); }
 .ruc-nota.ruc-bad { color: #A03030; background: var(--soft-bad, #FBE9E9); border-radius: 8px; padding: 7px 10px; }
 .ruc-nota.ruc-bad b { color: #A03030; }
-.ruc-nota.ruc-warn { color: #8A5A00; background: var(--soft-warn, #FDF4E1); border-radius: 8px; padding: 7px 10px; }
-.ruc-nota.ruc-warn b { color: #6B4600; }
+.ruc-nota.ruc-warn { color: var(--warn-deep); background: var(--soft-warn, #FDF4E1); border-radius: 8px; padding: 7px 10px; }
+.ruc-nota.ruc-warn b { color: var(--warn-deep); }
 .ruc-confirma { cursor: pointer; color: var(--fg-2, #445); }
 .ruc-accion { padding: 1px 10px; font-size: 12px; margin-left: 6px; vertical-align: baseline; }
 

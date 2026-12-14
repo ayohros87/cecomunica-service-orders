@@ -12,10 +12,10 @@
 
 /* ── Tokens del módulo (semánticos sobre ceco-ui) ─────────────── */
 :root {
-  --cg-ok:        #1FA56B;  --cg-ok-deep:   #17714B;  --cg-ok-soft:  #E4F5EC;
-  --cg-warn:      #E0A93A;  --cg-warn-deep: #8A6415;  --cg-warn-soft:#FBF3E0;
-  --cg-bad:       #D24545;  --cg-bad-deep:  #A03030;  --cg-bad-soft: #FBE9E9;
-  --cg-info-deep: #0B5E8A;  --cg-info-soft: #E6F4FB;
+  --cg-ok:        #1FA56B;  --cg-ok-deep:   var(--tono-listo-fg);  --cg-ok-soft:  var(--tono-listo-bg);
+  --cg-warn:      #E0A93A;  --cg-warn-deep: var(--tono-aviso-fg);  --cg-warn-soft:var(--tono-aviso-bg);
+  --cg-bad:       #D24545;  --cg-bad-deep:  var(--tono-alerta-fg);  --cg-bad-soft: var(--tono-alerta-bg);
+  --cg-info-deep: var(--tono-info-fg);  --cg-info-soft: var(--tono-info-bg);
 }
 
 /* ── Botones de acción del módulo ─────────────────────────────

@@ -8,6 +8,7 @@
     "preview": "vite preview",
     "check:modular": "node tools/check-modular.js",
     "check:estilos": "node tools/check-estilos.js",
+    "check:tokens": "node tools/check-tokens.js",
     "sellar": "node tools/sellar-versiones.js"
   },
   "engines": {

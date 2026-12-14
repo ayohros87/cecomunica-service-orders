@@ -218,7 +218,7 @@ const botones = await p.evaluate(() => [...document.querySelectorAll('.pl-card.i
 ok(botones.join() === 'procesar,no_procede,cancelar', `sus acciones: ${botones.join(', ')}`);
 const colorTipo = (sel) => p.evaluate((x) => { const t = document.querySelector(x); return t ? { cls: t.className, txt: t.textContent.trim(), bg: getComputedStyle(t).backgroundColor, fg: getComputedStyle(t).color } : null; }, sel);
 let tt = await colorTipo('.pl-card.is-open .pl-tt');
-ok(!!tt && /pl-tt--crear/.test(tt.cls) && tt.txt === 'Crear 2 IDs' && tt.bg === 'rgb(220, 252, 231)', `"Crear 2 IDs" sale en verde en la lista (${tt?.txt} · ${tt?.bg})`);
+ok(!!tt && /pl-tt--crear/.test(tt.cls) && tt.txt === 'Crear 2 IDs' && tt.bg === 'rgb(228, 246, 238)', `"Crear 2 IDs" sale en verde en la lista (${tt?.txt} · ${tt?.bg})`);
 ok(new RegExp('SIM Card', 'i').test(txt) && txt.includes(SIM_EMU) && /TIGO/.test(txt), 'la tabla de la solicitud trae el SIM Card y la telefónica de cada radio');
 ok(await p.evaluate(() => !!document.querySelector('.pl-card.is-open [data-pl-etiquetas]')), 'y el botón "Etiquetas"');
 await foto(s, '02-bandeja-plataforma');
@@ -525,7 +525,7 @@ ok(/Motivo:\s*Falta de pago — prueba emulador/.test(txt) && elegidos.every(e =
 const etiquetas = await p.evaluate(() => [...document.querySelectorAll('.pl-card.is-open [data-pl-accion]')].map(b => b.textContent.trim()));
 ok(etiquetas[0] === 'Marcar hecha', `su acción es "Marcar hecha" (${etiquetas.join(', ')})`);
 tt = await p.evaluate(() => { const t = document.querySelector('.pl-card.is-open .pl-tt'); return t ? { cls: t.className, txt: t.textContent.trim(), bg: getComputedStyle(t).backgroundColor } : null; });
-ok(!!tt && /pl-tt--desconectar/.test(tt.cls) && tt.txt === 'Desconectar 2 radios' && tt.bg === 'rgb(254, 226, 226)', `"Desconectar 2 radios" sale en rojo (${tt?.txt} · ${tt?.bg})`);
+ok(!!tt && /pl-tt--desconectar/.test(tt.cls) && tt.txt === 'Desconectar 2 radios' && tt.bg === 'rgb(250, 234, 234)', `"Desconectar 2 radios" sale en rojo (${tt?.txt} · ${tt?.bg})`);
 ok(!(await p.evaluate(() => document.querySelector('.pl-card.is-open [data-pl-etiquetas]'))), 'una desconexión no ofrece etiquetas');
 await foto(s, '09-desconexion-en-la-bandeja');
 await p.click('.pl-card.is-open [data-pl-accion="procesar"]');

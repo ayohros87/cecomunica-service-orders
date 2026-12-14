@@ -96,13 +96,22 @@
   --accent:var(--blue-500); --accent-hover:var(--blue-600); --accent-press:var(--blue-700);
   --accent-text:var(--blue-600); /* azul para texto, 5.1:1; ver ceco-ui.css */
   --border:var(--line);
-  --ok-deep:#157A4F; --warn-deep:#8A6415; --bad-deep:#A03030;
+  /* Tonos de estado: UNA paleta para chips, badges y avisos de toda la app.
+     bg = fondo suave · fg = texto (≥4.5:1 sobre su bg) · bd = borde suave.
+     Duplicado de ceco-ui.css (la portada no carga esa hoja): mantener
+     en sync — lo vigila tools/check-tokens.js. */
+  --tono-neutro-bg:#EEF2F6; --tono-neutro-fg:#4A5560; --tono-neutro-bd:#DDE4EB;
+  --tono-info-bg:#E6F4FB;   --tono-info-fg:#005781;   --tono-info-bd:#B9DDF1;
+  --tono-aviso-bg:#FDF4E1;  --tono-aviso-fg:#8A6415;  --tono-aviso-bd:#EFD9A7;
+  --tono-alerta-bg:#FAEAEA; --tono-alerta-fg:#A03030; --tono-alerta-bd:#F0C7C7;
+  --tono-listo-bg:#E4F6EE;  --tono-listo-fg:#157A4F;  --tono-listo-bd:#B5E0CB;
+  --ok-deep:var(--tono-listo-fg); --warn-deep:var(--tono-aviso-fg); --bad-deep:var(--tono-alerta-fg);
   --accent-soft:var(--blue-50); --accent-soft-2:var(--blue-100);
 
-  --ok:#1FA56B; --ok-soft:#E4F6EE;
-  --warn:#E0A93A; --warn-soft:#FBF3E0;
-  --bad:#D24545; --bad-soft:#FAEAEA;
-  --info:var(--blue-500); --info-soft:var(--blue-50);
+  --ok:#1FA56B; --ok-soft:var(--tono-listo-bg);
+  --warn:#E0A93A; --warn-soft:var(--tono-aviso-bg);
+  --bad:#D24545; --bad-soft:var(--tono-alerta-bg);
+  --info:var(--blue-500); --info-soft:var(--tono-info-bg);
 
   /* ---- Type ---- */
   --font-display:"Barlow","Helvetica Neue",Arial,sans-serif;
@@ -277,9 +286,9 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
 .kpi__row{display:flex;align-items:baseline;gap:8px;min-width:0}
 .kpi__val{font:700 23px/1.1 var(--font-display);letter-spacing:-.02em;color:var(--fg-1);flex:none}
 .kpi__delta{font:600 12px/1.25 var(--font-mono);color:var(--fg-3);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kpi__delta.up,.kpi__delta .up{color:var(--ok)} .kpi__delta.down,.kpi__delta .down{color:var(--bad)}
+.kpi__delta.up,.kpi__delta .up{color:var(--ok-deep)} .kpi__delta.down,.kpi__delta .down{color:var(--bad-deep)}
 .kpi--alert{border-left:3px solid var(--bad)}
-.kpi--alert .kpi__val{color:var(--bad)}
+.kpi--alert .kpi__val{color:var(--bad-deep)}
 /* Cero = nada que hacer, así que la tarjeta se calla. Antes un día al día
    pintaba cinco ceros gigantes y el de "por asignar" en ROJO con borde rojo:
    lo más gritón de la página significaba justo lo contrario. */
@@ -373,7 +382,7 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
 .chip.is-active .ct{background:rgba(255,255,255,.18);color:#fff}
 .chip.is-active .dot{background:var(--cyan-400)}
 .chip .dot--bad{background:var(--bad)}.chip .dot--vio{background:#6D28D9}.chip .dot--blue{background:#2563EB}
-.chip .dot--ok{background:#16A34A}.chip .dot--gray{background:var(--gray-500)}
+.chip .dot--ok{background:var(--ok)}.chip .dot--gray{background:var(--gray-500)}
 
 /* ============ INPUTS ============ */
 .cc-input{
@@ -395,8 +404,8 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
 .mt-2{margin-top:8px}.mt-4{margin-top:16px}.mt-6{margin-top:24px}.mt-8{margin-top:32px}
 .alert{display:flex;gap:11px;padding:13px 16px;border-radius:var(--r-md);border:1px solid;font-size:14px;line-height:1.5}
 .alert i{width:18px;height:18px;flex:none;margin-top:1px}
-.alert--warn{background:var(--warn-soft);border-color:#FDE68A;color:#92400E}
-.alert--info{background:var(--info-soft);border-color:#BFDBFE;color:#1D4ED8}
+.alert--warn{background:var(--warn-soft);border-color:var(--tono-aviso-bd);color:var(--warn-deep)}
+.alert--info{background:var(--info-soft);border-color:var(--tono-info-bd);color:var(--tono-info-fg)}
 
 /* ============ HOME / LAUNCHER ============ */
 .launch__hero{
@@ -432,7 +441,7 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
 .fo-head:hover{background:var(--gray-50)}
 .fo-head__ico{width:16px;height:16px;color:var(--accent-hover);flex:none}
 .fo-head__t{font:600 14px/1 var(--font-body);color:var(--fg-1)}
-.fo-count{font:600 12px/1 var(--font-mono);background:var(--warn-soft);color:#92400E;border:1px solid #FDE68A;border-radius:var(--r-pill);padding:3px 8px}
+.fo-count{font:600 12px/1 var(--font-mono);background:var(--warn-soft);color:var(--warn-deep);border:1px solid var(--tono-aviso-bd);border-radius:var(--r-pill);padding:3px 8px}
 .fo-head__hint{font-size:12px;color:var(--fg-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fo-chev{width:16px;height:16px;color:var(--fg-4);margin-left:auto;flex:none;transition:transform .18s var(--ease)}
 .fo-card.is-collapsed .fo-chev{transform:rotate(-90deg)}
@@ -443,7 +452,7 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
 .fo-btn{display:inline-flex;align-items:center;gap:6px;flex:none;font:600 12px/1 var(--font-body);color:var(--accent-hover);background:var(--accent-soft);border:1px solid var(--blue-100);border-radius:var(--r-md);padding:6px 10px;text-decoration:none;transition:background .15s,border-color .15s}
 .fo-btn:hover{background:var(--accent-soft-2);border-color:var(--blue-200)}
 .fo-btn i{width:13px;height:13px}
-.fo-nota{flex:none;font-size:12px;color:#92400E;background:var(--warn-soft);border:1px solid #FDE68A;border-radius:var(--r-pill);padding:4px 9px}
+.fo-nota{flex:none;font-size:12px;color:var(--warn-deep);background:var(--warn-soft);border:1px solid var(--tono-aviso-bd);border-radius:var(--r-pill);padding:4px 9px}
 .fo-foot{padding:8px 16px;font-size:12px;color:var(--fg-3);background:var(--gray-50)}
 .fo-foot a{color:var(--accent-hover);text-decoration:none}
 .fo-foot a:hover{text-decoration:underline}
@@ -452,14 +461,14 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
 /* Acción secundaria: discreta hasta que el puntero entra en la fila. */
 .fo-x{flex:none;display:grid;place-items:center;width:26px;height:26px;padding:0;border:1px solid transparent;border-radius:var(--r-md);background:none;color:var(--fg-4);cursor:pointer;opacity:.45;transition:opacity .15s,background .15s,color .15s,border-color .15s}
 .bj-row:hover .fo-x,.fo-x:focus-visible{opacity:1}
-.fo-x:hover{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.fo-x:hover{background:var(--bad-soft);border-color:var(--bad);color:var(--bad-deep)}
 /* El <i> lo reemplaza lucide por un <svg>: hay que nombrar los dos o el
    icono sale a su tamaño intrínseco (24px), desborda el botón y grid deja
    de centrarlo — el recuadro rojo del hover queda descuadrado. */
 .fo-x i,.fo-x svg{width:14px;height:14px}
 .fo-btn--ghost{color:var(--fg-3);background:var(--surface);border-color:var(--line);cursor:pointer}
 .fo-btn--ghost:hover{background:var(--gray-50);border-color:var(--line-strong)}
-.fo-btn--danger{color:var(--bad);background:var(--bad-soft);border-color:var(--bad);cursor:pointer}
+.fo-btn--danger{color:var(--bad-deep);background:var(--bad-soft);border-color:var(--bad);cursor:pointer}
 .fo-btn--danger:hover{background:#F6DADA}
 .fo-btn--danger:disabled{opacity:.6;cursor:default}
 .fo-descarte{padding:11px 16px;border-bottom:1px solid var(--line-soft);background:var(--gray-50)}
@@ -467,7 +476,7 @@ a.kpi:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
 .fo-descarte__row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .fo-descarte__sel{flex:0 1 300px;font-size:13px;padding:6px 8px}
 .fo-descarte__nota{flex:1 1 220px;font-size:13px;padding:6px 8px}
-.fo-descarte__err{font-size:12px;color:var(--bad);margin-top:6px}
+.fo-descarte__err{font-size:12px;color:var(--bad-deep);margin-top:6px}
 .fo-descarte__err:empty{display:none}
 /* Fila ya descartada: visible pero apagada, con su reversa a la mano. */
 .fo-row--off{background:var(--gray-50)}

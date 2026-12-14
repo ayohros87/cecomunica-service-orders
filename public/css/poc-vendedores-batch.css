@@ -119,10 +119,10 @@
 .cell-nombre { display: flex; align-items: center; gap: 8px; }
 .cell-nombre input { flex: 1; min-width: 0; }
 .rowdot { flex: 0 0 auto; width: 11px; height: 11px; border-radius: 50%; background: var(--border-default); }
-.rowdot.ok   { background: #22c55e; }
-.rowdot.warn { background: #f59e0b; }
+.rowdot.ok   { background: var(--ok); }
+.rowdot.warn { background: var(--warn); }
 #cuerpoTabla tr.row-incompleta td { background: #fff7ed !important; }
-#wrapTablaEquipos select.modelo.falta { border-color: #ef4444; background: #fef2f2; color: #b42318; }
+#wrapTablaEquipos select.modelo.falta { border-color: var(--bad); background: var(--tono-alerta-bg); color: var(--bad-deep); }
 .grupos-cell .gcount { font-size: 11px; color: var(--fg-3); margin-left: 2px; }
 .grupos-cell .sin-grupo-flag { font-size: 11px; color: #9a3412; font-weight: 600; }
 .grupos-cell .gaplicar { font-size: 11px; padding: 1px 6px; margin-left: 2px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-press, var(--accent)); border-radius: 6px; cursor: pointer; white-space: nowrap; }
@@ -131,7 +131,7 @@
 .vb-resumen { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: var(--sp-2); }
 .vb-resumen:empty { display: none; }
 .vb-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid; }
-.vb-pill.ok   { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+.vb-pill.ok   { background: var(--tono-listo-bg); color: var(--ok-deep); border-color: var(--tono-listo-bd); }
 .vb-pill.warn { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
 
 /* Inputs/selects de la tabla con el look del kit. Las reglas del kit están
@@ -169,7 +169,7 @@
 /* Envío a recepción + "Mis lotes enviados" */
 .vb-enviado {
   display: flex; gap: 10px; align-items: flex-start; margin: var(--sp-4) 0;
-  background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46;
+  background: var(--tono-listo-bg); border: 1px solid var(--tono-listo-bd); color: var(--ok-deep);
   border-radius: var(--radius-md); padding: 12px 14px; font-size: 14px;
 }
 .vb-enviado[hidden] { display: none; }

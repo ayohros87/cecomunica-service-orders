@@ -51,7 +51,7 @@
 }
 
 .ws-tab-badge {
-  background: #B45309; color: #fff; border-radius: 999px;
+  background: var(--warn-deep); color: #fff; border-radius: 999px;
   font-size: 11px; font-weight: 700; padding: 0 7px; line-height: 16px;
 }
 

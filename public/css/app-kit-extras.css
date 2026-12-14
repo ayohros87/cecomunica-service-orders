@@ -74,7 +74,7 @@
 }
 .dropdown-item:hover { background: var(--surface-sunken, #F4F7FA); }
 .dropdown-item svg { width: 15px; height: 15px; flex-shrink: 0; color: var(--fg-3, #6B7884); }
-.dropdown-item.danger { color: var(--status-critical, #D24545); }
+.dropdown-item.danger { color: var(--bad-deep); }
 .dropdown-item.danger svg { color: var(--status-critical, #D24545); }
 .dropdown-item:disabled { opacity: 0.5; cursor: not-allowed; }
 .dropdown-divider {
@@ -129,9 +129,9 @@
   color: var(--fg-1, #0E1418);
   margin-bottom: 16px;
 }
-.alert-banner.alert-success { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
-.alert-banner.alert-warning { background: #FFFBEB; border-color: #FDE68A; color: #92400E; }
-.alert-banner.alert-error   { background: #FEF2F2; border-color: #FECACA; color: #991B1B; }
+.alert-banner.alert-success { background: var(--tono-listo-bg); border-color: var(--tono-listo-bd); color: var(--ok-deep); }
+.alert-banner.alert-warning { background: var(--tono-aviso-bg); border-color: var(--tono-aviso-bd); color: var(--warn-deep); }
+.alert-banner.alert-error   { background: var(--tono-alerta-bg); border-color: var(--tono-alerta-bd); color: var(--bad-deep); }
 .alert-banner-icon { flex-shrink: 0; padding-top: 1px; }
 .alert-banner-icon svg { width: 18px; height: 18px; }
 .alert-banner-body { flex: 1; }
@@ -534,16 +534,16 @@
 
 /* Chips de verificación (readiness) y badges de mapeo */
 .r-chip { display:inline-flex; align-items:center; gap:3px; border-radius:999px; padding:1px 8px; font-size:11px; font-weight:600; border:1px solid transparent; white-space:nowrap; }
-.r-ok, .map-ok   { background:#ECFDF5; color:#065F46; border-color:#A7F3D0; }
-.r-warn, .map-warn { background:#FFFBEB; color:#92400E; border-color:#FDE68A; }
-.r-bad   { background:#FEF2F2; color:#991B1B; border-color:#FECACA; }
+.r-ok, .map-ok   { background:var(--tono-listo-bg); color:var(--ok-deep); border-color:var(--tono-listo-bd); }
+.r-warn, .map-warn { background:var(--tono-aviso-bg); color:var(--warn-deep); border-color:var(--tono-aviso-bd); }
+.r-bad   { background:var(--tono-alerta-bg); color:var(--bad-deep); border-color:var(--tono-alerta-bd); }
 .map-badge { display:inline-flex; align-items:center; gap:4px; border-radius:999px; padding:1px 8px; font-size:11px; font-weight:600; border:1px solid transparent; white-space:nowrap; }
 .map-none { color: var(--fg-4); }
 
 /* Variantes de botón por estado */
-.btn.btn-warn { background:#FEF3C7; color:#92400E; border:1px solid #FDE68A; }
+.btn.btn-warn { background:var(--tono-aviso-bg); color:var(--warn-deep); border:1px solid var(--tono-aviso-bd); }
 .btn.btn-warn:hover { background:#FDE68A; }
-.btn.btn-ok { background:#ECFDF5; color:#065F46; border:1px solid #A7F3D0; }
+.btn.btn-ok { background:var(--tono-listo-bg); color:var(--ok-deep); border:1px solid var(--tono-listo-bd); }
 .btn.btn-ok:hover { background:#D1FAE5; }
 
 /* Dot de guardado por fila (hojas de cálculo de tarifas) */
@@ -558,4 +558,4 @@
 .empty-state .es-title { font-weight:600; color:var(--fg-2); margin:6px 0 2px; }
 .fact-kpis { display:flex; gap:20px; flex-wrap:wrap; align-items:center; font-size:14px; color:var(--fg-3); }
 .fact-kpis .k b { font-family:var(--font-mono); color:var(--fg-1); font-size:16px; display:block; line-height:1.1; }
-.fact-kpis .k.warn b { color:#92400E; }
+.fact-kpis .k.warn b { color:var(--warn-deep); }

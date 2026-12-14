@@ -96,6 +96,8 @@
      asistente de importación). Sin esta línea el navegador descarta la
      declaración entera y el borde no se dibuja. */
   --border:         var(--border-default);
+  --bg-1:           var(--surface-card);    /* idem: asistente de importación */
+  --bg-2:           var(--surface-sunken);  /* idem: pista de la barra de progreso */
 
   /* Brand surfaces */
   --brand-soft:  #E6F4FB;
@@ -130,9 +132,9 @@
      bordes e iconos. */
   --accent-text:#0074AC;
   /* Tonos de estado para texto y fondos llenos con texto blanco (≥4.5:1). */
-  --ok-deep:#157A4F;
-  --warn-deep:#8A6415;
-  --bad-deep:#A03030;
+  --ok-deep:var(--tono-listo-fg);
+  --warn-deep:var(--tono-aviso-fg);
+  --bad-deep:var(--tono-alerta-fg);
   --accent-soft:      var(--brand-soft);    /* pale cyan — chip/badge bg (#E6F4FB) */
   --accent-soft-hov:#CCE9F7;                /* design-system --blue-100 */
   --accent-soft-strong:#99D3EF;             /* design-system --blue-200 */
@@ -151,9 +153,18 @@
   --ok:          var(--status-online);
   --warn:        var(--status-warning);
   --bad:         var(--status-critical);
-  --soft-ok:#e4f7ef;
-  --soft-warn:#fdf4e1;
-  --soft-bad:#faeaea;
+  /* Tonos de estado: UNA paleta para chips, badges y avisos de toda la app.
+     bg = fondo suave · fg = texto (≥4.5:1 sobre su bg) · bd = borde suave.
+     Duplicado en ceco-command.css (la portada no carga esta hoja): mantener
+     en sync — lo vigila tools/check-tokens.js. */
+  --tono-neutro-bg:#EEF2F6; --tono-neutro-fg:#4A5560; --tono-neutro-bd:#DDE4EB;
+  --tono-info-bg:#E6F4FB;   --tono-info-fg:#005781;   --tono-info-bd:#B9DDF1;
+  --tono-aviso-bg:#FDF4E1;  --tono-aviso-fg:#8A6415;  --tono-aviso-bd:#EFD9A7;
+  --tono-alerta-bg:#FAEAEA; --tono-alerta-fg:#A03030; --tono-alerta-bd:#F0C7C7;
+  --tono-listo-bg:#E4F6EE;  --tono-listo-fg:#157A4F;  --tono-listo-bd:#B5E0CB;
+  --soft-ok:var(--tono-listo-bg);
+  --soft-warn:var(--tono-aviso-bg);
+  --soft-bad:var(--tono-alerta-bg);
   --card:#ffffff;
   --chip:         var(--accent-soft);
 
@@ -175,15 +186,15 @@
   /* Order-state chip token map (Phase 3 — DS adoption) */
   --chip-recibida-bg:   #EFF6FF; --chip-recibida-fg:   #1D4ED8; --chip-recibida-bd:   #BFDBFE;
   --chip-diag-bg:       #F5F3FF; --chip-diag-fg:       #6D28D9; --chip-diag-bd:       #DDD6FE;
-  --chip-cotizada-bg:   #FFFBEB; --chip-cotizada-fg:   #92400E; --chip-cotizada-bd:   #FDE68A;
-  --chip-aprobada-bg:   #ECFDF5; --chip-aprobada-fg:   #065F46; --chip-aprobada-bd:   #A7F3D0;
+  --chip-cotizada-bg:   var(--tono-aviso-bg); --chip-cotizada-fg: var(--tono-aviso-fg); --chip-cotizada-bd: var(--tono-aviso-bd);
+  --chip-aprobada-bg:   var(--tono-listo-bg); --chip-aprobada-fg: var(--tono-listo-fg); --chip-aprobada-bd: var(--tono-listo-bd);
   --chip-reparacion-bg: #FFF7ED; --chip-reparacion-fg: #9A3412; --chip-reparacion-bd: #FED7AA;
-  --chip-lista-bg:      #F0FDF4; --chip-lista-fg:      #166534; --chip-lista-bd:      #BBF7D0;
+  --chip-lista-bg:      var(--tono-listo-bg); --chip-lista-fg: var(--tono-listo-fg); --chip-lista-bd: var(--tono-listo-bd);
   --chip-entregada-bg:  var(--gray-100); --chip-entregada-fg: var(--gray-600); --chip-entregada-bd: var(--gray-200);
-  --chip-cancelada-bg:  #FEF2F2; --chip-cancelada-fg:  #991B1B; --chip-cancelada-bd:  #FECACA;
+  --chip-cancelada-bg:  var(--tono-alerta-bg); --chip-cancelada-fg: var(--tono-alerta-fg); --chip-cancelada-bd: var(--tono-alerta-bd);
   --chip-espera-bg:     #F8FAFC; --chip-espera-fg:     var(--gray-600); --chip-espera-bd: var(--gray-300);
   /* POR ASIGNAR = señal de acción (rojo) — sistema de señales Command Center */
-  --chip-porasignar-bg: #FAEAEA; --chip-porasignar-fg: #991B1B; --chip-porasignar-bd: #FECACA;
+  --chip-porasignar-bg: var(--tono-alerta-bg); --chip-porasignar-fg: var(--tono-alerta-fg); --chip-porasignar-bd: var(--tono-alerta-bd);
 
   /* Spacing scale on 4px base */
   --sp-1:4px;  --sp-2:8px;  --sp-3:12px; --sp-4:16px; --sp-5:20px;
@@ -379,7 +390,7 @@ body{
    confirma la acción. */
 .btn.btn-fila-peligro { color: var(--fg-3, #64748b); }
 .btn.btn-fila-peligro:hover,
-.btn.btn-fila-peligro:focus-visible { background: #fef2f2; border-color: #fecaca; color: var(--bad, #dc2626); }
+.btn.btn-fila-peligro:focus-visible { background: #fef2f2; border-color: var(--tono-alerta-bd); color: var(--bad-deep); }
 
 /* ── Convención única de botón (P2 auditoría UX 2026-09-28, §4.1 #14) ──────
    CANON: <button class="btn btn-primary|btn-secondary|btn-ghost|btn-danger">.
@@ -405,7 +416,7 @@ body{
   background:#f1f5f9; color:var(--text); font-size:12px; font-weight:600; cursor:pointer; text-decoration:none; transition: var(--transition); }
 .fo-btn:hover { background:var(--line); }
 .fo-btn--ghost { background:transparent; border-color:transparent; }
-.fo-btn--danger { color:var(--bad); background:#FAEAEA; border-color:var(--bad); }
+.fo-btn--danger { color:var(--bad-deep); background:#FAEAEA; border-color:var(--bad); }
 .btn-accent    { background:var(--ok-deep);  color:#fff; border-color:var(--ok-deep); }
 .btn-accent:hover   { background:#116440; border-color:#116440; box-shadow: var(--shadow-md); }
 .btn-sm { padding: var(--sp-1) var(--sp-3); font-size: var(--fs-body-s); }
@@ -421,7 +432,7 @@ body{
 }
 .chip:hover{ background:#f8fafc; transform: scale(1.05); }
 .chip.active{ border-color:var(--accent); color:var(--accent-text); font-weight:600; background:var(--chip); }
-.estado-aprobado-chip{ background:var(--soft-ok); color:var(--ok); border-color:#a7f3d0; }
+.estado-aprobado-chip{ background:var(--soft-ok); color:var(--ok-deep); border-color:var(--tono-listo-bd); }
 
 /* DS order-state chip system (Phase 3 — DS adoption) */
 .chip-estado {
@@ -480,7 +491,7 @@ body{
   font-family: var(--font-body);
 }
 .chip-comp-alquiler { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
-.chip-comp-propio   { background: #F0FDF4; color: #15803D; border-color: #BBF7D0; }
+.chip-comp-propio   { background: var(--tono-listo-bg); color: var(--ok-deep); border-color: var(--tono-listo-bd); }
 .chip-comp-mixto    { background: #FAF5FF; color: #7E22CE; border-color: #E9D5FF; }
 .chip-comp-otro     { background: var(--gray-100); color: var(--gray-600); border-color: var(--gray-200); }
 
@@ -496,19 +507,19 @@ body{
   text-transform: uppercase;
   border: 1px solid transparent;
 }
-.chip-prioridad.alta   { background: #FEF2F2; color: #991B1B; border-color: #FECACA; }
-.chip-prioridad.media  { background: #FFFBEB; color: #92400E; border-color: #FDE68A; }
+.chip-prioridad.alta   { background: var(--tono-alerta-bg); color: var(--bad-deep); border-color: var(--tono-alerta-bd); }
+.chip-prioridad.media  { background: var(--tono-aviso-bg); color: var(--warn-deep); border-color: var(--tono-aviso-bd); }
 .chip-prioridad.normal { background: var(--gray-100); color: var(--gray-600); border-color: var(--gray-200); }
 
 
 .badge{ padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; display:inline-block; transition: var(--transition); }
 .badge.asignar{ background:var(--accent-soft-hov); color:var(--navy); }
-.badge.recibido{ background:#E0F2FE; color:#075985; }
-.badge.asignado{ background:#fed7aa; color:#92400e; }
-.badge.completo{ background:#d1fae5; color:#065f46; }
+.badge.recibido{ background:var(--tono-info-bg); color:var(--tono-info-fg); }
+.badge.asignado{ background:#fed7aa; color:var(--warn-deep); }
+.badge.completo{ background:var(--tono-listo-bg); color:var(--ok-deep); }
 .badge.pendiente {
   background: var(--soft-warn);
-  color:#92400e;
+  color:var(--warn-deep);
 }
 
 .badge.aprobado {
@@ -517,10 +528,34 @@ body{
 }
 /* Variantes que vivían inline en almacen/index.html, inventario/piezas.html y
    POC/vendedores-batch.html (2026-09-08): una sola definición. */
-.badge.danger  { background:#FEF2F2; color:#991B1B; }
-.badge.warn    { background:#FFFBEB; color:#92400E; }
-.badge.pending { background:var(--surface-sunken); color:var(--fg-3); }
-.badge.info    { background:var(--accent-soft); color:var(--accent-text); }
+.badge.danger  { background:var(--tono-alerta-bg); color:var(--bad-deep); }
+.badge.warn    { background:var(--tono-aviso-bg); color:var(--warn-deep); }
+.badge.pending { background:var(--tono-neutro-bg); color:var(--tono-neutro-fg); }
+.badge.info    { background:var(--tono-info-bg); color:var(--tono-info-fg); }
+
+/* ── .insignia: el componente de estado ───────────────────────────────────
+   Para código NUEVO. Un tono dice qué tan serio es, no de qué módulo viene:
+     <span class="insignia" data-tono="aviso">Pendiente</span>
+   Tonos: neutro (por defecto) · info · aviso · alerta · listo.
+   Variantes: .insignia--sm (tablas densas) · .insignia--punto (punto delante)
+   · .insignia--borde. Las familias viejas (.badge.*, .estado-*, .bj-chip--*,
+   .cg-chip--*, .chip-estado…) ya toman sus colores de los mismos tokens
+   --tono-*; se migran a esta clase módulo por módulo. */
+.insignia{
+  --i-bg: var(--tono-neutro-bg); --i-fg: var(--tono-neutro-fg); --i-bd: var(--tono-neutro-bd);
+  display:inline-flex; align-items:center; gap:6px;
+  padding:2px 10px; border-radius:var(--radius-pill);
+  font:600 12px/18px var(--font-body); white-space:nowrap;
+  background:var(--i-bg); color:var(--i-fg); border:1px solid transparent;
+}
+.insignia[data-tono="info"]   { --i-bg: var(--tono-info-bg);   --i-fg: var(--tono-info-fg);   --i-bd: var(--tono-info-bd); }
+.insignia[data-tono="aviso"]  { --i-bg: var(--tono-aviso-bg);  --i-fg: var(--tono-aviso-fg);  --i-bd: var(--tono-aviso-bd); }
+.insignia[data-tono="alerta"] { --i-bg: var(--tono-alerta-bg); --i-fg: var(--tono-alerta-fg); --i-bd: var(--tono-alerta-bd); }
+.insignia[data-tono="listo"]  { --i-bg: var(--tono-listo-bg);  --i-fg: var(--tono-listo-fg);  --i-bd: var(--tono-listo-bd); }
+.insignia--sm    { font-size:11px; line-height:16px; padding:1px 8px; }
+.insignia--borde { border-color:var(--i-bd); }
+.insignia--punto::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; flex:none; }
+.insignia > svg, .insignia > i[data-lucide] { width:12px; height:12px; flex:none; }
 
 
 /* Contratos card state styling is now handled by .chip-estado.chip-* from
@@ -875,7 +910,7 @@ th.ordenado-desc::after {
   color: var(--fg-2);
   line-height: 1.3;
 }
-.form-label .req { color: var(--status-critical); margin-left: 2px; font-weight: 700; }
+.form-label .req { color: var(--bad-deep); margin-left: 2px; font-weight: 700; }
 .form-label .optional { font-weight: 400; color: var(--fg-4); font-size: var(--fs-caption); margin-left: 4px; }
 .form-input,
 .form-select,
@@ -931,7 +966,7 @@ select.form-input {
 }
 .form-error-msg {
   font-size: var(--fs-caption);
-  color: var(--status-critical);
+  color: var(--bad-deep);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -1224,11 +1259,11 @@ input[readonly]#numero_de_serie,
 }
 .overflow-menu-item:hover  { background: #f3f4f6; }
 .overflow-menu-item:active { background: #e5e7eb; }
-.overflow-menu-item.danger { color: var(--bad); }
+.overflow-menu-item.danger { color: var(--bad-deep); }
 .overflow-menu-item.danger:hover { background: #fee2e2; }
 .overflow-menu-item.disabled { opacity: 0.4; cursor: not-allowed; }
 .overflow-menu-item.disabled:hover { background: transparent; }
-.overflow-menu-item.highlighted { background: #d1fae5; font-weight: 600; }
+.overflow-menu-item.highlighted { background: var(--tono-listo-bg); font-weight: 600; }
 .overflow-menu-item.highlighted:hover { background: #a7f3d0; }
 .overflow-menu-divider     { height: 1px; background: var(--line); margin: 4px 2px; }
 .topbar-menu .overflow-menu-dropdown { min-width: 220px; }
@@ -1406,10 +1441,10 @@ input[readonly]#numero_de_serie,
 /* Alertas */
 .alert{
   margin:12px 0; padding:12px 14px; border-radius:8px; font-size:14px;
-  background:#fef3c7; color:#92400e; border:1px solid #fde68a;
+  background:var(--tono-aviso-bg); color:var(--warn-deep); border:1px solid var(--tono-aviso-bd);
   animation: slideDown 0.3s ease;
 }
-.alert.ok{ background:#d1fae5; color:#065f46; border-color:#a7f3d0; }
+.alert.ok{ background:var(--tono-listo-bg); color:var(--ok-deep); border-color:var(--tono-listo-bd); }
 
 @keyframes slideDown {
   from { transform: translateY(-10px); opacity: 0; }
@@ -1532,12 +1567,12 @@ th.actions, td.actions { white-space: nowrap; text-align: right; }
 }
 
 /* Estados (global – tablas/escritorio) */
-.estado-activo   { background-color: var(--soft-ok); color: var(--ok); font-weight:600; padding:3px 10px; border-radius:999px; }
+.estado-activo   { background-color: var(--soft-ok); color: var(--ok-deep); font-weight:600; padding:3px 10px; border-radius:999px; }
 .estado-aprobado { background-color: var(--aprobado-bg); color: var(--aprobado-fg); font-weight:600; padding:3px 10px; border-radius:999px; }
-.estado-pendiente{ background-color: var(--soft-warn); color:#92400e; font-weight:600; padding:3px 10px; border-radius:999px; }
-.estado-anulado  { background-color: var(--soft-bad); color:var(--bad); font-weight:600; padding:3px 10px; border-radius:999px; }
-.estado-cancelado{ background-color: #fef2f2; color:#991b1b; font-weight:600; padding:3px 10px; border-radius:999px; }
-.estado-inactivo { background-color: #f1f5f9; color:var(--muted); font-weight:600; padding:3px 10px; border-radius:999px; }
+.estado-pendiente{ background-color: var(--soft-warn); color:var(--warn-deep); font-weight:600; padding:3px 10px; border-radius:999px; }
+.estado-anulado  { background-color: var(--soft-bad); color:var(--bad-deep); font-weight:600; padding:3px 10px; border-radius:999px; }
+.estado-cancelado{ background-color: var(--tono-alerta-bg); color:var(--bad-deep); font-weight:600; padding:3px 10px; border-radius:999px; }
+.estado-inactivo { background-color: var(--tono-neutro-bg); color:var(--tono-neutro-fg); font-weight:600; padding:3px 10px; border-radius:999px; }
 
 
 .cards-list { display:none; gap:10px; padding:10px; }
@@ -1715,9 +1750,9 @@ td.acciones, td.flujo {
   pointer-events: none;
 }
  .btn.working{
-    background:#fef3c7;            /* ámbar suave */
-    border-color:#f59e0b;
-    color:#92400e;
+    background:var(--tono-aviso-bg);            /* ámbar suave */
+    border-color:var(--warn);
+    color:var(--warn-deep);
     transition: var(--transition);
   }
   .btn.working:hover {
@@ -1726,12 +1761,12 @@ td.acciones, td.flujo {
   /* (.dot-work y .dot.green/.dot.orange retirados: el dot de "trabajo" de la
      fila de órdenes era su único consumidor y trabajo_estado ya no se escribe.) */
   .dot{display:inline-block;width:8px;height:8px;border-radius:999px;margin-right:6px;background:#d1d5db;vertical-align:middle}
-  .btn.warn{background:#f59e0b;color:#fff;border-color:#f59e0b}
+  .btn.warn{background:var(--warn);color:#fff;border-color:var(--warn)}
   .notificacion-progreso {
   position: fixed;
   bottom: 20px;
   right: 20px;
-  background: #10b981;
+  background: var(--ok);
   color: white;
   padding: 12px 16px;
   border-radius: var(--radius-lg);
@@ -1904,17 +1939,17 @@ i[data-lucide]                              { display: inline-block; }
 .lucide-copy          { color: #7c3aed; }   /* violet    — duplicate */
 .lucide-rotate-ccw    { color: #0d9488; }   /* teal      — restore */
 .lucide-refresh-cw    { color: #0891b2; }   /* cyan      — reconnect */
-.lucide-trash-2       { color: #ef4444; }   /* red       — delete */
+.lucide-trash-2       { color: var(--bad-deep); }   /* red       — delete */
 .lucide-ban           { color: #f43f5e; }   /* rose      — annul */
 .lucide-log-out       { color: #ea580c; }   /* orange    — exit */
 .lucide-check         { color: #10b981; }   /* emerald   — confirm */
-.lucide-check-circle  { color: #16a34a; }   /* green     — active/ok */
-.lucide-plus          { color: #059669; }   /* emerald   — add */
-.lucide-dollar-sign   { color: #16a34a; }   /* green     — payment */
-.lucide-alert-triangle{ color: #d97706; }   /* amber     — warning */
+.lucide-check-circle  { color: var(--ok-deep); }   /* green     — active/ok */
+.lucide-plus          { color: var(--ok-deep); }   /* emerald   — add */
+.lucide-dollar-sign   { color: var(--ok-deep); }   /* green     — payment */
+.lucide-alert-triangle{ color: var(--warn-deep); }   /* amber     — warning */
 .lucide-alert-circle  { color: #f97316; }   /* orange    — error */
 .lucide-wrench        { color: #c2410c; }   /* orange-dk — repair */
-.lucide-lock          { color: #b45309; }   /* amber-dk  — locked */
+.lucide-lock          { color: var(--warn-deep); }   /* amber-dk  — locked */
 .lucide-home          { color: #0091D7; }   /* brand     — home */
 .lucide-user          { color: #4f46e5; }   /* indigo    — profile */
 .lucide-users         { color: var(--accent-hover); }   /* blue      — users */
@@ -1926,9 +1961,9 @@ i[data-lucide]                              { display: inline-block; }
 .lucide-package       { color: #c2410c; }   /* orange    — inventory */
 .lucide-puzzle        { color: #9333ea; }   /* purple    — accessories */
 .lucide-layers        { color: #7c3aed; }   /* violet    — batch */
-.lucide-upload        { color: #059669; }   /* emerald   — export */
+.lucide-upload        { color: var(--ok-deep); }   /* emerald   — export */
 .lucide-download      { color: #0d9488; }   /* teal      — import */
-.lucide-folder-open   { color: #d97706; }   /* amber     — folder */
+.lucide-folder-open   { color: var(--warn-deep); }   /* amber     — folder */
 .lucide-bar-chart-2   { color: var(--accent-press); }   /* blue      — chart */
 .lucide-info          { color: #0284c7; }   /* sky       — info */
 .lucide-search        { color: #0091D7; }   /* brand     — search */
@@ -2279,14 +2314,14 @@ table.app-table.editable tbody tr:hover { background: transparent; }
 }
 .kpi-card-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-3); }
 .kpi-card-value { font-family: var(--font-display); font-size: 32px; font-weight: 800; color: var(--fg-1); line-height: 1; letter-spacing: -0.02em; }
-.kpi-card-value.kpi-ok     { color: var(--status-online); }
-.kpi-card-value.kpi-warn   { color: var(--status-warning); }
-.kpi-card-value.kpi-crit   { color: var(--status-critical); }
+.kpi-card-value.kpi-ok     { color: var(--ok-deep); }
+.kpi-card-value.kpi-warn   { color: var(--warn-deep); }
+.kpi-card-value.kpi-crit   { color: var(--bad-deep); }
 .kpi-card-value.kpi-accent { color: var(--accent-text); }
 .kpi-card-sub  { font-size: var(--fs-caption); color: var(--fg-3); margin-top: var(--sp-1); }
 .kpi-card-trend { display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-caption); font-weight: 600; }
-.kpi-card-trend.up   { color: var(--status-online); }
-.kpi-card-trend.down { color: var(--status-critical); }
+.kpi-card-trend.up   { color: var(--ok-deep); }
+.kpi-card-trend.down { color: var(--bad-deep); }
 .kpi-card-trend svg, .kpi-card-trend i[data-lucide] { width: 12px; height: 12px; }
 
 /* ── Progress bar ───────────────────────────────────────────── */
@@ -2409,7 +2444,7 @@ table.app-table.editable tbody tr:hover { background: transparent; }
 }
 .sig-pad-toolbar .btn-clear { margin-right: auto; }
 .sig-pad.confirmed .sig-canvas { cursor: not-allowed; opacity: 0.8; }
-.sig-pad.confirmed .sig-pad-label { background: #ECFDF5; color: var(--status-online); border-color: #A7F3D0; }
+.sig-pad.confirmed .sig-pad-label { background: var(--tono-listo-bg); color: var(--ok-deep); border-color: var(--tono-listo-bd); }
 
 /* ── Pool de equipos: chips de estado compartidos ───────────────────
    Un solo lenguaje visual para el estado físico de una unidad
@@ -2428,18 +2463,18 @@ table.app-table.editable tbody tr:hover { background: transparent; }
    chipEstadoHtml emitía una clase inexistente y esas unidades se pintaban sin
    fondo — justo el estado que significa "hay que ir a buscar el radio" era el
    menos visible. Si se agrega un estado al servicio, agrégalo AQUÍ también. */
-.eqpool-chip-en_bodega         { background: #dcfce7; color: #15803d; }
+.eqpool-chip-en_bodega         { background: var(--tono-listo-bg); color: var(--ok-deep); }
 .eqpool-chip-asignado_contrato { background: #dbeafe; color: #1d4ed8; }
 .eqpool-chip-en_cliente        { background: #e0e7ff; color: #4338ca; }
-.eqpool-chip-en_taller         { background: #fef9c3; color: #a16207; }
+.eqpool-chip-en_taller         { background: #fef9c3; color: var(--warn-deep); }
 .eqpool-chip-devuelto_revision { background: #ffedd5; color: #c2410c; }
 /* Ubicación desconocida: rosa, distinto del ámbar de taller y del naranja de
    las devoluciones — no es una ubicación más, es "hay que ir a buscarlo". */
-.eqpool-chip-por_clasificar    { background: #ffe4e6; color: #9f1239; }
+.eqpool-chip-por_clasificar    { background: var(--tono-alerta-bg); color: #9f1239; }
 .eqpool-chip-vendido           { background: #ccfbf1; color: #0f766e; }
 /* No devuelto por el cliente: rojo, no ámbar. Es plata que se debe, no una
    cola de trabajo — tiene que leerse distinto de "por inspeccionar". */
-.eqpool-chip-pendiente_cobro   { background: #fee2e2; color: #b91c1c; }
+.eqpool-chip-pendiente_cobro   { background: var(--tono-alerta-bg); color: var(--bad-deep); }
 /* Listo y sin retirar: violeta. Es custodia, no cola de trabajo ni deuda —
    el radio es del cliente y está en nuestro estante ocupando sitio. Tiene que
    leerse distinto del ámbar de "en taller" (donde estaría si nadie lo notara)
@@ -2456,8 +2491,8 @@ table.app-table.editable tbody tr:hover { background: transparent; }
    Estaban copiados como `style` inline en cada página (ordenes-render,
    serial-field) y ya habían derivado entre sí — viven aquí para que el aviso
    se vea igual en todas. */
-.eqpool-chip-aviso  { background: #fef3c7; color: #92400e; }
-.eqpool-chip-alerta { background: #fee2e2; color: #b91c1c; }
+.eqpool-chip-aviso  { background: var(--tono-aviso-bg); color: var(--warn-deep); }
+.eqpool-chip-alerta { background: var(--tono-alerta-bg); color: var(--bad-deep); }
 /* Punteado = todavía no hay ficha ("sin registro en el pool", "no es un
    serial"): sin relleno, porque no afirma un estado. */
 .eqpool-chip-vacio {
@@ -2473,7 +2508,7 @@ table.app-table.editable tbody tr:hover { background: transparent; }
   display: inline-flex; align-items: center;
   font-size: 11px; font-weight: 700;
   padding: 1px 6px; border-radius: var(--radius-pill);
-  background: #fef3c7; color: #92400e; margin-left: 6px;
+  background: var(--tono-aviso-bg); color: var(--warn-deep); margin-left: 6px;
 }
 /* Marca de serial compartido — MISMO nombre en todas las páginas ("2+ modelos",
    auditoría 2026-08-04 A4: la condición tenía cuatro nombres distintos). */
@@ -2481,7 +2516,7 @@ table.app-table.editable tbody tr:hover { background: transparent; }
   display: inline-flex; align-items: center;
   font-size: 11px; font-weight: 700; letter-spacing: .02em;
   padding: 1px 6px; border-radius: var(--radius-pill);
-  background: #fee2e2; color: #b91c1c; margin-left: 6px;
+  background: var(--tono-alerta-bg); color: var(--bad-deep); margin-left: 6px;
   cursor: help;
 }
 /* Propiedad de la unidad: flota propia vs. del cliente. */
@@ -2590,7 +2625,7 @@ table.app-table.editable tbody tr:hover { background: transparent; }
   flex-shrink: 0;
 }
 .section-readiness.pending { background: var(--surface-sunken); color: var(--fg-3); border: 1px solid var(--border-default); }
-.section-readiness.ready   { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+.section-readiness.ready   { background: var(--tono-listo-bg); color: var(--ok-deep); border: 1px solid var(--tono-listo-bd); }
 .section-readiness svg, .section-readiness i[data-lucide] { width: 12px; height: 12px; }
 
 /* ── Conditional disclosure panel ───────────────────────────── */
@@ -2662,13 +2697,13 @@ table.app-table.editable tbody tr:hover { background: transparent; }
   background: var(--surface-sunken); border-radius: 8px; padding: 8px 10px; line-height: 1.5;
   word-break: break-all;
 }
-.alm-lote-msg { margin-top: 8px; font-size: 13px; color: #b91c1c; }
+.alm-lote-msg { margin-top: 8px; font-size: 13px; color: var(--bad-deep); }
 .alm-lote-barra {
   height: 8px; background: var(--surface-sunken); border-radius: 999px; overflow: hidden;
 }
 .alm-lote-barra > div { height: 100%; width: 0%; background: var(--accent); transition: width .2s; }
 .alm-lote-grupo { margin-bottom: 10px; }
-.alm-lote-err { font-size: 14px; font-weight: 600; color: #b91c1c; }
+.alm-lote-err { font-size: 14px; font-weight: 600; color: var(--bad-deep); }
 .alm-lote-lista {
   font-size: 12px; color: var(--fg-3); font-family: var(--font-mono, monospace);
   line-height: 1.5; word-break: break-all;

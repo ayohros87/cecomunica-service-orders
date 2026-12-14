@@ -54,22 +54,22 @@
   flex: none; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 9px;
   white-space: nowrap;
 }
-.bj-chip--aviso  { background: #FEF3C7; color: #92400E; }
-.bj-chip--info   { background: #EFF6FF; color: #1E3A8A; }
-.bj-chip--alerta { background: #FEF2F2; color: #991B1B; }
-.bj-chip--listo  { background: #ECFDF5; color: #065F46; }
+.bj-chip--aviso  { background: var(--tono-aviso-bg); color: var(--warn-deep); }
+.bj-chip--info   { background: var(--tono-info-bg); color: var(--tono-info-fg); }
+.bj-chip--alerta { background: var(--tono-alerta-bg); color: var(--bad-deep); }
+.bj-chip--listo  { background: var(--tono-listo-bg); color: var(--ok-deep); }
 .bj-chip--neutro { background: var(--bj-sunken); color: var(--bj-fg-3); }
 /* Etiqueta pequeña dentro de la fila (pospuesto, en curso…): mismo tono, menos peso. */
 .bj-tag { flex: none; font-size: 11px; font-weight: 500; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
-.bj-tag.bj-chip--aviso  { background: #FEF3C7; color: #92400E; }
-.bj-tag.bj-chip--info   { background: #E6F4FC; color: #005781; }
-.bj-tag.bj-chip--alerta { background: #FEF2F2; color: #991B1B; }
-.bj-tag.bj-chip--listo  { background: #ECFDF5; color: #065F46; }
+.bj-tag.bj-chip--aviso  { background: var(--tono-aviso-bg); color: var(--warn-deep); }
+.bj-tag.bj-chip--info   { background: var(--tono-info-bg); color: var(--tono-info-fg); }
+.bj-tag.bj-chip--alerta { background: var(--tono-alerta-bg); color: var(--bad-deep); }
+.bj-tag.bj-chip--listo  { background: var(--tono-listo-bg); color: var(--ok-deep); }
 .bj-tag.bj-chip--neutro { background: var(--bj-sunken); color: var(--bj-fg-3); }
 
 .bj-age { flex: none; font-size: 12px; color: var(--bj-fg-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.bj-age.warn { color: #92400E; font-weight: 600; }
-.bj-age.bad  { color: #991B1B; font-weight: 600; }
+.bj-age.warn { color: var(--warn-deep); font-weight: 600; }
+.bj-age.bad  { color: var(--bad-deep); font-weight: 600; }
 
 .bj-cta { flex: none; white-space: nowrap; }
 /* CTA cuando la página no carga el kit de botones de ceco-ui (home). */
@@ -97,10 +97,10 @@
 .bj-aviso {
   display: flex; align-items: center; gap: 8px; margin-bottom: var(--bj-sp-3);
   padding: 9px 12px; border-radius: var(--bj-radius); font-size: 14px;
-  background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA;
+  background: var(--tono-alerta-bg); color: var(--bad-deep); border: 1px solid var(--tono-alerta-bd);
 }
 .bj-vacio { text-align: center; color: var(--bj-fg-3); padding: var(--bj-sp-6); }
-.bj-vacio svg { width: 34px; height: 34px; color: #16A34A; }
+.bj-vacio svg { width: 34px; height: 34px; color: var(--ok-deep); }
 .bj-vacio p { margin: 8px 0 0; }
 
 /* Panel: tarjeta con encabezado (título · contador · enlace) y filas dentro.
@@ -152,7 +152,7 @@
 .bj-item:focus-visible { outline: 2px solid var(--bj-accent); outline-offset: -2px; }
 .bj-item-t { font-weight: 600; color: var(--bj-fg-1); }
 .bj-item-n { font-family: var(--bj-mono); font-size: 12px; color: var(--bj-fg-3); font-variant-numeric: tabular-nums; }
-.bj-item-n.ok { color: #065F46; }
+.bj-item-n.ok { color: var(--ok-deep); }
 .bj-item-s { grid-column: 1 / -1; font-size: 12px; color: var(--bj-fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bj-lista-vacia { margin: 0; padding: 18px 14px; font-size: 14px; color: var(--bj-fg-3); }
 
@@ -196,15 +196,15 @@
 .bj-filtro--all.active { background: var(--bj-fg-1); color: #fff; border-color: var(--bj-fg-1); }
 .bj-filtro--all.active .cnt { background: rgba(255, 255, 255, .20); color: #fff; }
 /* Tonos del kit (los mismos cinco de .bj-chip) */
-.bj-filtro--alerta .dot { background: #DC2626; }
-.bj-filtro--aviso  .dot { background: #D97706; }
+.bj-filtro--alerta .dot { background: var(--bad); }
+.bj-filtro--aviso  .dot { background: var(--warn); }
 .bj-filtro--info   .dot { background: #2563EB; }
-.bj-filtro--listo  .dot { background: #16A34A; }
+.bj-filtro--listo  .dot { background: var(--ok); }
 .bj-filtro--neutro .dot { background: var(--bj-fg-4); }
-.bj-filtro--alerta.active { background: #FEF2F2; border-color: #DC2626; color: #991B1B; }
-.bj-filtro--aviso.active  { background: #FFFBEB; border-color: #D97706; color: #92400E; }
+.bj-filtro--alerta.active { background: var(--tono-alerta-bg); border-color: var(--bad); color: var(--bad-deep); }
+.bj-filtro--aviso.active  { background: var(--tono-aviso-bg); border-color: var(--warn); color: var(--warn-deep); }
 .bj-filtro--info.active   { background: #EFF6FF; border-color: #2563EB; color: #1E3A8A; }
-.bj-filtro--listo.active  { background: #ECFDF5; border-color: #16A34A; color: #065F46; }
+.bj-filtro--listo.active  { background: var(--tono-listo-bg); border-color: var(--ok); color: var(--ok-deep); }
 .bj-filtro--neutro.active { background: var(--bj-sunken); border-color: var(--bj-fg-4); color: var(--bj-fg-2); }
 /* Un <select> con forma de chip (vendedor, período…) */
 .bj-filtro--sel {

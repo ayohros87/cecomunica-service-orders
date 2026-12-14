@@ -1,7 +1,7 @@
 {
  "total": {
   "estilos": 4384,
-  "hex": 2682
+  "hex": 2251
  },
  "archivos": {
   "public/404.html": {
@@ -222,27 +222,27 @@
   },
   "public/css/admin-panel.css": {
    "estilos": 0,
-   "hex": 20
+   "hex": 1
   },
   "public/css/almacen.css": {
    "estilos": 0,
-   "hex": 41
+   "hex": 24
   },
   "public/css/app-kit-extras.css": {
    "estilos": 0,
-   "hex": 33
+   "hex": 8
   },
   "public/css/bandeja.css": {
    "estilos": 0,
-   "hex": 43
+   "hex": 8
   },
   "public/css/caja.css": {
    "estilos": 0,
-   "hex": 31
+   "hex": 14
   },
   "public/css/ceco-command.css": {
    "estilos": 0,
-   "hex": 37
+   "hex": 28
   },
   "public/css/ceco-gestion.css": {
    "estilos": 0,
@@ -254,11 +254,11 @@
   },
   "public/css/ceco-ui.css": {
    "estilos": 0,
-   "hex": 228
+   "hex": 161
   },
   "public/css/centro.css": {
    "estilos": 0,
-   "hex": 38
+   "hex": 29
   },
   "public/css/clientes-regularizacion.css": {
    "estilos": 0,
@@ -266,7 +266,7 @@
   },
   "public/css/compras.css": {
    "estilos": 0,
-   "hex": 5
+   "hex": 3
   },
   "public/css/contratos-index.css": {
    "estilos": 0,
@@ -274,7 +274,7 @@
   },
   "public/css/cotizaciones-kit.css": {
    "estilos": 0,
-   "hex": 29
+   "hex": 19
   },
   "public/css/etiquetas.css": {
    "estilos": 0,
@@ -282,35 +282,35 @@
   },
   "public/css/facturacion-bandeja.css": {
    "estilos": 0,
-   "hex": 39
+   "hex": 12
   },
   "public/css/facturacion-comisiones.css": {
    "estilos": 0,
-   "hex": 9
+   "hex": 4
   },
   "public/css/form-kit.css": {
    "estilos": 0,
-   "hex": 14
+   "hex": 9
   },
   "public/css/ordenes-index.css": {
    "estilos": 0,
-   "hex": 313
+   "hex": 173
   },
   "public/css/pagos.css": {
    "estilos": 0,
-   "hex": 12
+   "hex": 5
   },
   "public/css/plataforma.css": {
    "estilos": 0,
-   "hex": 38
+   "hex": 16
   },
   "public/css/poc-index.css": {
    "estilos": 0,
-   "hex": 6
+   "hex": 4
   },
   "public/css/poc-vendedores-batch.css": {
    "estilos": 0,
-   "hex": 21
+   "hex": 10
   },
   "public/css/print-base.css": {
    "estilos": 0,
@@ -324,13 +324,9 @@
    "estilos": 0,
    "hex": 12
   },
-  "public/css/search-palette.css": {
-   "estilos": 0,
-   "hex": 1
-  },
   "public/css/ws-tabs.css": {
    "estilos": 0,
-   "hex": 2
+   "hex": 1
   },
   "public/dev-diag-senales.html": {
    "estilos": 0,

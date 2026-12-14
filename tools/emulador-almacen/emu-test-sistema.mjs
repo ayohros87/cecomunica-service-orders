@@ -4,7 +4,9 @@
 //       (`--border` no existía: 46 bordes no se dibujaban) y un borde con
 //       `var(--border)` se pinta;
 //   B · el texto secundario pasa 4.5:1: encabezados de tabla (--fg-3 sobre
-//       --surface-sunken) y el azul usado como texto (--accent-text).
+//       --surface-sunken) y el azul usado como texto (--accent-text);
+//   C · un tono de estado se pinta igual en todas las familias de chips y
+//       en la .insignia nueva, con texto ≥ 4.5:1.
 // Necesita el emulador sembrado y `npm run build`:
 //   node tools/emulador-almacen/emu-test-sistema.mjs
 import { abrir, USUARIOS } from './emu-lib.mjs';
@@ -45,6 +47,44 @@ try {
     ok(r.borde === 'solid 1px', `A ${url}: un borde con var(--border) se dibuja (${r.borde})`);
     ok(r.cEnlace >= 4.5, `B ${url}: azul de texto ${r.cEnlace}:1 sobre blanco`);
     if (r.ths) ok(r.thMin >= 4.5, `B ${url}: encabezados de tabla ≥ 4.5:1 (el peor de ${r.ths}: ${r.thMin})`);
+  }
+  // ── C · una sola paleta de estado ─────────────────────────────────────
+  // Las familias viejas y la nueva .insignia pintan el mismo tono con los
+  // mismos colores, y el texto pasa 4.5:1 sobre su fondo.
+  const FAMILIAS = {
+    aviso:  ['insignia|aviso', 'badge pendiente', 'badge warn', 'estado-pendiente', 'bj-chip bj-chip--aviso', 'cg-chip cg-chip--warn', 'chip-estado chip-cotizada', 'chip-prioridad media'],
+    listo:  ['insignia|listo', 'badge completo', 'estado-activo', 'bj-chip bj-chip--listo', 'cg-chip cg-chip--ok', 'chip-estado chip-lista', 'chip-estado chip-aprobada', 'equipo-status-badge equipo-status-badge--ok'],
+    alerta: ['insignia|alerta', 'badge danger', 'estado-anulado', 'bj-chip bj-chip--alerta', 'cg-chip cg-chip--bad', 'chip-estado chip-cancelada', 'chip-prioridad alta', 'equipo-status-badge equipo-status-badge--warn'],
+    info:   ['insignia|info', 'badge info', 'badge recibido', 'bj-chip bj-chip--info', 'cg-chip cg-chip--info'],
+  };
+  for (const url of ['/ordenes/index.html', '/almacen/index.html', '/clientes/ficha.html', '/index.html']) {
+    await s.ir(url, { esperar: 1500 });
+    await s.page.evaluate(medirEnPagina); // deja window.__contraste en esta página
+    const r = await s.page.evaluate((FAMILIAS) => {
+      const out = {};
+      for (const [tono, clases] of Object.entries(FAMILIAS)) {
+        const vistos = [];
+        for (const c of clases) {
+          const [cls, t] = c.split('|');
+          const el = document.createElement('span');
+          el.className = cls; if (t) el.dataset.tono = t; el.textContent = 'Muestra';
+          document.body.appendChild(el);
+          const cs = getComputedStyle(el);
+          // Sin fondo propio = la hoja de esa familia no carga en esta página.
+          if (cs.backgroundColor !== 'rgba(0, 0, 0, 0)') vistos.push({ c, bg: cs.backgroundColor, fg: cs.color, k: window.__contraste(el) });
+          el.remove();
+        }
+        out[tono] = vistos;
+      }
+      return out;
+    }, FAMILIAS);
+    for (const [tono, vistos] of Object.entries(r)) {
+      if (vistos.length < 2) continue;
+      const pares = new Set(vistos.map(v => v.bg + ' / ' + v.fg));
+      const peor = Math.min(...vistos.map(v => v.k));
+      ok(pares.size === 1, `C ${url}: «${tono}» se pinta igual en las ${vistos.length} familias cargadas` + (pares.size > 1 ? ' — ' + vistos.map(v => v.c + ' ' + v.bg + '/' + v.fg).join(' · ') : ''));
+      ok(peor >= 4.5, `C ${url}: «${tono}» ≥ 4.5:1 (el peor: ${peor})`);
+    }
   }
   ok(s.errores.length === 0, 'sin errores de consola ' + s.errores.slice(0, 2).join(' | '));
 } finally { await s.cerrar(); }

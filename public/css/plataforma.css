@@ -7,7 +7,7 @@
 .pl-wrap { max-width: 1040px; padding-bottom: 48px; }
 .pl-vacio { text-align: center; color: var(--fg-3, #6B7884); padding: 48px 12px; font-size: 14px; }
 .pl-aviso { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; padding: 10px 14px;
-  background: #FFFBEB; color: #92400E; border-radius: var(--radius-md, 6px); font-size: 14px; }
+  background: var(--tono-aviso-bg); color: var(--warn-deep); border-radius: var(--radius-md, 6px); font-size: 14px; }
 .pl-aviso[hidden] { display: none; }
 .pl-pag .bj-barra input[type="search"] { max-width: 280px; width: 100%; }
 
@@ -26,8 +26,8 @@
 .pl-card-main b { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-card-sub { font-size: 13px; color: var(--fg-3, #6B7884); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-card-espera { font-size: 13px; color: var(--fg-2, #2F3942); }
-.pl-card-espera.es-tarde { color: #92400E; font-weight: 600; }
-.pl-card-espera.es-muy-tarde { color: #991B1B; font-weight: 600; }
+.pl-card-espera.es-tarde { color: var(--warn-deep); font-weight: 600; }
+.pl-card-espera.es-muy-tarde { color: var(--bad-deep); font-weight: 600; }
 .pl-card-chev { flex: none; color: var(--fg-4, #9AA7B4); transition: transform .15s; }
 .pl-card-chev svg { width: 16px; height: 16px; display: block; }
 .pl-card.is-open .pl-card-chev { transform: rotate(180deg); }
@@ -38,10 +38,10 @@
 .pl-ref b { color: var(--fg-1, #0E1418); font-weight: 600; }
 .pl-nota { margin: 0 0 10px; padding: 9px 12px; border-radius: var(--radius-md, 6px); font-size: 14px; font-weight: 400; line-height: 1.45;
   background: var(--surface-sunken, #F6F8FA); color: var(--fg-2, #2F3942); overflow-wrap: anywhere; }
-.pl-nota--alerta { background: #FEF2F2; color: #991B1B; }
+.pl-nota--alerta { background: var(--tono-alerta-bg); color: var(--bad-deep); }
 .pl-nota--info { background: #EFF6FF; color: #1E3A8A; }
-.pl-nota--aviso { background: #FFFBEB; color: #92400E; }
-.pl-nota--listo { background: #ECFDF5; color: #065F46; }
+.pl-nota--aviso { background: var(--tono-aviso-bg); color: var(--warn-deep); }
+.pl-nota--listo { background: var(--tono-listo-bg); color: var(--ok-deep); }
 .pl-nota--neutro { background: var(--surface-sunken, #F6F8FA); color: var(--fg-2, #2F3942); }
 .pl-bloque { margin: 0 0 12px; }
 .pl-bloque-t { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 6px;
@@ -54,7 +54,7 @@
 .pl-grupos { display: flex; flex-wrap: wrap; gap: 5px; }
 .pl-grupo { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 13px; line-height: 1.5;
   background: var(--surface-sunken, #EEF2F6); color: var(--fg-2, #2F3942); white-space: nowrap; }
-.pl-grupo--falta { background: #FEF2F2; color: #991B1B; box-shadow: inset 0 0 0 1px #FCA5A5; }
+.pl-grupo--falta { background: var(--tono-alerta-bg); color: var(--bad-deep); box-shadow: inset 0 0 0 1px #FCA5A5; }
 .pl-nada { font-size: 13px; color: var(--fg-3, #5C6975); }
 .pl-tabla-wrap { overflow-x: auto; border: 1px solid var(--border-subtle, #EEF2F6); border-radius: var(--radius-md, 6px); }
 /* Rejilla de <div> (no <table>): la hoja vive tambien dentro de la tabla de ordenes. */
@@ -70,7 +70,7 @@
 .pl-acciones { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin: 12px 0 0; }
 .pl-acciones:empty { display: none; }
 .pl-acciones .btn svg, .pl-hoja .btn svg { width: 14px; height: 14px; }
-.btn.pl-btn-alerta { color: #991B1B; border-color: #FCA5A5; }
+.btn.pl-btn-alerta { color: var(--bad-deep); border-color: var(--tono-alerta-bd); }
 .btn.pl-btn-alerta:hover { background: #FEF2F2; }
 .pl-hist { margin: 12px 0 0; font-size: 14px; }
 .pl-hist summary { cursor: pointer; color: var(--fg-3, #6B7884); font-size: 13px; }
@@ -167,9 +167,9 @@
    reconectar azul (domain/solicitudPlataforma.js: TIPOS[..].tono). */
 .pl-tt { display: inline-block; margin-right: 4px; padding: 0 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
   line-height: 1.55; white-space: nowrap; vertical-align: baseline; }
-.pl-tt--crear { background: #DCFCE7; color: #166534; }
+.pl-tt--crear { background: var(--tono-listo-bg); color: var(--ok-deep); }
 .pl-tt--cambio { background: #EDE9FE; color: #5B21B6; }
-.pl-tt--desconectar { background: #FEE2E2; color: #991B1B; }
+.pl-tt--desconectar { background: var(--tono-alerta-bg); color: var(--bad-deep); }
 .pl-tt--reconectar { background: #DBEAFE; color: #1E40AF; }
 
 /* La orden de taller: un renglon por solicitud. El detalle se abre con
@@ -180,10 +180,10 @@
 .pl-hoja-abrir { flex: none; font-weight: 600; }
 .pl-hoja-txt { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .pl-hoja-estado { font-size: 14px; overflow-wrap: anywhere; }
-.pl-hoja-estado--aviso { color: #92400E; }
-.pl-hoja-estado--alerta { color: #991B1B; }
-.pl-hoja-estado--info { color: #1E3A8A; }
-.pl-hoja-estado--listo { color: #065F46; }
+.pl-hoja-estado--aviso { color: var(--warn-deep); }
+.pl-hoja-estado--alerta { color: var(--bad-deep); }
+.pl-hoja-estado--info { color: var(--tono-info-fg); }
+.pl-hoja-estado--listo { color: var(--ok-deep); }
 .pl-hoja-estado--neutro { color: var(--fg-2, #2F3942); }
 .pl-hoja-sub { font-size: 13px; color: var(--fg-3, #6B7884); overflow-wrap: anywhere; }
 .pl-hoja-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }

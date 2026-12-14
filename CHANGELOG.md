@@ -1,5 +1,39 @@
 # Changelog
 
+## [Design system · una sola paleta de estado y el componente `.insignia`] — 2026-12-14
+
+> Segunda tanda de la auditoría. «Pendiente» se pintaba de siete maneras según
+> el módulo (17 familias de clases, cada una con su ámbar, verde y rojo).
+>
+> - **Cinco tonos, en tokens** (`--tono-{neutro,info,aviso,alerta,listo}-{bg,fg,bd}`),
+>   definidos en las dos hojas base. Texto ≥ 4.5:1 sobre su fondo.
+> - **Las familias viejas toman sus colores de ahí**, sin tocar HTML ni JS:
+>   `.badge.*`, `.estado-*`, `.bj-chip--*`, `.cg-chip--*`, `.chip-estado`
+>   (cotizada, aprobada, lista, cancelada, por asignar), `.chip-prioridad`,
+>   `.equipo-status-badge--*`, `.pl-tt--*`, `.alert-banner`… En las hojas CSS
+>   se reemplazaron 420 ámbar, verde y rojo escritos a mano. Las etapas con
+>   matiz propio (recibida azul, diagnóstico violeta, reparación naranja) no
+>   cambian. `.equipo-status-badge--warn` era rojo fuerte; ahora es el tono
+>   alerta, como el resto.
+> - **Texto de estado legible:** donde se escribía con el color lleno
+>   (`var(--ok)` 2.8:1, `var(--warn)` 2.1:1) ahora va el tono de texto
+>   (`--ok-deep`, `--warn-deep`, `--bad-deep`). Iconos y puntos no cambian.
+> - **`.insignia`** para código nuevo: `<span class="insignia" data-tono="aviso">`,
+>   con `--sm`, `--punto` y `--borde`. (No se llama `.estado` porque esa clase
+>   ya se usa como gancho en 66 sitios.)
+> - **`tools/check-tokens.js`** (en CI): los tokens compartidos valen lo mismo
+>   en `ceco-ui.css` y `ceco-command.css`. Avisa de tokens usados en JS que
+>   nadie define; así salieron `--bg-1` y `--bg-2` (asistente de importación:
+>   la pista de la barra de progreso no se veía), ya con alias.
+> - Base de `check-estilos` baja de 2,682 a 2,251 hex a mano.
+> - `emu-test-sistema.mjs` bloque C: cada tono se pinta igual en todas las
+>   familias cargadas y pasa 4.5:1. `emu-test-plataforma.mjs`: los dos colores
+>   esperados pasan a los tonos nuevos.
+>
+> Pendiente: los mismos colores escritos dentro de plantillas JS y de bloques
+> `<style>` de páginas (no se tocaron: hay correos y documentos para imprimir
+> donde `var()` no funciona, y hay que separarlos uno por uno).
+
 ## [Design system · día 1: bordes que faltaban, contraste y freno] — 2026-12-14
 
 > Primera tanda de la auditoría del design system (seis mejoras por impacto;

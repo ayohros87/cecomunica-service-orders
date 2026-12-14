@@ -20,8 +20,8 @@
 }
 .oc-tot td { border-bottom: 0 !important; padding-top: 3px !important; padding-bottom: 3px !important; text-align: right; color: var(--fg-2, #374151); }
 .oc-tot.oc-gran td { font-weight: 700; color: var(--fg-1, #111827); border-top: 1px solid var(--border-default, #d1d5db); }
-.oc-falta { color: #B45309 !important; font-weight: 600; }
-.oc-ok { color: #166534; }
+.oc-falta { color: var(--warn-deep) !important; font-weight: 600; }
+.oc-ok { color: var(--ok-deep); }
 .oc-x { appearance: none; border: 0; background: transparent; font-size: 20px; line-height: 1; cursor: pointer; color: var(--fg-3, #6b7280); }
 .oc-check { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 14px; }
 .oc-check input { width: 18px; height: 18px; margin-top: 2px; flex: none; }

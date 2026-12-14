@@ -82,6 +82,11 @@ jobs:
       - name: Estilos en linea y hex a mano no suben
         run: node tools/check-estilos.js --estricto
 
+      # ceco-ui.css y ceco-command.css nunca cargan juntas; los tokens que
+      # comparten (tonos de estado, grises de texto, azul) deben valer lo mismo.
+      - name: Tokens compartidos iguales en las dos hojas base
+        run: node tools/check-tokens.js --estricto
+
       - name: Install functions deps
         working-directory: functions
         run: npm ci

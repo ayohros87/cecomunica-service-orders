@@ -92,9 +92,9 @@
   margin-right: 4px;
 }
 .stat-card .sub .tag.warn { background: var(--chip-diag-bg); color: var(--chip-diag-fg); border-color: var(--chip-diag-bd); }
-.stat-card .sub .tag.bad  { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+.stat-card .sub .tag.bad  { background: var(--tono-alerta-bg); color: var(--bad-deep); border-color: var(--tono-alerta-bd); }
 
-.stat-card.is-error .value { color: #b91c1c; font-size: 16px; font-family: inherit; font-weight: 600; }
+.stat-card.is-error .value { color: var(--bad-deep); font-size: 16px; font-family: inherit; font-weight: 600; }
 
 /* Alert banners — appended above grid when there's a health alert. */
 .alert-banner {
@@ -108,9 +108,9 @@
 }
 .alert-banner .lucide { flex: 0 0 auto; margin-top: 2px; width: 16px; height: 16px; }
 .alert-banner.alert-info    { background: var(--accent-soft);   border-color: var(--accent-line);   color: var(--navy); }
-.alert-banner.alert-warning { background: #fef3c7;              border-color: #fde68a;              color: #78350f; }
-.alert-banner.alert-error   { background: #fee2e2;              border-color: #fecaca;              color: #991b1b; }
-.alert-banner.alert-success { background: #d1fae5;              border-color: #a7f3d0;              color: #065f46; }
+.alert-banner.alert-warning { background: var(--tono-aviso-bg);              border-color: var(--tono-aviso-bd);              color: var(--warn-deep); }
+.alert-banner.alert-error   { background: var(--tono-alerta-bg);              border-color: var(--tono-alerta-bd);              color: var(--bad-deep); }
+.alert-banner.alert-success { background: var(--tono-listo-bg);              border-color: var(--tono-listo-bd);              color: var(--ok-deep); }
 .alert-banner .alert-title  { font-weight: 700; margin-right: 6px; }
 .alert-banner a, .alert-banner .alert-cta {
   color: inherit; text-decoration: underline; cursor: pointer; font-weight: 600;
@@ -187,9 +187,9 @@ a.stat-card:hover { border-color: var(--accent); }
 
 /* Caution section — tools that MODIFY data get an amber accent so they don't
    read like the read-only dashboards above. */
-.admin-section--caution .admin-section-head .title { color: #b45309; }
-.admin-section--caution .admin-launcher .ico { background: #fef3c7; color: #b45309; }
-.admin-section--caution .admin-launcher:hover { border-color: #d97706; }
+.admin-section--caution .admin-section-head .title { color: var(--warn-deep); }
+.admin-section--caution .admin-launcher .ico { background: var(--tono-aviso-bg); color: var(--warn-deep); }
+.admin-section--caution .admin-launcher:hover { border-color: var(--warn); }
 
 /* Advanced / rare tools — collapsed by default inside a <details>. */
 .admin-advanced {
@@ -490,7 +490,7 @@ a.recent-card:hover { border-color: var(--accent); box-shadow: var(--shadow-sm);
   font-size: 16px; line-height: 1; padding: 0 3px;
   color: var(--fg-3);
 }
-.up-chip-x:hover { color: #b91c1c; }
+.up-chip-x:hover { color: var(--bad-deep); }
 .up-toggle { flex: 0 0 auto; }
 .up-toggle .lucide { width: 13px; height: 13px; }
 
@@ -526,7 +526,7 @@ a.recent-card:hover { border-color: var(--accent); box-shadow: var(--shadow-sm);
 .cfg-savebar.is-visible { display: flex; }
 .cfg-savebar .msg {
   flex: 1; display: flex; align-items: center; gap: 8px;
-  font-size: 14px; font-weight: 600; color: #b45309;
+  font-size: 14px; font-weight: 600; color: var(--warn-deep);
 }
 .cfg-savebar .msg .lucide { width: 16px; height: 16px; }
 
