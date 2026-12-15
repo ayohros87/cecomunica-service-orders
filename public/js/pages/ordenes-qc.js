@@ -939,10 +939,13 @@
       if (!el) return;
       const rojos = overlay.querySelectorAll('.qc-reingreso[data-nivel="rojo"]').length;
       const amar = overlay.querySelectorAll('.qc-reingreso[data-nivel="amarillo"]').length;
-      el.hidden = !rojos && !amar;
+      const antes = overlay.querySelectorAll('.qc-reingreso[data-nivel="info"]').length;
+      el.hidden = !rojos && !amar && !antes;
       if (el.hidden) return;
-      el.dataset.tono = rojos ? 'alerta' : 'aviso';
-      el.textContent = `${rojos + amar} radio(s) de esta orden ya pasaron por el taller hace poco${rojos ? ` (${rojos} en rojo)` : ''}: mira la franja en su tarjeta.`;
+      el.dataset.tono = rojos ? 'alerta' : (amar ? 'aviso' : 'info');
+      const partes = [rojos ? `${rojos} en rojo (15 días o menos, o misma falla)` : '',
+        amar ? `${amar} en amarillo (60 días o menos)` : '', antes ? `${antes} hace más de 60 días` : ''].filter(Boolean);
+      el.textContent = `${rojos + amar + antes} radio(s) de esta orden ya pasaron por el taller: ${partes.join(', ')}. Mira la franja en su tarjeta.`;
     }
     async function _cargarReingresos() {
       if (!window.HistorialTallerUI || !porEquipoUI) return;

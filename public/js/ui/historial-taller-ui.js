@@ -68,7 +68,8 @@ window.HistorialTallerUI = {
     const esc = this._esc.bind(this);
     const H = window.HistorialTaller;
     const titulo = alerta.tipo === 'repetida' ? 'Falla repetida'
-      : (alerta.tipo === 'inmediato' ? 'Reingreso inmediato' : 'Reingreso');
+      : (alerta.tipo === 'inmediato' ? 'Reingreso inmediato'
+        : (alerta.tipo === 'antecedente' ? 'Ya pasó por el taller' : 'Reingreso'));
     const p = alerta.previa;
     const linea1 = `Salió el ${this._dia(p.entregada)} (orden ${esc(p.id)}) y volvió a los ${alerta.dias} día${alerta.dias === 1 ? '' : 's'}.`;
     const fallasPrev = (p.fallas || []).map(f => H.fallaLabel(f)).filter(Boolean);
@@ -85,7 +86,7 @@ window.HistorialTallerUI = {
         <span class="ht-banner__punto"></span>
         <div class="ht-banner__texto">
           <b>${titulo}</b><br>${linea1}${linea2 ? `<br>${linea2}` : ''}
-          <div class="ht-banner__pie">Revísalo a fondo antes de aprobar.</div>
+          ${alerta.nivel === 'info' ? '' : '<div class="ht-banner__pie">Revísalo a fondo antes de aprobar.</div>'}
         </div>
         <button type="button" class="btn btn-secondary btn-sm qc-ver-historial" data-serial="${esc(serial)}">Ver historial</button>
       </div>`;

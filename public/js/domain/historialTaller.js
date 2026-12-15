@@ -19,9 +19,14 @@
 //   · entre una y otra no hubo una ENTRADA o DEVOLUCIÓN del mismo serial — eso
 //     es un radio de alquiler que el cliente devolvió y se reprograma para
 //     otro, no una falla que regresa.
-// Niveles (los de la propuesta): rojo si volvió en menos de 7 días o con la
-// misma falla que la vez anterior (a cualquier plazo); amarillo entre 7 y 30
-// días; nada después de 30 salvo falla repetida.
+// Niveles (Alberto, 2026-12-15, más amplios que los de la propuesta):
+//   · rojo — volvió dentro de 15 días, o con la misma falla que la vez
+//     anterior (a cualquier plazo);
+//   · amarillo — volvió dentro de 60 días;
+//   · info — volvió después de 60 días: ya no es urgente, pero que el radio
+//     ya pasó por el taller (y qué tuvo) sigue sirviendo para diagnosticar.
+// Que la falla de ahora sea DISTINTA no apaga la alerta: un radio que vuelve
+// es una pista aunque sea por otra cosa.
 //
 // Consumidores: pages/ordenes-qc.js (franja en la tarjeta del radio) y
 // ui/equipo-ficha.js (sección "Paso por taller").
@@ -29,8 +34,8 @@
   'use strict';
 
   const DIA = 864e5;
-  const ROJO_DIAS = 7;
-  const AMARILLO_DIAS = 30;
+  const ROJO_DIAS = 15;
+  const AMARILLO_DIAS = 60;
 
   const txt = (v) => String(v == null ? '' : v).trim();
   /** Serial comparable: mayúsculas y solo letras y dígitos. */
@@ -156,7 +161,7 @@
    * @param {string} actualId
    * @param {Array} [fallasActuales] - las que QC está marcando ahora (para
    *        "falla repetida" en vivo)
-   * @returns {null | {nivel:'rojo'|'amarillo', tipo:'inmediato'|'reingreso'|'repetida',
+   * @returns {null | {nivel:'rojo'|'amarillo'|'info', tipo:'inmediato'|'reingreso'|'antecedente'|'repetida',
    *                   dias:number, previa:Object, repetidas:Array}}
    */
   function reingreso(fs, actualId, fallasActuales = []) {
@@ -179,9 +184,9 @@
     const repetidas = (fallasActuales || []).filter(f => prevKeys.has(fallaKey(f)));
 
     if (repetidas.length) return { nivel: 'rojo', tipo: 'repetida', dias, previa, repetidas };
-    if (dias < ROJO_DIAS) return { nivel: 'rojo', tipo: 'inmediato', dias, previa, repetidas };
+    if (dias <= ROJO_DIAS) return { nivel: 'rojo', tipo: 'inmediato', dias, previa, repetidas };
     if (dias <= AMARILLO_DIAS) return { nivel: 'amarillo', tipo: 'reingreso', dias, previa, repetidas };
-    return null;
+    return { nivel: 'info', tipo: 'antecedente', dias, previa, repetidas };
   }
 
   /** Cuántas veces pasó por taller y cuántas lo devolvió QC — para el resumen. */

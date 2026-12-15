@@ -1,5 +1,22 @@
 # Changelog
 
+## [Control de calidad · plazos de reingreso más amplios] — 2026-12-15
+
+> Pedido de Alberto sobre la alerta de reingreso del QC: los plazos de la
+> propuesta (7 y 30 días) se quedaban cortos, y un radio que vuelve debe
+> avisar aunque no sea por la misma falla.
+>
+> - **Rojo:** volvió dentro de 15 días, o con la misma falla que la vez
+>   anterior (a cualquier plazo). **Amarillo:** dentro de 60 días.
+> - **Nuevo nivel informativo (azul), «Ya pasó por el taller»:** volvió
+>   después de 60 días. Dice qué orden fue y qué se encontró, sin pedir
+>   revisión a fondo.
+> - Una falla distinta a la anterior no apaga la alerta. Sigue sin contar
+>   lo que volvió por ENTRADA o DEVOLUCIÓN.
+> - El aviso de arriba del modal cuenta los tres niveles.
+> - Medido desde agosto (1.532 radios en órdenes de taller): 31 en rojo,
+>   25 en amarillo y 10 informativos (con historia solo desde julio).
+
 ## [Control de calidad · falla por punto, reingresos e historial por serial] — 2026-12-15
 
 > Propuesta de Solangel (15-dic-2026, «Propuesta de mejora del control de

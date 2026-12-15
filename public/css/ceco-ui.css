@@ -2756,6 +2756,7 @@ table.app-table.editable tbody tr:hover { background: transparent; }
   display:flex; gap:10px; align-items:flex-start; margin:6px 0 8px; padding:8px 10px;
   border-radius:8px; border:1px solid var(--h-bd); background:var(--h-bg);
 }
+.ht-banner[data-nivel="info"]{ --h-bg: var(--tono-info-bg); --h-fg: var(--tono-info-fg); --h-bd: var(--tono-info-bd); --h-punto: var(--tono-info-fg); }
 .ht-banner[data-nivel="rojo"]{ --h-bg: var(--tono-alerta-bg); --h-fg: var(--tono-alerta-fg); --h-bd: var(--tono-alerta-bd); --h-punto: var(--bad); }
 .ht-banner__punto{ flex:none; width:9px; height:9px; border-radius:50%; margin-top:6px; background:var(--h-punto); }
 .ht-banner__texto{ flex:1 1 auto; font-size:var(--fs-dense); line-height:1.45; color:var(--h-fg); }

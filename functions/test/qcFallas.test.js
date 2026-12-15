@@ -6,9 +6,10 @@
 //       condición con que sale el radio. El roll-up de orden dice 'falla' si un
 //       solo radio falló ese punto (la regla de Firestore cuenta claves, no
 //       valores, así que el mínimo sigue cumpliéndose).
-//   H — el historial de un serial y la alerta de reingreso: rojo antes de 7
-//       días o con la misma falla, amarillo hasta 30, nada después; no cuenta
-//       como reingreso un radio que volvió por una ENTRADA o DEVOLUCIÓN.
+//   H — el historial de un serial y la alerta de reingreso: rojo hasta 15
+//       días o con la misma falla, amarillo hasta 60, aviso informativo
+//       después; no cuenta como reingreso un radio que volvió por una
+//       ENTRADA o DEVOLUCIÓN.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -141,11 +142,24 @@ test("H1 · volvió a los 5 días → rojo (reingreso inmediato)", () => {
   assert.equal(r.previa.id, "A");
 });
 
-test("H2 · volvió a los 15 días → amarillo; a los 45, nada", () => {
-  let fs_ = H.filas([orden("A", "PROGRAMACIÓN", 0, 0), orden("B", "REPARACIÓN", 15, null)], "26314A1710");
-  assert.equal(H.reingreso(fs_, "B").nivel, "amarillo");
-  fs_ = H.filas([orden("A", "PROGRAMACIÓN", 0, 0), orden("B", "REPARACIÓN", 45, null)], "26314A1710");
-  assert.equal(H.reingreso(fs_, "B"), null);
+test("H2 · 15 días → rojo; 16 y 60 → amarillo; 61 → aviso informativo", () => {
+  const nivel = (n) => H.reingreso(H.filas([orden("A", "PROGRAMACIÓN", 0, 0), orden("B", "REPARACIÓN", n, null)], "26314A1710"), "B");
+  assert.equal(nivel(15).nivel, "rojo");
+  assert.equal(nivel(16).nivel, "amarillo");
+  assert.equal(nivel(60).nivel, "amarillo");
+  const r = nivel(200);
+  assert.equal(r.nivel, "info");
+  assert.equal(r.tipo, "antecedente");
+});
+
+test("H2b · una falla DISTINTA a la anterior no apaga la alerta", () => {
+  const fs_ = H.filas([
+    orden("A", "REPARACIÓN", 0, 1, conFalla("gps_ok", "no_fija", "GPS: no fija posición")),
+    orden("B", "REPARACIÓN", 30, null),
+  ], "26314A1710");
+  const r = H.reingreso(fs_, "B", [{ punto: "limpieza", motivo: "sucio" }]);
+  assert.equal(r.nivel, "amarillo");
+  assert.equal(r.repetidas.length, 0);
 });
 
 test("H3 · la misma falla que la vez anterior → rojo a cualquier plazo", () => {
@@ -153,7 +167,7 @@ test("H3 · la misma falla que la vez anterior → rojo a cualquier plazo", () =
     orden("A", "REPARACIÓN", 0, 1, conFalla("gps_ok", "no_fija", "GPS: no fija posición")),
     orden("B", "REPARACIÓN", 96, null),
   ], "26314A1710");
-  assert.equal(H.reingreso(fs_, "B"), null, "sin falla marcada todavía, a los 95 días no hay alerta");
+  assert.equal(H.reingreso(fs_, "B").nivel, "info", "sin falla marcada todavía, a los 95 días es solo un aviso"); 
   const r = H.reingreso(fs_, "B", [{ punto: "gps_ok", motivo: "no_fija" }]);
   assert.equal(r.nivel, "rojo");
   assert.equal(r.tipo, "repetida");
