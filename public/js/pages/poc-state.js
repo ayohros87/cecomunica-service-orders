@@ -139,7 +139,7 @@ window.PocState = {
     const donde = { pagina: 'en esta página', busqueda: 'en la búsqueda', contrato: 'en el contrato' }[contexto] || '';
     const base = `
       <strong title="Radios listados (activos e inactivos)">${total}</strong>
-      <span style="color:var(--muted);font-size:12px;">radio${total === 1 ? '' : 's'}${donde ? ' ' + donde : ''}</span>
+      <span style="color:var(--muted);font-size:var(--fs-caption);">radio${total === 1 ? '' : 's'}${donde ? ' ' + donde : ''}</span>
       <span class="badge completo" title="Activos: en servicio con el cliente">${activos} activo${activos === 1 ? '' : 's'}</span>
       <span class="badge" title="Inactivos: la ficha sigue abierta pero el equipo no está en servicio">${inactivos} inactivo${inactivos === 1 ? '' : 's'}</span>
       ${sinSim ? `<span class="badge asignado" title="Fichas vivas sin SIM">${sinSim} sin SIM</span>` : ''}
@@ -165,7 +165,7 @@ window.PocState = {
     const t = this._totalesBase;
     if (!t) return '';
     const n = (v) => Number(v).toLocaleString('es-PA');
-    return `<span style="color:var(--muted);font-size:12px;margin-left:8px;" title="Totales de toda la Base PoC (servidor)">· Base: <strong style="font-size:14px;color:var(--fg-2);">${n(t.vivas)}</strong> vivos · ${n(t.activas)} activos · ${n(t.cerradas)} cerrados</span>`;
+    return `<span style="color:var(--muted);font-size:var(--fs-caption);margin-left:8px;" title="Totales de toda la Base PoC (servidor)">· Base: <strong style="font-size:var(--fs-body-s);color:var(--fg-2);">${n(t.vivas)}</strong> vivos · ${n(t.activas)} activos · ${n(t.cerradas)} cerrados</span>`;
   },
   async cargarTotalesBase() {
     if (this._totalesCargando || this._totalesBase) return;

@@ -123,7 +123,7 @@
       + `<div class="cc-acciones">
           ${g.reposicion_id
             ? `<span class="cc-repuesto"><i data-lucide="check"></i> En la reposición ${esc(g.reposicion_numero || '')}</span>`
-            : `<select class="form-input" id="ccCat" title="Reclasificar la categoría" style="max-width:190px;margin-right:auto;height:34px;font-size:14px;">
+            : `<select class="form-input" id="ccCat" title="Reclasificar la categoría" style="max-width:190px;margin-right:auto;height:34px;font-size:var(--fs-body-s);">
             ${cats.map(c => `<option${c === g.categoria ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`}
           ${!C().llevaSolicitudPago(g) ? '' : (g.solicitud_pago_id
             ? `<a class="btn btn-ghost" href="../pagos/index.html?s=${encodeURIComponent(g.solicitud_pago_id)}" data-cc-solicitud-ver><i data-lucide="file-check"></i> Solicitud ${esc(g.solicitud_pago_numero || '')}</a>`
@@ -399,9 +399,9 @@
         ${campo('cfMin', 'Reponer cuando queden ($)', cfg.minimo_reposicion)}
         ${campo('cfDias', 'Días para rendir un anticipo', cfg.dias_rendir)}
         <label class="cm-campo"><span>Categorías <em>(una por línea)</em></span>
-          <textarea id="cfCats" class="form-input" rows="7" style="font-size:14px;">${esc(cfg.categorias.join('\n'))}</textarea></label>
+          <textarea id="cfCats" class="form-input" rows="7" style="font-size:var(--fs-body-s);">${esc(cfg.categorias.join('\n'))}</textarea></label>
         <label class="cm-campo"><span>Sin factura <em>(viáticos; una por línea, escrita igual que arriba)</em></span>
-          <textarea id="cfSinFac" class="form-input" rows="2" style="font-size:14px;">${esc(cfg.sin_factura.join('\n'))}</textarea></label>
+          <textarea id="cfSinFac" class="form-input" rows="2" style="font-size:var(--fs-body-s);">${esc(cfg.sin_factura.join('\n'))}</textarea></label>
       </div>`,
       buttons: [{ action: 'cancelar', label: 'Cancelar' }, { action: 'ok', label: 'Guardar', primary: true }],
       async onAction(action, root) {

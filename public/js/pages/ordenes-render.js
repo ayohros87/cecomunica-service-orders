@@ -159,7 +159,7 @@ function renderizarOrdenYEquipos(ordenId, ordenData, equipos, contenedor) {
   const gestionLink = gestionId
     ? `<a class="orden-gestion-link" href="../clientes/centro.html?id=${encodeURIComponent(ordenData.cliente_id || '')}&g=${encodeURIComponent(gestionId)}"
          title="Gestión ${escapeHtml(gestionId)} — abrir el expediente en el Centro de gestión" data-stop-propagation="true"
-         style="margin-left:4px;vertical-align:middle;text-decoration:none;display:inline-flex;align-items:center;gap:2px;font-size:11px;color:#1d4ed8;"><i data-lucide="folder-open" style="width:15px;height:15px;"></i>${escapeHtml(gestionId)}</a>`
+         style="margin-left:4px;vertical-align:middle;text-decoration:none;display:inline-flex;align-items:center;gap:2px;font-size:var(--fs-micro);color:#1d4ed8;"><i data-lucide="folder-open" style="width:15px;height:15px;"></i>${escapeHtml(gestionId)}</a>`
     : '';
   if (normalizarTipo(ordenData.tipo_de_servicio) === "PROGRAMACION") {
     if (ordenData.contrato) {
@@ -171,7 +171,7 @@ function renderizarOrdenYEquipos(ordenId, ordenData, equipos, contenedor) {
         // clic; el resto lo lee.
         const numero = String(ordenData.contrato.contrato_id || '').trim();
         const num = escapeHtml(numero);
-        const estilo = 'margin-left:4px;vertical-align:middle;display:inline-flex;align-items:center;gap:2px;font-size:11px;color:#059669;white-space:nowrap;text-decoration:none;';
+        const estilo = 'margin-left:4px;vertical-align:middle;display:inline-flex;align-items:center;gap:2px;font-size:var(--fs-micro);color:#059669;white-space:nowrap;text-decoration:none;';
         const icono = '<i data-lucide="link" style="color:#059669;width:15px;height:15px;"></i>';
         const alCentro = !!(window.MODULOS && MODULOS.puedeVer(APP.state.userRole || '', 'centro')
           && ordenData.cliente_id && ordenData.contrato.contrato_doc_id);
@@ -187,7 +187,7 @@ function renderizarOrdenYEquipos(ordenId, ordenData, equipos, contenedor) {
         // Venta directa (Brenda, 2026-10-08): la factura es su amarre, como el
         // contrato en las demás. Se ve el número, no la prohibición roja.
         const fact = escapeHtml(facturaVentaDe(ordenData));
-        iconoContrato = `<span title="Venta directa — factura ${fact}" style="cursor:help;margin-left:4px;vertical-align:middle;display:inline-flex;align-items:center;gap:2px;font-size:11px;color:#059669;"><i data-lucide="receipt" style="width:15px;height:15px;"></i>${fact}</span>`;
+        iconoContrato = `<span title="Venta directa — factura ${fact}" style="cursor:help;margin-left:4px;vertical-align:middle;display:inline-flex;align-items:center;gap:2px;font-size:var(--fs-micro);color:#059669;"><i data-lucide="receipt" style="width:15px;height:15px;"></i>${fact}</span>`;
       } else if (ordenData.contrato.aplica === false) {
         const motivoShort = ordenData.contrato.motivo_no_aplica || 'Sin motivo';
         iconoContrato = `<span title="No aplica contrato: ${motivoShort}" style="cursor:help;margin-left:4px;vertical-align:middle;"><i data-lucide="ban" style="color:#dc2626;width:15px;height:15px;"></i></span>`;
@@ -321,8 +321,8 @@ function renderizarOrdenYEquipos(ordenId, ordenData, equipos, contenedor) {
         <span>Inicio: ${formatFecha(ordenData.fecha_creacion)}${edadChip(ordenData, estado)}</span>
         ${seguimientoRetiroHtml(ordenData, estado)}
         ${progresoHtml}
-        ${(() => { const k = _enlacesContexto(ordenData); return k.contrato ? `<span style="font-size:12px;">${k.contrato}</span>` : ''; })()}
-        ${ordenData.gestion?.id ? `<a class="orden-gestion-link" data-stop-propagation="true" style="color:#1d4ed8;text-decoration:none;font-size:12px;"
+        ${(() => { const k = _enlacesContexto(ordenData); return k.contrato ? `<span style="font-size:var(--fs-caption);">${k.contrato}</span>` : ''; })()}
+        ${ordenData.gestion?.id ? `<a class="orden-gestion-link" data-stop-propagation="true" style="color:#1d4ed8;text-decoration:none;font-size:var(--fs-caption);"
             href="../clientes/centro.html?id=${encodeURIComponent(ordenData.cliente_id || '')}&g=${encodeURIComponent(String(ordenData.gestion.id))}"
             title="Abrir el expediente de la gestión">Gestión ${escapeHtml(String(ordenData.gestion.id))}</a>` : ''}
       </div>
@@ -864,7 +864,7 @@ function _badgeDescartadoDesktop(ordenData, e) {
   if (!dq && !e.descartado_revision) return '';
   const label = dq ? (dq.destino === 'cliente' ? 'Descartado · sin reparar' : 'Descartado · se queda') : 'Descartado';
   const title = dq ? [DescarteEntrega.DESTINOS[dq.destino], dq.nota].filter(Boolean).join(' — ') : (e.descarte_motivo || '');
-  return `<span title="${escapeHtml(String(title))}" style="display:inline-flex;align-items:center;gap:4px;margin-top:3px;font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;background:#FEF2F2;color:#991B1B;border:1px solid #FECACA;"><i data-lucide="ban" style="width:12px;height:12px;"></i> ${label}</span>`;
+  return `<span title="${escapeHtml(String(title))}" style="display:inline-flex;align-items:center;gap:4px;margin-top:3px;font-size:var(--fs-micro);font-weight:600;padding:1px 6px;border-radius:6px;background:#FEF2F2;color:#991B1B;border:1px solid #FECACA;"><i data-lucide="ban" style="width:12px;height:12px;"></i> ${label}</span>`;
 }
 
 // La propuesta que ya existe para un serial (o null). El mapa va por serial

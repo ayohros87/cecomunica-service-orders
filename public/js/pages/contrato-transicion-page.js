@@ -176,7 +176,7 @@
         <td style="padding:6px 8px;border-bottom:1px solid var(--border-subtle);font-family:var(--font-mono,monospace);">${esc(s.serial)}</td>
         <td style="padding:6px 8px;border-bottom:1px solid var(--border-subtle);">${esc(s.modelo || '—')}</td>
         <td style="padding:6px 8px;border-bottom:1px solid var(--border-subtle);">
-          <select class="form-select trans-map" data-idx="${i}" style="height:32px;font-size:14px;max-width:320px;">${opcionesSaliente(s)}</select>
+          <select class="form-select trans-map" data-idx="${i}" style="height:32px;font-size:var(--fs-body-s);max-width:320px;">${opcionesSaliente(s)}</select>
         </td>
       </tr>`).join('')
       : `<tr><td colspan="3" style="padding:12px;color:var(--fg-3);">No hay entrantes sin mapear${ctx.entrantes.length ? '' : ' — asigna primero los seriales del contrato en la página de Seriales'}.</td></tr>`;
@@ -194,11 +194,11 @@
         <td style="padding:6px 8px;border-bottom:1px solid var(--border-subtle);">${esc(u.modelo_label || '—')}</td>
         <td style="padding:6px 8px;border-bottom:1px solid var(--border-subtle);">${EquiposPoolService.chipEstadoHtml(u.estado)}</td>
         <td class="celda-motivo" style="padding:6px 8px;border-bottom:1px solid var(--border-subtle);display:none;">
-          <select class="form-select trans-motivo" style="height:30px;font-size:12px;max-width:260px;">
+          <select class="form-select trans-motivo" style="height:30px;font-size:var(--fs-caption);max-width:260px;">
             <option value="">Motivo de NO devolución…</option>
             ${MOTIVOS_NO_DEV.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}
           </select>
-          <input class="form-input trans-motivo-detalle" placeholder="Detalle" style="display:none;height:30px;font-size:12px;margin-top:4px;max-width:260px;">
+          <input class="form-input trans-motivo-detalle" placeholder="Detalle" style="display:none;height:30px;font-size:var(--fs-caption);margin-top:4px;max-width:260px;">
         </td>
       </tr>`).join('')
       : `<tr><td colspan="5" style="padding:12px;color:var(--fg-3);">No quedan equipos de alquiler del cliente por resolver.</td></tr>`;
@@ -246,7 +246,7 @@
       excede_tope: 'El reemplazo reclama más equipos de los que entrega',
     };
     const bloqueoHtml = bloq ? `
-      <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);font-size:14px;background:#fffbeb;border-color:#fcd34d;">
+      <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);font-size:var(--fs-body-s);background:#fffbeb;border-color:#fcd34d;">
         <div style="font-weight:600;color:#92400e;margin-bottom:4px;">
           <i data-lucide="shield-alert" style="width:15px;height:15px;vertical-align:-3px;"></i>
           No se abrió devolución automática — ${esc(ETIQUETA_BLOQUEO[bloq.motivo] || 'falta confirmar el origen')}
@@ -262,10 +262,10 @@
             <i data-lucide="unlink"></i> No — quitar el vínculo
           </button>
         </div>
-        <div style="color:var(--fg-3);margin-top:6px;font-size:12px;">
+        <div style="color:var(--fg-3);margin-top:6px;font-size:var(--fs-caption);">
           Al confirmar, el sistema abre la orden de devolución con los equipos de ese contrato que siguen con el cliente.
         </div>` : `
-        <div style="color:var(--fg-3);margin-top:8px;font-size:12px;">
+        <div style="color:var(--fg-3);margin-top:8px;font-size:var(--fs-caption);">
           Vincula abajo el contrato original correcto, o registra la transición a mano en esta página.
         </div>`}
       </div>` : '';
@@ -273,7 +273,7 @@
     // El plan decidido en la venta (si existe): recepción trabaja CONTRA el
     // plan, no desde una página en blanco (informe tracking 2026-08-12, P1).
     const planHtml = (c.transicion_plan && window.TransicionPlan) ? `
-      <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);font-size:14px;background:#eff6ff;border-color:#bfdbfe;">
+      <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);font-size:var(--fs-body-s);background:#eff6ff;border-color:#bfdbfe;">
         <i data-lucide="clipboard-check" style="width:14px;height:14px;vertical-align:-2px;"></i>
         <b>Plan de la venta:</b> ${esc(TransicionPlan.resumen(c.transicion_plan))}.
         ${c.transicion_plan.nivel === 'serial' ? 'El registro automático lo ejecuta al confirmarse la entrega; esta página es para las excepciones.' : 'Los seriales concretos se resuelven aquí y en la página de seriales, contra esas cantidades.'}
@@ -282,7 +282,7 @@
     $('transBody').innerHTML = `
       ${bloqueoHtml}
       ${planHtml}
-      <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);font-size:14px;color:var(--fg-2);">
+      <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);font-size:var(--fs-body-s);color:var(--fg-2);">
         <i data-lucide="info" style="width:14px;height:14px;vertical-align:-2px;"></i>
         ${ancla}. Puede haber <b>menos o más</b> entrantes que salientes: mapea lo que aplique.
         Los salientes quedan <b>pendientes de devolución</b> (el cliente los conserva durante la
@@ -296,8 +296,8 @@
           <button type="button" class="btn btn-ghost btn-sm" id="btnAutoMapa"><i data-lucide="wand-2"></i> Auto-proponer por modelo</button>
         </div>
         <div style="overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:560px;">
-            <thead><tr style="text-align:left;color:var(--fg-3);font-size:12px;">
+          <table style="width:100%;border-collapse:collapse;font-size:var(--fs-body-s);min-width:560px;">
+            <thead><tr style="text-align:left;color:var(--fg-3);font-size:var(--fs-caption);">
               <th style="padding:6px 8px;">Serial entrante</th><th style="padding:6px 8px;">Modelo</th><th style="padding:6px 8px;">Reemplaza a (saliente)</th>
             </tr></thead>
             <tbody>${filasEntrantes}</tbody>
@@ -307,13 +307,13 @@
 
       <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);">
         <div style="font-weight:600;margin-bottom:8px;">Equipos de alquiler que se devuelven (${alquiler.length})</div>
-        <p style="margin:0 0 8px;font-size:12px;color:var(--fg-3);"><b>Todos se devuelven por defecto.</b> Desmarca solo la excepción (renovación parcial, vendido, perdido…) — el motivo es obligatorio. Los elegidos arriba como reemplazo se resuelven solos.</p>
+        <p style="margin:0 0 8px;font-size:var(--fs-caption);color:var(--fg-3);"><b>Todos se devuelven por defecto.</b> Desmarca solo la excepción (renovación parcial, vendido, perdido…) — el motivo es obligatorio. Los elegidos arriba como reemplazo se resuelven solos.</p>
         ${alquiler.some(u => u.estado === EquiposPoolService.ESTADOS.EN_TALLER) ? `
-        <p style="margin:0 0 8px;font-size:12px;color:#92400e;"><i data-lucide="wrench" style="width:13px;height:13px;vertical-align:-2px;"></i>
+        <p style="margin:0 0 8px;font-size:var(--fs-caption);color:#92400e;"><i data-lucide="wrench" style="width:13px;height:13px;vertical-align:-2px;"></i>
           Los marcados <b>En taller</b> ya están en nuestras manos por una orden — se pueden mapear igual; su entrada a bodega se registra al cerrar esa orden o la ENTRADA.</p>` : ''}
         <div style="overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:640px;">
-            <thead><tr style="text-align:left;color:var(--fg-3);font-size:12px;">
+          <table style="width:100%;border-collapse:collapse;font-size:var(--fs-body-s);min-width:640px;">
+            <thead><tr style="text-align:left;color:var(--fg-3);font-size:var(--fs-caption);">
               <th style="padding:6px 8px;" title="Se devuelve">↩</th><th style="padding:6px 8px;">Serial</th><th style="padding:6px 8px;">Modelo</th><th style="padding:6px 8px;">Estado</th><th style="padding:6px 8px;">Si NO se devuelve</th>
             </tr></thead>
             <tbody>${filasSalientes}</tbody>
@@ -324,7 +324,7 @@
       ${propios.length ? `
       <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);">
         <div style="font-weight:600;margin-bottom:8px;">Equipos PROPIOS del cliente (${propios.length}) — no se devuelven</div>
-        <p style="margin:0 0 8px;font-size:12px;color:var(--fg-3);">Son propiedad del cliente; quedan fuera de la devolución. Solo informativo.</p>
+        <p style="margin:0 0 8px;font-size:var(--fs-caption);color:var(--fg-3);">Son propiedad del cliente; quedan fuera de la devolución. Solo informativo.</p>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           ${propios.map(u => `<span class="eqpool-chip" title="${esc(u.modelo_label || '')}">${esc(u.serial || u.serial_norm)}</span>`).join('')}
         </div>
@@ -342,7 +342,7 @@
       <div class="ds-card ds-card-padded" style="margin-bottom:var(--sp-3);">
         <div style="font-weight:600;margin-bottom:8px;">Transición registrada (${ctx.mapeos.length})</div>
         <div style="overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:520px;">
+          <table style="width:100%;border-collapse:collapse;font-size:var(--fs-body-s);min-width:520px;">
             <tbody>${filasMapeos}</tbody>
           </table>
         </div>

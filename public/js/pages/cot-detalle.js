@@ -206,7 +206,7 @@
     return `
       <div class="cc-panel" role="alert" style="margin-bottom:var(--sp-4); border-left:4px solid var(--warn-deep, #8A5A00);">
         <div class="cc-panel-body" style="display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap;">
-          <div style="flex:1 1 320px; font-size:14px; line-height:1.5;">
+          <div style="flex:1 1 320px; font-size:var(--fs-body-s); line-height:1.5;">
             <b>El servidor devolvió esta cotización a borrador: requiere aprobación.</b>
             <div style="margin-top:4px; color:var(--fg-2);">Se marcó como <b>${esc(bp.estado_previo || 'enviada')}</b> sin aprobación registrada${bp.at ? ' el ' + esc(fmtFechaAny(bp.at)) : ''}. Motivo:</div>
             <ul style="margin:4px 0 0; padding-left:18px;">${motivos.map(m => '<li>' + esc(m) + '</li>').join('')}</ul>
@@ -243,7 +243,7 @@
           <div class="cc-panel">
             <div class="cc-panel-head">
               <h3><i data-lucide="layers"></i> Resumen de piezas</h3>
-              <span style="font-size:12px; color:var(--fg-3);">total por pieza, todos los equipos</span>
+              <span style="font-size:var(--fs-caption); color:var(--fg-3);">total por pieza, todos los equipos</span>
             </div>
             <div style="padding:0 4px 4px;">
               <table class="app-table">
@@ -259,7 +259,7 @@
                     <td style="${mono}">${esc(f.parte || '—')}</td>
                     <td>
                       <div style="font-weight:600; color:var(--fg-1);">${esc(f.nombre || '—')}</div>
-                      ${f.equipos > 1 ? `<div style="font-size:12px; color:var(--fg-3);">en ${f.equipos} equipos</div>` : ''}
+                      ${f.equipos > 1 ? `<div style="font-size:var(--fs-caption); color:var(--fg-3);">en ${f.equipos} equipos</div>` : ''}
                     </td>
                     <td style="text-align:center; ${mono} font-weight:600;">${esc(f.cant)}</td>
                     <td style="text-align:right; ${mono}">${FMT.money(f.precio)}${per(f)}</td>
@@ -325,7 +325,7 @@
           ${enlaceFacturacionHtml()}
           ${principal}
           ${hayCerrar ? (esTaller()
-            ? '<button class="btn btn-primary" id="btnCerrar"><i data-lucide="circle-check"></i> Respuesta del cliente</button>'
+            ? '<button class="btn btn-primary" id="btnCerrar"><i data-lucide="check-circle"></i> Respuesta del cliente</button>'
             : '<button class="btn btn-primary" id="btnCerrar"><i data-lucide="flag"></i> Cerrar cotización</button>') : ''}
         </div>
       </div>
@@ -340,7 +340,7 @@
           <div class="cc-panel">
             <div class="cc-panel-head">
               <h3><i data-lucide="list"></i> Renglones</h3>
-              <span style="font-size:12px; color:var(--fg-3);">${T.cuenta(cot.items)} unidades</span>
+              <span style="font-size:var(--fs-caption); color:var(--fg-3);">${T.cuenta(cot.items)} unidades</span>
             </div>
             <div style="padding:0 4px 4px;">
               <table class="app-table">
@@ -364,7 +364,7 @@
                       <td class="td-muted">${String(i + 1).padStart(2, '0')}</td>
                       <td>
                         <div style="font-weight:600; color:var(--fg-1);">${esc(it.nombre)}</div>
-                        <div style="font-size:12px; color:var(--fg-3);">${esc(it.spec || '')}${it.modelo ? ' · ' + esc(it.modelo) : ''}${it.desc > 0 ? ' · desc ' + it.desc + '%' : ''}</div>
+                        <div style="font-size:var(--fs-caption); color:var(--fg-3);">${esc(it.spec || '')}${it.modelo ? ' · ' + esc(it.modelo) : ''}${it.desc > 0 ? ' · desc ' + it.desc + '%' : ''}</div>
                       </td>
                       <td style="text-align:center; font-family:var(--font-mono);">${texto ? '' : esc(it.cant)}</td>
                       ${t.conModalidad ? `<td style="text-align:center;">${texto ? '' : `<span class="cc-mod-chip ${T.claseModalidad(it)}">${esc(T.etiquetaModalidad(it))}</span>`}</td>` : ''}
@@ -421,7 +421,7 @@
                       : esc(a.nombre)}
                   </li>`).join('')}
               </ul>
-              <p style="font-size:12px; color:var(--fg-3); margin:12px 0 0;">Estos archivos se envían junto con la cotización al cliente.</p>
+              <p style="font-size:var(--fs-caption); color:var(--fg-3); margin:12px 0 0;">Estos archivos se envían junto con la cotización al cliente.</p>
             </div>
           </div>` : ''}
         </div>
@@ -435,7 +435,7 @@
               <dl class="cc-kv" style="margin-top:18px; gap:8px 14px;">
                 <dt>Emitida</dt><dd>${esc(fmtFechaCorta(cot.fecha))}</dd>
                 <dt>Vence</dt><dd>${esc(fmtFechaCorta(vence))}</dd>
-                <dt>${esTaller() ? 'Firma' : 'Vendedor'}</dt><dd>${esc(ej.nombre)}<div style="font-size:12px; color:var(--fg-3);">${esc(CotizacionTaller.cargoFirmante(cot, ej))}</div></dd>
+                <dt>${esTaller() ? 'Firma' : 'Vendedor'}</dt><dd>${esc(ej.nombre)}<div style="font-size:var(--fs-caption); color:var(--fg-3);">${esc(CotizacionTaller.cargoFirmante(cot, ej))}</div></dd>
               </dl>
             </div>
           </div>
@@ -448,7 +448,7 @@
           <div class="cc-panel">
             <div class="cc-panel-head"><h3><i data-lucide="history"></i> Historial</h3></div>
             <div class="cc-panel-body">
-              <div id="cotAperturas" style="display:none; margin:0 0 10px; padding:8px 10px; border-radius:8px; background:var(--accent-soft, #E6F4FA); font-size:14px;"></div>
+              <div id="cotAperturas" style="display:none; margin:0 0 10px; padding:8px 10px; border-radius:8px; background:var(--accent-soft, #E6F4FA); font-size:var(--fs-body-s);"></div>
               <ul class="cc-timeline">
                 ${historial(cot, cli).map(h => `<li><div class="cc-tl-act">${esc(h.act)}</div><div class="cc-tl-meta">${esc(h.meta)}</div></li>`).join('')}
               </ul>
@@ -598,7 +598,7 @@
       } else {
         txt = 'Esta cotización está en borrador, pendiente de aprobación.';
       }
-      cont.innerHTML = '<p style="font-size:13px; color:var(--fg-3); margin:0; line-height:1.5;">' + txt + '</p>';
+      cont.innerHTML = '<p style="font-size:var(--fs-dense); color:var(--fg-3); margin:0; line-height:1.5;">' + txt + '</p>';
       return;
     }
     // En el taller 'convertida' (Aceptada) solo se marca con "Respuesta del

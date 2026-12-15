@@ -26,7 +26,7 @@
   <style>
     /* Page-local — bandeja de equipos que el cliente no devolvió. */
     .nd-serial { font-family: var(--font-mono, monospace); font-weight: 700; color: var(--accent, #0091D7); cursor: pointer; }
-    .nd-meta   { font-size: 12px; color: var(--fg-3, #6b7280); }
+    .nd-meta   { font-size: var(--fs-caption); color: var(--fg-3, #6b7280); }
     .nd-monto  { font-family: var(--font-mono, monospace); text-align: right; white-space: nowrap; }
     .nd-tachado { text-decoration: line-through; color: var(--fg-3, #6b7280); }
     .nd-vacio  { text-align: center; color: var(--fg-3); padding: var(--sp-6); }
@@ -34,20 +34,20 @@
     .nd-kpis   { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: var(--sp-3); }
     .nd-kpi    { border: 1px solid var(--border-subtle, #e5e7eb); border-radius: var(--radius-md); padding: 8px 14px; min-width: 132px; }
     .nd-kpi-n  { font-size: 20px; font-weight: 800; line-height: 1.1; }
-    .nd-kpi-l  { font-size: 12px; color: var(--fg-3, #6b7280); }
+    .nd-kpi-l  { font-size: var(--fs-caption); color: var(--fg-3, #6b7280); }
     .nd-kpi--deuda .nd-kpi-n { color: #b91c1c; }
     .nd-kpi--viejo .nd-kpi-n { color: #c2410c; }
     /* Etapas: pendiente es ámbar (hay tiempo), cobranza es rojo (se pasó). */
-    .nd-etapa { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .nd-etapa { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: var(--fs-micro); font-weight: 700; }
     .nd-etapa-pendiente   { background: #fef3c7; color: #92400e; }
     .nd-etapa-en_cobranza { background: #fee2e2; color: #b91c1c; }
     .nd-etapa-facturado   { background: #ccfbf1; color: #0f766e; }
     .nd-etapa-condonado   { background: #f1f5f9; color: #64748b; }
     .nd-etapa-recuperado  { background: #dcfce7; color: #15803d; }
     .nd-aprob  { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa;
-                 border-radius: 999px; padding: 1px 7px; font-size: 11px; font-weight: 700; }
+                 border-radius: 999px; padding: 1px 7px; font-size: var(--fs-micro); font-weight: 700; }
     .nd-aviso  { display: flex; align-items: flex-start; gap: 8px; margin-bottom: var(--sp-4);
-                 padding: 10px 12px; border-radius: var(--radius-md); font-size: 14px;
+                 padding: 10px 12px; border-radius: var(--radius-md); font-size: var(--fs-body-s);
                  background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
     .nd-acciones { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
   </style>
@@ -101,7 +101,7 @@
     <div class="app-toolbar" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:var(--sp-3);">
       <input type="search" id="ndBuscar" class="form-input" style="max-width:320px;"
              placeholder="Buscar por cliente, serial, modelo u orden…">
-      <label style="display:flex;align-items:center;gap:6px;font-size:14px;">
+      <label style="display:flex;align-items:center;gap:6px;font-size:var(--fs-body-s);">
         <input type="checkbox" id="ndVerCerrados"> Ver también los cerrados
       </label>
       <span class="nd-meta" id="ndResumen" style="margin-left:auto;"></span>

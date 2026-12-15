@@ -559,7 +559,7 @@ function render() {
       <tr>
         <td colspan="13" style="padding:24px;">
           <div class="card soft" style="text-align:center;">
-            <div style="font-size:16px; margin-bottom:8px;">No hay piezas que cumplan el filtro</div>
+            <div style="font-size:var(--fs-lead); margin-bottom:8px;">No hay piezas que cumplan el filtro</div>
             <button class="btn" onclick="limpiarFiltrosPiezas()"><i data-lucide="x"></i> Quitar filtros</button>
           </div>
         </td>
@@ -631,7 +631,7 @@ function render() {
         <td class="td-primary col-sku ${hiddenCols.has('sku') ? 'hidden-col':''}">${sku}</td>
         <td class="truncate" title="${nombre ? nombre + (desc ? ' — ' + desc : '') : desc}">
           ${nombre
-            ? `${nombre}${desc ? `<span class="muted" style="display:block; font-size:11px;">${desc}</span>` : ''}`
+            ? `${nombre}${desc ? `<span class="muted" style="display:block; font-size:var(--fs-micro);">${desc}</span>` : ''}`
             : (desc || '—')}
         </td>
         <td class="td-amount">$${precio.toFixed(2)}</td>
@@ -642,7 +642,7 @@ function render() {
             <button class="btn btn-ghost btn-sm" title="Ajustar stock (±N con motivo)" aria-label="Ajustar stock" ${disableEdicion || p.sin_control_inventario ? 'disabled' : ''} onclick="ajustarStockN('${p.id}')">±</button>
             <button class="btn btn-ghost btn-sm" title="Kardex: cada entrada y salida con su motivo" aria-label="Kardex" onclick="verKardex('${p.id}')"><i data-lucide="history"></i></button>
           </div>
-          ${p.ultimo_ajuste?.motivo ? `<span class="muted" style="display:block; font-size:11px;" title="${String(p.ultimo_ajuste.motivo).replace(/"/g, '&quot;')}">últ.: ${p.ultimo_ajuste.delta > 0 ? '+' : ''}${Number(p.ultimo_ajuste.delta || 0)}</span>` : ''}
+          ${p.ultimo_ajuste?.motivo ? `<span class="muted" style="display:block; font-size:var(--fs-micro);" title="${String(p.ultimo_ajuste.motivo).replace(/"/g, '&quot;')}">últ.: ${p.ultimo_ajuste.delta > 0 ? '+' : ''}${Number(p.ultimo_ajuste.delta || 0)}</span>` : ''}
         </td>
         <td>${min}</td>
         <td>${unidad}</td>
@@ -772,25 +772,25 @@ async function verKardex(id) {
   try { movs = await PiezasService.getKardex(id); } catch (e) { console.warn(e); error = e?.message || String(e); }
   const fecha = (ts) => ts?.toDate ? ts.toDate().toLocaleString('es-PA', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
   const filas = movs.map(m => `<tr>
-      <td style="padding:6px 8px; border-bottom:1px solid var(--border); white-space:nowrap; font-size:12px; color:var(--fg-3);">${esc(fecha(m.fecha))}</td>
+      <td style="padding:6px 8px; border-bottom:1px solid var(--border); white-space:nowrap; font-size:var(--fs-caption); color:var(--fg-3);">${esc(fecha(m.fecha))}</td>
       <td style="padding:6px 8px; border-bottom:1px solid var(--border); text-align:right; font-weight:600; color:${Number(m.delta) > 0 ? '#067647' : '#b91c1c'}; font-variant-numeric:tabular-nums;">${Number(m.delta) > 0 ? '+' : ''}${Number(m.delta || 0)}</td>
       <td style="padding:6px 8px; border-bottom:1px solid var(--border); text-align:right; color:var(--fg-3); font-variant-numeric:tabular-nums; white-space:nowrap;">${Number(m.antes ?? 0)} → ${Number(m.despues ?? 0)}</td>
-      <td style="padding:6px 8px; border-bottom:1px solid var(--border); font-size:14px;">${esc(m.motivo || '—')}
-        <span class="muted" style="display:block; font-size:11px;">${esc(m.origen || '')}${m.ref?.label || m.ref?.id ? ` · ${esc(m.ref.label || m.ref.id)}` : ''}${m.por_email ? ` · ${esc(m.por_email)}` : ''}</span></td>
+      <td style="padding:6px 8px; border-bottom:1px solid var(--border); font-size:var(--fs-body-s);">${esc(m.motivo || '—')}
+        <span class="muted" style="display:block; font-size:var(--fs-micro);">${esc(m.origen || '')}${m.ref?.label || m.ref?.id ? ` · ${esc(m.ref.label || m.ref.id)}` : ''}${m.por_email ? ` · ${esc(m.por_email)}` : ''}</span></td>
     </tr>`).join('');
   const ultimo = p.ultimo_ajuste?.motivo && !movs.length
-    ? `<p class="muted" style="font-size:12px; margin:8px 0 0;">Último ajuste registrado antes del kardex: ${p.ultimo_ajuste.delta > 0 ? '+' : ''}${Number(p.ultimo_ajuste.delta || 0)} — ${esc(p.ultimo_ajuste.motivo)}</p>` : '';
+    ? `<p class="muted" style="font-size:var(--fs-caption); margin:8px 0 0;">Último ajuste registrado antes del kardex: ${p.ultimo_ajuste.delta > 0 ? '+' : ''}${Number(p.ultimo_ajuste.delta || 0)} — ${esc(p.ultimo_ajuste.motivo)}</p>` : '';
   await Modal.sheet({
     title: 'Kardex', icon: 'history', size: 'md',
     html: `
-      <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);"><b>${esc(nombre)}</b> · hay <b>${Number(p.cantidad || 0)}</b>${p.sin_control_inventario ? ' · sin control de inventario' : ''}</p>
-      ${error ? `<p style="color:#b91c1c; font-size:14px;">No se pudo leer el kardex: ${esc(error)}</p>` : ''}
+      <p style="margin:0 0 10px; font-size:var(--fs-body-s); color:var(--fg-3);"><b>${esc(nombre)}</b> · hay <b>${Number(p.cantidad || 0)}</b>${p.sin_control_inventario ? ' · sin control de inventario' : ''}</p>
+      ${error ? `<p style="color:#b91c1c; font-size:var(--fs-body-s);">No se pudo leer el kardex: ${esc(error)}</p>` : ''}
       ${movs.length ? `<div style="border:1px solid var(--border); border-radius:8px; max-height:360px; overflow-y:auto;">
         <table style="border-collapse:collapse; width:100%;">
-          <thead><tr style="font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--fg-3);">
+          <thead><tr style="font-size:var(--fs-micro); text-transform:uppercase; letter-spacing:.05em; color:var(--fg-3);">
             <th style="text-align:left; padding:6px 8px;">Fecha</th><th style="text-align:right; padding:6px 8px;">±</th><th style="text-align:right; padding:6px 8px;">Stock</th><th style="text-align:left; padding:6px 8px;">Motivo</th></tr></thead>
           <tbody>${filas}</tbody></table></div>`
-        : (error ? '' : '<p class="muted" style="font-size:14px;">Sin movimientos en el kardex todavía: cada ±N con motivo queda aquí a partir de ahora.</p>')}
+        : (error ? '' : '<p class="muted" style="font-size:var(--fs-body-s);">Sin movimientos en el kardex todavía: cada ±N con motivo queda aquí a partir de ahora.</p>')}
       ${ultimo}`,
     buttons: [{ action: 'cerrar', label: 'Cerrar', primary: true }],
   });
@@ -885,12 +885,12 @@ async function ajustarStockN(id) {
   const r = await Modal.sheet({
     title: 'Ajustar stock', icon: 'package', size: 'sm',
     html: `
-      <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);"><b>${esc(nombre)}</b> · hay <b>${Number(p.cantidad || 0)}</b></p>
+      <p style="margin:0 0 10px; font-size:var(--fs-body-s); color:var(--fg-3);"><b>${esc(nombre)}</b> · hay <b>${Number(p.cantidad || 0)}</b></p>
       <label class="form-label" for="ajN">Cantidad (+ entra, − sale)</label>
       <input id="ajN" class="form-input" type="number" step="1" placeholder="Ej. 10 o -3" inputmode="numeric">
       <label class="form-label" for="ajMotivo" style="margin-top:10px;">Motivo</label>
       <input id="ajMotivo" class="form-input" type="text" placeholder="Ej. compra factura 1234, conteo, merma…">
-      <div id="ajErr" style="display:none; margin-top:8px; color:#b91c1c; font-size:14px;"></div>`,
+      <div id="ajErr" style="display:none; margin-top:8px; color:#b91c1c; font-size:var(--fs-body-s);"></div>`,
     buttons: [
       { action: 'cancel', label: 'Cancelar' },
       { action: 'ok', label: 'Aplicar', primary: true },

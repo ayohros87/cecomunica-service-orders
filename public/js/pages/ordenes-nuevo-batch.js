@@ -777,7 +777,7 @@ function abrirSelectorBatchPoc(batches, total) {
     </button>`).join("");
   return Modal.sheet({
     title: "Jalar equipos desde POC", icon: "download", size: "md",
-    html: `<p style="margin:0 0 10px;font-size:14px;color:var(--fg-3)">Elige el batch de importación a jalar. El último importado aparece primero; solo se jalarán los equipos de ese batch.</p>
+    html: `<p style="margin:0 0 10px;font-size:var(--fs-body-s);color:var(--fg-3)">Elige el batch de importación a jalar. El último importado aparece primero; solo se jalarán los equipos de ese batch.</p>
       <div class="lote-list">${filas}</div>`,
     buttons: [{ action: "cancel", label: "Cancelar" }, { action: "todos", label: `Jalar todos (${total})` }],
     onMount: (root, api) => root.addEventListener("click", (e) => {

@@ -19,7 +19,7 @@
     const el = $(targetId);
     if (!el) return;
     if (!rows.length) {
-      el.innerHTML = `<div class="empty-state-hint" style="padding:var(--sp-3);text-align:center;color:var(--fg-3);font-size:14px;">${emptyMsg}</div>`;
+      el.innerHTML = `<div class="empty-state-hint" style="padding:var(--sp-3);text-align:center;color:var(--fg-3);font-size:var(--fs-body-s);">${emptyMsg}</div>`;
       return;
     }
     const thead = headers.map(h => `<th${h.align === 'right' ? ' class="num"' : ''}>${h.label}</th>`).join('');
@@ -120,7 +120,7 @@
             createdAt: fmtTs(m.createdAt),
             to: Array.isArray(m.to) ? m.to.join(', ') : (m.to || '—'),
             origen: origenLabel,
-            error: `<code style="font-size:11px;color:#991b1b;">${(m.error || '').toString().slice(0, 140)}</code>`,
+            error: `<code style="font-size:var(--fs-micro);color:#991b1b;">${(m.error || '').toString().slice(0, 140)}</code>`,
             action,
           };
         }),
@@ -177,7 +177,7 @@
           { key: 'nombre', label: 'Nombre' },
         ],
         sinRol.map(u => ({
-          uid: `<code style="font-size:11px;">${esc(u.uid)}</code>`,
+          uid: `<code style="font-size:var(--fs-micro);">${esc(u.uid)}</code>`,
           email: esc(u.email || u.correo || '—'),
           nombre: esc(u.nombre || '—'),
         })),
@@ -195,7 +195,7 @@
           { key: 'rol', label: 'Rol almacenado' },
         ],
         rolNoCanonico.map(u => ({
-          uid: `<code style="font-size:11px;">${esc(u.uid)}</code>`,
+          uid: `<code style="font-size:var(--fs-micro);">${esc(u.uid)}</code>`,
           email: esc(u.email || u.correo || '—'),
           rol: `<code style="color:#991b1b;">${esc(u.rol)}</code>`,
         })),

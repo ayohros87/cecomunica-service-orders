@@ -36,24 +36,24 @@ Object.assign(window.Centro, {
         const c = this.contratos.find(x => (x.contrato_id || x.id) === id);
         return c && this.puedeAsignar()
           ? `<a class="btn btn-ghost cg-act" href="../almacen/index.html?tab=asignar&contrato=${encodeURIComponent(c.id)}">Declarar seriales · <span class="cg-mono">${this.esc(id)}</span></a>`
-          : `<span class="cg-mono" style="font-size:12px;">${this.esc(id)}</span>`;
-      }).join(' ') + (this.puedeAsignar() ? '' : `<div style="font-size:12px; color:var(--fg-3); margin-top:4px;">Los seriales los declara bodega en Almacén · Asignar; si tú los tienes, mándaselos.</div>`);
+          : `<span class="cg-mono" style="font-size:var(--fs-caption);">${this.esc(id)}</span>`;
+      }).join(' ') + (this.puedeAsignar() ? '' : `<div style="font-size:var(--fs-caption); color:var(--fg-3); margin-top:4px;">Los seriales los declara bodega en Almacén · Asignar; si tú los tienes, mándaselos.</div>`);
       if (f.codigo === 'd5') return f.ids.map(id => {
         const c = this.contratos.find(x => (x.contrato_id || x.id) === id);
         return c ? `<button class="btn btn-ghost cg-act" onclick="Centro._cerrarModal(); Centro.abrirGestion('ct-${this.esc(c.id)}')">Confirmar serial saliente · <span class="cg-mono">${this.esc(id)}</span></button>` : this.esc(id);
       }).join(' ');
       if (f.codigo === 'd7') return `<a class="btn btn-ghost cg-act" href="../almacen/index.html?tab=serial&estado=por_clasificar">Ver por clasificar</a>`;
-      if (f.codigo === 'd3' || f.codigo === 'd4') return `<span style="font-size:13px; color:var(--fg-3);">Se cierra al regularizar la cuenta.</span>`;
-      if (f.codigo === 'd6') return `<span style="font-size:13px; color:var(--fg-3);">Agrégalos por anexo o libéralos desde el expediente del contrato.</span>`;
+      if (f.codigo === 'd3' || f.codigo === 'd4') return `<span style="font-size:var(--fs-dense); color:var(--fg-3);">Se cierra al regularizar la cuenta.</span>`;
+      if (f.codigo === 'd6') return `<span style="font-size:var(--fs-dense); color:var(--fg-3);">Agrégalos por anexo o libéralos desde el expediente del contrato.</span>`;
       return '';
     };
     const ids = (f) => (f.codigo === 'd1' || f.codigo === 'd7') && f.ids.length
-      ? `<div class="cg-mono" style="font-size:12px; color:var(--fg-3); margin-top:4px; word-break:break-word;">${f.ids.slice(0, 40).map(s => this.esc(s)).join(', ')}${f.ids.length > 40 ? ` … +${f.ids.length - 40}` : ''}</div>` : '';
+      ? `<div class="cg-mono" style="font-size:var(--fs-caption); color:var(--fg-3); margin-top:4px; word-break:break-word;">${f.ids.slice(0, 40).map(s => this.esc(s)).join(', ')}${f.ids.length > 40 ? ` … +${f.ids.length - 40}` : ''}</div>` : '';
     const puntuales = Number(r.gestiones_puntuales || 0);
     this._abrirModalA({
       titulo: `Qué falta para regularizar — ${this.esc(this.cliente.nombre)}`,
       cuerpo: `
-        <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:72ch;">
+        <p style="margin:0 0 12px; font-size:var(--fs-body-s); color:var(--fg-3); max-width:72ch;">
           <b>${this.esc(Regularizacion.NIVEL_LABEL[r.nivel] || r.nivel)} · ${r.puntos} punto${r.puntos === 1 ? '' : 's'}</b>
           ${r.etiqueta === 'migracion' ? ' · deuda de migración (contratos anteriores al sistema)' : ''}.
           Ninguna gestión se frena por esto: cada gestión que declare seriales baja la deuda.
@@ -125,11 +125,11 @@ Object.assign(window.Centro, {
       const cuando = this.esc(this._histCuando(h.at));
       let cuerpo = '';
       if (h.tipo === 'alta') {
-        cuerpo = `<div style="font-size:14px;">Alta del cliente${h.nombre ? ` — <b>${this.esc(h.nombre)}</b>` : ''}</div>`;
+        cuerpo = `<div style="font-size:var(--fs-body-s);">Alta del cliente${h.nombre ? ` — <b>${this.esc(h.nombre)}</b>` : ''}</div>`;
       } else if (h.tipo === 'borrado_fisico') {
-        cuerpo = `<div style="font-size:14px; color:#A03030;">Borrado físico del documento${h.nombre ? ` — <b>${this.esc(h.nombre)}</b>` : ''}</div>`;
+        cuerpo = `<div style="font-size:var(--fs-body-s); color:#A03030;">Borrado físico del documento${h.nombre ? ` — <b>${this.esc(h.nombre)}</b>` : ''}</div>`;
       } else {
-        cuerpo = `<ul style="margin:4px 0 0; padding-left:18px; font-size:14px;">` +
+        cuerpo = `<ul style="margin:4px 0 0; padding-left:18px; font-size:var(--fs-body-s);">` +
           Object.entries(h.cambios || {}).map(([campo, c]) => `
             <li style="margin:2px 0;"><b>${this.esc(this.HIST_LABELS[campo] || campo)}</b>:
               <span style="color:#A03030; text-decoration:line-through;">${this.esc(this._histVal(c?.antes))}</span>
@@ -138,7 +138,7 @@ Object.assign(window.Centro, {
           `</ul>`;
       }
       return `<div style="border-bottom:1px solid var(--border-subtle); padding:10px 2px;">
-        <div style="font-size:12px; color:var(--fg-3);">${cuando} · ${quien}</div>
+        <div style="font-size:var(--fs-caption); color:var(--fg-3);">${cuando} · ${quien}</div>
         ${cuerpo}
       </div>`;
     }).join('');

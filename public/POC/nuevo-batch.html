@@ -27,28 +27,28 @@
   <style>
     /* Page-local — kit primitives handle the rest */
     .ultimos-uid { list-style: none; padding: 0; margin: var(--sp-1) 0 0; }
-    .ultimos-uid li { font-size: 11px; color: var(--fg-3); padding: 2px 0; font-family: var(--font-mono); }
+    .ultimos-uid li { font-size: var(--fs-micro); color: var(--fg-3); padding: 2px 0; font-family: var(--font-mono); }
 
     /* ── Pasos numerados (procedimiento: cargar → confirmar → revisar) ── */
     .nb-step { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); margin-bottom: var(--sp-4); }
     .nb-step-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; background: var(--surface-sunken); border-bottom: 1px solid var(--border-subtle); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
-    .nb-step-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
-    .nb-step-title { margin: 0; font-size: 15px; font-weight: 600; }
-    .nb-step-note { font-size: 12px; color: var(--fg-3); font-weight: 400; }
+    .nb-step-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: var(--fs-body-s); display: inline-flex; align-items: center; justify-content: center; }
+    .nb-step-title { margin: 0; font-size: var(--fs-body); font-weight: 600; }
+    .nb-step-note { font-size: var(--fs-caption); color: var(--fg-3); font-weight: 400; }
     .nb-step-body { padding: 16px; }
 
     /* Etiqueta de origen del dato (autocompletado) */
-    .auto-tag { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-press, var(--accent)); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: middle; }
+    .auto-tag { display: inline-block; font-size: var(--fs-micro); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-press, var(--accent)); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: middle; }
 
     /* Popover de Unit IDs recientes (hover / foco) */
-    .uid-info { position: relative; font-size: 11px; color: var(--fg-3); cursor: help; margin-left: 8px; font-weight: 500; }
+    .uid-info { position: relative; font-size: var(--fs-micro); color: var(--fg-3); cursor: help; margin-left: 8px; font-weight: 500; }
     .uid-pop { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; min-width: 180px; background: var(--surface-card); border: 1px solid var(--border-default); border-radius: var(--radius-md); box-shadow: 0 6px 18px rgba(11,42,71,.14); padding: 8px 10px; }
-    .uid-pop strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--fg-3); margin-bottom: 3px; }
+    .uid-pop strong { display: block; font-size: var(--fs-micro); text-transform: uppercase; letter-spacing: .03em; color: var(--fg-3); margin-bottom: 3px; }
     .uid-info:hover .uid-pop, .uid-info:focus .uid-pop, .uid-info:focus-within .uid-pop { display: block; }
 
     /* Colapsable de seriales manuales (Paso 3) */
     .nb-adv { margin-top: var(--sp-3); border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-sunken); }
-    .nb-adv summary { cursor: pointer; padding: 10px 12px; font-size: 14px; color: var(--fg-2); font-weight: 500; list-style: none; }
+    .nb-adv summary { cursor: pointer; padding: 10px 12px; font-size: var(--fs-body-s); color: var(--fg-2); font-weight: 500; list-style: none; }
     .nb-adv summary::-webkit-details-marker { display: none; }
     .nb-adv summary::before { content: "▸"; display: inline-block; margin-right: 8px; color: var(--fg-3); transition: transform .15s; }
     .nb-adv[open] summary::before { transform: rotate(90deg); }
@@ -62,12 +62,12 @@
       background: var(--accent-soft);
       border: 1px solid var(--accent-line);
       border-radius: var(--radius-md);
-      font-size: 12px;
+      font-size: var(--fs-caption);
       color: var(--navy);
     }
     #previewVendedor:empty { display: none; }
     #previewVendedor { margin-top: var(--sp-3); }
-    #previewVendedor table { width: 100%; border-collapse: collapse; margin-top: var(--sp-2); font-size: 12px; }
+    #previewVendedor table { width: 100%; border-collapse: collapse; margin-top: var(--sp-2); font-size: var(--fs-caption); }
     #previewVendedor th { background: var(--surface-card); padding: var(--sp-2); text-align: left; font-weight: 600; border-bottom: 1px solid var(--border-default); }
     #previewVendedor td { padding: var(--sp-1) var(--sp-2); border-bottom: 1px solid var(--border-subtle); }
     #previewVendedor td.mono { font-family: var(--font-mono); }
@@ -83,19 +83,19 @@
     #previewVendedor .gctrl-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     #previewVendedor .gchip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; background: var(--surface-card); border: 1px solid var(--border-default); border-radius: 999px; padding: 1px 3px 1px 9px; }
     #previewVendedor .gchip-txt { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #previewVendedor .gchip-x { border: none; background: none; cursor: pointer; color: var(--fg-3); font-size: 15px; line-height: 1; padding: 0 3px; }
+    #previewVendedor .gchip-x { border: none; background: none; cursor: pointer; color: var(--fg-3); font-size: var(--fs-body); line-height: 1; padding: 0 3px; }
     #previewVendedor .gchip-x:hover { color: #b42318; }
     #previewVendedor .gadd-wrap { display: inline-flex; gap: 3px; align-items: center; }
-    #previewVendedor .gadd { width: 168px; font-size: 12px; padding: 3px 8px; border: 1px solid var(--border-default); border-radius: 6px; background: var(--surface-card); }
-    #previewVendedor .gadd-btn { font-size: 11px; padding: 3px 9px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-press, var(--accent)); border-radius: 6px; cursor: pointer; white-space: nowrap; }
+    #previewVendedor .gadd { width: 168px; font-size: var(--fs-caption); padding: 3px 8px; border: 1px solid var(--border-default); border-radius: 6px; background: var(--surface-card); }
+    #previewVendedor .gadd-btn { font-size: var(--fs-micro); padding: 3px 9px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-press, var(--accent)); border-radius: 6px; cursor: pointer; white-space: nowrap; }
     #previewVendedor .gadd-btn:hover { filter: brightness(0.97); }
-    #previewVendedor .gaplicar { font-size: 11px; font-weight: 600; padding: 3px 9px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+    #previewVendedor .gaplicar { font-size: var(--fs-micro); font-weight: 600; padding: 3px 9px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; border-radius: 6px; cursor: pointer; white-space: nowrap; }
     #previewVendedor .gaplicar:hover { background: #dbeafe; }
     /* Nombre y GPS editables + columna de origen (reemplazos) */
-    #previewVendedor .nb-nombre { width: 100%; min-width: 130px; font-size: 12px; padding: 3px 8px; border: 1px solid var(--border-default); border-radius: 6px; background: var(--surface-card); color: inherit; }
+    #previewVendedor .nb-nombre { width: 100%; min-width: 130px; font-size: var(--fs-caption); padding: 3px 8px; border: 1px solid var(--border-default); border-radius: 6px; background: var(--surface-card); color: inherit; }
     #previewVendedor .nb-gps { width: 15px; height: 15px; cursor: pointer; }
     #previewVendedor .origen-cell { white-space: nowrap; }
-    #previewVendedor .origen-sub { font-size: 11px; color: var(--fg-4); white-space: normal; max-width: 170px; }
+    #previewVendedor .origen-sub { font-size: var(--fs-micro); color: var(--fg-4); white-space: normal; max-width: 170px; }
     #previewVendedor td.modelo-cell { white-space: nowrap; }
     #previewVendedor .pv-scroll { overflow-x: auto; }
 
@@ -109,30 +109,30 @@
     #filtroModelos:empty { display: none; }
     #filtroModelos { margin-top: var(--sp-2); }
     .fm-wrap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .fm-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--fg-3); }
-    .fm-chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; cursor: pointer; border: 1px solid var(--border-default); background: var(--surface-card); color: var(--fg-3); }
+    .fm-lbl { font-size: var(--fs-micro); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--fg-3); }
+    .fm-chip { font-size: var(--fs-caption); padding: 3px 10px; border-radius: 999px; cursor: pointer; border: 1px solid var(--border-default); background: var(--surface-card); color: var(--fg-3); }
     .fm-chip.on { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-press, var(--accent)); font-weight: 600; }
     .fm-chip:not(.on) { text-decoration: line-through; opacity: .6; }
-    .fm-tot { font-size: 11px; color: var(--fg-3); }
+    .fm-tot { font-size: var(--fs-micro); color: var(--fg-3); }
 
     /* Preview serial → modelo jalado del contrato */
     /* Aviso NON-BLOCKING de lote sin contrato vinculado (lo muestra el JS). */
     /* Aviso de consolas del contrato (no entran al lote). */
-    .nb-aviso-consolas { color: var(--navy); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); font-size: 14px; margin-top: var(--sp-2); }
+    .nb-aviso-consolas { color: var(--navy); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); font-size: var(--fs-body-s); margin-top: var(--sp-2); }
     .nb-aviso-consolas a { font-weight: 600; }
 
-    #avisoSinContrato { color: #92400e; background: #fff7ed; border: 1px solid #fed7aa; border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); font-weight: 600; font-size: 14px; margin-top: var(--sp-2); }
+    #avisoSinContrato { color: #92400e; background: #fff7ed; border: 1px solid #fed7aa; border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); font-weight: 600; font-size: var(--fs-body-s); margin-top: var(--sp-2); }
 
     #previewContrato:empty { display: none; }
     #previewContrato { margin-top: var(--sp-2); max-height: 220px; overflow: auto; border: 1px solid var(--border-default); border-radius: var(--radius-md); }
-    #previewContrato table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    #previewContrato table { width: 100%; border-collapse: collapse; font-size: var(--fs-caption); }
     #previewContrato th { position: sticky; top: 0; background: var(--surface-card); padding: var(--sp-2); text-align: left; font-weight: 600; border-bottom: 1px solid var(--border-default); }
     #previewContrato td { padding: var(--sp-1) var(--sp-2); border-bottom: 1px solid var(--border-subtle); font-family: var(--font-mono); }
     /* Cola de lotes preparados por ventas (traspaso dentro del app) */
     .nb-lotes-prep[hidden] { display: none; }
     .nb-lotes-prep .app-table-wrap { overflow-x: auto; }
     .nb-lotes-prep table { width: 100%; }
-    .nb-lote-sub { font-size: 12px; color: var(--fg-3); margin-top: 2px; }
+    .nb-lote-sub { font-size: var(--fs-caption); color: var(--fg-3); margin-top: 2px; }
     .nb-lote-acc { white-space: nowrap; text-align: right; }
     .nb-lote-acc .btn + .btn { margin-left: 4px; }
     tr.nb-lote-activo td { background: var(--accent-soft); }
@@ -206,7 +206,7 @@
           <label class="form-file-zone" tabindex="0" role="button" aria-label="Subir archivo JSON" style="padding:var(--sp-4); min-height:auto;">
             <input type="file" id="vendorJson" accept=".json" onchange="cargarDesdeJSON(this)">
             <div class="form-file-zone-icon"><i data-lucide="folder-open" style="width:28px;height:28px;"></i></div>
-            <p style="margin:0; font-size:14px;"><strong>Arrastra el JSON del vendedor</strong> o haz clic <span class="nb-step-note">(si no está en la cola de arriba)</span></p>
+            <p style="margin:0; font-size:var(--fs-body-s);"><strong>Arrastra el JSON del vendedor</strong> o haz clic <span class="nb-step-note">(si no está en la cola de arriba)</span></p>
           </label>
           <span class="form-hint">Es el primer paso: autocompleta cliente, IP, contrato y Unit ID, y jala los seriales del contrato. Todo lo de abajo se llena solo — solo revisa y guarda.</span>
 
@@ -302,7 +302,7 @@
             <summary>Editar seriales manualmente <span class="nb-adv-note">— normalmente se llenan solos del contrato; ábrelo solo si hace falta</span></summary>
             <div class="nb-adv-body">
               <textarea class="form-input form-textarea" id="seriales" rows="8"
-                style="font-family:var(--font-mono); font-size:14px;"
+                style="font-family:var(--font-mono); font-size:var(--fs-body-s);"
                 placeholder="HYT-PNC-00500&#10;HYT-PNC-00501&#10;HYT-PNC-00502&#10;…"></textarea>
               <span class="form-hint">Un serial por línea. Se llenan al jalar del contrato y se ordenan según el archivo. Edítalos solo para un batch sin contrato o para corregir alguno faltante.</span>
             </div>

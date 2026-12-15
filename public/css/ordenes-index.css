@@ -1198,12 +1198,15 @@ tr.activo .flecha { color: var(--accent); transform: rotate(90deg); }
    ~16 letras con 296 px de acciones y 184 de estado medio vacíos. Estado y
    acciones ceden ancho, la fecha crece para llevar la edad en su misma línea,
    y el nombre del cliente puede partir en dos líneas en vez de cortarse. */
-.orders-table col.oc-numero   { width: 132px; }
-.orders-table col.oc-tecnico  { width: 156px; }
-.orders-table col.oc-tipo     { width: 106px; }
-.orders-table col.oc-estado   { width: 168px; }
-.orders-table col.oc-fecha    { width: 146px; }
-.orders-table col.oc-acciones { width: 274px; }
+/* 2026-12-15 (revisión de legibilidad): la letra de la tabla sube un paso
+   (13 → 14 px) y las columnas fijas crecen lo mismo. Con 132 px el número de
+   orden dejaba de caber por 6 px y la celda lo cambiaba ENTERO por «…». */
+.orders-table col.oc-numero   { width: 146px; }
+.orders-table col.oc-tecnico  { width: 176px; }
+.orders-table col.oc-tipo     { width: 124px; }
+.orders-table col.oc-estado   { width: 176px; }
+.orders-table col.oc-fecha    { width: 150px; }
+.orders-table col.oc-acciones { width: 292px; }
 
 /* Mesa estrecha (≤1130 px, o hasta 1366 px con el rail abierto, que son los
    escritorios de recepción y la tablet): el técnico queda en su avatar (el
@@ -1212,18 +1215,21 @@ tr.activo .flecha { color: var(--accent); transform: rotate(90deg); }
    cuando está plegado. */
 @media (max-width: 1130px) {
   .orders-table col.oc-tecnico { width: 52px; }
-  .orders-table col.oc-tipo    { width: 106px; }
-  .orders-table col.oc-estado  { width: 122px; }
-  .orders-table col.oc-fecha   { width: 100px; }
+  .orders-table col.oc-tipo    { width: 114px; }
+  .orders-table col.oc-estado  { width: 126px; }
+  .orders-table col.oc-fecha   { width: 106px; }
   .orders-table .tec-nombre    { display: none; }
   .orders-table .tec-avatar    { margin-right: 0; }
 }
-@media (min-width: 1131px) and (max-width: 1366px) {
+/* Hasta 1500 px con el rail abierto (antes 1366): a 1440 el técnico con su
+   nombre dejaba 142 px para el cliente con la letra nueva. */
+@media (min-width: 1131px) and (max-width: 1500px) {
   html:not([data-cc-rail="mini"]) .orders-table col.oc-tecnico { width: 52px; }
-  html:not([data-cc-rail="mini"]) .orders-table col.oc-tipo    { width: 106px; }
-  html:not([data-cc-rail="mini"]) .orders-table col.oc-estado  { width: 122px; }
   html:not([data-cc-rail="mini"]) .orders-table .tec-nombre    { display: none; }
   html:not([data-cc-rail="mini"]) .orders-table .tec-avatar    { margin-right: 0; }
+}
+@media (min-width: 1131px) and (max-width: 1366px) {
+  html:not([data-cc-rail="mini"]) .orders-table col.oc-estado  { width: 126px; }
 }
 
 /* First column (Order ID): el ancho lo fija .oc-numero; si algún día no
@@ -4060,7 +4066,7 @@ tr.activo:hover { background: #f0f9ff !important; }
 /* ── Ficha lateral de la orden (ordenes-ficha.js, 2026-10-09) ─────────────
    Lista → ficha, como en el Centro: hoja a la derecha con cabecera, verbos
    (los mismos de la fila), equipos e historial. Imprimir es un verbo más. */
-.orden-id--btn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-text); cursor: pointer; text-decoration: none; }
+.orden-id--btn { min-height: 24px; background: none; border: 0; padding: 0; font: inherit; color: var(--accent-text); cursor: pointer; text-decoration: none; }
 .orden-id--btn:hover, .orden-id--btn:focus-visible { text-decoration: underline; outline: none; }
 .modal-backdrop.of-drawer > .modal { --drawer-w: 640px; }
 .of-titulo .mono { font-family: var(--font-mono); }
@@ -4181,6 +4187,8 @@ tr.activo:hover { background: #f0f9ff !important; }
   body.orders-view--table .orders-table thead th:last-child { text-align: right; padding-right: 14px; }
   body.orders-view--table #ordersTable > tr[data-orden-row] > td.acciones .acciones-wrap { display: flex; width: 100%; gap: 4px; }
   body.orders-view--table #ordersTable > tr[data-orden-row] > td.acciones .btn-flujo { padding: 3px 8px; }
+  /* El número nunca se cambia por «…»: si no cabe, se ve cortado, no desaparece. */
+  body.orders-view--table #ordersTable > tr[data-orden-row] > td:first-child { text-overflow: clip; }
 }
 /* La edad va junto a la fecha cuando la columna mide 146 px (mesa ancha). */
 @media (min-width: 1131px) {
@@ -4196,8 +4204,10 @@ tr.activo:hover { background: #f0f9ff !important; }
 #desktopFiltersCard .filter-select { min-width: 148px; }
 #desktopFiltersCard .toolbar .right { display: flex; align-items: center; gap: 12px; }
 #desktopFiltersCard .input-compact { min-width: 200px; }
-@media (max-width: 1400px) {
+@media (max-width: 1500px) {
   #desktopFiltersCard .filter-select { min-width: 128px; }
+  /* Los controles de la barra se quedan en 14 px: con 15 «Presets» bajaba a una segunda línea. */
+  #desktopFiltersCard .toolbar :is(.filter-select, .btn, .input-compact, .toggle-pill) { font-size: var(--fs-dense); }
   #desktopFiltersCard .input-compact { min-width: 150px; width: 170px; }
 }
 

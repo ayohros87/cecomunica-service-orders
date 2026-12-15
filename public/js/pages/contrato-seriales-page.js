@@ -226,7 +226,7 @@
         btnPlan
         + `<button type="button" class="btn ${btnPlan ? 'btn-ghost' : 'btn-primary'} btn-sm" data-action="tomar-pool" title="Escoge unidades disponibles en bodega y resérvalas para este contrato. Es la vía normal.">`
         + '<i data-lucide="scan-barcode"></i> Tomar del pool (bodega)</button>'
-        + '<span style="font-size:12px; color:var(--fg-3);">o teclea/escanea cada serial abajo — también puedes pegar una columna de Excel sobre la primera casilla.</span>'
+        + '<span style="font-size:var(--fs-caption); color:var(--fg-3);">o teclea/escanea cada serial abajo — también puedes pegar una columna de Excel sobre la primera casilla.</span>'
         + '<span style="flex:1;"></span>'
         + '<div class="overflow-menu">'
         + '  <button type="button" class="btn btn-ghost btn-sm" data-action="otras-fuentes" title="Rutas de recuperación: para contratos históricos o cuando los equipos ya están registrados en otro lado">'
@@ -241,7 +241,7 @@
 
     if (ctx.esLegacy) {
       const banner = document.createElement('div');
-      banner.style.cssText = 'margin-bottom:var(--sp-3,12px);padding:12px 14px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1E3A8A;border-radius:10px;display:flex;gap:8px;align-items:flex-start;font-size:14px;';
+      banner.style.cssText = 'margin-bottom:var(--sp-3,12px);padding:12px 14px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1E3A8A;border-radius:10px;display:flex;gap:8px;align-items:flex-start;font-size:var(--fs-body-s);';
       banner.innerHTML = '<i data-lucide="archive" style="width:18px;height:18px;flex:none;margin-top:1px;"></i><div><strong>Contrato histórico.</strong> Puedes registrar los seriales para referencia; <strong>no se envía nada a activaciones</strong> ni se reinicia el proceso.</div>';
       $('serialesBody').prepend(banner);
       const bc = $('btnConfirmar'); if (bc) bc.style.display = 'none';
@@ -324,7 +324,7 @@
   function bannerCandado(kind, n) {
     const el = document.createElement('div');
     el.id = 'lockBanner';
-    const s = (border, bg, color) => `margin-bottom:var(--sp-3,12px);padding:12px 14px;border:1px solid ${border};background:${bg};color:${color};border-radius:10px;display:flex;gap:8px;align-items:flex-start;font-size:14px;`;
+    const s = (border, bg, color) => `margin-bottom:var(--sp-3,12px);padding:12px 14px;border:1px solid ${border};background:${bg};color:${color};border-radius:10px;display:flex;gap:8px;align-items:flex-start;font-size:var(--fs-body-s);`;
     if (kind === 'reemplazo') {
       el.style.cssText = s('#93C5FD', '#EFF6FF', '#1E3A8A');
       const m = ctx.cambioReq?.motivo_tipo
@@ -488,8 +488,8 @@
     const filas = [...porModelo.entries()].map(([modelo, n]) => {
       const oms = (omisiones || []).filter(o => (o.modelo || '—') === modelo).length;
       return `<tr>
-        <td style="padding:6px 10px; border-bottom:1px solid var(--border); font-size:14px;">${esc(modelo)}</td>
-        <td style="padding:6px 10px; border-bottom:1px solid var(--border); font-size:14px; text-align:right; white-space:nowrap;">
+        <td style="padding:6px 10px; border-bottom:1px solid var(--border); font-size:var(--fs-body-s);">${esc(modelo)}</td>
+        <td style="padding:6px 10px; border-bottom:1px solid var(--border); font-size:var(--fs-body-s); text-align:right; white-space:nowrap;">
           <b>${n}</b> con serial${oms ? ` · ${oms} sin serial` : ''}</td>
       </tr>`;
     }).join('');
@@ -498,17 +498,17 @@
       title: 'Confirmar y enviar a activaciones', icon: 'send', size: 'md',
       html: `
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:10px 16px; margin-bottom:12px;">
-          <div><div style="font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Contrato</div>
-               <div style="font-size:14px;">${esc(ctx.contratoIdVisible)}</div></div>
-          <div><div style="font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Cliente</div>
-               <div style="font-size:14px;">${esc(ctx.clienteNombre || '—')}</div></div>
-          <div><div style="font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Unidades</div>
-               <div style="font-size:14px;"><b>${seriales.length}</b> con serial${omisiones.length ? ` · <b>${omisiones.length}</b> sin serial` : ''}</div></div>
+          <div><div style="font-size:var(--fs-micro); text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Contrato</div>
+               <div style="font-size:var(--fs-body-s);">${esc(ctx.contratoIdVisible)}</div></div>
+          <div><div style="font-size:var(--fs-micro); text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Cliente</div>
+               <div style="font-size:var(--fs-body-s);">${esc(ctx.clienteNombre || '—')}</div></div>
+          <div><div style="font-size:var(--fs-micro); text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Unidades</div>
+               <div style="font-size:var(--fs-body-s);"><b>${seriales.length}</b> con serial${omisiones.length ? ` · <b>${omisiones.length}</b> sin serial` : ''}</div></div>
         </div>
         <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden; max-height:240px; overflow-y:auto;">
           <table style="border-collapse:collapse; width:100%;">${filas}</table>
         </div>
-        <div style="margin-top:12px; padding:10px 12px; background:#FFFBEB; border:1px solid #FCD34D; border-radius:8px; color:#92400E; font-size:13px; line-height:1.55;">
+        <div style="margin-top:12px; padding:10px 12px; background:#FFFBEB; border:1px solid #FCD34D; border-radius:8px; color:#92400E; font-size:var(--fs-dense); line-height:1.55;">
           Al confirmar se envía el <b>correo a activaciones</b> con estos seriales y el PDF del contrato,
           y esta página <b>queda bloqueada</b>. Corregir un serial después requiere una
           gestión de <b>cambio de serial</b> desde la ficha del cliente (Centro de gestión).

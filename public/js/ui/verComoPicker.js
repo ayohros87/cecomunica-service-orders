@@ -39,7 +39,7 @@
     Modal.sheet({
       title: 'Ver el home como otro rol', icon: 'eye', size: 'md',
       html: `
-        <p style="margin:0 0 12px;font-size:14px;color:var(--fg-3);">
+        <p style="margin:0 0 12px;font-size:var(--fs-body-s);color:var(--fg-3);">
           Esta vista es <strong>solo visual</strong>: filtra qué tarjetas se muestran en el home. No cambia tus permisos, queries ni reglas — sigues siendo administrador para Firestore.
         </p>
         <div style="display:flex;flex-direction:column;gap:6px;">
@@ -47,7 +47,7 @@
           <a class="admin-launcher" href="../index.html?as=${encodeURIComponent(r.key)}" style="text-decoration:none;">
             <span class="ico"><i data-lucide="user"></i></span>
             <span class="meta">
-              <span class="t">${escapeHtml(r.label)} <code style="font-size:11px;color:var(--fg-3);font-weight:400;margin-left:6px;">${r.key}</code></span>
+              <span class="t">${escapeHtml(r.label)} <code style="font-size:var(--fs-micro);color:var(--fg-3);font-weight:400;margin-left:6px;">${r.key}</code></span>
               <span class="s">${escapeHtml(r.desc)}</span>
             </span>
           </a>`).join('')}

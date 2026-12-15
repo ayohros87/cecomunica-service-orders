@@ -66,7 +66,7 @@
       const ageDays = Math.floor((Date.now() - created.getTime()) / 86400000);
       return `
         <tr>
-          <td><code style="font-size:11px;">${s.file}</code></td>
+          <td><code style="font-size:var(--fs-micro);">${s.file}</code></td>
           <td>${s.ordenId || '—'}</td>
           <td class="num">${ageDays} d</td>
           <td>${created.toLocaleString('es-PA', { hour12: false })}</td>

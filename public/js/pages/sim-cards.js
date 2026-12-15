@@ -105,7 +105,7 @@ window.SimCards = {
           <td>${esc(s.operador || '—')}</td>
           <td><span class="sim-badge sim-badge-${esc(s.estado)}">${asignado ? 'Asignado' : 'Disponible'}</span></td>
           <td>${asignadoA}</td>
-          <td style="font-size:12px; color:var(--fg-3);">${esc(s.origen || '—')}</td>
+          <td style="font-size:var(--fs-caption); color:var(--fg-3);">${esc(s.origen || '—')}</td>
           <td>${acciones}</td>
         </tr>`;
       }).join('');
@@ -113,7 +113,7 @@ window.SimCards = {
 
     const resumen = document.getElementById('simResumen');
     if (resumen) resumen.innerHTML =
-      `<strong>${lista.length}</strong> <span style="color:var(--muted);font-size:12px;">SIMs mostrados</span>`;
+      `<strong>${lista.length}</strong> <span style="color:var(--muted);font-size:var(--fs-caption);">SIMs mostrados</span>`;
     if (typeof lucide !== 'undefined') lucide.createIcons();
   },
 
@@ -272,7 +272,7 @@ window.SimCards = {
             <tbody>${muestra}</tbody>
           </table>
         </div>
-        ${validos.length > 8 ? `<p style="font-size:12px; color:var(--fg-3); margin:var(--sp-2) 0 0;">Mostrando 8 de ${validos.length} filas válidas.</p>` : ''}`;
+        ${validos.length > 8 ? `<p style="font-size:var(--fs-caption); color:var(--fg-3); margin:var(--sp-2) 0 0;">Mostrando 8 de ${validos.length} filas válidas.</p>` : ''}`;
       document.getElementById('btnConfirmarImport').disabled = validos.length === 0;
     } catch (e) {
       console.error('Error al leer el archivo:', e);

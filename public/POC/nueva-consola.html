@@ -18,19 +18,19 @@
   <link rel="stylesheet" href="../css/ceco-rail.css?v=5b2812c2">
   <style>
     /* Page-local — el resto lo pone el kit */
-    .consola-aviso { font-size: 14px; border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
+    .consola-aviso { font-size: var(--fs-body-s); border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
     .consola-aviso.ok   { color: #14663a; background: #ecfdf3; border: 1px solid #a6f4c5; }
     .consola-aviso.warn { color: #92400e; background: #fff7ed; border: 1px solid #fed7aa; }
     .consola-aviso.info { color: var(--navy); background: var(--accent-soft); border: 1px solid var(--accent-line); }
 
-    .gchip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; background: var(--surface-card); border: 1px solid var(--border-default); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 12px; }
+    .gchip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; background: var(--surface-card); border: 1px solid var(--border-default); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: var(--fs-caption); }
     .gchip-txt { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .gchip-x { border: none; background: none; cursor: pointer; color: var(--fg-3); font-size: 15px; line-height: 1; padding: 0 4px; }
+    .gchip-x { border: none; background: none; cursor: pointer; color: var(--fg-3); font-size: var(--fs-body); line-height: 1; padding: 0 4px; }
     .gchip-x:hover { color: #b42318; }
     #grupos { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; min-height: 32px; padding: 6px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-sunken); }
-    .grupos-vacio { font-size: 12px; color: var(--fg-3); }
+    .grupos-vacio { font-size: var(--fs-caption); color: var(--fg-3); }
     .grupos-ctrl { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-top: var(--sp-2); }
-    .grupos-cuenta { font-size: 11px; color: var(--fg-3); }
+    .grupos-cuenta { font-size: var(--fs-micro); color: var(--fg-3); }
   </style>
 
           <script src="../js/core/modulos.js?v=5e358248"></script>
@@ -137,7 +137,7 @@
           </div>
 
           <div class="form-field" style="grid-column:1/-1;">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;"><input type="checkbox" id="consolaPedir" checked> Pedirle a plataforma que la cree</label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:var(--fs-body-s);"><input type="checkbox" id="consolaPedir" checked> Pedirle a plataforma que la cree</label>
             <span class="form-hint">Quien crea las consolas recibe la solicitud con estos datos y deja ahí el usuario y la clave. Tú la sigues en <a href="plataforma.html">Plataforma PoC</a>. Desmárcala si la consola ya existe en plataforma y solo la estás registrando.</span>
           </div>
 

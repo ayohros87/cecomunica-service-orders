@@ -1,5 +1,44 @@
 # Changelog
 
+## [Legibilidad · la letra de toda la app sube un paso] — 2026-12-15
+
+> Revisión de legibilidad con criterio de ingeniería industrial. Medido en
+> 41 pantallas a 1366×768: el 60 % de lo que se lee (ponderado por uso real)
+> iba a 13 px o menos y casi nada llegaba a 16. A 60 cm de la pantalla
+> ISO 9241-303 pide unos 16 minutos de arco, que son ~16 px; 11 px solo los
+> cumple a 41 cm. El 97 % del uso es de escritorio.
+>
+> - **La escala sube un paso en los tokens** (`ceco-ui.css` y
+>   `ceco-command.css`): micro 11→12, caption/label/eyebrow 12→13, dense
+>   13→14, body-s y mono 14→15, body 15→16, lead 16→17, body-l 17→18.
+>   Título (20) y página (24) no cambian.
+> - **1.225 tamaños escritos a mano** (`style="font-size:11px"` y parecidos)
+>   pasan al token de su mismo paso en 143 archivos, para que sigan a la
+>   escala. No se tocan los documentos que se imprimen o se envían (orden,
+>   cotización, nota de entrega, etiquetas, contrato, correos), las páginas
+>   públicas de firma ni las que no cargan la hoja base.
+> - **Columnas:** Órdenes, Base PoC y Cotizaciones ajustan sus anchos fijos a
+>   la letra nueva. En Órdenes el número dejaba de caber por 6 px y la celda
+>   lo cambiaba entero por «…». En Cotizaciones el cliente parte en dos
+>   líneas antes que cortarse (celdas cortadas a 1366 px: 146 → 35).
+> - **Contraste:** «(opcional)» en los formularios y la segunda línea de
+>   Inventario · Modelos pasan de 2,5:1 a gris `--fg-3`.
+> - **Blancos de clic:** casillas de Base PoC (13 px) y de Almacén ·
+>   Avanzado (15 px) a 18 px; el número de orden mide 24 px de alto.
+> - **Arreglo encontrado al medir:** en Cotizaciones el botón «Respuesta del
+>   cliente» de las cotizaciones de taller no se veía — pedía el icono
+>   `circle-check`, que el juego de iconos de la app no trae; ahora
+>   `check-circle` (lista, detalle y editor).
+>
+> Resultado a 1366×768, texto por debajo de 14 px: Órdenes 81 % → 32 %,
+> Base PoC 94 % → 38 %, Cotizaciones 86 % → 33 %, Centro (ficha) 31 % → 6 %,
+> Inicio 66 % → 23 %. Las filas crecen 1–2 px. Sin desbordes nuevos a 1366,
+> 1280 ni 390 px.
+>
+> Queda igual, y anotado: la lista de Contratos ya se salía de la pantalla
+> hacia la derecha (590 px a 1366; ahora 651) y los impresos siguen a
+> ~7,5 pt.
+
 ## [Almacén · Existencias con tira de cifras, modelo primero y diferencias en palabras] — 2026-12-14
 
 > Séptima y última pantalla de la revisión «las más usadas».

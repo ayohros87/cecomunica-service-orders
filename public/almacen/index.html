@@ -223,7 +223,7 @@
           <span class="search-icon"><i data-lucide="search"></i></span>
           <input type="search" id="eqBusqueda" placeholder="Buscar serial, modelo o cliente en todo el inventario…"
                  aria-label="Buscar equipos en todo el inventario" oninput="EquiposPool.buscarDiferido()"
-                 style="border:none; flex:1; font-size:15px;">
+                 style="border:none; flex:1; font-size:var(--fs-body);">
         </div>
         <span class="eq-buscador-nota">Busca en <b>todo el inventario</b>, sin importar la pestaña</span>
       </div>
@@ -262,7 +262,7 @@
       <div class="ds-card">
 
         <!-- Guía del ciclo del equipo, con el mismo lenguaje de chips de todas las páginas. -->
-        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:var(--sp-3); font-size:12px; color:var(--fg-3);">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:var(--sp-3); font-size:var(--fs-caption); color:var(--fg-3);">
           <i data-lucide="route" style="width:14px;height:14px;flex:none;"></i>
           <span>Ciclo:</span>
           <span class="eqpool-chip eqpool-chip-en_bodega">En bodega</span><span>→</span>
@@ -276,7 +276,7 @@
           <span style="margin-left:6px;" title="Si el sistema tenía la unidad con un cliente pero ningún contrato ni orden lo respalda, cae aquí: no es una ubicación, es 'hay que ir a buscarla'">· sin respaldo → <span class="eqpool-chip eqpool-chip-por_clasificar">Por clasificar</span></span>
         </div>
 
-        <details style="margin-bottom:var(--sp-3); font-size:12px; color:var(--fg-3);">
+        <details style="margin-bottom:var(--sp-3); font-size:var(--fs-caption); color:var(--fg-3);">
           <summary style="cursor:pointer;">¿Devolución, Entrada o “Devuelto”? — tres cosas distintas</summary>
           <div style="padding:8px 0 0 20px; line-height:1.7;">
             <b>Orden de DEVOLUCIÓN</b> — el tiquete de recuperar equipos donde el cliente. Vive en Órdenes.<br>
@@ -371,7 +371,7 @@
   <div id="eqEditModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="eqEditModalTitle">
     <div class="modal" style="max-width:460px;">
       <div class="modal-header">
-        <h3 class="modal-title" id="eqEditModalTitle"><i data-lucide="pencil"></i> Editar <span id="editSerialLabel" style="font-family:var(--font-mono); font-size:14px;"></span></h3>
+        <h3 class="modal-title" id="eqEditModalTitle"><i data-lucide="pencil"></i> Editar <span id="editSerialLabel" style="font-family:var(--font-mono); font-size:var(--fs-body-s);"></span></h3>
         <button class="modal-close" onclick="Modal.close('eqEditModal')" aria-label="Cerrar"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
       </div>
       <div class="modal-body">
@@ -387,7 +387,7 @@
               <option value="nuevo">Nuevo</option>
               <option value="reuso">Refurbished</option>
             </select>
-            <p id="editCondicionHint" style="font-size:12px; color:var(--fg-3); margin:4px 0 0;">
+            <p id="editCondicionHint" style="font-size:var(--fs-caption); color:var(--fg-3); margin:4px 0 0;">
               La define el modelo escogido.</p>
           </div>
           <div class="form-field" style="flex:1;">
@@ -406,7 +406,7 @@
         <div class="form-field">
           <label class="form-label" for="editNotas">Notas</label>
           <input class="form-input" id="editNotas" type="text">
-          <p style="font-size:12px; color:var(--fg-3); margin:4px 0 0;">
+          <p style="font-size:var(--fs-caption); color:var(--fg-3); margin:4px 0 0;">
             Una nota que empiece por <b>DAÑADA</b> (la del importador) saca la unidad de "disponible" en Asignar.</p>
         </div>
         <div class="form-field">
@@ -424,11 +424,11 @@
   <div id="eqCorregirModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="eqCorregirModalTitle">
     <div class="modal" style="max-width:500px;">
       <div class="modal-header">
-        <h3 class="modal-title" id="eqCorregirModalTitle"><i data-lucide="pencil-ruler"></i> Corregir estado <span id="corrSerialLabel" style="font-family:var(--font-mono); font-size:14px;"></span></h3>
+        <h3 class="modal-title" id="eqCorregirModalTitle"><i data-lucide="pencil-ruler"></i> Corregir estado <span id="corrSerialLabel" style="font-family:var(--font-mono); font-size:var(--fs-body-s);"></span></h3>
         <button class="modal-close" onclick="Modal.close('eqCorregirModal')" aria-label="Cerrar"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
       </div>
       <div class="modal-body">
-        <p style="font-size:14px; color:var(--fg-2); margin:0 0 var(--sp-3);">
+        <p style="font-size:var(--fs-body-s); color:var(--fg-2); margin:0 0 var(--sp-3);">
           <span id="corrIntro">Para unidades que la migración dejó con un estado equivocado y que
           <strong>físicamente están en bodega</strong>.</span> Estado actual:
           <span id="corrEstadoActual"></span> → <strong>En bodega</strong>.<br>
@@ -436,14 +436,14 @@
           regístrala por su flujo normal (Asignar, orden de servicio o device POC)
           y el inventario se actualizará solo con los vínculos correctos.
         </p>
-        <div id="corrAvisos" style="font-size:14px; color:#92400e; background:#fef3c7; border-radius:8px; padding:var(--sp-3); margin-bottom:var(--sp-3);"></div>
+        <div id="corrAvisos" style="font-size:var(--fs-body-s); color:#92400e; background:#fef3c7; border-radius:8px; padding:var(--sp-3); margin-bottom:var(--sp-3);"></div>
         <div class="form-field" id="corrPocRow">
-          <label style="display:flex; align-items:flex-start; gap:8px; font-size:14px; cursor:pointer;">
+          <label style="display:flex; align-items:flex-start; gap:8px; font-size:var(--fs-body-s); cursor:pointer;">
             <input type="checkbox" id="corrDesactivarPoc" checked style="margin-top:2px;">
             <span>Desactivar también el device en el inventario POC (recomendado). Si queda activo,
             la lista POC seguirá mostrando este radio y podría volver a marcarlo "En POC".</span>
           </label>
-          <p id="corrPocDetalle" style="font-size:12px; margin:var(--sp-2) 0 0 26px;"></p>
+          <p id="corrPocDetalle" style="font-size:var(--fs-caption); margin:var(--sp-2) 0 0 26px;"></p>
         </div>
         <div class="form-field">
           <label class="form-label" for="corrMotivo">Motivo de la corrección</label>

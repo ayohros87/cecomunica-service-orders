@@ -325,7 +325,7 @@ window.PocList = {
       sub.dataset.sonda = 'fila-contrato';
       sub.title = 'Contrato vinculado — buscar en la lista de contratos';
       sub.textContent = d.contrato_id || 'contrato';
-      sub.style.cssText = 'display:inline-block;font-size:11px;color:var(--fg-3);font-family:var(--font-mono,monospace);margin-top:2px;';
+      sub.style.cssText = 'display:inline-block;font-size:var(--fs-micro);color:var(--fg-3);font-family:var(--font-mono,monospace);margin-top:2px;';
       tdCliente.appendChild(document.createElement('br'));
       tdCliente.appendChild(sub);
     } else if (d.venta_factura) {
@@ -334,7 +334,7 @@ window.PocList = {
       const sub = document.createElement('span');
       sub.title = 'Vendido por factura, sin contrato';
       sub.textContent = /^\d/.test(String(d.venta_factura)) ? `Factura ${d.venta_factura}` : String(d.venta_factura);
-      sub.style.cssText = 'display:inline-block;font-size:11px;color:var(--fg-3);font-family:var(--font-mono,monospace);margin-top:2px;';
+      sub.style.cssText = 'display:inline-block;font-size:var(--fs-micro);color:var(--fg-3);font-family:var(--font-mono,monospace);margin-top:2px;';
       tdCliente.appendChild(document.createElement('br'));
       tdCliente.appendChild(sub);
     }
@@ -349,7 +349,7 @@ window.PocList = {
       const tipo = { reemplazo: 'Reemplazo', demo: 'Demo', aumento: 'Aumento', renovacion: 'Renovación' }[d.gestion_tipo] || 'Gestión';
       sub.title = `${tipo} ${d.gestion_id} — abrir el expediente en el Centro de gestión`;
       sub.textContent = `${tipo} ${d.gestion_id}`;
-      sub.style.cssText = 'display:inline-block;font-size:11px;color:#1d4ed8;font-family:var(--font-mono,monospace);margin-top:2px;';
+      sub.style.cssText = 'display:inline-block;font-size:var(--fs-micro);color:#1d4ed8;font-family:var(--font-mono,monospace);margin-top:2px;';
       tdCliente.appendChild(document.createElement('br'));
       tdCliente.appendChild(sub);
     }
@@ -360,7 +360,7 @@ window.PocList = {
       const chip = document.createElement('span');
       chip.style.cssText = 'display:inline-block;margin-top:3px;padding:1px 7px;border-radius:999px;'
         + 'border:1px solid var(--line);background:var(--gray-100,#f1f3f5);color:var(--fg-3);'
-        + 'font-size:11px;font-weight:600;';
+        + 'font-size:var(--fs-micro);font-weight:600;';
       const de = c.ref?.label || c.ref?.id || '';
       chip.textContent = `Cerrada${c.at ? ' ' + FMT.date(c.at) : ''}${de ? ' · ' + de : ''}`;
       chip.title = c.motivo ? `${c.motivo}. El equipo ya no está con el cliente.`
@@ -726,7 +726,7 @@ window.PocList = {
         <div style="display:inline-flex;flex-direction:column;align-items:center;gap:8px;">
           <i data-lucide="wifi-off" style="width:32px;height:32px;"></i>
           <strong style="color:var(--text,#0f172a);">${titulo}</strong>
-          <span style="font-size:14px;">${sub}</span>
+          <span style="font-size:var(--fs-body-s);">${sub}</span>
           <button class="btn btn-secondary" id="btnReintentarPoc" style="margin-top:8px;">
             <i data-lucide="refresh-cw"></i> Reintentar
           </button>
@@ -1419,7 +1419,7 @@ window.PocList = {
 
   _chipPoolHtml(p) {
     const esc = FMT.esc;
-    const estilo = (color, fondo) => `display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--line);color:${color};background:${fondo};`;
+    const estilo = (color, fondo) => `display:inline-block;padding:1px 8px;border-radius:999px;font-size:var(--fs-micro);font-weight:600;border:1px solid var(--line);color:${color};background:${fondo};`;
     if (!p || p.existe === null) return `<span style="${estilo('var(--fg-3)', 'var(--gray-100,#f1f3f5)')}">Pool: sin consultar</span>`;
     if (p.existe === false)      return `<span style="${estilo('var(--fg-3)', 'var(--gray-100,#f1f3f5)')}">Sin ficha en el pool</span>`;
     const estado = (window.EquiposPoolService?.ESTADO_LABELS || {})[p.estado] || p.estado || '—';
@@ -1447,7 +1447,7 @@ window.PocList = {
     }
     const puedeCerrar = !PocState.esLectura() && sobrantes > 0;
     const resumen = `
-      <strong>${grupos.length}</strong> <span style="color:var(--muted);font-size:12px;">seriales con más de una ficha</span>
+      <strong>${grupos.length}</strong> <span style="color:var(--muted);font-size:var(--fs-caption);">seriales con más de una ficha</span>
       <span class="badge" title="Fichas vivas en esos seriales">${totalFichas} fichas</span>
       <span class="badge asignado" title="Las que no son la más reciente de su serial (sin contar los seriales para revisar)">${sobrantes} sobrantes</span>
       ${paraRevisar ? `<span class="badge" style="color:#92400e;background:#fef3c7;" title="La ficha más reciente está inactiva: no se cierran solas, se decide ficha por ficha. Van al final de la lista.">${paraRevisar} para revisar</span>` : ''}
@@ -1493,7 +1493,7 @@ window.PocList = {
   _pintarSeparadorRevisar(tbody, n) {
     const tr = document.createElement('tr');
     tr.className = 'poc-dup-revisar';
-    tr.innerHTML = `<td colspan="12" style="padding:12px 10px;background:#fef3c7;color:#92400e;font-size:14px;">
+    tr.innerHTML = `<td colspan="12" style="padding:12px 10px;background:#fef3c7;color:#92400e;font-size:var(--fs-body-s);">
       <strong>Para revisar · ${n} serial${n === 1 ? '' : 'es'}</strong> — la ficha más reciente está inactiva, así que no se sabe cuál es la buena.
       No se cierran en lote: revisa cada ficha y cierra a mano la que sobre.</td>`;
     tbody.appendChild(tr);
@@ -1508,7 +1508,7 @@ window.PocList = {
     td.colSpan = 12;
     td.innerHTML = `
       <span class="td-mono" style="font-weight:700;">${esc(g.serial)}</span>
-      <span style="color:var(--fg-3);font-size:12px;margin-left:6px;">${g.fichas.length} fichas · ${g.revisar ? 'la más reciente está inactiva: decide tú' : 'se queda la más reciente'}</span>
+      <span style="color:var(--fg-3);font-size:var(--fs-caption);margin-left:6px;">${g.fichas.length} fichas · ${g.revisar ? 'la más reciente está inactiva: decide tú' : 'se queda la más reciente'}</span>
       <span style="margin-left:8px;">${this._chipPoolHtml(g.pool)}</span>`;
     if (!PocState.esLectura() && g.sobrantes.length) {
       const btn = document.createElement('button');
@@ -1527,7 +1527,7 @@ window.PocList = {
       const celda = row.cells[PocState.COL.cliente];
       if (celda) {
         const chip = document.createElement('span');
-        chip.style.cssText = 'display:inline-block;margin-top:3px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--line);';
+        chip.style.cssText = 'display:inline-block;margin-top:3px;padding:1px 7px;border-radius:999px;font-size:var(--fs-micro);font-weight:600;border:1px solid var(--line);';
         if (g.revisar) { chip.style.color = 'var(--fg-2)'; chip.style.background = 'var(--gray-100,#f1f3f5)'; chip.textContent = `${i === 0 ? 'Más reciente' : 'Creada'} · ${FMT.date(d.created_at)} · ${d.activo === false ? 'inactiva' : 'activa'}`; }
         else if (i === 0) { chip.style.color = '#166534'; chip.style.background = '#dcfce7'; chip.textContent = `Más reciente · se queda · ${FMT.date(d.created_at)}`; }
         else         { chip.style.color = 'var(--fg-3)'; chip.style.background = 'var(--gray-100,#f1f3f5)'; chip.textContent = `Sobrante · ${FMT.date(d.created_at)}`; }
@@ -1750,7 +1750,7 @@ window.PocList = {
     const nActivos = filasActivas.length;
     const nActivosMarcados = filasActivas.filter(r => r.querySelector('.seleccion-sim')?.checked).length;
     if (!n && todas.length && !PocState.esLectura()) {
-      const btn = (fn, titulo, texto) => `<button type="button" class="btn btn-ghost btn-sm" style="padding:0 6px;height:22px;font-size:12px;" onclick="PocList.${fn}(true)" title="${titulo}"><i data-lucide="check-square" style="width:13px;height:13px;"></i> ${texto}</button>`;
+      const btn = (fn, titulo, texto) => `<button type="button" class="btn btn-ghost btn-sm" style="padding:0 6px;height:22px;font-size:var(--fs-caption);" onclick="PocList.${fn}(true)" title="${titulo}"><i data-lucide="check-square" style="width:13px;height:13px;"></i> ${texto}</button>`;
       el.innerHTML = btn('seleccionarTodo', 'Marca todos los radios de la lista (lo mismo que la casilla del encabezado)', `Seleccionar los ${todas.length}`)
         // Lista mezclada: también "solo los N activos" (Brenda, 2026-10-17).
         + (nActivos && nActivos < todas.length ? ' ' + btn('seleccionarActivos', 'Marca solo los radios activos de la lista (lo mismo que la casilla junto a "Activo")', `solo los ${nActivos} activos`) : '');
@@ -1806,7 +1806,7 @@ window.PocList = {
           '<i data-lucide="file-check"></i>'
           + '<span style="flex:1;min-width:0;">'
           +   `<strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${FMT.esc(cliente)}</strong>`
-          +   `<span style="font-size:11px;color:var(--fg-3);font-family:var(--font-mono,monospace);">${FMT.esc(ref)}</span>`
+          +   `<span style="font-size:var(--fs-micro);color:var(--fg-3);font-family:var(--font-mono,monospace);">${FMT.esc(ref)}</span>`
           + '</span>'
           + `<span class="badge" style="margin-left:auto;">${c.count}</span>`;
         btn.addEventListener('click', () => {

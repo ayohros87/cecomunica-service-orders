@@ -150,7 +150,7 @@ window.ContratosEquipos = {
         : estado === 'now' ? 'color:#92400e; border-color:#f59e0b; background:#fffbeb;'
         : 'color:var(--fg-3); border-color:var(--line);';
       const icono = estado === 'done' ? '✓ ' : estado === 'now' ? '● ' : '';
-      return `<span style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600;
+      return `<span style="display:inline-flex; align-items:center; gap:5px; font-size:var(--fs-caption); font-weight:600;
         padding:4px 11px; border:1px solid; border-radius:99px; white-space:nowrap; ${css}"
         title="${esc(detalle || '')}">${icono}${esc(titulo)}</span>`;
     };
@@ -213,7 +213,7 @@ window.ContratosEquipos = {
     if (!fv?.numero && !this._exigeFacturaVenta(contrato)) {
       return `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
           margin-bottom:16px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg-2, #fafafa);">
-        <div style="font-size:14px; color:var(--fg-3);">Línea propio: si en este contrato se vendieron radios, registra aquí su factura QBO.</div>
+        <div style="font-size:var(--fs-body-s); color:var(--fg-3);">Línea propio: si en este contrato se vendieron radios, registra aquí su factura QBO.</div>
         ${puede ? `<button class="btn" onclick="ContratosEquipos.registrarFactura('${esc(contrato.id)}')">
            <i data-lucide="receipt"></i> Registrar factura de venta</button>` : ''}
       </div>`;
@@ -230,7 +230,7 @@ window.ContratosEquipos = {
     return `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
         margin-bottom:16px; padding:10px 12px; border:1px solid var(--line); border-radius:8px;
         background:${fv?.numero ? 'var(--bg-2, #fafafa)' : '#fffbeb'};">
-      <div style="font-size:14px;">${estadoTxt}</div>${btn}
+      <div style="font-size:var(--fs-body-s);">${estadoTxt}</div>${btn}
     </div>`;
   },
 
@@ -294,7 +294,7 @@ window.ContratosEquipos = {
           title: '¿A qué radios corresponde la factura?',
           icon: 'receipt',
           size: 'md',
-          html: `<p style="margin:0 0 12px; font-size:14px; line-height:1.5;">Este contrato tiene radios de
+          html: `<p style="margin:0 0 12px; font-size:var(--fs-body-s); line-height:1.5;">Este contrato tiene radios de
               más de una venta. Marca solo los de la factura <b>${esc(num)}</b>; los demás se quedan
               como están y se les registra su factura después.</p>
             ${orden.map((g, i) => {
@@ -303,12 +303,12 @@ window.ContratosEquipos = {
               return `<label style="display:flex; gap:10px; align-items:flex-start; padding:10px 12px;
                   border:1px solid var(--line); border-radius:8px; margin-bottom:8px; cursor:pointer;">
                 <input type="checkbox" data-grupo="${i}" style="margin-top:3px;">
-                <span style="font-size:14px; line-height:1.5;"><b>${esc(etiqueta(g))}</b> · ${us.length} radio(s)
+                <span style="font-size:var(--fs-body-s); line-height:1.5;"><b>${esc(etiqueta(g))}</b> · ${us.length} radio(s)
                   ${conActual ? `<span style="color:var(--fg-3);">(hoy con la factura ${esc(actual)})</span>` : ''}<br>
                   ${lista(us)}</span>
               </label>`;
             }).join('')}
-            <div data-error style="display:none; color:#b42318; font-size:14px;">Marca al menos un grupo.</div>`,
+            <div data-error style="display:none; color:#b42318; font-size:var(--fs-body-s);">Marca al menos un grupo.</div>`,
           buttons: [
             { action: 'cancelar', label: 'Cancelar' },
             { action: 'ok', label: 'Continuar', primary: true },
@@ -397,9 +397,9 @@ window.ContratosEquipos = {
 
     return `
       <div style="margin-bottom:6px; font-weight:700;">Unidades del contrato — estado actual (${unidades.length})</div>
-      <div style="margin-bottom:10px; font-size:14px;">${resumen}</div>
+      <div style="margin-bottom:10px; font-size:var(--fs-body-s);">${resumen}</div>
       <div class="table-scroll" style="margin-bottom:18px;">
-        <table style="width:100%; border-collapse:collapse; font-size:14px; min-width:560px;">
+        <table style="width:100%; border-collapse:collapse; font-size:var(--fs-body-s); min-width:560px;">
           <thead style="background:#f5f5f5;">
             <tr>
               <th style="border:1px solid var(--line); padding:6px;">Serial</th>
@@ -445,7 +445,7 @@ window.ContratosEquipos = {
         ${seccionPool}
         <div style="margin-bottom:10px; font-weight:700;">Equipos en órdenes vinculadas (${rows.length})</div>
         <div class="table-scroll">
-          <table style="width:100%; border-collapse:collapse; font-size:14px; min-width:720px;">
+          <table style="width:100%; border-collapse:collapse; font-size:var(--fs-body-s); min-width:720px;">
             <thead style="background:#f5f5f5;">
               <tr>
                 <th style="border:1px solid var(--line); padding:6px;">OS</th>
@@ -497,7 +497,7 @@ window.ContratosEquipos = {
       document.getElementById('panelTrabajoBody').innerHTML = `
         <div style="margin-bottom:10px; font-weight:700;">Panel de trabajo (${this._panelRows.length} fila${this._panelRows.length === 1 ? '' : 's'})</div>
         <div class="table-scroll">
-          <table style="width:100%; border-collapse:collapse; font-size:14px; min-width:760px;">
+          <table style="width:100%; border-collapse:collapse; font-size:var(--fs-body-s); min-width:760px;">
             <thead style="background:#f5f5f5;">
               <tr>
                 <th style="border:1px solid var(--line); padding:6px;">ID del contrato</th>

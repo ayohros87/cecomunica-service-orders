@@ -65,7 +65,7 @@
     <!-- Backfill: searchTokens -->
     <div class="ds-card" style="padding:var(--sp-4); margin-bottom:var(--sp-3);">
       <div class="admin-section-head" style="margin-bottom:var(--sp-2);">
-        <span class="title" style="font-size:15px;"><i data-lucide="search-code"></i> Índice de búsqueda en órdenes</span>
+        <span class="title" style="font-size:var(--fs-body);"><i data-lucide="search-code"></i> Índice de búsqueda en órdenes</span>
         <span class="hint">Completa el índice de búsqueda en órdenes viejas</span>
       </div>
       <p class="ts" style="margin:0 0 var(--sp-3); line-height:1.5;">
@@ -88,7 +88,7 @@
     <!-- Backfill: normalizeGrupos -->
     <div class="ds-card" style="padding:var(--sp-4); margin-bottom:var(--sp-3);">
       <div class="admin-section-head" style="margin-bottom:var(--sp-2);">
-        <span class="title" style="font-size:15px;"><i data-lucide="tags"></i> Normalizar grupos en equipos PoC</span>
+        <span class="title" style="font-size:var(--fs-body);"><i data-lucide="tags"></i> Normalizar grupos en equipos PoC</span>
         <span class="hint">Trim + dedup case/acento-insensitive en <code>grupos[]</code></span>
       </div>
       <p class="ts" style="margin:0 0 var(--sp-3); line-height:1.5;">
@@ -112,7 +112,7 @@
     <!-- Backfill: linkClienteId -->
     <div class="ds-card" style="padding:var(--sp-4); margin-bottom:var(--sp-3);">
       <div class="admin-section-head" style="margin-bottom:var(--sp-2);">
-        <span class="title" style="font-size:15px;"><i data-lucide="link"></i> Enlazar órdenes/POC por cliente_id</span>
+        <span class="title" style="font-size:var(--fs-body);"><i data-lucide="link"></i> Enlazar órdenes/POC por cliente_id</span>
         <span class="hint">Agrega <code>cliente_id</code> estable a docs legacy enlazados por nombre</span>
       </div>
       <p class="ts" style="margin:0 0 var(--sp-3); line-height:1.5;">
@@ -137,7 +137,7 @@
     <!-- Backfill: clienteIp -->
     <div class="ds-card" style="padding:var(--sp-4); margin-bottom:var(--sp-3);">
       <div class="admin-section-head" style="margin-bottom:var(--sp-2);">
-        <span class="title" style="font-size:15px;"><i data-lucide="network"></i> IP asignado por cliente</span>
+        <span class="title" style="font-size:var(--fs-body);"><i data-lucide="network"></i> IP asignado por cliente</span>
         <span class="hint">Deriva <code>clientes.ip</code> desde los equipos PoC existentes</span>
       </div>
       <p class="ts" style="margin:0 0 var(--sp-3); line-height:1.5;">
@@ -163,7 +163,7 @@
     <!-- Backfill: marcarSerialesLegacy -->
     <div class="ds-card" style="padding:var(--sp-4); margin-bottom:var(--sp-3);">
       <div class="admin-section-head" style="margin-bottom:var(--sp-2);">
-        <span class="title" style="font-size:15px;"><i data-lucide="archive"></i> Marcar contratos históricos (seriales)</span>
+        <span class="title" style="font-size:var(--fs-body);"><i data-lucide="archive"></i> Marcar contratos históricos (seriales)</span>
         <span class="hint">Corte del flujo de seriales: saca los contratos viejos</span>
       </div>
       <p class="ts" style="margin:0 0 var(--sp-3); line-height:1.5;">
@@ -189,7 +189,7 @@
     <!-- Backfill: linkModeloIdPoc -->
     <div class="ds-card" style="padding:var(--sp-4); margin-bottom:var(--sp-3);">
       <div class="admin-section-head" style="margin-bottom:var(--sp-2);">
-        <span class="title" style="font-size:15px;"><i data-lucide="link"></i> Enlazar modelo del catálogo en equipos PoC</span>
+        <span class="title" style="font-size:var(--fs-body);"><i data-lucide="link"></i> Enlazar modelo del catálogo en equipos PoC</span>
         <span class="hint">Agrega <code>modelo_id</code> + <code>modelo_label</code> a equipos con modelo en texto libre</span>
       </div>
       <p class="ts" style="margin:0 0 var(--sp-3); line-height:1.5;">
@@ -218,7 +218,7 @@
     <!-- Backfill: seedPoolEquipos -->
     <div class="ds-card" style="padding:var(--sp-4); margin-bottom:var(--sp-3);">
       <div class="admin-section-head" style="margin-bottom:var(--sp-2);">
-        <span class="title" style="font-size:15px;"><i data-lucide="scan-barcode"></i> Carga inicial del pool de equipos por serial</span>
+        <span class="title" style="font-size:var(--fs-body);"><i data-lucide="scan-barcode"></i> Carga inicial del pool de equipos por serial</span>
         <span class="hint">Siembra <code>equipos_pool</code> desde contratos, PoC y órdenes vivas</span>
       </div>
       <p class="ts" style="margin:0 0 var(--sp-3); line-height:1.5;">
@@ -247,7 +247,7 @@
     <!-- Backfill: linkContratoPoc -->
     <div class="ds-card" style="padding:var(--sp-4); margin-bottom:var(--sp-3);">
       <div class="admin-section-head" style="margin-bottom:var(--sp-2);">
-        <span class="title" style="font-size:15px;"><i data-lucide="file-check-2"></i> Vincular contrato en equipos PoC</span>
+        <span class="title" style="font-size:var(--fs-body);"><i data-lucide="file-check-2"></i> Vincular contrato en equipos PoC</span>
         <span class="hint">Agrega <code>contrato_doc_id</code> + <code>contrato_id</code> cruzando el serial contra el pool</span>
       </div>
       <p class="ts" style="margin:0 0 var(--sp-3); line-height:1.5;">
@@ -276,7 +276,7 @@
     <!-- Backfill: cuadrarVerificaciones -->
     <div class="ds-card" style="padding:var(--sp-4); margin-bottom:var(--sp-3);">
       <div class="admin-section-head" style="margin-bottom:var(--sp-2);">
-        <span class="title" style="font-size:15px;"><i data-lucide="shield-check"></i> Cuadrar la verificación pública de contratos (QR)</span>
+        <span class="title" style="font-size:var(--fs-body);"><i data-lucide="shield-check"></i> Cuadrar la verificación pública de contratos (QR)</span>
         <span class="hint">Repara <code>verificaciones.estado</code> y el número de contrato contra <code>contratos</code></span>
       </div>
       <p class="ts" style="margin:0 0 var(--sp-3); line-height:1.5;">

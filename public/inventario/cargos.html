@@ -43,7 +43,7 @@
     .row-status.saved  { background: var(--status-online); }
     .row-status.error  { background: var(--status-critical); }
     @keyframes rowPulse { 0%,100%{ opacity:1 } 50%{ opacity:.3 } }
-    .md-stats { font-size:14px; color:var(--fg-3); }
+    .md-stats { font-size:var(--fs-body-s); color:var(--fg-3); }
     .md-stats b { font-family:var(--font-mono); color:var(--fg-1); }
   </style>
    <!-- Modal.confirm en vez del nativo -->
@@ -85,7 +85,7 @@
     <div style="padding:var(--sp-3) var(--sp-4); display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
       <p id="resumen" class="md-stats" style="margin:0;">Cargando…</p>
       <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-        <p id="qboHint" style="margin:0; font-size:12px; color:var(--fg-3);"></p>
+        <p id="qboHint" style="margin:0; font-size:var(--fs-caption); color:var(--fg-3);"></p>
         <!-- Alta también a la altura del contenido (igual que en Modelos). -->
         <button type="button" class="btn primary" onclick="agregarCargo()"><i data-lucide="plus"></i> Nuevo cargo</button>
       </div>

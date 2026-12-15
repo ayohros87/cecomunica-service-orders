@@ -108,7 +108,7 @@
   --ok-deep:var(--tono-listo-fg); --warn-deep:var(--tono-aviso-fg); --bad-deep:var(--tono-alerta-fg); --bad-solid:#C23B3B; --bad-solid-hover:#A83232;
   /* Escala de letra y radios con los nombres de ceco-ui.css: bandeja.css,
      ceco-rail.css y search-palette.css cargan con cualquiera de las dos. */
-  --fs-micro:11px; --fs-caption:12px; --fs-dense:13px; --fs-body-s:14px; --fs-lead:16px; --fs-title:20px; --fs-page:24px;
+  --fs-micro:12px; --fs-caption:13px; --fs-dense:14px; --fs-body-s:15px; --fs-lead:17px; --fs-title:20px; --fs-page:24px;
   --radius-xs:2px; --radius-sm:4px; --radius-md:6px; --radius-lg:10px; --radius-xl:16px; --radius-pill:999px;
   --accent-soft:var(--blue-50); --accent-soft-2:var(--blue-100);
 

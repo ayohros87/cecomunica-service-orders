@@ -165,7 +165,7 @@
 /* El tipo de solicitud, con su color: en la lista todo salia en gris y habia
    que leer cada una. Crear verde, cambio violeta, desconectar rojo,
    reconectar azul (domain/solicitudPlataforma.js: TIPOS[..].tono). */
-.pl-tt { display: inline-block; margin-right: 4px; padding: 0 8px; border-radius: var(--radius-pill); font-size: 12.5px; font-weight: 600;
+.pl-tt { display: inline-block; margin-right: 4px; padding: 0 8px; border-radius: var(--radius-pill); font-size: var(--fs-caption); font-weight: 600;
   line-height: 1.55; white-space: nowrap; vertical-align: baseline; }
 .pl-tt--crear { background: var(--tono-listo-bg); color: var(--ok-deep); }
 .pl-tt--cambio { background: #EDE9FE; color: #5B21B6; }

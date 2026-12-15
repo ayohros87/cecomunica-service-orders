@@ -106,21 +106,21 @@
          con los equipos que no muevas.`;
     const bloqueModelo = modelos.length >= 2 ? `
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin-bottom:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2,#F8FAFC);">
-          <strong style="font-size:14px;">Repartir por modelo</strong>
+          <strong style="font-size:var(--fs-body-s);">Repartir por modelo</strong>
           <button type="button" class="btn btn-secondary" id="dvPorModelo" style="height:34px;">
             <i data-lucide="layers" style="width:14px;height:14px;"></i> Una orden por modelo
           </button>
-          <span style="font-size:12px;color:var(--fg-3);">${modelos.map(m => `${esc(m.modelo)}: ${m.ids.length}`).join(' · ')} · esta orden conserva ${esc(modelos[0].modelo)}</span>
+          <span style="font-size:var(--fs-caption);color:var(--fg-3);">${modelos.map(m => `${esc(m.modelo)}: ${m.ids.length}`).join(' · ')} · esta orden conserva ${esc(modelos[0].modelo)}</span>
         </div>` : '';
 
     const filas = equipos.map((e, i) => {
       const serial = e.numero_de_serie || e.serial || '—';
-      const cond = /DAÑADO/i.test(e.observaciones || '') ? '<span class="chip chip-warn" style="font-size:11px;">dañado</span>' : '';
+      const cond = /DAÑADO/i.test(e.observaciones || '') ? '<span class="chip chip-warn" style="font-size:var(--fs-micro);">dañado</span>' : '';
       return `
         <label class="dv-fila" style="display:flex;align-items:center;gap:10px;padding:6px 8px;border-bottom:1px solid var(--border-subtle,#EEF2F6);cursor:pointer;">
           <input type="checkbox" class="dv-check" value="${esc(e.id)}" data-i="${i}">
-          <span style="font-family:var(--font-mono,monospace);font-size:14px;min-width:120px;">${esc(serial)}</span>
-          <span style="font-size:14px;color:var(--fg-2);">${esc(e.modelo || '—')}</span>
+          <span style="font-family:var(--font-mono,monospace);font-size:var(--fs-body-s);min-width:120px;">${esc(serial)}</span>
+          <span style="font-size:var(--fs-body-s);color:var(--fg-2);">${esc(e.modelo || '—')}</span>
           ${cond}
         </label>`;
     }).join('');
@@ -140,27 +140,27 @@
     const resultado = await Modal.sheet({
       title: `Dividir orden ${ordenId}`, icon: 'layers', size: 'lg',
       html: `
-        <p style="margin:0 0 12px;font-size:14px;color:var(--fg-3);">${intro}</p>
+        <p style="margin:0 0 12px;font-size:var(--fs-body-s);color:var(--fg-3);">${intro}</p>
         ${bloqueModelo}
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin-bottom:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2,#F8FAFC);">
-          <strong style="font-size:14px;">Repartir parejo</strong>
+          <strong style="font-size:var(--fs-body-s);">Repartir parejo</strong>
           <select id="dvPartes" class="form-input" style="height:34px;min-width:200px;">${opcionesN.join('')}</select>
           <button type="button" class="btn btn-secondary" id="dvParejo" style="height:34px;">
             <i data-lucide="layers" style="width:14px;height:14px;"></i> Repartir
           </button>
-          <span style="font-size:12px;color:var(--fg-3);">${total} equipos en total · esta orden conserva el primer bloque</span>
+          <span style="font-size:var(--fs-caption);color:var(--fg-3);">${total} equipos en total · esta orden conserva el primer bloque</span>
         </div>
 
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:6px;">
-          <strong style="font-size:14px;white-space:nowrap;">O elige a mano</strong>
-          <span style="font-size:12px;color:var(--fg-3);">los marcados pasan a UNA orden nueva</span>
+          <strong style="font-size:var(--fs-body-s);white-space:nowrap;">O elige a mano</strong>
+          <span style="font-size:var(--fs-caption);color:var(--fg-3);">los marcados pasan a UNA orden nueva</span>
           <span style="margin-left:auto;display:flex;gap:6px;">
-            <button type="button" class="btn btn-ghost" id="dvTodos" style="height:28px;font-size:12px;white-space:nowrap;">Marcar mitad</button>
-            <button type="button" class="btn btn-ghost" id="dvNinguno" style="height:28px;font-size:12px;white-space:nowrap;">Ninguno</button>
+            <button type="button" class="btn btn-ghost" id="dvTodos" style="height:28px;font-size:var(--fs-caption);white-space:nowrap;">Marcar mitad</button>
+            <button type="button" class="btn btn-ghost" id="dvNinguno" style="height:28px;font-size:var(--fs-caption);white-space:nowrap;">Ninguno</button>
           </span>
         </div>
         <input type="search" id="dvBuscar" class="form-input" placeholder="Filtrar por serial…" style="width:100%;margin-bottom:6px;height:34px;font-family:var(--font-mono,monospace);">
-        <div id="dvCount" style="position:sticky;top:-24px;z-index:2;margin:0 -24px 6px;padding:6px 24px;background:var(--surface-card,#fff);border-bottom:1px solid var(--border-subtle,#EEF2F6);font-size:14px;font-weight:600;color:var(--fg-2);">Sin selección</div>
+        <div id="dvCount" style="position:sticky;top:-24px;z-index:2;margin:0 -24px 6px;padding:6px 24px;background:var(--surface-card,#fff);border-bottom:1px solid var(--border-subtle,#EEF2F6);font-size:var(--fs-body-s);font-weight:600;color:var(--fg-2);">Sin selección</div>
         <div id="dvLista" style="max-height:320px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;">${filas}</div>`,
       buttons: [
         { action: 'cerrar', label: 'Cancelar' },

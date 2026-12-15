@@ -187,7 +187,7 @@ tr.ex-expansion > td {
 }
 .eq-chip button:hover { background:#fde68a; }
 .eq-td-sel { width:34px; text-align:center; }
-.eq-td-sel input { width:15px; height:15px; cursor:pointer; }
+.eq-td-sel input { width:18px; height:18px; cursor:pointer; }
 .eq-barra-lote {
   display:flex; align-items:center; gap:10px; flex-wrap:wrap;
   padding:8px 14px; border-bottom:1px solid var(--border-default);

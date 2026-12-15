@@ -772,7 +772,7 @@ window.AlmacenHoy = (() => {
     Modal.sheet({
       title: 'Fichas en conflicto', icon: 'git-merge', size: 'md',
       html: `
-        <p style="font-size:14px; color:var(--fg-3); margin:0 0 10px;">
+        <p style="font-size:var(--fs-body-s); color:var(--fg-3); margin:0 0 10px;">
           El serial <b style="font-family:var(--mono, monospace);">${esc(norm)}</b> tiene ${g.docs.length} fichas
           (modelos distintos registrados por fuentes distintas). Elige el radio REAL para fusionar
           las demás en él (su kardex se conserva) — o confirma que son radios físicos distintos.

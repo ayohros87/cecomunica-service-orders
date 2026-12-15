@@ -93,7 +93,7 @@ window.PocSimConflicto = {
       const lis = c.otras.map(o => {
         if (o.activo) hayActiva = true;
         const ver = (!o.enEsteGuardado && o.id)
-          ? ` <a href="index.html?focus=${encodeURIComponent(o.serial || '')}&campo=serial&id=${encodeURIComponent(o.id)}" target="_blank" rel="noopener" style="font-size:12px;">ver</a>`
+          ? ` <a href="index.html?focus=${encodeURIComponent(o.serial || '')}&campo=serial&id=${encodeURIComponent(o.id)}" target="_blank" rel="noopener" style="font-size:var(--fs-caption);">ver</a>`
           : '';
         const estado = o.enEsteGuardado
           ? '<span class="badge" style="margin-left:4px;">en este mismo guardado</span>'
@@ -108,13 +108,13 @@ window.PocSimConflicto = {
     const obligatorio = hayActiva;
     const html = `
       ${bloques}
-      <p style="margin:12px 0 6px;font-size:14px;color:var(--fg-2);">
+      <p style="margin:12px 0 6px;font-size:var(--fs-body-s);color:var(--fg-2);">
         Un SIM no debería estar en dos radios. Si de verdad se movió, lo normal es liberarlo o cerrar la otra ficha.
         Puedes guardar igual: escribe por qué${obligatorio ? '' : ' (el otro radio está inactivo: el motivo es opcional)'}.
       </p>
-      <label for="simConflictoMotivo" style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Motivo${obligatorio ? ' (obligatorio)' : ''}</label>
+      <label for="simConflictoMotivo" style="display:block;font-size:var(--fs-caption);font-weight:600;margin-bottom:4px;">Motivo${obligatorio ? ' (obligatorio)' : ''}</label>
       <textarea id="simConflictoMotivo" class="input" rows="3" style="width:100%;resize:vertical;" placeholder="Ej.: el radio anterior se dañó y el SIM pasó a este"></textarea>
-      <div id="simConflictoError" style="display:none;color:var(--status-critical);font-size:12px;margin-top:4px;">Escribe el motivo para poder guardar.</div>`;
+      <div id="simConflictoError" style="display:none;color:var(--status-critical);font-size:var(--fs-caption);margin-top:4px;">Escribe el motivo para poder guardar.</div>`;
     return Modal.sheet({
       title: conflictos.size > 1 ? 'SIMs en otros radios' : 'SIM en otro radio',
       icon: 'alert-triangle',

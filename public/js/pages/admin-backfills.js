@@ -83,7 +83,7 @@
         <i data-lucide="${icon}"></i>
         <div><span class="alert-title">${titulo}</span></div>
       </div>
-      <div style="font-size:12px;">${counters}</div>
+      <div style="font-size:var(--fs-caption);">${counters}</div>
       ${renderHuerfanos(data.detalle)}`;
     if (window.lucide) lucide.createIcons();
   }
@@ -96,7 +96,7 @@
       if (!ej.length) return '';
       const titulo = d.titulo || `${col} — ${d.huerfanos ?? ej.length} sin enlazar`;
       return `<div style="margin-top:8px;"><span class="ts">${escapeHtml(titulo)}, ej.:</span><br>` +
-        ej.map(n => `<code style="font-size:11px;">${escapeHtml(n)}</code>`).join(', ') + `</div>`;
+        ej.map(n => `<code style="font-size:var(--fs-micro);">${escapeHtml(n)}</code>`).join(', ') + `</div>`;
     }).join('');
     return bloques;
   }

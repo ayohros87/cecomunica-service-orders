@@ -378,7 +378,7 @@ Object.assign(window.Centro, {
     return `
       <div class="cg-row cg-row--g" id="grow-ct-${this.esc(c.id)}" role="button" tabindex="0" onclick="Centro.toggleGestion('ct-${this.esc(c.id)}')"
            onkeydown="if(event.key==='Enter')this.click()" style="${abierta ? 'border-color:var(--accent);' : ''}">
-        <div class="cg-gmain"><div class="n cg-mono" style="font-size:14px;">${this.esc(c.contrato_id || c.id)}</div>
+        <div class="cg-gmain"><div class="n cg-mono" style="font-size:var(--fs-body-s);">${this.esc(c.contrato_id || c.id)}</div>
           <div class="s">${dormido ? `Borrador de solicitud · dormido desde ${this._fmtFecha(c.dormido_at)} · ` : ''}${esRenov ? 'Renovación de cuenta' : 'Contrato nuevo'} · ${unid} unid. · $${Number(c.total_mensual || 0).toFixed(2)}/mes</div></div>
         <div class="cg-gside">
           ${this._progHtml(done, pasos.length)}
@@ -390,7 +390,7 @@ Object.assign(window.Centro, {
       ${abierta ? `<div class="ds-card" style="padding:var(--sp-4); margin:-4px 0 10px; border-top:none;">
         <div class="cg-exp">
           <div>
-            <p style="font-size:14px; margin:0 0 8px;">${dormido
+            <p style="font-size:var(--fs-body-s); margin:0 0 8px;">${dormido
               ? (conOC
                 ? `<b>Dormido:</b> pasaron ${this.esc(String(c.dormido_dias || ContratoFirma.DIAS_DORMIDO_OC))} días aprobado sin la orden de compra.
                  No cuenta en "Contratos por firmar" ni frena otros trámites de la cuenta. <b>Reactivar</b> vuelve a esperarla.`
@@ -493,7 +493,7 @@ Object.assign(window.Centro, {
       if (!cch) this._cargarOsContrato(c.id);
       return `<div class="cg-skel" style="height:34px; margin-top:10px;" aria-label="Cargando órdenes…"></div>`;
     }
-    if (!cch.os.length) return `<p style="font-size:13px; color:var(--fg-3); margin:10px 0 0;">
+    if (!cch.os.length) return `<p style="font-size:var(--fs-dense); color:var(--fg-3); margin:10px 0 0;">
       Aún sin órdenes de servicio de este contrato — bodega crea la orden al preparar los equipos.</p>`;
     return `<div style="margin-top:10px;">` + cch.os.map(o => {
       const pasos = this._osPasos(o);
@@ -507,8 +507,8 @@ Object.assign(window.Centro, {
       return `<div class="cg-os" style="margin-bottom:6px;">
         <a href="../ordenes/index.html?ids=${encodeURIComponent(o.id)}">
           <b>${this.esc(o.tipo_de_servicio || 'ORDEN')}</b>&nbsp;<span class="cg-mono">${this.esc(o.id)}</span></a>
-        <span style="font-size:12px; color:var(--fg-3);">${nSer} equipo(s) · ${this.esc(o.estado_reparacion || '—')}</span>
-        <div style="flex-basis:100%; font-size:12px; margin-top:3px; display:flex; flex-wrap:wrap; gap:2px 4px;">${flujo}</div>
+        <span style="font-size:var(--fs-caption); color:var(--fg-3);">${nSer} equipo(s) · ${this.esc(o.estado_reparacion || '—')}</span>
+        <div style="flex-basis:100%; font-size:var(--fs-caption); margin-top:3px; display:flex; flex-wrap:wrap; gap:2px 4px;">${flujo}</div>
       </div>`;
     }).join('') + `</div>`;
   },
@@ -529,7 +529,7 @@ Object.assign(window.Centro, {
       anexosDorm.length ? `${anexosDorm.length} anexo${anexosDorm.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(' y ');
     const dormHtml = (filaG) => (dormidos.length || anexosDorm.length) ? `
         <details ${dormAbierto ? 'open' : ''} style="margin-top:10px;">
-          <summary style="cursor:pointer; font-size:13px; color:var(--fg-3); padding:4px 2px; user-select:none;">
+          <summary style="cursor:pointer; font-size:var(--fs-dense); color:var(--fg-3); padding:4px 2px; user-select:none;">
             Borradores dormidos — ${dormN} sin firma a los 45 días de aprobado${dormidos.length + anexosDorm.length === 1 ? '' : 's'} · se reactivan desde su menú</summary>
           <div style="margin-top:8px;">${dormidos.map(c => this._tramiteHtml(c)).join('')}${anexosDorm.map(g => filaG(g, false)).join('')}</div>
         </details>` : '';
@@ -550,7 +550,7 @@ Object.assign(window.Centro, {
       <div class="cg-row cg-row--g${atenuada && !abierta ? ' cg-tenue' : ''}" id="grow-${this.esc(g.id)}" role="button" tabindex="0" onclick="Centro.toggleGestion('${this.esc(g.id)}')"
            onkeydown="if(event.key==='Enter')this.click()"
            style="${abierta ? 'border-color:var(--accent);' : ''}">
-        <div class="cg-gmain"><div class="n cg-mono" style="font-size:14px;${g.estado === 'anulada' ? ' text-decoration:line-through; color:var(--fg-3);' : ''}">${this.esc(g.id)}</div>
+        <div class="cg-gmain"><div class="n cg-mono" style="font-size:var(--fs-body-s);${g.estado === 'anulada' ? ' text-decoration:line-through; color:var(--fg-3);' : ''}">${this.esc(g.id)}</div>
           <div class="s">${g.tipo === 'aumento' && g.aumento?.es_regularizacion ? 'Regularización por anexo'
             : g.tipo === 'aumento' && g.aumento?.es_ajuste ? 'Ajuste de tarifa / servicios'
             : g.tipo === 'aumento' && g.aumento?.contrato_papel && !g.aumento?.contrato_doc_id ? `Anexo a contrato en papel <span class="cg-mono">${this.esc(g.aumento.contrato_id || '')}</span>`
@@ -599,7 +599,7 @@ Object.assign(window.Centro, {
       + dormHtml(filaG)
       + (historial.length ? `
         <details ${histAbierto ? 'open' : ''} style="margin-top:10px;">
-          <summary style="cursor:pointer; font-size:13px; color:var(--fg-3); padding:4px 2px; user-select:none;">
+          <summary style="cursor:pointer; font-size:var(--fs-dense); color:var(--fg-3); padding:4px 2px; user-select:none;">
             Historial — ${cerradasN} cerrada${cerradasN === 1 ? '' : 's'}${anuladasN ? ` · ${anuladasN} anulada${anuladasN === 1 ? '' : 's'}` : ''}</summary>
           <div style="margin-top:8px;">${historial.map(g => filaG(g, true)).join('')}</div>
         </details>` : '');
@@ -763,17 +763,17 @@ Object.assign(window.Centro, {
       const asignando = this.puedeAsignar() && !g.ordenes?.programacion_id
         && (g.estado === 'pendiente_bodega' || preAsignando);
       cuerpo = `
-        ${a.es_ajuste ? `<p style="font-size:13px; margin:0 0 8px; color:var(--fg-3);">
+        ${a.es_ajuste ? `<p style="font-size:var(--fs-dense); margin:0 0 8px; color:var(--fg-3);">
           <b>Anexo de ajuste de tarifa / servicios</b> — sin equipos nuevos;
           al firmarse se aplica al contrato y cierra solo, sin bodega ni entrega.</p>
-          ${(a.ajustes_precio || []).length ? `<p style="font-size:13px; margin:0 0 8px;">
+          ${(a.ajustes_precio || []).length ? `<p style="font-size:var(--fs-dense); margin:0 0 8px;">
             <b>Tarifas renegociadas:</b> ${a.ajustes_precio.map(x =>
               `${this.esc(x.modelo)} <span class="num">$${Number(x.precio_anterior).toFixed(2)} → $${Number(x.precio_nuevo).toFixed(2)}</span>`).join(' · ')}</p>` : ''}` : ''}
         ${g.regularizacion_bloqueada ? `<div class="cg-senal bad" style="margin-bottom:10px;">
           <span><b>El anexo no se aplicó:</b> ${this.esc(g.regularizacion_bloqueada.motivo || 'las cantidades no coinciden con los seriales')}.
           Un anexo de regularización solo cubre equipos que el cliente ya tiene; los radios nuevos van en un aumento aparte.
           Anula esta gestión y créala de nuevo desde "Nueva gestión".</span></div>` : ''}
-        ${a.es_regularizacion ? `<p style="font-size:13px; margin:0 0 8px; color:var(--fg-3);">
+        ${a.es_regularizacion ? `<p style="font-size:var(--fs-dense); margin:0 0 8px; color:var(--fg-3);">
           <b>Anexo de regularización</b> — amarra equipos que el cliente ya tiene
           (<span class="cg-mono">${(a.regulariza_seriales || []).map(s => this.esc(s.serial)).join(', ')}</span>);
           al firmarse se aplica y cierra solo, sin bodega ni entrega.</p>` : ''}
@@ -781,7 +781,7 @@ Object.assign(window.Centro, {
           <span><b>Anexo a contrato en papel</b> — el contrato marco <span class="cg-mono">${this.esc(a.contrato_id || '—')}</span>
           no está en el sistema. Al entregarse, cada equipo queda en <b>custodia con su tramo propio</b>;
           la cuenta sigue <b>pendiente de regularizar</b> (contrato nuevo cuando se pueda).</span></div>` : ''}
-        <p style="font-size:14px; margin:0 0 8px;"><b>${a.contrato_papel && !a.contrato_doc_id ? 'Contrato en papel' : 'Contrato destino'}:</b>
+        <p style="font-size:var(--fs-body-s); margin:0 0 8px;"><b>${a.contrato_papel && !a.contrato_doc_id ? 'Contrato en papel' : 'Contrato destino'}:</b>
           <span class="cg-mono">${this.esc(a.contrato_id || '—')}</span> ·
           <b>Vigencia:</b> ${a.es_ajuste
             ? `rige con el contrato${a.duracion_meses ? ` (${this.esc(String(a.duracion_meses))} meses)` : ''}`
@@ -791,42 +791,42 @@ Object.assign(window.Centro, {
           ${(a.lineas || []).map(l => `<tr><td class="num">${Number(l.cantidad || 0)}</td>
             <td>${this.esc(l.modelo || '—')}</td><td class="num">$${Number(l.precio || 0).toFixed(2)}</td></tr>`).join('')}
           ${(a.cargos || []).map(c => `<tr><td class="num">${Number(c.cantidad || 0)}</td>
-            <td style="color:var(--fg-3);">${this.esc(c.concepto || '—')} <span class="cg-venc ${c.recurrente ? 'vigente' : 'por_vencer'}" style="font-size:11px;">${c.recurrente ? 'mensual' : 'único'}</span>
-              ${(c.seriales || []).length ? `<div class="cg-mono" style="font-size:11px; color:var(--fg-3);">${c.seriales.map(s => this.esc(s)).join(', ')}</div>` : ''}</td>
+            <td style="color:var(--fg-3);">${this.esc(c.concepto || '—')} <span class="cg-venc ${c.recurrente ? 'vigente' : 'por_vencer'}" style="font-size:var(--fs-micro);">${c.recurrente ? 'mensual' : 'único'}</span>
+              ${(c.seriales || []).length ? `<div class="cg-mono" style="font-size:var(--fs-micro); color:var(--fg-3);">${c.seriales.map(s => this.esc(s)).join(', ')}</div>` : ''}</td>
             <td class="num">$${Number(c.monto || 0).toFixed(2)}</td></tr>`).join('')}
         </tbody></table></div>
-        ${a.totales ? `<p style="font-size:14px; margin:8px 0 0;">
+        ${a.totales ? `<p style="font-size:var(--fs-body-s); margin:8px 0 0;">
           <b>Total mensual:</b> <span class="num">$${Number(a.totales.total_mensual || 0).toFixed(2)}</span>
           ${a.totales.itbms_aplica ? `<span style="color:var(--fg-4);">(inc. ITBMS ${(a.totales.itbms_porcentaje * 100).toFixed(0)}%)</span>` : '<span style="color:var(--fg-4);">(ITBMS exento)</span>'}
           ${a.totales.cargos_uni ? ` · <b>Primer pago:</b> <span class="num">$${Number(a.totales.primer_pago || 0).toFixed(2)}</span>` : ''}</p>` : ''}
-        ${g.anexo_firmado_path ? `<p style="font-size:13px; color:var(--ok-deep, #17714B); margin:8px 0 0;">✓ ${g.anexo_firmado_tipo === 'orden_compra'
+        ${g.anexo_firmado_path ? `<p style="font-size:var(--fs-dense); color:var(--ok-deep, #17714B); margin:8px 0 0;">✓ ${g.anexo_firmado_tipo === 'orden_compra'
             ? `Orden de compra <b>${this.esc(g.orden_compra?.numero || '')}</b> registrada${g.orden_compra?.monto ? ` por $${Number(g.orden_compra.monto).toFixed(2)}` : ''}${ContratoFirma.anexoEsGobierno(g) ? (g.orden_compra?.refrendo ? ` · refrendo ${this.esc(g.orden_compra.refrendo.numero || '')}` : ' · <b>refrendo pendiente</b>') : ''}`
             : 'Anexo firmado registrado'} (${this.esc(g.anexo_firmado_por || '')})
           <button class="btn btn-ghost cg-act" onclick="Centro.verAnexo('${this.esc(g.orden_compra?.refrendo?.storage_path || g.anexo_firmado_path)}')">${g.anexo_firmado_tipo === 'orden_compra' ? 'Ver la OC' : 'Ver anexo'}</button></p>` : ''}
-        ${g.anexo_firma_digital ? `<p style="font-size:13px; color:var(--ok-deep, #17714B); margin:8px 0 0;">
+        ${g.anexo_firma_digital ? `<p style="font-size:var(--fs-dense); color:var(--ok-deep, #17714B); margin:8px 0 0;">
           ✓ Anexo firmado <b>digitalmente</b> por ${this.esc(g.anexo_firma_digital.firmante_nombre || '—')}
           (cédula ${this.esc(g.anexo_firma_digital.firmante_cedula || '—')})
           <button class="btn btn-ghost cg-act" onclick="Centro.verFirmaGestion('${this.esc(g.id)}')">Ver la firma</button></p>` : ''}
-        ${g.sin_firma ? `<p style="font-size:13px; color:var(--fg-3); margin:8px 0 0;">✓ Regularización cerrada
+        ${g.sin_firma ? `<p style="font-size:var(--fs-dense); color:var(--fg-3); margin:8px 0 0;">✓ Regularización cerrada
           <b>sin firma del cliente</b> por ${this.esc(g.sin_firma.por_email || '—')}${g.sin_firma.motivo ? ` — ${this.esc(g.sin_firma.motivo)}` : ''}</p>` : ''}
-        ${g.firma_solicitud_estado === 'pendiente' ? `<p style="font-size:13px; color:var(--fg-3); margin:8px 0 0;">
+        ${g.firma_solicitud_estado === 'pendiente' ? `<p style="font-size:var(--fs-dense); color:var(--fg-3); margin:8px 0 0;">
           Enlace de firma enviado — esperando al cliente. Se reenvía o se retira desde <b>Acciones</b>.</p>` : ''}
         ${g.firma_pendiente_validacion ? `
           <div class="cg-senal warn" style="margin-top:8px;">
             <span>Anexo firmado por persona <b>distinta al representante</b> — falta validar al firmante
               (<b>Acciones › Aceptar al firmante</b>).</span></div>` : ''}
-        ${asignados.length ? `<p style="font-size:14px; margin:8px 0 0;"><b>Seriales:</b>
+        ${asignados.length ? `<p style="font-size:var(--fs-body-s); margin:8px 0 0;"><b>Seriales:</b>
               ${asignados.map(s => `<span class="cg-mono">${this.esc(s.serial)}</span>`).join(', ')}
               ${total > asignados.length ? `<span style="color:var(--fg-3);">· ${asignados.length} de ${total}</span>` : ''}</p>` : ''}
         ${asignando
-          ? `<p style="font-size:13px; color:var(--fg-3); margin:10px 0 0;">Bodega asigna los seriales desde
+          ? `<p style="font-size:var(--fs-dense); color:var(--fg-3); margin:10px 0 0;">Bodega asigna los seriales desde
                <b>Almacén · Asignar</b> (Acciones ›).${preAsignando ? ' La firma del anexo corre <b>en paralelo</b> — la orden de programación saldrá sola al firmarse.' : ''}</p>`
           : ''}`;
     } else if (g.tipo === 'baja') {
       const pen = g.penalidad_estimada;
       const esTerm = Array.isArray(g.terminacion_total_de) && g.terminacion_total_de.length;
       const cartaHtml = g.carta_path
-        ? `<p style="font-size:13px; color:var(--ok-deep, #17714B); margin:0 0 8px;">✓ Carta del cliente adjunta${g.fecha_nota_cliente ? ` (nota del ${this.esc(this._fmtFecha(g.fecha_nota_cliente))})` : ''}
+        ? `<p style="font-size:var(--fs-dense); color:var(--ok-deep, #17714B); margin:0 0 8px;">✓ Carta del cliente adjunta${g.fecha_nota_cliente ? ` (nota del ${this.esc(this._fmtFecha(g.fecha_nota_cliente))})` : ''}
              <button class="btn btn-ghost cg-act" onclick="Centro.verAnexo('${this.esc(g.carta_path)}')">Ver carta</button></p>`
         : `<div class="cg-senal warn" style="margin:0 0 8px;">
              <span><b>Falta la carta de solicitud del cliente</b> — la aprobación queda bloqueada hasta adjuntarla
@@ -839,18 +839,18 @@ Object.assign(window.Centro, {
         ${(g.items || []).map(it => `<tr>
           <td class="cg-mono">${this.esc(it.serial_saliente || it.serial || '—')}</td>
           <td>${this.esc(it.modelo || '—')}</td>
-          <td class="cg-mono" style="font-size:12px;">${this.esc(it.contrato_id || '—')}</td>
-          <td style="font-size:13px;">${this.esc(it.motivo_detalle || it.motivo_codigo || '—')}</td>
-          <td class="num" style="font-size:13px;">${this.esc(this._fmtFecha(it.fecha_fin_facturacion || g.fecha_fin_facturacion))}</td>
+          <td class="cg-mono" style="font-size:var(--fs-caption);">${this.esc(it.contrato_id || '—')}</td>
+          <td style="font-size:var(--fs-dense);">${this.esc(it.motivo_detalle || it.motivo_codigo || '—')}</td>
+          <td class="num" style="font-size:var(--fs-dense);">${this.esc(this._fmtFecha(it.fecha_fin_facturacion || g.fecha_fin_facturacion))}</td>
         </tr>`).join('')}</tbody></table></div>
         ${pen?.por_contrato?.length ? `
-          <p style="font-size:14px; margin:10px 0 4px;"><b>Liquidación estimada por contrato — 3 meses en cualquier caso</b>
+          <p style="font-size:var(--fs-body-s); margin:10px 0 4px;"><b>Liquidación estimada por contrato — 3 meses en cualquier caso</b>
             <span style="color:var(--fg-4);">(vencido: 60 días de preaviso con servicio activo + 30 de penalidad · cobro inmediato)</span></p>
-          ${pen.por_contrato.map(p => `<div style="display:flex; gap:10px; font-size:14px; padding:3px 0;">
+          ${pen.por_contrato.map(p => `<div style="display:flex; gap:10px; font-size:var(--fs-body-s); padding:3px 0;">
             <span class="cg-mono">${this.esc(p.contrato_id || '—')}</span>
             <span style="color:var(--fg-3);">${this.esc(p.detalle || '')}</span>
             <b style="margin-left:auto;" class="num">$${Number(p.monto || 0).toFixed(2)}</b></div>`).join('')}
-          <div style="display:flex; font-size:14px; border-top:1px solid var(--border-subtle); padding-top:5px; margin-top:3px;">
+          <div style="display:flex; font-size:var(--fs-body-s); border-top:1px solid var(--border-subtle); padding-top:5px; margin-top:3px;">
             <b>Total estimado</b><b style="margin-left:auto;" class="num">$${Number(pen.total || 0).toFixed(2)}</b></div>` : ''}`;
     } else if (g.tipo === 'reemplazo') {
       const asignando = this.puedeAsignar() && g.estado === 'pendiente_bodega';
@@ -865,14 +865,14 @@ Object.assign(window.Centro, {
       };
       const danoBox = esDano ? `
         <div class="cg-senal warn" style="margin:0 0 10px; display:block;">
-          <div style="font-size:13px; font-weight:700;">Daño causado por el cliente · ${this.esc(this.TIPOS_DANO[g.dano?.tipo] || g.dano?.tipo || 'daño físico')}</div>
-          <div style="display:flex; flex-wrap:wrap; gap:6px 16px; font-size:14px; margin-top:6px;">
+          <div style="font-size:var(--fs-dense); font-weight:700;">Daño causado por el cliente · ${this.esc(this.TIPOS_DANO[g.dano?.tipo] || g.dano?.tipo || 'daño físico')}</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px 16px; font-size:var(--fs-body-s); margin-top:6px;">
             <span>Valor de reposición (catálogo): <b class="num">${cb.monto_referencia ? '$' + Number(cb.monto_referencia).toFixed(2) : 'sin precio'}</b></span>
             ${cb.monto ? `<span>Se cobra: <b class="num">$${Number(cb.monto).toFixed(2)}</b> + ITBMS</span>` : ''}
             <span>Cobro: <b>${this.esc(EST_COBRO[cb.estado] || cb.estado || '—')}</b></span>
             ${cb.cotizacion_doc_id ? `<a href="../cotizaciones/detalle-cotizacion.html?id=${encodeURIComponent(cb.cotizacion_doc_id)}">Cotización ${this.esc(cb.cotizacion_id || '')}</a>` : ''}
           </div>
-          ${cb.cortesia?.motivo ? `<div style="font-size:13px; margin-top:4px;">Cortesía: ${this.esc(cb.cortesia.motivo)}</div>` : ''}
+          ${cb.cortesia?.motivo ? `<div style="font-size:var(--fs-dense); margin-top:4px;">Cortesía: ${this.esc(cb.cortesia.motivo)}</div>` : ''}
           ${(g.dano?.fotos || []).length ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
             ${(g.dano.fotos || []).map((p, i) => `<button class="btn btn-ghost btn-sm cg-act" onclick="event.stopPropagation(); Centro.verAnexo('${this.esc(p)}')"><i data-lucide="camera"></i> Foto ${i + 1}</button>`).join('')}
           </div>` : ''}
@@ -881,11 +881,11 @@ Object.assign(window.Centro, {
       // que se lee para decidir. Sin esto, ventas aprobaría a ciegas.
       const taller = g.origen?.tipo === 'taller' ? `
         <div class="cg-senal info" style="margin:0 0 10px; display:block;">
-          <div style="font-size:13px; color:var(--fg-3);">Propuesta del taller ·
+          <div style="font-size:var(--fs-dense); color:var(--fg-3);">Propuesta del taller ·
             ${this.esc(g.origen.tecnico_email || g.responsable_email || '—')} ·
             orden <span class="cg-mono">${this.esc(g.origen.orden_id || '—')}</span></div>
-          <div style="font-size:14px; margin-top:4px;">${this.esc(g.origen.diagnostico || '—')}</div>
-          <div style="font-size:13px; color:var(--fg-3); margin-top:4px;">
+          <div style="font-size:var(--fs-body-s); margin-top:4px;">${this.esc(g.origen.diagnostico || '—')}</div>
+          <div style="font-size:var(--fs-dense); color:var(--fg-3); margin-top:4px;">
             ${(g.items || []).every(it => it.saliente_en_casa)
               ? 'Los radios ya están en CECOMUNICA — no se abrirá orden de devolución.'
               : 'Los radios siguen donde el cliente — al entregar el reemplazo se abre sola la devolución.'}</div>
@@ -910,19 +910,19 @@ Object.assign(window.Centro, {
           <td>${this.esc(it.modelo || '—')}</td>
           <td><span class="cg-mono">${this.esc(it.serial_nuevo || 'pendiente')}</span>${this._modeloEntroHtml(g, it)}</td>
           <td>${this.esc(it.modelo_solicitado || it.modelo || '—')}${pedidosCM.has(String(it.serial_saliente || '').trim())
-            ? `<div style="font-size:12px; color:#92400E; font-weight:600;">cambio de modelo${decPedido(it.serial_saliente)}</div>` : ''}</td>
-          <td style="font-size:13px;">${this.esc(it.motivo_detalle || it.motivo_codigo || '—')}
+            ? `<div style="font-size:var(--fs-caption); color:#92400E; font-weight:600;">cambio de modelo${decPedido(it.serial_saliente)}</div>` : ''}</td>
+          <td style="font-size:var(--fs-dense);">${this.esc(it.motivo_detalle || it.motivo_codigo || '—')}
             ${it.elegibilidad === 'propio_excepcion' ? '<br><span class="cg-venc por_vencer">excepción serv. cliente</span>' : ''}</td>
-          <td class="cg-mono" style="font-size:12px;">${this.esc(it.contrato_id || '—')}</td>
+          <td class="cg-mono" style="font-size:var(--fs-caption);">${this.esc(it.contrato_id || '—')}</td>
         </tr>`).join('')}</tbody></table></div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:10px 0 0;">
           <button class="btn btn-ghost cg-act" onclick="Centro.jsonReemplazoRecepcion('${this.esc(g.id)}')"
             title="Descarga el nombre, los grupos y el GPS de cada radio que sale, en el formato que carga el lote de POC">
             <i data-lucide="download"></i> JSON para recepción</button>
-          <span style="font-size:12px; color:var(--fg-3);">Lo que cada radio nuevo debe heredar del que sustituye.
+          <span style="font-size:var(--fs-caption); color:var(--fg-3);">Lo que cada radio nuevo debe heredar del que sustituye.
             Recepción también puede jalarlo sola desde el lote de POC — esto es para mandárselo por adelantado.</span>
         </div>
-        ${asignando ? `<p style="font-size:13px; color:var(--fg-3); margin:10px 0 0;">Bodega elige en
+        ${asignando ? `<p style="font-size:var(--fs-dense); color:var(--fg-3); margin:10px 0 0;">Bodega elige en
           <b>Almacén · Asignar</b> (Acciones ›) la unidad que sustituye a cada radio.
           Al completar todos, el sistema crea la OS de programación y avisa a Recepción.</p>` : ''}`;
     } else if (g.tipo === 'cambio_serial') {
@@ -942,15 +942,15 @@ Object.assign(window.Centro, {
             <td class="cg-mono" style="${g.cierre?.derivacion ? 'color:var(--fg-3); text-decoration:line-through;' : ''}">${this.esc(it.serial || '—')}</td>
             <td>${this.esc(it.modelo || '—')}</td>
             <td class="cg-mono">${it.serial_nuevo
-              ? `${this.esc(it.serial_nuevo)}${g.cierre?.derivacion ? '' : ' <span style="color:var(--fg-3); font-family:inherit; font-size:12px;">(por confirmar)</span>'}`
+              ? `${this.esc(it.serial_nuevo)}${g.cierre?.derivacion ? '' : ' <span style="color:var(--fg-3); font-family:inherit; font-size:var(--fs-caption);">(por confirmar)</span>'}`
               : '<span style="color:var(--fg-3); font-family:inherit;">pendiente de bodega</span>'}</td>
-            <td class="cg-mono" style="font-size:12px;">${this.esc(it.contrato_id || 'sin contrato')}</td>
-            <td style="font-size:13px;">${this.esc(it.motivo_detalle || this.MOTIVOS_CAMBIO_SERIAL_LABEL[it.motivo_codigo] || it.motivo_codigo || '—')}</td>
+            <td class="cg-mono" style="font-size:var(--fs-caption);">${this.esc(it.contrato_id || 'sin contrato')}</td>
+            <td style="font-size:var(--fs-dense);">${this.esc(it.motivo_detalle || this.MOTIVOS_CAMBIO_SERIAL_LABEL[it.motivo_codigo] || it.motivo_codigo || '—')}</td>
           </tr>`).join('')}</tbody></table></div>
-        ${g.cierre?.derivacion ? `<p style="font-size:13px; color:var(--ok-deep, #17714B); margin:10px 0 0;">
+        ${g.cierre?.derivacion ? `<p style="font-size:var(--fs-dense); color:var(--ok-deep, #17714B); margin:10px 0 0;">
           ✓ Corrección aplicada al contrato y al pool. El serial que estaba mal volvió al estante marcado
           <b>verificar físicamente</b>, y activaciones recibió el aviso.</p>` : ''}
-        ${enBodega ? `<p style="font-size:13px; color:var(--fg-3); margin:10px 0 0;">
+        ${enBodega ? `<p style="font-size:var(--fs-dense); color:var(--fg-3); margin:10px 0 0;">
           Bodega confirma el serial contra el radio en <b>Almacén · Asignar</b> (Acciones ›)${props
     ? ` — ${props === 1 ? 'ya viene propuesto' : `ya vienen ${props} propuestos`}, solo hay que verificarlo.` : '.'}
           Al guardarlo, la corrección se aplica sola y la gestión cierra.</p>` : ''}`;
@@ -959,15 +959,15 @@ Object.assign(window.Centro, {
       const asignados = g.demo?.seriales_asignados || [];
       const asignando = this.puedeAsignar() && g.estado === 'pendiente_bodega';
       cuerpo = `
-        <p style="font-size:14px; margin:0 0 8px;"><b>Finalidad:</b> ${this.esc(g.demo?.finalidad || '—')} ·
+        <p style="font-size:var(--fs-body-s); margin:0 0 8px;"><b>Finalidad:</b> ${this.esc(g.demo?.finalidad || '—')} ·
           <b>Salida:</b> ${this.esc(this._fmtFecha(g.demo?.fecha_salida))} ·
           <b>Devolución estimada:</b> ${this.esc(g.demo?.fecha_devolucion_estimada ? this._fmtFecha(g.demo.fecha_devolucion_estimada) : 'sin fecha')}</p>
-        <p style="font-size:14px; margin:0;"><b>Seriales:</b> ${asignados.length
+        <p style="font-size:var(--fs-body-s); margin:0;"><b>Seriales:</b> ${asignados.length
               ? asignados.map(s => `<span class="cg-mono">${this.esc(s.serial)}</span>`).join(', ')
                 + (total > asignados.length ? ` <span style="color:var(--fg-3);">· ${asignados.length} de ${total}</span>` : '')
               : 'pendiente de bodega'}</p>
         ${asignando
-          ? `<p style="font-size:13px; color:var(--fg-3); margin:8px 0 0;">Stock nuevo o refurbished, de bodega —
+          ? `<p style="font-size:var(--fs-dense); color:var(--fg-3); margin:8px 0 0;">Stock nuevo o refurbished, de bodega —
                se asigna en <b>Almacén · Asignar</b> (Acciones ›).</p>`
           : ''}`;
     }
@@ -1062,7 +1062,7 @@ Object.assign(window.Centro, {
     // cuerpo (M.A.M. PROTECTION, 2026-09-09).
     const fEd = g.editada?.at ? this._fmtFecha(g.editada.at) : '';
     const editada = g.editada
-      ? `<span style="font-size:12px; color:var(--fg-3);">✎ Corregida por ${this.esc(g.editada.por_email || '—')}${fEd ? ` el ${fEd}` : ''}</span>` : '';
+      ? `<span style="font-size:var(--fs-caption); color:var(--fg-3);">✎ Corregida por ${this.esc(g.editada.por_email || '—')}${fEd ? ` el ${fEd}` : ''}</span>` : '';
     const pie = `<div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px;">
            <span style="margin-right:auto;">${editada}</span>
            ${this._pieAcciones('dg-' + g.id, this._accionesGestion(g))}</div>`;
@@ -1123,7 +1123,7 @@ Object.assign(window.Centro, {
     const dec = !d ? '' : d.estado === 'aprobado'
       ? ` · aprobado${d.decidido_por_email ? ` por ${this.esc(d.decidido_por_email.split('@')[0])}` : ''} · tarifa ${d.tarifa === 'se_ajusta' ? 'se ajusta' : 'se mantiene'}`
       : d.estado === 'rechazado' ? ' · rechazado' : d.estado === 'pendiente' ? ' · tarifa por decidir' : '';
-    return `<div style="font-size:12px; color:#92400E;">cambio de modelo: es ${this.esc(it.modelo_nuevo)}${dec}</div>`;
+    return `<div style="font-size:var(--fs-caption); color:#92400E;">cambio de modelo: es ${this.esc(it.modelo_nuevo)}${dec}</div>`;
   },
 
   // CAMBIO DE MODELO (2026-09-29): bodega puso un radio de otro modelo y la
@@ -1139,17 +1139,17 @@ Object.assign(window.Centro, {
   _tablaCambioModelo(pend) {
     const t = (n) => (n == null ? '<span style="color:var(--fg-3);">sin línea en el contrato</span>' : `$${Number(n).toFixed(2)}/mes`);
     return `<div style="border:1px solid var(--border); border-radius:8px; overflow:hidden; margin:0 0 12px;">
-      <table style="border-collapse:collapse; width:100%; font-size:14px;">
+      <table style="border-collapse:collapse; width:100%; font-size:var(--fs-body-s);">
         <thead><tr style="text-align:left; color:var(--fg-3);">
           <th style="padding:6px 10px;">Tenía el cliente</th><th style="padding:6px 10px;">Entra</th><th style="padding:6px 10px;">Tarifa hoy</th></tr></thead>
         <tbody>${pend.map(p => `<tr>
           <td style="padding:6px 10px; border-top:1px solid var(--border);">${this.esc(p.de || '—')}
-            ${p.saliente ? `<div class="cg-mono" style="color:var(--fg-3); font-size:12px;">sale ${this.esc(p.saliente)}</div>` : ''}</td>
+            ${p.saliente ? `<div class="cg-mono" style="color:var(--fg-3); font-size:var(--fs-caption);">sale ${this.esc(p.saliente)}</div>` : ''}</td>
           <td style="padding:6px 10px; border-top:1px solid var(--border);"><b>${this.esc(p.a || '—')}</b>
-            <div class="cg-mono" style="font-size:12px;">${this.esc(p.serial || '')}</div>
-            ${p.origen === 'vendedor' ? '<div style="color:var(--fg-3); font-size:12px;">lo pidió el vendedor</div>'
-              : p.motivo ? `<div style="color:var(--fg-3); font-size:12px;">Bodega: ${this.esc(p.motivo)}</div>` : ''}</td>
-          <td style="padding:6px 10px; border-top:1px solid var(--border); font-size:13px;">
+            <div class="cg-mono" style="font-size:var(--fs-caption);">${this.esc(p.serial || '')}</div>
+            ${p.origen === 'vendedor' ? '<div style="color:var(--fg-3); font-size:var(--fs-caption);">lo pidió el vendedor</div>'
+              : p.motivo ? `<div style="color:var(--fg-3); font-size:var(--fs-caption);">Bodega: ${this.esc(p.motivo)}</div>` : ''}</td>
+          <td style="padding:6px 10px; border-top:1px solid var(--border); font-size:var(--fs-dense);">
             ${this.esc(p.de || '')}: ${t(p.tarifa_de)}<br>${this.esc(p.a || '')}: ${t(p.tarifa_a)}</td>
         </tr>`).join('')}</tbody>
       </table></div>`;
@@ -1164,17 +1164,17 @@ Object.assign(window.Centro, {
       icon: aprobar ? 'check' : 'x', size: 'md',
       html: `${this._tablaCambioModelo(pend)}
         ${aprobar ? `
-        <p style="margin:0 0 6px; font-size:14px;"><b>¿Qué pasa con la tarifa del cliente?</b></p>
-        <label style="display:flex; gap:8px; align-items:flex-start; font-size:14px; margin:0 0 6px;">
+        <p style="margin:0 0 6px; font-size:var(--fs-body-s);"><b>¿Qué pasa con la tarifa del cliente?</b></p>
+        <label style="display:flex; gap:8px; align-items:flex-start; font-size:var(--fs-body-s); margin:0 0 6px;">
           <input type="radio" name="cmTarifa" value="se_mantiene" checked> <span><b>Se mantiene</b> — el cliente sigue pagando lo mismo.</span></label>
-        <label style="display:flex; gap:8px; align-items:flex-start; font-size:14px; margin:0 0 10px;">
+        <label style="display:flex; gap:8px; align-items:flex-start; font-size:var(--fs-body-s); margin:0 0 10px;">
           <input type="radio" name="cmTarifa" value="se_ajusta"> <span><b>Se ajusta</b> — el cambio de precio se hace aparte, con una gestión de <b>Ajuste de tarifa</b>.</span></label>
         <textarea id="cmNota" class="form-input" rows="2" style="width:100%;" placeholder="Nota (obligatoria si se ajusta)"></textarea>
-        <p style="margin:8px 0 0; font-size:13px; color:var(--fg-3);">${tardio
+        <p style="margin:8px 0 0; font-size:var(--fs-dense); color:var(--fg-3);">${tardio
           ? 'El radio ya salió: esto solo deja la decisión de la tarifa en el expediente.'
           : 'Al aprobar, la OS de programación sale sola.'}</p>`
         : `<textarea id="cmNota" class="form-input" rows="2" style="width:100%;" placeholder="Motivo del rechazo (obligatorio) — lo recibe bodega"></textarea>
-        <p style="margin:8px 0 0; font-size:13px; color:var(--fg-3);">Bodega recibe el aviso de asignar un radio del modelo aprobado.</p>`}`,
+        <p style="margin:8px 0 0; font-size:var(--fs-dense); color:var(--fg-3);">Bodega recibe el aviso de asignar un radio del modelo aprobado.</p>`}`,
       buttons: [
         { action: 'cancel', label: 'Volver' },
         { action: 'confirm', label: tardio ? 'Guardar la decisión' : aprobar ? 'Aprobar' : 'Rechazar', primary: true, danger: !aprobar },
@@ -1262,23 +1262,23 @@ Object.assign(window.Centro, {
       if (pedidos.length) {
         const r = await Modal.sheet({
           title: 'Aprobar reemplazo con cambio de modelo', icon: 'check', size: 'md',
-          html: `<p style="margin:0 0 10px; font-size:14px;">El vendedor pidió <b>otro modelo</b> que el que tiene el cliente.
+          html: `<p style="margin:0 0 10px; font-size:var(--fs-body-s);">El vendedor pidió <b>otro modelo</b> que el que tiene el cliente.
               No es un reemplazo igual por igual: el contrato tenía el precio del modelo que sale.</p>
             <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden; margin:0 0 12px;">
-              <table style="border-collapse:collapse; width:100%; font-size:14px;">
+              <table style="border-collapse:collapse; width:100%; font-size:var(--fs-body-s);">
                 <thead><tr style="text-align:left; color:var(--fg-3);"><th style="padding:6px 10px;">Sale</th><th style="padding:6px 10px;">Tiene el cliente</th><th style="padding:6px 10px;">Pidió el vendedor</th></tr></thead>
                 <tbody>${pedidos.map(p => `<tr>
                   <td class="cg-mono" style="padding:6px 10px; border-top:1px solid var(--border);">${this.esc(p.saliente)}</td>
                   <td style="padding:6px 10px; border-top:1px solid var(--border);">${this.esc(p.de || '—')}</td>
                   <td style="padding:6px 10px; border-top:1px solid var(--border);"><b>${this.esc(p.a || '—')}</b></td></tr>`).join('')}</tbody>
               </table></div>
-            <p style="margin:0 0 6px; font-size:14px;"><b>¿Qué pasa con la tarifa del cliente?</b></p>
-            <label style="display:flex; gap:8px; align-items:flex-start; font-size:14px; margin:0 0 6px;">
+            <p style="margin:0 0 6px; font-size:var(--fs-body-s);"><b>¿Qué pasa con la tarifa del cliente?</b></p>
+            <label style="display:flex; gap:8px; align-items:flex-start; font-size:var(--fs-body-s); margin:0 0 6px;">
               <input type="radio" name="apTarifa" value="se_mantiene" checked> <span><b>Se mantiene</b> — el cliente sigue pagando lo mismo.</span></label>
-            <label style="display:flex; gap:8px; align-items:flex-start; font-size:14px; margin:0 0 10px;">
+            <label style="display:flex; gap:8px; align-items:flex-start; font-size:var(--fs-body-s); margin:0 0 10px;">
               <input type="radio" name="apTarifa" value="se_ajusta"> <span><b>Se ajusta</b> — el cambio de precio se hace aparte, con una gestión de <b>Ajuste de tarifa</b>.</span></label>
             <textarea id="apNota" class="form-input" rows="2" style="width:100%;" placeholder="Nota (obligatoria si se ajusta)"></textarea>
-            <p style="margin:8px 0 0; font-size:13px; color:var(--fg-3);">Bodega recibe el aviso con el cambio marcado, y Recepción lo verá en la orden de programación.</p>`,
+            <p style="margin:8px 0 0; font-size:var(--fs-dense); color:var(--fg-3);">Bodega recibe el aviso con el cambio marcado, y Recepción lo verá en la orden de programación.</p>`,
           buttons: [{ action: 'cancel', label: 'Volver' }, { action: 'confirm', label: 'Aprobar', primary: true }],
           onAction: (action, root) => {
             if (action !== 'confirm') return null;
@@ -1522,7 +1522,7 @@ Object.assign(window.Centro, {
       banda: false,
       titulo: `Corregir ${this.esc(GestionesService.tipoLabel(g.tipo).toLowerCase())} — <span class="cg-mono">${this.esc(g.id)}</span>`,
       cuerpo: `
-      <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:70ch;">
+      <p style="margin:0 0 12px; font-size:var(--fs-body-s); color:var(--fg-3); max-width:70ch;">
         ${g.estado === 'pendiente_aprobacion'
           ? 'Sigue esperando aprobación: quien la apruebe verá ya los datos corregidos (el correo de aprobación no se reenvía).'
           : `La gestión se queda en <b>${this.esc(GestionesService.estadoLabel(g.estado).toLowerCase())}</b> — solo cambia lo que dice el expediente.`}
@@ -1595,9 +1595,9 @@ Object.assign(window.Centro, {
           <td><input type="checkbox" data-gesel="${i}" checked ${esTerm ? 'disabled' : ''}></td>
           <td class="cg-mono">${this.esc(it.serial_saliente || it.serial || '—')}</td>
           <td>${this.esc(it.modelo || '—')}</td>
-          <td class="cg-mono" style="font-size:12px;">${this.esc(it.contrato_id || '—')}</td></tr>`).join('')}
+          <td class="cg-mono" style="font-size:var(--fs-caption);">${this.esc(it.contrato_id || '—')}</td></tr>`).join('')}
       </tbody></table></div>
-      ${esTerm ? '' : '<p style="margin:6px 0 0; font-size:12px; color:var(--fg-3);">Desmarca los seriales que no van en esta baja.</p>'}
+      ${esTerm ? '' : '<p style="margin:6px 0 0; font-size:var(--fs-caption); color:var(--fg-3);">Desmarca los seriales que no van en esta baja.</p>'}
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
         <select class="form-select" id="geMotivo" style="max-width:260px;">
           <option value="">— Motivo —</option>
@@ -1611,7 +1611,7 @@ Object.assign(window.Centro, {
         <div class="form-field" style="margin:0;"><label class="form-label" for="geFin">Fin de facturación</label>
           <input class="form-input" type="date" id="geFin" style="width:165px;" value="${this.esc(g.fecha_fin_facturacion || '')}"></div>
       </div>
-      <p style="margin:6px 0 0; font-size:12px; color:var(--fg-3);">La liquidación estimada se recalcula sola con los seriales que queden.</p>`;
+      <p style="margin:6px 0 0; font-size:var(--fs-caption); color:var(--fg-3);">La liquidación estimada se recalcula sola con los seriales que queden.</p>`;
   },
 
   // Reemplazo: qué radios salen, con qué modelo se piden y por qué. El serial
@@ -1623,7 +1623,7 @@ Object.assign(window.Centro, {
         </tr></thead><tbody>
         ${(g.items || []).map((it, i) => `<tr>
           <td><input type="checkbox" data-gesel="${i}" checked></td>
-          <td class="cg-mono">${this.esc(it.serial_saliente || '—')}<div style="font-size:12px; color:var(--fg-3);">${this.esc(it.modelo || '')}</div></td>
+          <td class="cg-mono">${this.esc(it.serial_saliente || '—')}<div style="font-size:var(--fs-caption); color:var(--fg-3);">${this.esc(it.modelo || '')}</div></td>
           <td>${this._selModelo(`data-gemod="${i}" style="min-width:170px;"`, it.modelo_solicitado_id, it.modelo_solicitado)}</td>
           <td><select class="form-select" data-gemot="${i}" style="min-width:170px;">
             <option value="">— Motivo —</option>
@@ -1632,7 +1632,7 @@ Object.assign(window.Centro, {
           <td><input class="form-input" data-gedet="${i}" style="min-width:150px;" value="${this.esc(it.motivo_detalle || '')}" placeholder="Opcional"></td>
         </tr>`).join('')}
       </tbody></table></div>
-      <p style="margin:6px 0 0; font-size:12px; color:var(--fg-3);">Desmarca los radios que no van en esta solicitud.
+      <p style="margin:6px 0 0; font-size:var(--fs-caption); color:var(--fg-3);">Desmarca los radios que no van en esta solicitud.
         El serial que <b>entra</b> lo declara bodega en Almacén · Asignar.</p>`;
   },
 
@@ -1646,7 +1646,7 @@ Object.assign(window.Centro, {
         </tr></thead><tbody>
         ${(g.items || []).map((it, i) => `<tr>
           <td><input type="checkbox" data-gesel="${i}" checked></td>
-          <td class="cg-mono">${this.esc(it.serial || '—')}<div style="font-size:12px; color:var(--fg-3);">${this.esc(it.modelo || '')}</div></td>
+          <td class="cg-mono">${this.esc(it.serial || '—')}<div style="font-size:var(--fs-caption); color:var(--fg-3);">${this.esc(it.modelo || '')}</div></td>
           <td><select class="form-select" data-gemot="${i}" style="min-width:200px;">
             <option value="">— Qué pasó —</option>
             ${this.MOTIVOS_CAMBIO_SERIAL.map(([k, l]) => `<option value="${k}" ${k === it.motivo_codigo ? 'selected' : ''}>${this.esc(l)}</option>`).join('')}
@@ -1656,7 +1656,7 @@ Object.assign(window.Centro, {
           <td><input class="form-input" data-gedet="${i}" style="min-width:140px;" value="${this.esc(it.motivo_detalle || '')}" placeholder="Opcional"></td>
         </tr>`).join('')}
       </tbody></table></div>
-      <p style="margin:6px 0 0; font-size:12px; color:var(--fg-3);">Desmarca los que no van en esta corrección.
+      <p style="margin:6px 0 0; font-size:var(--fs-caption); color:var(--fg-3);">Desmarca los que no van en esta corrección.
         Lo que dejes en <b>Serial real</b> le llega a bodega como propuesta: lo verifica contra el radio antes de aplicarlo.</p>`;
   },
 

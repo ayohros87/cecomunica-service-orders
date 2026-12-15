@@ -172,7 +172,7 @@ window.FacturacionComisiones = (() => {
     </div>`;
 
     const porQue = faltan.length
-      ? `<p style="font-size:13px;color:#8A6415;margin:0 0 8px;"><b>Falta:</b> ${faltan
+      ? `<p style="font-size:var(--fs-dense);color:#8A6415;margin:0 0 8px;"><b>Falta:</b> ${faltan
           .map(f => `${REQ_LABEL[f.paso]} — ${esc(f.motivo)}`).join(' · ')}</p>`
       : '';
 
@@ -180,11 +180,11 @@ window.FacturacionComisiones = (() => {
     // lo que se ofrece es marcar el pago (el único requisito que no se deriva).
     let acciones = '';
     if (com.aplica === false) {
-      acciones = `<p style="font-size:13px;color:var(--fg-3);margin:0;">Este evento no paga comisión: ${esc(com.motivo || '')}.</p>`;
+      acciones = `<p style="font-size:var(--fs-dense);color:var(--fg-3);margin:0;">Este evento no paga comisión: ${esc(com.motivo || '')}.</p>`;
     } else if (!puede) {
-      acciones = `<p style="font-size:13px;color:var(--fg-3);margin:0;">Solo administración y contabilidad mueven comisiones.</p>`;
+      acciones = `<p style="font-size:var(--fs-dense);color:var(--fg-3);margin:0;">Solo administración y contabilidad mueven comisiones.</p>`;
     } else if (soloPagos && e === 'pagada') {
-      acciones = `<p style="font-size:13px;color:var(--fg-3);margin:0;">Esta comisión ya se cerró; el pago no se puede mover.</p>`;
+      acciones = `<p style="font-size:var(--fs-dense);color:var(--fg-3);margin:0;">Esta comisión ya se cerró; el pago no se puede mover.</p>`;
     } else if (e === 'pagada') {
       acciones = `<div class="cm-acts"><span class="sep"></span>
         <button type="button" class="btn btn-ghost btn-sm" onclick="FacturacionComisiones.reabrir('${esc(a.id)}')">
@@ -337,17 +337,17 @@ window.FacturacionComisiones = (() => {
       const num = a.pasos?.qbo?.factura || '';
       const monto = a.resumen?.con_itbms != null ? money(a.resumen.con_itbms) : (a.comision?.base != null ? money(a.comision.base) : '—');
       return `<tr>
-        <td><b>${esc(a.cliente_nombre || '—')}</b><br><span style="font-family:var(--font-mono);font-size:12px;color:var(--fg-3);">${esc(a.contrato_id || a.gestion_id || '')}</span></td>
+        <td><b>${esc(a.cliente_nombre || '—')}</b><br><span style="font-family:var(--font-mono);font-size:var(--fs-caption);color:var(--fg-3);">${esc(a.contrato_id || a.gestion_id || '')}</span></td>
         <td style="font-family:var(--font-mono);text-align:right;">${monto}</td>
         <td><input class="form-input" data-lf="${esc(a.id)}" value="${esc(num)}" placeholder="N.° factura" maxlength="40" style="width:130px;height:30px;" autocomplete="off">
-          ${num ? '<div style="font-size:11px;color:var(--fg-3);">de la bandeja</div>' : '<div style="font-size:11px;color:#8A6415;">sin número en la bandeja</div>'}</td>
+          ${num ? '<div style="font-size:var(--fs-micro);color:var(--fg-3);">de la bandeja</div>' : '<div style="font-size:var(--fs-micro);color:#8A6415;">sin número en la bandeja</div>'}</td>
       </tr>`;
     }).join('');
     const numeros = await Modal.sheet({
       title: `Confirmar ${elegidas.length} primer${elegidas.length === 1 ? '' : 'os'} pago${elegidas.length === 1 ? '' : 's'}`, icon: 'check',
-      html: `<p style="margin:0 0 10px;font-size:14px;line-height:1.5;">Fecha del pago: <b>${esc(fechaTxt)}</b>. El número viene de la bandeja de facturación cuando Recepción lo anotó; completa el que falte.
+      html: `<p style="margin:0 0 10px;font-size:var(--fs-body-s);line-height:1.5;">Fecha del pago: <b>${esc(fechaTxt)}</b>. El número viene de la bandeja de facturación cuando Recepción lo anotó; completa el que falte.
           <b>Sin número no se confirma</b>: es con lo que el sistema verifica el pago contra QuickBooks. Cuenta solo la factura en cero.</p>
-        <div class="table-scroll" style="max-height:55vh;overflow:auto;"><table class="app-table" style="font-size:14px;">
+        <div class="table-scroll" style="max-height:55vh;overflow:auto;"><table class="app-table" style="font-size:var(--fs-body-s);">
           <thead><tr><th>Cliente</th><th style="text-align:right;">Mensual c/ITBMS</th><th>Factura</th></tr></thead>
           <tbody>${filas}</tbody></table></div>`,
       buttons: [{ action: 'cancelar', label: 'Cancelar' }, { action: 'ok', label: 'Confirmar los pagos', primary: true }],

@@ -458,7 +458,7 @@ window.AlmacenExistencias = (() => {
     if (f.docs === null) {
       return `<tr class="ex-expansion"><td colspan="10">
         ${resumenSecHtml(f)}
-        <span style="color:var(--fg-3); font-size:14px;">Cargando las unidades de ${esc(f.label)}…</span>
+        <span style="color:var(--fg-3); font-size:var(--fs-body-s);">Cargando las unidades de ${esc(f.label)}…</span>
       </td></tr>`;
     }
     const porEstado = new Map();
@@ -522,7 +522,7 @@ window.AlmacenExistencias = (() => {
     return `
       <tr class="ex-expansion"><td colspan="10">
         ${resumenSecHtml(f)}
-        ${bloques || '<span style="color:var(--fg-3); font-size:14px;">Sin unidades registradas (solo conteo físico).</span>'}
+        ${bloques || '<span style="color:var(--fg-3); font-size:var(--fs-body-s);">Sin unidades registradas (solo conteo físico).</span>'}
         <div class="ex-expansion-pie">
           ${linkEquipos}${linkHistorico}
           <span id="exHistorico-${esc(f.modelo_id || '')}"></span>
@@ -620,7 +620,7 @@ window.AlmacenExistencias = (() => {
     try {
       const hist = await InventarioService.getHistorialModelo(modeloId);
       if (!hist.length) { cont.innerHTML = ' <span style="color:var(--fg-3);">— sin conteos registrados</span>'; return; }
-      cont.innerHTML = '<span style="display:block; margin-top:6px; font-size:12px; color:var(--fg-3);">'
+      cont.innerHTML = '<span style="display:block; margin-top:6px; font-size:var(--fs-caption); color:var(--fg-3);">'
         + hist.slice(0, 8).map(h =>
           `${h.timestamp?.toDate ? h.timestamp.toDate().toLocaleDateString('es-PA') : '—'}: <b>${h.cantidad}</b>`
         ).join(' · ')

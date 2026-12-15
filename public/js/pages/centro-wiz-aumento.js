@@ -109,7 +109,7 @@ Object.assign(window.Centro, {
   // Render del bloque tarifario (t en la forma snake_case de _totAumento).
   _tarifarioHtml(t) {
     const f = (n) => `$${Number(n || 0).toFixed(2)}`;
-    const fila = (l, v, b) => `<div style="display:flex; font-size:14px; padding:2px 0;">
+    const fila = (l, v, b) => `<div style="display:flex; font-size:var(--fs-body-s); padding:2px 0;">
       <span${b ? ' style="font-weight:700;"' : ''}>${l}</span><span class="num" style="margin-left:auto;${b ? 'font-weight:700;' : ''}">${v}</span></div>`;
     return fila('Equipos (mensual)', f(t.equipos_sub))
       + (t.cargos_rec ? fila('Cargos mensuales', f(t.cargos_rec)) : '')
@@ -185,7 +185,7 @@ Object.assign(window.Centro, {
           <span><b>${d1.length} radio${d1.length === 1 ? '' : 's'}</b> ya está${d1.length === 1 ? '' : 'n'} con el cliente sin contrato
             (<span class="cg-mono">${d1.slice(0, 6).map(e => this.esc(e.serial || e.id)).join(', ')}${d1.length > 6 ? '…' : ''}</span>).
             Aquí van <b>solo los radios nuevos</b>; esos se regularizan con un anexo aparte, sin bodega.</span>
-          <button class="btn btn-ghost" style="margin-left:auto; flex:none; padding:3px 11px; font-size:12px;"
+          <button class="btn btn-ghost" style="margin-left:auto; flex:none; padding:3px 11px; font-size:var(--fs-caption);"
             onclick="Centro.wizRegularizarCuenta()">Regularizar esos radios</button></div>`
       : '';
     const nudgeConsol = this._aumRegulariza ? '' : est.tipo === 'fragmentada' && !this._renovacionEnTramite()
@@ -193,7 +193,7 @@ Object.assign(window.Centro, {
       ? `<div class="cg-senal warn" style="margin-bottom:10px; align-items:center;">
           <span>Esta cuenta tiene <b>${est.renovables.length} contrato(s)</b>${est.custodia ? ` y <b>${est.custodia} radio(s) sin contrato formal</b>` : ''} —
           si el cliente está por renovar, este es el momento de consolidarla.</span>
-          <button class="btn btn-primary" style="margin-left:auto; flex:none; padding:3px 11px; font-size:12px;"
+          <button class="btn btn-primary" style="margin-left:auto; flex:none; padding:3px 11px; font-size:var(--fs-caption);"
             onclick="Centro.wizContrato({renovarCuenta:true, agregar:true})">Mejor renovar la cuenta</button></div>` : '';
     // El aviso de consolidación baja al pie del formulario (2026-09-08): es
     // secundario y antes era la tercera caja antes del primer campo.
@@ -203,29 +203,29 @@ Object.assign(window.Centro, {
           <label class="form-label" for="waContratoPapel">Número del contrato en papel</label>
           <input class="form-input cg-mono" id="waContratoPapel" maxlength="40" autocomplete="off"
             placeholder="p. ej. ALQ 2019-044 — tal cual está en el papel">
-          <p style="margin:6px 0 0; font-size:12px; color:var(--fg-3);">Se escribe a mano porque el contrato marco
+          <p style="margin:6px 0 0; font-size:var(--fs-caption); color:var(--fg-3);">Se escribe a mano porque el contrato marco
             <b>no está en el sistema</b>. El anexo cita este número y no crea ningún contrato.</p>
           <select id="waContrato" class="hidden"><option value="" selected></option></select></div>`
       : this._aumRegulariza
       ? `<div class="form-field" style="margin-bottom:10px;">
           <label class="form-label">Seriales de la CUENTA</label>
-          <p style="margin:0 0 6px; font-size:14px;">Cubre <b>${this._aumRegulariza.length} radio(s)</b> que el cliente
+          <p style="margin:0 0 6px; font-size:var(--fs-body-s);">Cubre <b>${this._aumRegulariza.length} radio(s)</b> que el cliente
             tiene en campo sin contrato — <b>toda la cuenta</b>, no un contrato en particular.</p>
           ${activos.length > 1
             ? `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <span style="font-size:13px; color:var(--fg-3);">Las líneas entran en el contrato:</span>
+                <span style="font-size:var(--fs-dense); color:var(--fg-3);">Las líneas entran en el contrato:</span>
                 <select class="form-select" id="waContrato" style="max-width:300px;">
                   ${activos.map(c => `<option value="${this.esc(c.id)}" ${c.id === cBase.id ? 'selected' : ''}>${this.esc(c.contrato_id || c.id)} · ${this.esc(c.tipo_contrato || '')}</option>`).join('')}
                 </select>
-                <span style="font-size:12px; color:var(--fg-3);">sale el de mayor facturación; cámbialo si prefieres otro</span>
+                <span style="font-size:var(--fs-caption); color:var(--fg-3);">sale el de mayor facturación; cámbialo si prefieres otro</span>
               </div>`
-            : `<p style="margin:0; font-size:14px;"><span style="color:var(--fg-3); font-size:13px;">Las líneas entran en el contrato</span>
+            : `<p style="margin:0; font-size:var(--fs-body-s);"><span style="color:var(--fg-3); font-size:var(--fs-dense);">Las líneas entran en el contrato</span>
                 <span class="cg-mono">${this.esc(cBase.contrato_id || cBase.id)}</span></p>
                <select id="waContrato" class="hidden"><option value="${this.esc(cBase.id)}" selected></option></select>`}</div>`
       : opts.ancla
       ? `<div class="form-field" style="margin-bottom:10px;">
           <label class="form-label">Anexo a la cuenta</label>
-          <p style="margin:0; font-size:14px;">Se cuelga del contrato ancla
+          <p style="margin:0; font-size:var(--fs-body-s);">Se cuelga del contrato ancla
             <span class="cg-mono">${this.esc(cBase.contrato_id || cBase.id)}</span>
             <span style="color:var(--fg-4);">(el de mayor facturación — se elige solo; el tramo tiene vigencia propia)</span></p>
           <select id="waContrato" class="hidden"><option value="${this.esc(cBase.id)}" selected></option></select></div>`
@@ -261,7 +261,7 @@ Object.assign(window.Centro, {
             ${this._selModelo('id="waRegModeloNuevo" style="max-width:210px;" aria-label="Modelo del serial a agregar"')}
             <button type="button" class="btn btn-ghost cg-act" onclick="Centro._aumRegAgregarSerial()">+ Agregar serial</button>
           </div>
-          <div style="margin-top:6px; font-size:12px; color:var(--fg-3);"><span id="waRegN">${this._aumRegulariza.length}</span>
+          <div style="margin-top:6px; font-size:var(--fs-caption); color:var(--fg-3);"><span id="waRegN">${this._aumRegulariza.length}</span>
             de ${this._aumRegularizaTodos.length} entran al contrato. El modelo solo hace falta si el serial no está en el sistema.</div></div>` : '';
     const papelSenal = esPapel
       ? `<div class="cg-senal warn" style="margin-bottom:10px;">
@@ -272,7 +272,7 @@ Object.assign(window.Centro, {
     this._abrirModalA({
       titulo: `${this._aumRegulariza ? 'Actualizar seriales del cliente' : esPapel ? 'Anexo a contrato en papel' : 'Aumento de equipos (anexo)'} — ${this.esc(this.cliente.nombre)}`,
       cuerpo: `
-      <p style="margin:0 0 12px; font-size:14px; color:var(--fg-3); max-width:70ch;">
+      <p style="margin:0 0 12px; font-size:var(--fs-body-s); color:var(--fg-3); max-width:70ch;">
         ${this._aumRegulariza
           ? `Pone el sistema al día con los equipos que el cliente <b>ya tiene</b>: al aprobarse se amarran al
              contrato y las líneas entran con tarifa desde hoy. <b>Al cliente no se le envía nada a firmar</b> —
@@ -296,7 +296,7 @@ Object.assign(window.Centro, {
           <label class="form-label">Equipos (modelo · cantidad · precio mensual)</label>
           <div id="waLineas">${lineasIni}</div>
           ${this._aumRegulariza
-            ? `<p style="margin:4px 0 0; font-size:12px; color:var(--fg-3);">Solo los ${this._aumRegulariza.length} equipo(s) que ya están con el cliente. ¿Radios nuevos? Van en <b>Agregar equipos</b>, que sí pasa por bodega y entrega.</p>`
+            ? `<p style="margin:4px 0 0; font-size:var(--fs-caption); color:var(--fg-3);">Solo los ${this._aumRegulariza.length} equipo(s) que ya están con el cliente. ¿Radios nuevos? Van en <b>Agregar equipos</b>, que sí pasa por bodega y entrega.</p>`
             : `<button class="btn btn-ghost cg-act"
             onclick="Centro._addLineaModelo('waLineas','wau',true); Centro._aumPreview()">+ Agregar otro modelo</button>`}</div>
         <div class="form-field" style="margin-bottom:4px;">

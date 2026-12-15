@@ -58,7 +58,7 @@ Object.assign(window.Centro, {
       const abierto = !!st.abiertos[g.k];
       const acciones = g.nd ? ''
         : st.opts.accionesGrupo ? st.opts.accionesGrupo(g.k)
-        : st.opts.marcarTodos ? `<button type="button" class="btn btn-ghost cg-act" style="padding:1px 8px; font-size:12px;" onclick="Centro._ssMarcarGrupo('${esc(id)}','${esc(g.k)}')">Marcar todos</button>` : '';
+        : st.opts.marcarTodos ? `<button type="button" class="btn btn-ghost cg-act" style="padding:1px 8px; font-size:var(--fs-caption);" onclick="Centro._ssMarcarGrupo('${esc(id)}','${esc(g.k)}')">Marcar todos</button>` : '';
       const cab = `<tr class="cg-ssg" data-ssgh="${esc(g.k)}" data-abierto="${abierto ? 1 : 0}"><td colspan="${st.opts.colspan}" style="padding:6px 12px; background:var(--surface-sunken, #EEF2F6);${g.nd ? ' color:var(--fg-3);' : ''}">
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
           <button type="button" onclick="Centro._ssToggle('${esc(id)}','${esc(g.k)}')" aria-expanded="${abierto}"
@@ -79,7 +79,7 @@ Object.assign(window.Centro, {
       <input class="form-input" data-ssq type="search" autocomplete="off" value="${esc(st.term)}" aria-label="Buscar serial, modelo o contrato"
         placeholder="${esc(st.opts.placeholder || 'Buscar serial, modelo o contrato…')}" style="max-width:260px;"
         oninput="Centro._ssFiltrar('${esc(id)}', this.value)">
-      <span data-ssres style="font-size:13px; color:var(--fg-3); flex:1; min-width:180px;"></span>
+      <span data-ssres style="font-size:var(--fs-dense); color:var(--fg-3); flex:1; min-width:180px;"></span>
       <button type="button" class="btn btn-ghost cg-act" data-sstodo onclick="Centro._ssAbrirTodo('${esc(id)}')">Abrir todo</button>
     </div>`;
     return { barra, cuerpo, total, grupos: lista.length };

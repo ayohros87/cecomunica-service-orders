@@ -946,7 +946,7 @@ window.EquiposPool = {
           <td>${EquiposPoolService.chipPropiedadHtml(eq)}</td>
           <td><span class="eqpool-chip eqpool-chip-lg eqpool-chip-${esc(EquiposPoolService.ESTADO_LABELS[eq.estado] ? eq.estado : 'desconocido')}">${esc(EquiposPoolService.ESTADO_LABELS[eq.estado] || eq.estado)}</span>${this._listoParaEntrega(eq) ? `<span class="eqpool-chip" style="background:#e9f7f0;color:#067647;display:inline-block;margin-top:3px;" title="La orden ya está COMPLETADO (EN OFICINA) — el radio está terminado; falta registrar la entrega al cliente">→ listo para entrega</span>` : ''}${EquiposPoolService.chipPendienteDevolucionHtml(eq)}${eq.reemplaza_a ? `<span class="eq-sub" title="Linaje: esta unidad sustituyó a la anterior en una renovación/reemplazo">reemplaza a ${esc(eq.reemplaza_a)}</span>` : ''}</td>
           <td>${asignadoA}</td>
-          <td style="font-size:12px; color:var(--fg-3);" title="${esc(eq.origen || '')}">${esc(this.ORIGEN_LABELS[eq.origen] || eq.origen || '—')}</td>
+          <td style="font-size:var(--fs-caption); color:var(--fg-3);" title="${esc(eq.origen || '')}">${esc(this.ORIGEN_LABELS[eq.origen] || eq.origen || '—')}</td>
           <td>${this._accionesHtml(eq, puede)}</td>
         </tr>`;
       }).join('') + (mostrar.length < lista.length ? this._filaVerMasHtml(mostrar.length, lista.length) : '');
@@ -963,8 +963,8 @@ window.EquiposPool = {
 
     const resumen = document.getElementById('eqResumen');
     if (resumen) resumen.innerHTML = mostrar.length < lista.length
-      ? `<strong>${fmt(mostrar.length)}</strong> de <strong>${fmt(lista.length)}</strong> <span style="color:var(--muted);font-size:12px;">equipos pintados · faltan ${fmt(lista.length - mostrar.length)} (Ver más, al final de la tabla)</span>`
-      : `<strong>${fmt(lista.length)}</strong> <span style="color:var(--muted);font-size:12px;">equipos mostrados</span>`;
+      ? `<strong>${fmt(mostrar.length)}</strong> de <strong>${fmt(lista.length)}</strong> <span style="color:var(--muted);font-size:var(--fs-caption);">equipos pintados · faltan ${fmt(lista.length - mostrar.length)} (Ver más, al final de la tabla)</span>`
+      : `<strong>${fmt(lista.length)}</strong> <span style="color:var(--muted);font-size:var(--fs-caption);">equipos mostrados</span>`;
     this._guardarFiltros();
     if (typeof lucide !== 'undefined') lucide.createIcons();
   },

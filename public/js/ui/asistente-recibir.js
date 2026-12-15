@@ -358,8 +358,8 @@ window.AsistenteRecibir = {
           <div class="form-field">
             <label class="form-label" for="asrSeriales">Seriales <span class="optional">(uno por línea — acepta lector de código de barras)</span></label>
             <textarea class="form-input" id="asrSeriales" rows="6" placeholder="B12345678&#10;B12345679&#10;…" style="font-family:var(--font-mono);"></textarea>
-            <p id="asrContador" style="font-size:12px; color:var(--fg-2); margin:4px 0 0; display:none;"></p>
-            <p style="font-size:12px; color:var(--fg-3); margin:4px 0 0;">
+            <p id="asrContador" style="font-size:var(--fs-caption); color:var(--fg-2); margin:4px 0 0; display:none;"></p>
+            <p style="font-size:var(--fs-caption); color:var(--fg-3); margin:4px 0 0;">
               Sirve para contar el estante: los seriales que no existan se dan de alta y los que el
               sistema tenga en otro lado se preguntan antes de traerlos a bodega.</p>
           </div>
@@ -371,7 +371,7 @@ window.AsistenteRecibir = {
                 <option value="nuevo">Nuevo</option>
                 <option value="reuso">Refurbished</option>
               </select>
-              <p id="asrCondicionHint" style="font-size:12px; color:var(--fg-3); margin:4px 0 0;">
+              <p id="asrCondicionHint" style="font-size:var(--fs-caption); color:var(--fg-3); margin:4px 0 0;">
                 La define el modelo escogido.</p>
             </div>
             <div class="form-field" style="flex:2;">

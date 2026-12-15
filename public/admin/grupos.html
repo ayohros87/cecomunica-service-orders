@@ -36,13 +36,13 @@
     }
     .gp-cliente-item {
       padding: 10px 12px; border-bottom: 1px solid var(--border-subtle);
-      cursor: pointer; font-size: 14px;
+      cursor: pointer; font-size: var(--fs-body-s);
     }
     .gp-cliente-item:last-child { border-bottom: 0; }
     .gp-cliente-item:hover { background: var(--surface-sunken); }
     .gp-cliente-item.active { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
     .gp-cliente-item .count {
-      float: right; font-size: 11px; color: var(--fg-3); font-weight: normal;
+      float: right; font-size: var(--fs-micro); color: var(--fg-3); font-weight: normal;
       background: var(--surface-sunken); padding: 2px 8px; border-radius: 999px;
     }
     .gp-cliente-item.active .count { background: var(--surface-card); color: var(--accent-text); }
@@ -54,9 +54,9 @@
     }
     .gp-grupo-row:last-child { border-bottom: 0; }
     .gp-grupo-row.selected { background: var(--accent-soft); }
-    .gp-grupo-name { font-weight: 500; font-size: 14px; }
+    .gp-grupo-name { font-weight: 500; font-size: var(--fs-body-s); }
     .gp-grupo-count {
-      font-size: 12px; color: var(--fg-3); text-align: center;
+      font-size: var(--fs-caption); color: var(--fg-3); text-align: center;
       background: var(--surface-sunken); padding: 4px 10px; border-radius: 999px;
     }
     /* Catálogo sin equipos asignados todavía — badge atenuado y punteado */
@@ -68,7 +68,7 @@
 
     .gp-dup-banner {
       padding: 10px 14px; border-radius: var(--radius-md);
-      margin-bottom: var(--sp-3); font-size: 14px;
+      margin-bottom: var(--sp-3); font-size: var(--fs-body-s);
       border: 1px solid;
     }
     .gp-dup-banner strong { display: block; margin-bottom: 4px; }
@@ -82,25 +82,25 @@
     .gp-badge {
       display: inline-block;
       min-width: 22px; padding: 2px 8px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; text-align: center;
+      font-size: var(--fs-micro); font-weight: 700; text-align: center;
       border: 1px solid;
     }
     .gp-badge-exactos { background: #FEE2E2; color: #991B1B; border-color: #FECACA; }
     .gp-badge-fuzzy   { background: #FEF3C7; color: #92400E; border-color: #FDE68A; }
     .gp-cliente-item.active .gp-badge { box-shadow: 0 0 0 1px var(--accent-soft); }
 
-    .btn-xs { font-size: 11px; padding: 2px 8px; }
+    .btn-xs { font-size: var(--fs-micro); padding: 2px 8px; }
 
     /* Toggle "Lista limpia" en la toolbar */
     .gp-toggle-limpia {
       display: inline-flex; align-items: center; gap: 6px;
-      font-size: 12px; color: var(--fg-2); cursor: pointer; user-select: none;
+      font-size: var(--fs-caption); color: var(--fg-2); cursor: pointer; user-select: none;
     }
     .gp-toggle-limpia input { width: 14px; height: 14px; cursor: pointer; }
 
     /* Tag "nuevo" en la lista de clientes (empresas sin grupos al buscar) */
     .gp-cli-tag {
-      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px;
+      font-size: var(--fs-micro); font-weight: 700; text-transform: uppercase; letter-spacing: .3px;
       color: var(--fg-3); background: var(--surface-sunken);
       border: 1px dashed var(--border-default); border-radius: 999px; padding: 1px 7px;
     }
@@ -117,9 +117,9 @@
     .gp-add-varios textarea { width: 100%; font-family: inherit; resize: vertical; }
     .gp-add-varios .btn { align-self: flex-start; }
     .gp-add-comunes { margin-top: var(--sp-3); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .gp-add-comunes-label { font-size: 11px; color: var(--fg-3); margin-right: 2px; }
+    .gp-add-comunes-label { font-size: var(--fs-micro); color: var(--fg-3); margin-right: 2px; }
     .gp-chip-add {
-      font-size: 12px; padding: 3px 10px; border-radius: var(--radius-pill);
+      font-size: var(--fs-caption); padding: 3px 10px; border-radius: var(--radius-pill);
       border: 1px solid var(--border-default); background: var(--surface-sunken);
       color: var(--fg-2); cursor: pointer;
       transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
@@ -127,7 +127,7 @@
     .gp-chip-add:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-text); }
     .gp-chip-add.is-added { opacity: .6; cursor: default; border-style: dashed; }
     .gp-comunes-edit {
-      font-size: 11px; color: var(--accent-text); background: none; border: none; cursor: pointer;
+      font-size: var(--fs-micro); color: var(--accent-text); background: none; border: none; cursor: pointer;
       padding: 2px 6px; margin-left: 2px;
     }
     .gp-comunes-edit:hover { text-decoration: underline; }
@@ -137,7 +137,7 @@
     .gp-prefijo-bar:empty { display: none; }
     .gp-prefijo-pill {
       display: inline-flex; align-items: center; gap: 6px;
-      font-size: 12px; color: var(--fg-2);
+      font-size: var(--fs-caption); color: var(--fg-2);
       background: var(--accent-soft); border: 1px solid var(--accent);
       padding: 3px 10px; border-radius: 999px;
     }
@@ -146,16 +146,16 @@
 
     /* Los modales de esta página son del kit (.modal-backdrop de ceco-ui.css,
        2026-09-10). Aquí solo quedan los estilos de CONTENIDO. */
-    .gp-mig-intro { font-size: 14px; color: var(--fg-2); margin: 0 0 var(--sp-3); }
+    .gp-mig-intro { font-size: var(--fs-body-s); color: var(--fg-2); margin: 0 0 var(--sp-3); }
     .gp-mig-head-row, .gp-mig-row {
       display: grid; grid-template-columns: 1fr 84px 90px 1.2fr; gap: 10px; align-items: center;
     }
     .gp-mig-head-row {
-      font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: var(--fg-3);
+      font-size: var(--fs-micro); text-transform: uppercase; letter-spacing: .4px; color: var(--fg-3);
       padding: 0 4px 6px; border-bottom: 1px solid var(--border-subtle);
     }
     .gp-mig-list { max-height: 48vh; overflow-y: auto; }
-    .gp-mig-row { padding: 6px 4px; border-bottom: 1px solid var(--border-subtle); font-size: 14px; }
+    .gp-mig-row { padding: 6px 4px; border-bottom: 1px solid var(--border-subtle); font-size: var(--fs-body-s); }
     .gp-mig-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .gp-mig-prefix {
       width: 100%; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 2px;
@@ -164,21 +164,21 @@
     }
     .gp-mig-prefix.is-invalid { border-color: #F59E0B; background: #FFFBEB; }
     .gp-mig-prefix.is-dup { border-color: #DC2626; background: #FEF2F2; color: #991B1B; }
-    .gp-mig-ngrupos { font-size: 12px; color: var(--fg-3); text-align: center; }
-    .gp-mig-ej { font-size: 12px; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); }
-    .gp-mig-empty { padding: 20px; text-align: center; color: var(--fg-3); font-size: 14px; }
-    .gp-mig-status { font-size: 12px; color: var(--fg-2); margin-top: var(--sp-3); min-height: 16px; }
-    .gp-mig-count { font-size: 12px; color: var(--fg-3); }
+    .gp-mig-ngrupos { font-size: var(--fs-caption); color: var(--fg-3); text-align: center; }
+    .gp-mig-ej { font-size: var(--fs-caption); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); }
+    .gp-mig-empty { padding: 20px; text-align: center; color: var(--fg-3); font-size: var(--fs-body-s); }
+    .gp-mig-status { font-size: var(--fs-caption); color: var(--fg-2); margin-top: var(--sp-3); min-height: 16px; }
+    .gp-mig-count { font-size: var(--fs-caption); color: var(--fg-3); }
 
     /* Vista global de empresas */
     .gp-glob-head-row, .gp-glob-row {
       display: grid; grid-template-columns: 1fr 84px 90px 90px; gap: 10px; align-items: center;
     }
     .gp-glob-head-row {
-      font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: var(--fg-3);
+      font-size: var(--fs-micro); text-transform: uppercase; letter-spacing: .4px; color: var(--fg-3);
       padding: 0 4px 6px; border-bottom: 1px solid var(--border-subtle);
     }
-    .gp-glob-row { padding: 6px 4px; border-bottom: 1px solid var(--border-subtle); font-size: 14px; }
+    .gp-glob-row { padding: 6px 4px; border-bottom: 1px solid var(--border-subtle); font-size: var(--fs-body-s); }
     .gp-glob-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .gp-glob-pfx {
       font-family: var(--font-mono); font-weight: 700; letter-spacing: 1px; text-align: center;
@@ -197,10 +197,10 @@
       display: grid; grid-template-columns: 1.1fr 80px 1.3fr 60px; gap: 10px; align-items: center;
     }
     .gp-eq-head-row {
-      font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: var(--fg-3);
+      font-size: var(--fs-micro); text-transform: uppercase; letter-spacing: .4px; color: var(--fg-3);
       padding: 0 4px 6px; border-bottom: 1px solid var(--border-subtle);
     }
-    .gp-eq-row { padding: 6px 4px; border-bottom: 1px solid var(--border-subtle); font-size: 14px; }
+    .gp-eq-row { padding: 6px 4px; border-bottom: 1px solid var(--border-subtle); font-size: var(--fs-body-s); }
     .gp-eq-serial { font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .gp-eq-unit { font-family: var(--font-mono); color: var(--fg-2); }
     .gp-eq-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -214,7 +214,7 @@
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
     }
-    .gp-scan-toolbar .btn { font-size: 12px; padding: 5px 10px; }
+    .gp-scan-toolbar .btn { font-size: var(--fs-caption); padding: 5px 10px; }
   </style>
 
           <script src="../js/core/modulos.js?v=5e358248"></script>
@@ -292,7 +292,7 @@
           </div>
         </div>
         <div id="gpClienteList" class="gp-cliente-list">
-          <div style="padding:14px; color:var(--fg-3); font-size:14px;">Cargando clientes…</div>
+          <div style="padding:14px; color:var(--fg-3); font-size:var(--fs-body-s);">Cargando clientes…</div>
         </div>
       </div>
 
@@ -321,7 +321,7 @@
 
         <div class="ds-card" style="padding:0;">
           <div id="gpGrupoList">
-            <div style="padding:24px; text-align:center; color:var(--fg-3); font-size:14px;">
+            <div style="padding:24px; text-align:center; color:var(--fg-3); font-size:var(--fs-body-s);">
               Selecciona un cliente a la izquierda para ver sus grupos.
             </div>
           </div>
@@ -421,7 +421,7 @@
           Vas a poder deshacerla justo después con el botón <strong>Deshacer</strong>.
         </p>
         <div id="gpDelInputWrap" style="display:none;">
-          <label for="gpDelInput" style="display:block; font-size:14px; margin-bottom:6px;">
+          <label for="gpDelInput" style="display:block; font-size:var(--fs-body-s); margin-bottom:6px;">
             Para confirmar, escribe el nombre del grupo:
           </label>
           <input id="gpDelInput" class="form-input" type="text" autocomplete="off"
@@ -449,7 +449,7 @@
           Se guardan en la configuración general y aplican a todas las empresas.
         </p>
         <textarea id="gpComunesText" class="form-input" rows="12"
-                  style="width:100%; resize:vertical; font-size:14px;"
+                  style="width:100%; resize:vertical; font-size:var(--fs-body-s);"
                   placeholder="Ventas&#10;Operaciones&#10;GPS"></textarea>
       </div>
       <div class="modal-footer">

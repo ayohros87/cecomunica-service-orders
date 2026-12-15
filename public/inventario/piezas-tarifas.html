@@ -53,7 +53,7 @@
     #tabla .toggle-switch { display: inline-block; vertical-align: middle; }
 
     .pieza-cell { position: relative; padding-left: 16px !important; font-weight: 600; }
-    .pieza-sub  { display:block; font-weight:400; font-size:11px; color: var(--fg-4); max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .pieza-sub  { display:block; font-weight:400; font-size:var(--fs-micro); color: var(--fg-4); max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .td-nombre  { flex:1; min-width:180px; font-weight:600; }
 
     .row-status {
@@ -66,7 +66,7 @@
     .row-status.error  { background: var(--status-critical); }
     @keyframes rowPulse { 0%,100%{ opacity:1 } 50%{ opacity:.3 } }
 
-    .map-badge { display:inline-flex; align-items:center; gap:4px; border-radius:999px; padding:1px 8px; font-size:11px; font-weight:600; border:1px solid transparent; white-space:nowrap; }
+    .map-badge { display:inline-flex; align-items:center; gap:4px; border-radius:999px; padding:1px 8px; font-size:var(--fs-micro); font-weight:600; border:1px solid transparent; white-space:nowrap; }
     .map-ok   { background:#ECFDF5; color:#065F46; border-color:#A7F3D0; }
     .map-warn { background:#FFFBEB; color:#92400E; border-color:#FDE68A; }
     .map-none { color: var(--fg-4); }
@@ -74,7 +74,7 @@
     .margen-neg { color: var(--status-critical); }
     .margen-pos { color: var(--status-online); }
 
-    .md-stats { display:flex; align-items:center; gap:var(--sp-3); font-size:14px; color:var(--fg-3); }
+    .md-stats { display:flex; align-items:center; gap:var(--sp-3); font-size:var(--fs-body-s); color:var(--fg-3); }
     .md-stats b { font-family:var(--font-mono); color:var(--fg-1); }
   </style>
   <script type="module" src="/js/entry/inventario-piezas-tarifas.js"></script>
@@ -118,7 +118,7 @@
   <div id="wsTabs-mount"></div>
   <div id="wsSubTabs-mount"></div>
   <script>FinanzasNav.render('catalogo', 'piezas'); // en el parse: la barra sale en el primer frame</script>
-  <p style="font-size:13px; color:var(--fg-3); margin:0 0 var(--sp-3); display:flex; align-items:center; gap:6px;">
+  <p style="font-size:var(--fs-dense); color:var(--fg-3); margin:0 0 var(--sp-3); display:flex; align-items:center; gap:6px;">
     <i data-lucide="info" style="width:14px;height:14px;"></i>
     Aquí se administran <b>precio, costo y mapeo QuickBooks</b>. El stock, los mínimos y la ficha
     completa viven en <a href="../almacen/index.html">Almacén</a> · <a href="./piezas.html">Piezas</a>
@@ -128,7 +128,7 @@
     <div style="padding:var(--sp-3) var(--sp-4); display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
       <p id="resumenPiezas" class="md-stats" style="margin:0;">Cargando…</p>
       <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-        <p id="qboHint" style="margin:0; font-size:12px; color:var(--fg-3);"></p>
+        <p id="qboHint" style="margin:0; font-size:var(--fs-caption); color:var(--fg-3);"></p>
         <!-- Alta también a la altura del contenido (igual que en Modelos). -->
         <a class="btn primary" href="./piezas.html"><i data-lucide="plus"></i> Nueva pieza</a>
       </div>

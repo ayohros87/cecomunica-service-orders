@@ -244,7 +244,7 @@ window.Modal = {
 
   // Aviso con un solo botón (reemplaza a alert()). Promise<void>.
   alert({ title = 'Aviso', message = '', okLabel = 'Entendido', icon = 'info' } = {}) {
-    return this.sheet({ title, icon, size: 'sm', html: `<p style="margin:0;font-size:15px;line-height:1.5;">${message}</p>`,
+    return this.sheet({ title, icon, size: 'sm', html: `<p style="margin:0;font-size:var(--fs-body);line-height:1.5;">${message}</p>`,
       buttons: [{ action: 'ok', label: okLabel, primary: true }] }).then(() => undefined);
   },
 
@@ -270,7 +270,7 @@ window.Modal = {
             <h3 class="sheet-title">${title}</h3>
           </div>
           <div class="sheet-body" style="padding:16px 8px">
-            <p style="margin:0;font-size:15px;line-height:1.5;color:var(--text)">${message}</p>
+            <p style="margin:0;font-size:var(--fs-body);line-height:1.5;color:var(--text)">${message}</p>
           </div>
           <div class="footer">
             <button class="btn btn-ghost" data-action="cancel">${cancelLabel}</button>
@@ -348,7 +348,7 @@ window.Modal = {
         <div class="modal" style="max-width:460px">
           ${title ? `<div class="sheet-header"><h3 class="sheet-title">${esc(title)}</h3></div>` : ''}
           <div class="sheet-body" style="padding:16px 8px;display:flex;flex-direction:column;gap:10px">
-            ${message ? `<p style="margin:0;font-size:14px;line-height:1.4;color:var(--text)">${esc(message)}</p>` : ''}
+            ${message ? `<p style="margin:0;font-size:var(--fs-body-s);line-height:1.4;color:var(--text)">${esc(message)}</p>` : ''}
             ${fieldHtml}
           </div>
           <div class="footer">

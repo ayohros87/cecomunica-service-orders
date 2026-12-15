@@ -126,8 +126,8 @@
           <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap;">
             <input class="form-input" id="fEqFiltro" type="search" placeholder="Serial, modelo o contrato…"
                    style="flex:1 1 240px; max-width:380px;" autocomplete="off" aria-label="Buscar equipo">
-            <span id="fEqResumen" style="font-size:13px; color:var(--fg-3);"></span>
-            <button type="button" class="btn btn-ghost" style="margin-left:auto; font-size:13px;" onclick="Centro.constanciaEquipos()">
+            <span id="fEqResumen" style="font-size:var(--fs-dense); color:var(--fg-3);"></span>
+            <button type="button" class="btn btn-ghost" style="margin-left:auto; font-size:var(--fs-dense);" onclick="Centro.constanciaEquipos()">
               <i data-lucide="file-text"></i> Constancia de equipos</button>
           </div>
           <div id="fEquipos"></div>
@@ -136,7 +136,7 @@
         <div class="cg-panel" id="blkGestiones" role="tabpanel" hidden><div id="fGestiones"></div></div>
         <div class="cg-panel" id="blkDocumentos" role="tabpanel" hidden><div id="fDocumentos"></div></div>
         <div class="cg-panel" id="blkActividad" role="tabpanel" hidden>
-          <p id="sumActividad" style="margin:0 0 8px; font-size:13px; color:var(--fg-3);">Quién cambió qué en la ficha.</p>
+          <p id="sumActividad" style="margin:0 0 8px; font-size:var(--fs-dense); color:var(--fg-3);">Quién cambió qué en la ficha.</p>
           <div id="fActividad"><div class="cg-vacio">Cargando el historial…</div></div>
         </div>
       </section>

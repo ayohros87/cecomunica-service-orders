@@ -257,7 +257,7 @@ function filaContrato(c){
 
   return `
     <tr>
-      <td><div style="font-family:var(--font-mono, monospace); font-weight:600; font-size:14px; color:var(--accent, #0091D7);">${esc(c.contrato_id||id)}</div><div style="font-size:12px; color:var(--fg-3);">${esc(c.cliente_nombre||'')}</div></td>
+      <td><div style="font-family:var(--font-mono, monospace); font-weight:600; font-size:var(--fs-body-s); color:var(--accent, #0091D7);">${esc(c.contrato_id||id)}</div><div style="font-size:var(--fs-caption); color:var(--fg-3);">${esc(c.cliente_nombre||'')}</div></td>
       <td style="text-align:center; font-family:var(--font-mono);">${act}${total>act?`<span style="color:var(--fg-3);">/${total}</span>`:''}</td>
       <td>${checklistCell(r)}</td>
       <td style="white-space:nowrap;">${fechaCol}</td>
@@ -284,10 +284,10 @@ function isoDesdeFechaPanama(d){
 function pedirFechaEntrega(contrato){
   return Modal.sheet({
     title: 'Confirmar entrega', icon: 'truck', size: 'sm',
-    html: `<p style="margin:0 0 10px;font-size:14px;">Contrato <b>${esc(contrato?.contrato_id||'')}</b>${contrato?.cliente_nombre?` · ${esc(contrato.cliente_nombre)}`:''}</p>
+    html: `<p style="margin:0 0 10px;font-size:var(--fs-body-s);">Contrato <b>${esc(contrato?.contrato_id||'')}</b>${contrato?.cliente_nombre?` · ${esc(contrato.cliente_nombre)}`:''}</p>
       <label class="form-label" for="fechaEntregaInput">Fecha de entrega</label>
       <input type="date" id="fechaEntregaInput" class="form-input" value="${FMT.hoyISOPanama()}">
-      <p id="fechaEntregaErr" style="display:none;margin:6px 0 0;color:var(--status-offline,#b91c1c);font-size:14px;">Escoge una fecha válida.</p>`,
+      <p id="fechaEntregaErr" style="display:none;margin:6px 0 0;color:var(--status-offline,#b91c1c);font-size:var(--fs-body-s);">Escoge una fecha válida.</p>`,
     buttons: [{ action:'cancelar', label:'Cancelar' }, { action:'ok', label:'Confirmar entrega', primary:true }],
     onAction: (action, root) => {
       if(action!=='ok') return null;
@@ -303,7 +303,7 @@ function pedirFechaEntrega(contrato){
 function pedirNoFacturable(contrato){
   return Modal.sheet({
     title: 'Marcar como no facturable', icon: 'ban', size: 'sm',
-    html: `<p style="margin:0 0 10px;font-size:14px;line-height:1.5;">El contrato <b>${esc(contrato?.contrato_id||'')}</b>${contrato?.cliente_nombre?` (${esc(contrato.cliente_nombre)})`:''} saldrá del ciclo de facturación (demo, cortesía, etc.). Se puede revertir con "Sí factura".</p>
+    html: `<p style="margin:0 0 10px;font-size:var(--fs-body-s);line-height:1.5;">El contrato <b>${esc(contrato?.contrato_id||'')}</b>${contrato?.cliente_nombre?` (${esc(contrato.cliente_nombre)})`:''} saldrá del ciclo de facturación (demo, cortesía, etc.). Se puede revertir con "Sí factura".</p>
       <label class="form-label" for="motivoNoFact">Motivo (opcional)</label>
       <input type="text" id="motivoNoFact" class="form-input" maxlength="200" placeholder="Ej.: demo de 30 días">`,
     buttons: [{ action:'cancelar', label:'Cancelar' }, { action:'ok', label:'Marcar no facturable', primary:true }],
@@ -374,24 +374,24 @@ function renderFactura(f){
       <td>${esc(l.modelo)} ${l.parcial?`<span class="r-chip r-warn" title="${l.dias} días">parcial</span>`:''} ${!l.mapeo_ok?'<span class="r-chip r-bad">sin mapeo</span>':''} ${l.advertencia?`<span class="r-chip r-bad" title="${esc(l.advertencia)}">⚠</span>`:''}</td>
       <td style="text-align:center;">${l.cantidad}</td>
       <td style="text-align:right; font-family:var(--font-mono);">${money(l.importe)}</td>
-      <td style="font-size:11px; color:var(--fg-3); white-space:nowrap;">A ${money(l.desglose.alquiler)} · F ${money(l.desglose.frecuencia)} · M ${money(l.desglose.mantenimiento)}</td>
+      <td style="font-size:var(--fs-micro); color:var(--fg-3); white-space:nowrap;">A ${money(l.desglose.alquiler)} · F ${money(l.desglose.frecuencia)} · M ${money(l.desglose.mantenimiento)}</td>
     </tr>`).join('');
-  const cargos=(f.cargos||[]).map(c=>`<tr><td>${esc(c.concepto)} <span style="font-size:11px;color:var(--fg-3);">(cargo)</span></td><td style="text-align:center;">${Number(c.cantidad)||1}</td><td style="text-align:right; font-family:var(--font-mono);">${money(c.importe)}</td><td></td></tr>`).join('');
+  const cargos=(f.cargos||[]).map(c=>`<tr><td>${esc(c.concepto)} <span style="font-size:var(--fs-micro);color:var(--fg-3);">(cargo)</span></td><td style="text-align:center;">${Number(c.cantidad)||1}</td><td style="text-align:right; font-family:var(--font-mono);">${money(c.importe)}</td><td></td></tr>`).join('');
   document.getElementById('facturaBody').innerHTML=`
     <div style="margin-bottom:8px;"><b>${esc(f.contrato_id)}</b> · ${esc(f.cliente_nombre)} — ${MESES[f.periodo.mes]} ${f.periodo.anio} <span style="color:var(--fg-3);">(${f.periodo.inicio} a ${f.periodo.fin})</span></div>
     <div class="table-scroll" style="max-height:50vh; overflow:auto;">
-      <table class="app-table" style="font-size:14px;">
+      <table class="app-table" style="font-size:var(--fs-body-s);">
         <thead><tr><th>Concepto</th><th style="text-align:center;">Cant.</th><th style="text-align:right;">Importe</th><th>Desglose (Alq/Frec/Mant)</th></tr></thead>
         <tbody>${lineas}${cargos}${(!lineas&&!cargos)?'<tr><td colspan="4" style="text-align:center; padding:12px; color:var(--fg-3);">Nada facturable este período.</td></tr>':''}</tbody>
       </table>
     </div>
-    <div style="margin-top:12px; text-align:right; font-size:14px;">
+    <div style="margin-top:12px; text-align:right; font-size:var(--fs-body-s);">
       <div>Subtotal: <b style="font-family:var(--font-mono);">${money(f.subtotal)}</b></div>
       <div>${f.itbms_aplica?`ITBMS (${Math.round(f.itbms_porc*100)}%)`:'ITBMS exento'}: <b style="font-family:var(--font-mono);">${money(f.itbms)}</b></div>
-      <div style="font-size:16px; margin-top:4px;">Total: <b style="font-family:var(--font-mono);">${money(f.total)}</b></div>
+      <div style="font-size:var(--fs-lead); margin-top:4px;">Total: <b style="font-family:var(--font-mono);">${money(f.total)}</b></div>
     </div>
-    ${(f.omitidas&&f.omitidas.length)?`<p style="font-size:12px; color:var(--fg-3); margin-top:8px;">Omitidas: ${f.omitidas.map(o=>esc(o.modelo)+' ('+esc(o.motivo)+')').join(', ')}</p>`:''}
-    <p style="font-size:11px; color:var(--fg-3); margin-top:8px;"><i data-lucide="info" style="width:12px;height:12px;vertical-align:-1px;"></i> Cálculo de validación. No se ha emitido ninguna factura en QuickBooks.</p>`;
+    ${(f.omitidas&&f.omitidas.length)?`<p style="font-size:var(--fs-caption); color:var(--fg-3); margin-top:8px;">Omitidas: ${f.omitidas.map(o=>esc(o.modelo)+' ('+esc(o.motivo)+')').join(', ')}</p>`:''}
+    <p style="font-size:var(--fs-micro); color:var(--fg-3); margin-top:8px;"><i data-lucide="info" style="width:12px;height:12px;vertical-align:-1px;"></i> Cálculo de validación. No se ha emitido ninguna factura en QuickBooks.</p>`;
   if(window.lucide) lucide.createIcons();
 }
 

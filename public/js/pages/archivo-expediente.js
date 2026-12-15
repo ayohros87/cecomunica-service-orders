@@ -34,20 +34,20 @@ window.ArchivoExpediente = {
     const relleno = estado === 'pendiente' ? '#fff' : color;
     return `<li style="position:relative; padding-left:20px; margin-bottom:12px;">
       <span style="position:absolute; left:0; top:5px; width:9px; height:9px; border-radius:50%; background:${relleno}; border:2px solid ${color};"></span>
-      <div style="font-size:14px; color:var(--fg-1);"><strong style="font-weight:600;">${titulo}</strong>${extra ? ` ${extra}` : ''}</div>
-      ${cuando ? `<div style="font-family:var(--font-mono,monospace); font-size:12px; color:var(--fg-3); margin-top:2px;">${this.esc(cuando)}</div>` : ''}
+      <div style="font-size:var(--fs-body-s); color:var(--fg-1);"><strong style="font-weight:600;">${titulo}</strong>${extra ? ` ${extra}` : ''}</div>
+      ${cuando ? `<div style="font-family:var(--font-mono,monospace); font-size:var(--fs-caption); color:var(--fg-3); margin-top:2px;">${this.esc(cuando)}</div>` : ''}
     </li>`;
   },
 
   cuadro(titulo, cuerpo) {
     return `<div style="min-width:0;">
-      <div style="font-family:var(--font-mono,monospace); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--fg-3); margin-bottom:10px;">${titulo}</div>
+      <div style="font-family:var(--font-mono,monospace); font-size:var(--fs-micro); letter-spacing:.1em; text-transform:uppercase; color:var(--fg-3); margin-bottom:10px;">${titulo}</div>
       ${cuerpo}
     </div>`;
   },
 
   vacio(texto) {
-    return `<p style="font-size:14px; color:var(--fg-3); margin:0;">${this.esc(texto)}</p>`;
+    return `<p style="font-size:var(--fs-body-s); color:var(--fg-3); margin:0;">${this.esc(texto)}</p>`;
   },
 
   // ── Contrato ───────────────────────────────────────────────────────
@@ -128,7 +128,7 @@ window.ArchivoExpediente = {
     }
 
     const filasSeriales = seriales.length
-      ? `<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12.6px;">
+      ? `<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:var(--fs-dense);">
           <thead><tr>
             <th style="text-align:left; font:600 11px/1.4 var(--font-mono,monospace); letter-spacing:.07em; text-transform:uppercase; color:var(--fg-3); padding:0 8px 7px 0; border-bottom:1px solid var(--border-default);">Serial</th>
             <th style="text-align:left; font:600 11px/1.4 var(--font-mono,monospace); letter-spacing:.07em; text-transform:uppercase; color:var(--fg-3); padding:0 8px 7px 0; border-bottom:1px solid var(--border-default);">Modelo</th>
@@ -138,7 +138,7 @@ window.ArchivoExpediente = {
             <td style="padding:7px 8px 7px 0; border-bottom:1px solid var(--border-subtle); color:var(--fg-2);">${E(s.modelo || '—')}</td>
           </tr>`).join('')}</tbody>
         </table></div>
-        ${seriales.length > 40 ? `<p style="font-size:12px; color:var(--fg-3); margin:10px 0 0;">y ${seriales.length - 40} más</p>` : ''}`
+        ${seriales.length > 40 ? `<p style="font-size:var(--fs-caption); color:var(--fg-3); margin:10px 0 0;">y ${seriales.length - 40} más</p>` : ''}`
       : this.vacio(data.seriales_estado === 'legacy'
         ? 'Contrato histórico: sus seriales nunca se registraron en la plataforma.'
         : 'Todavía no hay seriales registrados en este contrato.');
@@ -172,7 +172,7 @@ window.ArchivoExpediente = {
     const seriales = g.seriales_norm || [];
     const cuerpoSeriales = seriales.length
       ? `<div style="display:flex; flex-wrap:wrap; gap:6px;">${seriales.map((s) =>
-        `<a href="../equipos/index.html?buscar=${encodeURIComponent(s)}" style="font-family:var(--font-mono,monospace); font-size:12.2px; padding:4px 8px; border-radius:3px; border:1px solid var(--border-default); background:var(--surface-card); color:var(--fg-1); text-decoration:none;">${E(s)}</a>`).join('')}</div>`
+        `<a href="../equipos/index.html?buscar=${encodeURIComponent(s)}" style="font-family:var(--font-mono,monospace); font-size:var(--fs-caption); padding:4px 8px; border-radius:3px; border:1px solid var(--border-default); background:var(--surface-card); color:var(--fg-1); text-decoration:none;">${E(s)}</a>`).join('')}</div>`
       : this.vacio(g.seriales_norm
         ? 'Esta gestión no toca ningún serial (p.ej. una renovación sin equipo).'
         : 'Sin índice de seriales todavía — corre scripts/backfill-gestiones-archivo.js.');
@@ -184,13 +184,13 @@ window.ArchivoExpediente = {
     // dos cosas es.
     const cuerpoContratos = contratos.length
       ? `<div style="display:flex; flex-direction:column; gap:6px;">${contratos.map((c) =>
-        `<a href="documento.html?id=${encodeURIComponent(c)}" style="font-family:var(--font-mono,monospace); font-size:12.4px;">${E(c)}</a>`).join('')}</div>`
+        `<a href="documento.html?id=${encodeURIComponent(c)}" style="font-family:var(--font-mono,monospace); font-size:var(--fs-caption);">${E(c)}</a>`).join('')}</div>`
       : this.vacio((g.items || []).length
         ? 'Ningún serial de esta gestión está amarrado a un contrato.'
         : 'No afecta ningún contrato.');
 
     const notas = g.notas
-      ? `<div style="margin-top:16px; font-size:14px; color:var(--fg-2); border-left:2px solid var(--border-default); padding-left:12px;">${E(g.notas)}</div>`
+      ? `<div style="margin-top:16px; font-size:var(--fs-body-s); color:var(--fg-2); border-left:2px solid var(--border-default); padding-left:12px;">${E(g.notas)}</div>`
       : '';
 
     return `<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:26px; padding:20px 22px;">
@@ -216,7 +216,7 @@ window.ArchivoExpediente = {
     const celda = fila.firstElementChild;
     if (this._cache.has(id)) { celda.innerHTML = this._cache.get(id); Icons.pintar?.(celda); return; }
 
-    celda.innerHTML = `<div style="padding:18px 22px; font-size:14px; color:var(--fg-3);">Cargando el expediente…</div>`;
+    celda.innerHTML = `<div style="padding:18px 22px; font-size:var(--fs-body-s); color:var(--fg-3);">Cargando el expediente…</div>`;
     try {
       const data = clase === 'contrato'
         ? CS.contratos.find((c) => c.id === id)
@@ -229,7 +229,7 @@ window.ArchivoExpediente = {
       if (window.Icons) Icons.pintar(celda);
     } catch (e) {
       console.error(e);
-      celda.innerHTML = `<div style="padding:18px 22px; font-size:14px; color:var(--bad);">No se pudo cargar el expediente: ${this.esc(e?.message || e)}</div>`;
+      celda.innerHTML = `<div style="padding:18px 22px; font-size:var(--fs-body-s); color:var(--bad);">No se pudo cargar el expediente: ${this.esc(e?.message || e)}</div>`;
     }
   },
 

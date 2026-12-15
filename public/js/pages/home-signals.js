@@ -952,7 +952,7 @@ window.HomeSignals = (() => {
         const form = document.createElement('div');
         form.className = 'pend-snz-form';
         form.innerHTML = `
-          <label style="font-size:12px;">días <input type="number" min="1" max="60" value="7"></label>
+          <label style="font-size:var(--fs-caption);">días <input type="number" min="1" max="60" value="7"></label>
           <input type="text" placeholder="Motivo (obligatorio) — lo lee la siguiente persona" maxlength="140">
           <button type="button" class="ok">Posponer</button>
           <button type="button" class="no">Cancelar</button>`;

@@ -59,15 +59,15 @@ window.AsistenteLote = (() => {
         <div class="alm-lote-lista">${esc(lista.join(', '))}</div>
       </div>`).join('');
     return `
-      <p style="margin:0 0 12px; font-size:14px;">
+      <p style="margin:0 0 12px; font-size:var(--fs-body-s);">
         <b style="color:#067647;">${ok}</b> listas ·
         <b style="color:#b91c1c;">${fallidos.length}</b> con error
         ${noIntentados ? ` · <b>${noIntentados}</b> sin intentar (detenido)` : ''}
       </p>
       ${fallidos.length ? `<div style="max-height:300px; overflow-y:auto;">${grupos}</div>
-        <p style="margin:10px 0 0; font-size:12px; color:var(--fg-3);">
+        <p style="margin:10px 0 0; font-size:var(--fs-caption); color:var(--fg-3);">
           Las que fallaron no se tocaron: puedes volver a intentarlo con ellas.</p>` : ''}
-      ${noIntentados ? `<p style="margin:10px 0 0; font-size:12px; color:var(--fg-3);">
+      ${noIntentados ? `<p style="margin:10px 0 0; font-size:var(--fs-caption); color:var(--fg-3);">
           Lo ya procesado quedó guardado; las ${noIntentados} restantes siguen como estaban.</p>` : ''}`;
   }
 
@@ -85,7 +85,7 @@ window.AsistenteLote = (() => {
 
     const html = `
       <div data-lote="confirmar">
-        <div style="margin:0 0 10px; font-size:14px; line-height:1.55;">${cuerpoHtml}</div>
+        <div style="margin:0 0 10px; font-size:var(--fs-body-s); line-height:1.55;">${cuerpoHtml}</div>
         <div class="alm-lote-muestra">${muestra}${resto}</div>
         ${pideMotivo ? `
           <div class="form-field" style="margin-top:12px;">
@@ -97,11 +97,11 @@ window.AsistenteLote = (() => {
       <div data-lote="progreso" style="display:none;">
         <div class="alm-lote-barra"><div data-lote="barra"></div></div>
         <div style="display:flex; align-items:center; gap:10px; margin-top:8px;">
-          <span data-lote="texto" style="font-size:14px; color:var(--fg-3);">0 de ${items.length}…</span>
+          <span data-lote="texto" style="font-size:var(--fs-body-s); color:var(--fg-3);">0 de ${items.length}…</span>
           <span style="flex:1;"></span>
           <button type="button" class="btn btn-ghost btn-sm" data-lote="detener">Detener</button>
         </div>
-        <p style="margin:8px 0 0; font-size:12px; color:var(--fg-3);">
+        <p style="margin:8px 0 0; font-size:var(--fs-caption); color:var(--fg-3);">
           Lo ya procesado queda guardado; detener solo evita seguir con el resto.</p>
       </div>
       <div data-lote="reporte" style="display:none;"></div>`;

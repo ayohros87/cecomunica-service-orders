@@ -48,7 +48,7 @@ firebase.auth().onAuthStateChanged(async (user) => {
       document.body.classList.add('md-solo-lectura');
       // Las pestañas de Finanzas no son de bodega: en su lugar, el camino de vuelta.
       const ws = document.getElementById('wsTabs-mount');
-      if (ws) ws.innerHTML = '<p style="margin:0 0 var(--sp-3); font-size:14px; color:var(--fg-3);"><a href="/almacen/index.html">← Almacén</a> · Catálogo de modelos (solo consulta: marca, modelo, tipo y si se alquila). Los precios y la facturación los administra Finanzas.</p>';
+      if (ws) ws.innerHTML = '<p style="margin:0 0 var(--sp-3); font-size:var(--fs-body-s); color:var(--fg-3);"><a href="/almacen/index.html">← Almacén</a> · Catálogo de modelos (solo consulta: marca, modelo, tipo y si se alquila). Los precios y la facturación los administra Finanzas.</p>';
       const sub = document.getElementById('wsSubTabs-mount');
       if (sub) sub.innerHTML = '';
       await cargarModelos();
@@ -284,8 +284,8 @@ function renderRow(m){
     <td><input type="number" step="any" min="0" class="td-input td-num" data-field="precio_frecuencia"
           value="${Number.isFinite(m.precio_frecuencia)?m.precio_frecuencia:''}" placeholder="0.00" ${pocDis?'disabled title="POC no lleva frecuencia"':''}></td>
     <td><select class="td-select" data-field="qbo_item_alquiler_id" style="min-width:170px;">${qboOptions(qboItems.alquileres, m.qbo_item_alquiler_id)}</select></td>
-    <td style="font-size:12px; color:var(--fg-2);">${pocDis ? '<span style="color:var(--fg-4);">— (POC)</span>' : itemNombre(factConfig.qbo_item_frecuencia_id)}</td>
-    <td style="font-size:12px; color:var(--fg-2);">${itemNombre(factConfig.qbo_item_mantenimiento_id)}</td>
+    <td style="font-size:var(--fs-caption); color:var(--fg-2);">${pocDis ? '<span style="color:var(--fg-4);">— (POC)</span>' : itemNombre(factConfig.qbo_item_frecuencia_id)}</td>
+    <td style="font-size:var(--fs-caption); color:var(--fg-2);">${itemNombre(factConfig.qbo_item_mantenimiento_id)}</td>
     <td><select class="td-select" data-field="qbo_bundle_id" style="min-width:170px;">${qboOptions(qboItems.bundles, m.qbo_bundle_id)}</select></td>
     <td class="map-cell"><span class="map-badge ${b.cls}">${b.label}</span></td>
     <td style="text-align:center"><label class="toggle-switch" title="Activo"><input type="checkbox" data-field="activo" ${m.activo!==false?'checked':''} ${_soloLectura?'disabled':''}><span class="toggle-track"></span><span class="toggle-thumb"></span></label></td>
@@ -647,12 +647,12 @@ function renderQboPreview(){
   }
   btn.disabled = (nuevas === 0);
   body.innerHTML = `
-    <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);">
+    <p style="margin:0 0 10px; font-size:var(--fs-body-s); color:var(--fg-3);">
       <b>${rows.length}</b> modelos en QuickBooks · <b style="color:#065F46;">${nuevas}</b> nuevos · <b>${rows.length-nuevas}</b> ya existen.
       Revisa y desmarca los que no quieras antes de aprobar. La marca y el tipo se completan después.
     </p>
     <div class="table-scroll" style="max-height:55vh; overflow:auto;">
-      <table class="app-table" style="font-size:14px;">
+      <table class="app-table" style="font-size:var(--fs-body-s);">
         <thead><tr>
           <th style="width:34px;"><input type="checkbox" id="qbo-all" checked onchange="toggleAllQbo(this.checked)"></th>
           <th>Modelo</th><th style="text-align:right;">Alquiler $</th>
@@ -747,12 +747,12 @@ function renderMapeoPreview(){
   const tag = (change, prop, actual) => !prop ? '' : (!change ? '<span class="map-badge map-ok">= actual</span>'
     : (actual ? '<span class="map-badge map-warn">reemplaza</span>' : '<span class="map-badge map-ok">nuevo</span>'));
   body.innerHTML = `
-    <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);">
+    <p style="margin:0 0 10px; font-size:var(--fs-body-s); color:var(--fg-3);">
       <b>${mapeoPropuestas.length}</b> modelo(s) con mapeo propuesto (match por nombre con QuickBooks).
       Verifica el item de <b>Alquiler</b> y el bundle de <b>Mensualidad</b>, desmarca lo que no quieras y aplica.
     </p>
     <div class="table-scroll" style="max-height:55vh; overflow:auto;">
-      <table class="app-table" style="font-size:14px;">
+      <table class="app-table" style="font-size:var(--fs-body-s);">
         <thead><tr>
           <th style="width:34px;"><input type="checkbox" id="mapeo-all" checked onchange="toggleAllMapeo(this.checked)"></th>
           <th>Modelo</th>
@@ -872,13 +872,13 @@ async function renderSalud(){
   box.style.display = '';
   box.innerHTML = `
     <div style="padding:var(--sp-3) var(--sp-4); display:flex; gap:12px; align-items:baseline; flex-wrap:wrap;">
-      <b style="font-size:14px;">Salud del catálogo</b>
-      <span style="font-size:12px; color:var(--fg-3);">${conProblema.length ? `${conProblema.length} punto(s) por atender` : 'todo en orden'}${gen ? ` · pool y contratos al ${esc(gen)}` : ' · el cruce con pool y contratos llega con el reporte diario'}</span>
+      <b style="font-size:var(--fs-body-s);">Salud del catálogo</b>
+      <span style="font-size:var(--fs-caption); color:var(--fg-3);">${conProblema.length ? `${conProblema.length} punto(s) por atender` : 'todo en orden'}${gen ? ` · pool y contratos al ${esc(gen)}` : ' · el cruce con pool y contratos llega con el reporte diario'}</span>
     </div>
     ${conProblema.length ? `<div style="padding:0 var(--sp-4) var(--sp-3); display:grid; gap:6px;">${conProblema.map(f => `
-      <details style="font-size:14px;">
+      <details style="font-size:var(--fs-body-s);">
         <summary style="cursor:pointer; color:${color[f.cls]};"><b style="font-variant-numeric:tabular-nums;">${f.n}</b> ${f.txt}</summary>
-        <div style="margin:4px 0 0 18px; font-size:13px; color:var(--fg-3); line-height:1.6;">${f.detalle || '—'}</div>
+        <div style="margin:4px 0 0 18px; font-size:var(--fs-dense); color:var(--fg-3); line-height:1.6;">${f.detalle || '—'}</div>
       </details>`).join('')}</div>` : ''}`;
 }
 

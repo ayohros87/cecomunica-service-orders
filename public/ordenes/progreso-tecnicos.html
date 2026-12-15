@@ -40,7 +40,7 @@
     .pill-warn { background:#fde68a; padding:.15rem .5rem; border-radius: 999px; font-weight: 600; }
 
     /* Leyenda con dots */
-    .legend { display:flex; gap:var(--sp-3); align-items:center; font-size:12px; color:var(--fg-3); }
+    .legend { display:flex; gap:var(--sp-3); align-items:center; font-size:var(--fs-caption); color:var(--fg-3); }
     .dot-green  { width:8px; height:8px; background:#22c55e; border-radius:999px; display:inline-block; }
     .dot-yellow { width:8px; height:8px; background:var(--status-warning); border-radius:999px; display:inline-block; }
 
@@ -48,7 +48,7 @@
     .chip-periodo {
       padding: 4px 10px; border-radius: 999px;
       background: var(--surface-sunken); border: 1px solid var(--border-default);
-      font-size: 12px; color: var(--fg-2);
+      font-size: var(--fs-caption); color: var(--fg-2);
     }
   </style>
   <script type="module" src="/js/entry/ordenes-progreso-tecnicos.js"></script>
@@ -78,7 +78,7 @@
         <button class="btn btn-primary btn-sm" id="btnBuscar"><i data-lucide="search"></i> Buscar</button>
         <button class="btn btn-ghost btn-sm" id="btnLimpiar"><i data-lucide="x"></i> Limpiar</button>
         <div style="flex:1;"></div>
-        <span style="font-size:12px; color:var(--fg-3);">Periodo:</span>
+        <span style="font-size:var(--fs-caption); color:var(--fg-3);">Periodo:</span>
         <div class="form-field" style="margin:0; min-width:140px;">
           <select id="selPeriodo" class="form-select" style="height:32px; padding:4px 10px;">
             <option value="7" selected>Últimos 7 días</option>
@@ -100,7 +100,7 @@
           <span><span class="dot-green"></span> Top 3</span>
           <span><span class="dot-yellow"></span> En progreso</span>
         </div>
-        <div style="font-size:12px; color:var(--fg-3);" id="stamp"></div>
+        <div style="font-size:var(--fs-caption); color:var(--fg-3);" id="stamp"></div>
       </div>
     </div>
 
@@ -144,10 +144,10 @@
         <h3 style="margin:0 0 4px; display:flex; align-items:center; gap:6px;">
           <i data-lucide="clipboard-check"></i> Control de calidad
         </h3>
-        <p style="margin:0 0 6px; font-size:12px; color:var(--fg-3);" id="qcCaption">
+        <p style="margin:0 0 6px; font-size:var(--fs-caption); color:var(--fg-3);" id="qcCaption">
           Revisiones de QC del periodo seleccionado (órdenes con QC requerido).
         </p>
-        <p style="margin:0 0 8px; font-size:12px; color:var(--fg-3); display:flex; align-items:center; gap:6px;">
+        <p style="margin:0 0 8px; font-size:var(--fs-caption); color:var(--fg-3); display:flex; align-items:center; gap:6px;">
           <i data-lucide="lock" style="width:14px; height:14px; flex:0 0 auto;"></i>
           <span>Visible solo para <strong>Administrador</strong> y <strong>Jefe de taller</strong>. Los técnicos y el resto de perfiles no ven esta sección.</span>
         </p>

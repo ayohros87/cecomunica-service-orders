@@ -66,7 +66,7 @@ Object.assign(window.Centro, {
   _avisoExpedienteFirmaHtml() {
     const e = this._expediente();
     if (!e || !e.faltan.length) return '';
-    return `<p style="margin:12px 0 0; padding:9px 12px; border-radius:8px; font-size:12.5px; line-height:1.45; background:var(--cg-warn-soft); color:var(--cg-warn-deep);">
+    return `<p style="margin:12px 0 0; padding:9px 12px; border-radius:8px; font-size:var(--fs-caption); line-height:1.45; background:var(--cg-warn-soft); color:var(--cg-warn-deep);">
       <b>Al expediente le falta${e.faltan.length === 1 ? '' : 'n'}:</b> ${this.esc(ExpedienteCliente.fraseFaltan(e.faltan))}.
       No frena la firma: al terminar de firmar, esta misma página le ofrece al cliente subir${e.faltan.length === 1 ? 'lo' : 'los'}.</p>`;
   },
@@ -100,7 +100,7 @@ Object.assign(window.Centro, {
       this._docsRender();
     } catch (err) {
       console.error('[centro] documentos:', err);
-      cont.innerHTML = `<p style="color:#b91c1c; font-size:13px;">No se pudieron cargar los documentos: ${this.esc(err?.message || err)}</p>`;
+      cont.innerHTML = `<p style="color:#b91c1c; font-size:var(--fs-dense);">No se pudieron cargar los documentos: ${this.esc(err?.message || err)}</p>`;
     }
   },
 
@@ -141,7 +141,7 @@ Object.assign(window.Centro, {
       <h3 class="cg-docs-h">Archivos${docs.length ? ` <span>${docs.length}</span>` : ''}</h3>
       <p class="cg-docs-nota">Cada archivo se abre con un enlace que vence a los 5 minutos y queda registrado en la auditoría de PII.</p>
       <div id="cgDocsList">${docs.length ? docs.map(d => this._docFilaExpHtml(d)).join('') : `<div class="cg-vacio">No hay documentos cargados para este cliente.</div>`}</div>
-      <p style="margin:12px 0 0; font-size:12.5px;"><a href="${urlSubir}">Cargar un documento que ya tienes ›</a></p>`;
+      <p style="margin:12px 0 0; font-size:var(--fs-caption);"><a href="${urlSubir}">Cargar un documento que ya tienes ›</a></p>`;
     this.pintarContacto();
     if (window.lucide?.createIcons) lucide.createIcons();
   },
@@ -243,7 +243,7 @@ Object.assign(window.Centro, {
       titulo: 'Pedir documentos al cliente',
       banda: false,
       size: 'md',
-      cuerpo: `<p style="margin:0 0 12px; font-size:13px; color:var(--fg-3); max-width:62ch;">
+      cuerpo: `<p style="margin:0 0 12px; font-size:var(--fs-dense); color:var(--fg-3); max-width:62ch;">
           Se genera un enlace para <b>${this.esc(c.nombre || '')}</b>. Quien lo abra sube una foto o un PDF de cada
           documento desde el celular, <b>sin usuario</b>. El enlace solo sirve para cargar (no deja ver nada del
           expediente) y vence a los ${ExpedienteCliente.DIAS_ENLACE} días. Lo que suba queda <b>por revisar</b> y se le avisa a Cobros.</p>
@@ -289,12 +289,12 @@ Object.assign(window.Centro, {
       titulo: 'Enlace para subir documentos',
       banda: false,
       size: 'md',
-      cuerpo: `<p style="margin:0 0 10px; font-size:13px; color:var(--fg-3); max-width:62ch;">
+      cuerpo: `<p style="margin:0 0 10px; font-size:var(--fs-dense); color:var(--fg-3); max-width:62ch;">
           Mándaselo a <b>${this.esc(c?.nombre || '')}</b> por WhatsApp o por correo. Lo abre en el celular, sin usuario,
           y sube una foto o un PDF de cada documento. Vence el <b>${this.esc(this._fmtFecha(sol.vence_at))}</b>.</p>
-        <ul style="margin:0 0 12px 18px; padding:0; font-size:13px; line-height:1.7;">${lista}</ul>
+        <ul style="margin:0 0 12px 18px; padding:0; font-size:var(--fs-dense); line-height:1.7;">${lista}</ul>
         <div style="display:flex; gap:8px; margin-bottom:12px;">
-          <input class="form-input" id="wdLink" value="${this.esc(url)}" readonly style="flex:1; font-size:12.5px;" aria-label="Enlace de carga">
+          <input class="form-input" id="wdLink" value="${this.esc(url)}" readonly style="flex:1; font-size:var(--fs-caption);" aria-label="Enlace de carga">
           <button class="btn btn-primary" onclick="navigator.clipboard.writeText(document.getElementById('wdLink').value).then(()=>Toast.show('Enlace copiado — pégalo en WhatsApp','ok'))">Copiar</button>
         </div>
         <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
@@ -303,7 +303,7 @@ Object.assign(window.Centro, {
             <input class="form-input" id="wdEmail" type="email" value="${this.esc(sol.enviado_a || c?.representante_email || c?.email || '')}" placeholder="correo del cliente"></div>
           <button class="btn btn-ghost" id="wdEnviar" onclick="Centro._enviarDocsCorreo('${this.esc(sol.id)}')">Enviar correo</button>
         </div>
-        ${sol.enviado_a ? `<p style="margin:10px 0 0; font-size:12.5px; color:var(--fg-3);">Ya se envió a ${this.esc(sol.enviado_a)}${sol.enviado_at ? ` el ${this.esc(this._fmtFecha(sol.enviado_at))}` : ''}.</p>` : ''}`,
+        ${sol.enviado_a ? `<p style="margin:10px 0 0; font-size:var(--fs-caption); color:var(--fg-3);">Ya se envió a ${this.esc(sol.enviado_a)}${sol.enviado_at ? ` el ${this.esc(this._fmtFecha(sol.enviado_at))}` : ''}.</p>` : ''}`,
       footer: `<button class="btn btn-ghost" style="color:var(--cg-bad-deep, #991B1B);" onclick="Centro._retirarEnlaceDocs('${this.esc(sol.id)}')">Retirar el enlace</button>
         <span class="sep"></span>
         <button class="btn btn-ghost" onclick="Centro._cerrarModal()">Cerrar</button>`,

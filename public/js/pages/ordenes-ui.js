@@ -289,7 +289,7 @@ window.showTextModal = function(title, text, isEmpty = false) {
     title: String(title || ''), icon: 'file-text', size: 'md',
     html: vacio
       ? '<div style="color:var(--fg-3);text-align:center;padding:12px;">📭 Sin contenido para mostrar</div>'
-      : `<div style="white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.55;">${escapeHtml(text)}</div>`,
+      : `<div style="white-space:pre-wrap;word-break:break-word;font-size:var(--fs-body-s);line-height:1.55;">${escapeHtml(text)}</div>`,
     buttons: [
       { action: 'copiar', label: 'Copiar', icon: 'copy' },
       { action: 'cerrar', label: 'Cerrar', primary: true },

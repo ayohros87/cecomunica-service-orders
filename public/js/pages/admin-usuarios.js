@@ -78,14 +78,14 @@
       // navegador marcaba la primera opción y el usuario se veía como
       // "administrador" (auditoría UX 2026-09-28).
       const sinRol = !tieneRolValido(u);
-      const rolDropdown = `<select class="form-input form-input-sm" data-action="rol" data-uid="${u.uid}" style="font-size:12px;padding:3px 6px;${sinRol ? 'border-color:var(--warning,#d97706);' : ''}" title="${escapeHtml(rolDesc(u.rol))}">
+      const rolDropdown = `<select class="form-input form-input-sm" data-action="rol" data-uid="${u.uid}" style="font-size:var(--fs-caption);padding:3px 6px;${sinRol ? 'border-color:var(--warning,#d97706);' : ''}" title="${escapeHtml(rolDesc(u.rol))}">
         ${sinRol ? `<option value="" selected>— sin rol —${u.rol ? ` (${escapeHtml(u.rol)})` : ''}</option>` : ''}
         ${rolOptions(u.rol)}
       </select>`;
       // Jefe inmediato (caja menuda, 2026-11-26): quien le aprueba los gastos.
       const jefes = state.all.filter(j => j.uid !== u.uid && (j.activo !== false || j.uid === u.jefe_uid))
         .sort((x, y) => String(x.nombre || '').localeCompare(String(y.nombre || '')));
-      const jefeDropdown = `<select class="form-input form-input-sm" data-action="jefe" data-uid="${u.uid}" style="font-size:12px;padding:3px 6px;max-width:170px;" title="Quien le aprueba lo que pide de caja menuda. Sin jefe, aprueba administración.">
+      const jefeDropdown = `<select class="form-input form-input-sm" data-action="jefe" data-uid="${u.uid}" style="font-size:var(--fs-caption);padding:3px 6px;max-width:170px;" title="Quien le aprueba lo que pide de caja menuda. Sin jefe, aprueba administración.">
         <option value="">— administración —</option>
         ${u.rol === 'administrador' || u.jefe_uid === u.uid ? `<option value="${u.uid}"${u.jefe_uid === u.uid ? ' selected' : ''}>— aprueba lo suyo —</option>` : ''}
         ${jefes.map(j => `<option value="${j.uid}"${u.jefe_uid === j.uid ? ' selected' : ''}>${escapeHtml(j.nombre || j.email || j.uid)}</option>`).join('')}
@@ -96,14 +96,14 @@
       const resetBtn = `<button class="btn btn-ghost btn-sm" data-action="reset" data-uid="${u.uid}" title="Generar link de reset de contraseña"><i data-lucide="key"></i></button>`;
       return `
         <tr ${activo ? '' : 'style="opacity:0.6;"'}>
-          <td>${escapeHtml(u.nombre || '—')}${isSelf ? ' <span class="pill" style="font-size:11px;">tú</span>' : ''}</td>
-          <td><code style="font-size:11px;">${escapeHtml(u.email || u.correo || '—')}</code></td>
+          <td>${escapeHtml(u.nombre || '—')}${isSelf ? ' <span class="pill" style="font-size:var(--fs-micro);">tú</span>' : ''}</td>
+          <td><code style="font-size:var(--fs-micro);">${escapeHtml(u.email || u.correo || '—')}</code></td>
           <td>${rolDropdown}</td>
           <td><button class="btn btn-ghost btn-sm" data-action="cargo" data-uid="${u.uid}" title="Cargo con el que firma las cotizaciones"
-                style="font-size:12px;${u.cargo ? '' : 'color:var(--fg-3);'}">${escapeHtml(u.cargo || 'Poner cargo')}</button></td>
+                style="font-size:var(--fs-caption);${u.cargo ? '' : 'color:var(--fg-3);'}">${escapeHtml(u.cargo || 'Poner cargo')}</button></td>
           <td>${jefeDropdown}</td>
           <td>${activo ? '<span class="pill" style="background:#d1fae5;color:#065f46;border-color:#a7f3d0;">activo</span>' : '<span class="pill" style="background:#fee2e2;color:#991b1b;border-color:#fecaca;">desactivado</span>'}</td>
-          <td><code style="font-size:11px;color:var(--fg-3);">${u.uid.slice(0, 12)}…</code></td>
+          <td><code style="font-size:var(--fs-micro);color:var(--fg-3);">${u.uid.slice(0, 12)}…</code></td>
           <td style="text-align:right;white-space:nowrap;">${resetBtn} ${actBtn}</td>
         </tr>`;
     }).join('');
@@ -129,7 +129,7 @@
         if (!newRol || newRol === oldRol) { sel.value = oldSel; return; }
         const ok = await Modal.confirm({
           title: 'Cambiar rol',
-          message: `Cambiar el rol de <strong>${escapeHtml(u.nombre || u.email)}</strong> de <strong>${escapeHtml(rolLabel(oldRol))}</strong> a <strong>${escapeHtml(rolLabel(newRol))}</strong>.<br><span style="color:var(--fg-3);font-size:14px;">${escapeHtml(rolLabel(newRol))} ve: ${escapeHtml(rolDesc(newRol))}</span>`,
+          message: `Cambiar el rol de <strong>${escapeHtml(u.nombre || u.email)}</strong> de <strong>${escapeHtml(rolLabel(oldRol))}</strong> a <strong>${escapeHtml(rolLabel(newRol))}</strong>.<br><span style="color:var(--fg-3);font-size:var(--fs-body-s);">${escapeHtml(rolLabel(newRol))} ve: ${escapeHtml(rolDesc(newRol))}</span>`,
           confirmLabel: 'Cambiar',
         });
         if (!ok) { sel.value = oldSel; return; }
@@ -247,7 +247,7 @@
       title: 'Link de reset', icon: 'key', size: 'md',
       html: `
         <p style="margin:0 0 12px;">Envía este link a <strong>${escapeHtml(email)}</strong>:</p>
-        <textarea readonly style="width:100%;height:90px;font-family:monospace;font-size:11px;padding:8px;border:1px solid var(--border-default);border-radius:6px;">${escapeHtml(link)}</textarea>`,
+        <textarea readonly style="width:100%;height:90px;font-family:monospace;font-size:var(--fs-micro);padding:8px;border:1px solid var(--border-default);border-radius:6px;">${escapeHtml(link)}</textarea>`,
       buttons: [{ action: 'cerrar', label: 'Cerrar' }, { action: 'copiar', label: 'Copiar al portapapeles', primary: true, icon: 'copy' }],
       onAction: async (a) => {
         if (a !== 'copiar') return null;
@@ -277,7 +277,7 @@
           </select>
           <div id="nu-rol-desc" class="ts" style="margin-top:4px;color:var(--fg-3);">${escapeHtml(rolDesc(ROLES.VENDEDOR))}</div>
         </div>
-        <div id="nu-err" style="color:#b91c1c;font-size:14px;margin-top:8px;display:none;"></div>`,
+        <div id="nu-err" style="color:#b91c1c;font-size:var(--fs-body-s);margin-top:8px;display:none;"></div>`,
       buttons: [{ action: 'cancel', label: 'Cancelar' }, { action: 'crear', label: 'Crear', primary: true, icon: 'user-plus' }],
       onMount: (root) => {
         root.querySelector('#nu-nombre')?.focus();

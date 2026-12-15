@@ -220,7 +220,7 @@
     }
     el.innerHTML = `
       <div class="admin-section-head">
-        <span class="title" style="font-size:14px;">${title}</span>
+        <span class="title" style="font-size:var(--fs-body-s);">${title}</span>
         <span class="hint">${description}</span>
       </div>
       ${summary}
@@ -233,7 +233,7 @@
     if (!el) return;
     el.innerHTML = `
       <div class="admin-section-head">
-        <span class="title" style="font-size:14px;">${title}</span>
+        <span class="title" style="font-size:var(--fs-body-s);">${title}</span>
         <span class="hint">${description}</span>
       </div>
       <div class="empty-state-hint" style="padding:var(--sp-3);text-align:center;color:var(--fg-3);">Ejecutando…</div>`;
@@ -244,7 +244,7 @@
     if (!el) return;
     el.innerHTML = `
       <div class="admin-section-head">
-        <span class="title" style="font-size:14px;">${title}</span>
+        <span class="title" style="font-size:var(--fs-body-s);">${title}</span>
         <span class="hint">${description}</span>
       </div>
       <div class="alert-banner alert-error"><i data-lucide="alert-octagon"></i><div>Error: <code>${escapeHtml(err.message || err.code || String(err))}</code></div></div>`;
@@ -311,10 +311,10 @@
       const data = res.data || {};
       const rows = (data.results || []).map(r => `
         <tr>
-          <td><code style="font-size:11px;">${escapeHtml(r.contratoId)}</code></td>
+          <td><code style="font-size:var(--fs-micro);">${escapeHtml(r.contratoId)}</code></td>
           <td>${r.success
             ? '<span class="pill" style="background:#d1fae5;color:#065f46;border-color:#a7f3d0;">ok</span>'
-            : `<span class="pill" style="background:#fee2e2;color:#991b1b;border-color:#fecaca;">error</span> <code style="font-size:11px;color:#991b1b;">${escapeHtml(r.error || '—')}</code>`}</td>
+            : `<span class="pill" style="background:#fee2e2;color:#991b1b;border-color:#fecaca;">error</span> <code style="font-size:var(--fs-micro);color:#991b1b;">${escapeHtml(r.error || '—')}</code>`}</td>
         </tr>`).join('');
       if (out) out.innerHTML = `
         <div class="alert-banner alert-${data.ok ? 'success' : 'warning'}" style="margin:0 0 var(--sp-2);">

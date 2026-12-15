@@ -370,10 +370,10 @@ tr.cc-row-eliminada .cc-cell-num { text-decoration: line-through; }
   table.app-table[aria-label="Cotizaciones"] thead th,
   table.app-table[aria-label="Cotizaciones"] tbody td { padding-left: 10px; padding-right: 10px; }
   #tablaCotizaciones > tr[data-id] > td { padding-top: 5px; padding-bottom: 5px; height: 44px; font-size: var(--fs-dense); }
-  table.app-table[aria-label="Cotizaciones"] .cc-th-num    { width: 132px; }
-  table.app-table[aria-label="Cotizaciones"] .cc-th-fecha  { width: 104px; }
+  table.app-table[aria-label="Cotizaciones"] .cc-th-num    { width: 142px; }
+  table.app-table[aria-label="Cotizaciones"] .cc-th-fecha  { width: 110px; }
   table.app-table[aria-label="Cotizaciones"] .cc-th-estado { width: 216px; }
-  table.app-table[aria-label="Cotizaciones"] .cc-th-vend   { width: 126px; }
+  table.app-table[aria-label="Cotizaciones"] .cc-th-vend   { width: 136px; }
   table.app-table[aria-label="Cotizaciones"] .cc-th-total  { width: 124px; text-align: right; }
   table.app-table[aria-label="Cotizaciones"] .cc-th-acc    { width: 190px; text-align: right; }
   table.app-table[aria-label="Cotizaciones"] .cc-cell-cliente { font-size: var(--fs-dense); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
@@ -426,3 +426,20 @@ table.app-table[aria-label="Cotizaciones"] thead .sort-icon .lucide { width: 12p
 .cc-dato { min-width: 0; }
 .cc-dato dt { font-size: var(--fs-micro); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
 .cc-dato dd { overflow-wrap: anywhere; }
+
+/* Legibilidad (2026-12-15). Con la letra un paso más grande el cliente se
+   cortaba a 16 letras a 1366 px mientras Estado guardaba 216 px medio
+   vacíos: hasta 1560 px Estado y Total ceden ancho, y el nombre parte en dos
+   líneas antes que cortarse. El correo bajo el nombre sube de micro a caption. */
+@media (min-width: 901px) {
+  table.app-table[aria-label="Cotizaciones"] .cc-cell-cliente { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  table.app-table[aria-label="Cotizaciones"] .cc-aten { font-size: var(--fs-caption); }
+}
+@media (min-width: 901px) and (max-width: 1560px) {
+  table.app-table[aria-label="Cotizaciones"] .cc-th-estado { width: 172px; }
+  table.app-table[aria-label="Cotizaciones"] .cc-th-total  { width: 114px; }
+}
+@media (min-width: 1561px) {
+  table.app-table[aria-label="Cotizaciones"] .cc-th-estado { width: 292px; }
+}
+.cc-stats--tira .cc-stat-label { white-space: normal; }

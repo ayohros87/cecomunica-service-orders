@@ -196,7 +196,7 @@
           <div class="cc-panel">
             <div class="cc-panel-head">
               <h3><i data-lucide="package"></i> Equipos e intervenciones</h3>
-              <span id="equiposMeta" style="font-size:12px; color:var(--fg-3);"></span>
+              <span id="equiposMeta" style="font-size:var(--fs-caption); color:var(--fg-3);"></span>
             </div>
             <div class="cc-panel-body" id="panelEquipos"></div>
           </div>
@@ -253,7 +253,7 @@
     const cli = catalogos.clientesById[form.clienteId] || {};
     const sinCliente = !form.clienteId;
     $('panelCliente').innerHTML = `
-      ${sinCliente ? `<div class="form-hint" style="color:#92400e; background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:6px 8px; margin-bottom:10px; font-size:12px;">
+      ${sinCliente ? `<div class="form-hint" style="color:#92400e; background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:6px 8px; margin-bottom:10px; font-size:var(--fs-caption);">
         Esta orden no tiene un cliente vinculado. Selecciona uno para poder generar la cotización.
       </div>` : ''}
       <div class="form-field">
@@ -280,7 +280,7 @@
           <input type="email" class="form-input" id="inpDirigidoEmail" value="${esc(form.dirigidoEmail || '')}" placeholder="${esc(cli.email || 'correo@empresa.com')}" autocomplete="off">
         </div>
       </div>
-      <div class="form-hint" id="hintDirigido" style="font-size:12px; color:var(--fg-3); margin-top:-6px;">${esc(form.dirigidoOrigen || 'Si lo dejas vacío va al representante y al correo de la ficha del cliente.')}</div>
+      <div class="form-hint" id="hintDirigido" style="font-size:var(--fs-caption); color:var(--fg-3); margin-top:-6px;">${esc(form.dirigidoOrigen || 'Si lo dejas vacío va al representante y al correo de la ficha del cliente.')}</div>
 
       <div class="cc-meta-grid" style="margin-top:16px;">
         <div class="form-field">
@@ -316,7 +316,7 @@
             </div>`).join('')}
         </div>
         <button type="button" class="btn btn-ghost btn-sm" id="btnCondAdd" style="margin-top:6px;"><i data-lucide="plus"></i> Agregar condición</button>
-        <div class="form-hint" style="font-size:12px; color:var(--fg-3); margin-top:4px;">
+        <div class="form-hint" style="font-size:var(--fs-caption); color:var(--fg-3); margin-top:4px;">
           Es lo que el cliente lee en el documento. Las de venta (tiempo de entrega, forma de pago…) no aplican a una reparación.</div>
       </div>
     `;
@@ -409,7 +409,7 @@
         <div class="co-interv ${eq.intervencion ? '' : 'vacia'}">
           <strong>Intervención:</strong> ${eq.intervencion ? esc(eq.intervencion) : 'Sin intervención registrada'}
         </div>
-        ${reposicionDe(eq) ? `<div class="form-hint" style="margin:8px 0; padding:8px 10px; border-radius:6px; background:#FFFBEB; border:1px solid #FDE68A; color:#92400e; font-size:12.5px;">
+        ${reposicionDe(eq) ? `<div class="form-hint" style="margin:8px 0; padding:8px 10px; border-radius:6px; background:#FFFBEB; border:1px solid #FDE68A; color:#92400e; font-size:var(--fs-caption);">
           <b>Este radio va a reposición por daño</b> (${esc(reposicionDe(eq).gestion_id || '')}): la reposición se cobra en su propia cotización.
           No le agregues la reparación aquí, o se le cobraría dos veces.</div>` : ''}
         ${consHtml}
@@ -678,7 +678,7 @@
     const cli = catalogos.clientesById[form.clienteId] || {};
     const itbmsRatePct = Math.round(FMT.ITBMS_RATE * 100);
     const exentoHint = cli.itbms_exento
-      ? `<span class="form-hint" style="font-size:11px; color:var(--accent-text);">Cliente exento de ITBMS</span>` : '';
+      ? `<span class="form-hint" style="font-size:var(--fs-micro); color:var(--accent-text);">Cliente exento de ITBMS</span>` : '';
     $('panelResumen').innerHTML = `
       <div class="cc-sum-controls">
         <div class="form-field">
@@ -703,7 +703,7 @@
         <button class="btn btn-secondary" id="btnPreview2" style="width:100%;"><i data-lucide="eye"></i> Vista previa</button>
         <button class="btn btn-primary" id="btnGenerar2" style="width:100%;"><i data-lucide="receipt"></i> Preparar cotización</button>
       </div>
-      <p class="form-hint" style="font-size:11px; color:var(--fg-3); margin-top:10px; line-height:1.5;">
+      <p class="form-hint" style="font-size:var(--fs-micro); color:var(--fg-3); margin-top:10px; line-height:1.5;">
         Se creará una cotización en borrador y se notificará a los aprobadores configurados para su revisión y envío al cliente. La <b>vista previa</b> no guarda ni notifica.
       </p>
     `;
@@ -834,7 +834,7 @@
         <header class="co-cat-head">
           <div>
             <strong>Catálogo de piezas</strong>
-            <div class="co-cat-target" style="font-size:12px; color:var(--fg-3);"></div>
+            <div class="co-cat-target" style="font-size:var(--fs-caption); color:var(--fg-3);"></div>
           </div>
           <button class="btn btn-ghost btn-icon btn-sm" data-close="1" title="Cerrar"><i data-lucide="x"></i></button>
         </header>
@@ -914,7 +914,7 @@
             || (p.sku || '').toLowerCase().includes(q)).slice(0, 200);
       html = rows.length ? rows.map(itemCatalogoHtml).join('')
         : `<div class="co-cat-empty">Sin coincidencias en el catálogo.<br>
-             <span style="font-size:12px;">Si el accesorio existe pero no está dado de alta, avisa a inventario
+             <span style="font-size:var(--fs-caption);">Si el accesorio existe pero no está dado de alta, avisa a inventario
              (Inventario · Piezas) en vez de escribirlo a mano.</span></div>`;
     } else {
       // Arriba: sugeridas para el modelo del equipo destino (analytics de uso).

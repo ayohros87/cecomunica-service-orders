@@ -185,7 +185,7 @@ window.AlmacenAsignar = (() => {
   // Radios en bodega sin modelo en su ficha: no se cuentan en ningún modelo.
   // Se dice, para que "N disponibles" no se lea como el estante entero.
   const notaSinFicha = (n) => n
-    ? `<div style="font-size:12px; color:var(--fg-3); margin:6px 0 0;">Además hay <b>${n}</b> radio${n === 1 ? '' : 's'} en bodega sin modelo en su ficha: no se cuenta${n === 1 ? '' : 'n'} aquí hasta clasificarlo${n === 1 ? '' : 's'} (Almacén · Avanzado).</div>`
+    ? `<div style="font-size:var(--fs-caption); color:var(--fg-3); margin:6px 0 0;">Además hay <b>${n}</b> radio${n === 1 ? '' : 's'} en bodega sin modelo en su ficha: no se cuenta${n === 1 ? '' : 'n'} aquí hasta clasificarlo${n === 1 ? '' : 's'} (Almacén · Avanzado).</div>`
     : '';
 
   async function picklistHtml(grupos) {
@@ -266,7 +266,7 @@ window.AlmacenAsignar = (() => {
   function banner(kind, html) {
     const tipos = { info: ['#BFDBFE', '#EFF6FF', '#1E3A8A', 'info'], warn: ['#FCD34D', '#FFFBEB', '#92400E', 'lock'], ok: ['#A7F3D0', '#ECFDF5', '#065F46', 'check-circle-2'] };
     const s = tipos[kind] || tipos.info;
-    return `<div style="margin-bottom:var(--sp-3,12px);padding:12px 14px;border:1px solid ${s[0]};background:${s[1]};color:${s[2]};border-radius:10px;display:flex;gap:8px;align-items:flex-start;font-size:14px;">
+    return `<div style="margin-bottom:var(--sp-3,12px);padding:12px 14px;border:1px solid ${s[0]};background:${s[1]};color:${s[2]};border-radius:10px;display:flex;gap:8px;align-items:flex-start;font-size:var(--fs-body-s);">
       <i data-lucide="${s[3]}" style="width:18px;height:18px;flex:none;margin-top:1px;"></i><div>${html}</div></div>`;
   }
 
@@ -308,7 +308,7 @@ window.AlmacenAsignar = (() => {
   function toolbar(botones) {
     const tb = $('asToolbar');
     tb.innerHTML = botones.join('')
-      + '<span style="font-size:12px; color:var(--fg-3);">o teclea cada serial abajo — también puedes pegar una columna de Excel sobre la primera casilla.</span>';
+      + '<span style="font-size:var(--fs-caption); color:var(--fg-3);">o teclea cada serial abajo — también puedes pegar una columna de Excel sobre la primera casilla.</span>';
   }
 
   function footer(botones) {
@@ -687,21 +687,21 @@ window.AlmacenAsignar = (() => {
     (omisiones || []).forEach(o => { if (!porModelo.has(o.modelo || '—')) porModelo.set(o.modelo || '—', 0); });
     const filas = [...porModelo.entries()].map(([modelo, n]) => {
       const oms = (omisiones || []).filter(o => (o.modelo || '—') === modelo).length;
-      return `<tr><td style="padding:6px 10px; border-bottom:1px solid var(--border); font-size:14px;">${esc(modelo)}</td>
-        <td style="padding:6px 10px; border-bottom:1px solid var(--border); font-size:14px; text-align:right; white-space:nowrap;"><b>${n}</b> con serial${oms ? ` · ${oms} sin serial` : ''}</td></tr>`;
+      return `<tr><td style="padding:6px 10px; border-bottom:1px solid var(--border); font-size:var(--fs-body-s);">${esc(modelo)}</td>
+        <td style="padding:6px 10px; border-bottom:1px solid var(--border); font-size:var(--fs-body-s); text-align:right; white-space:nowrap;"><b>${n}</b> con serial${oms ? ` · ${oms} sin serial` : ''}</td></tr>`;
     }).join('');
     const r = await Modal.sheet({
       title: 'Listo para programar', icon: 'check', size: 'md',
       html: `
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:10px 16px; margin-bottom:12px;">
-          <div><div style="font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Contrato</div><div style="font-size:14px;">${esc(c.contratoIdVisible)}</div></div>
-          <div><div style="font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Cliente</div><div style="font-size:14px;">${esc(c.clienteNombre || '—')}</div></div>
-          <div><div style="font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Unidades</div><div style="font-size:14px;"><b>${seriales.length}</b> con serial${omisiones.length ? ` · <b>${omisiones.length}</b> sin serial` : ''}</div></div>
+          <div><div style="font-size:var(--fs-micro); text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Contrato</div><div style="font-size:var(--fs-body-s);">${esc(c.contratoIdVisible)}</div></div>
+          <div><div style="font-size:var(--fs-micro); text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Cliente</div><div style="font-size:var(--fs-body-s);">${esc(c.clienteNombre || '—')}</div></div>
+          <div><div style="font-size:var(--fs-micro); text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3);">Unidades</div><div style="font-size:var(--fs-body-s);"><b>${seriales.length}</b> con serial${omisiones.length ? ` · <b>${omisiones.length}</b> sin serial` : ''}</div></div>
         </div>
         <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden; max-height:240px; overflow-y:auto;">
           <table style="border-collapse:collapse; width:100%;">${filas}</table>
         </div>
-        <div style="margin-top:12px; padding:10px 12px; background:#FFFBEB; border:1px solid #FCD34D; border-radius:8px; color:#92400E; font-size:13px; line-height:1.55;">
+        <div style="margin-top:12px; padding:10px 12px; background:#FFFBEB; border:1px solid #FCD34D; border-radius:8px; color:#92400E; font-size:var(--fs-dense); line-height:1.55;">
           El contrato pasa a la <b>cola de programación</b> y activaciones recibe los seriales.
           Después de esto, para corregir un serial: ${viaCambioSerialHtml(c.clienteId)}.
         </div>`,
@@ -1054,10 +1054,10 @@ window.AlmacenAsignar = (() => {
     const ok = await Modal.sheet({
       title: 'Corregir los seriales de la gestión', icon: 'replace', size: 'md',
       html: `
-        <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);">
+        <p style="margin:0 0 10px; font-size:var(--fs-body-s); color:var(--fg-3);">
           Se corrige la gestión <b>${esc(t.gid)}</b>, sus órdenes de servicio y el inventario, de una vez.</p>
         <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden;">
-          <table style="border-collapse:collapse; width:100%; font-size:14px;">
+          <table style="border-collapse:collapse; width:100%; font-size:var(--fs-body-s);">
             ${pares.map(p => `<tr>
               <td style="padding:6px 10px; border-bottom:1px solid var(--border); font-family:var(--font-mono,monospace); color:#991B1B; text-decoration:line-through;">${esc(p.anterior)}</td>
               <td style="padding:6px 10px; border-bottom:1px solid var(--border);">→</td>
@@ -1065,7 +1065,7 @@ window.AlmacenAsignar = (() => {
             </tr>`).join('')}
           </table>
         </div>
-        <div style="margin-top:12px; padding:10px 12px; background:#FFFBEB; border:1px solid #FCD34D; border-radius:8px; color:#92400E; font-size:13px; line-height:1.55;">
+        <div style="margin-top:12px; padding:10px 12px; background:#FFFBEB; border:1px solid #FCD34D; border-radius:8px; color:#92400E; font-size:var(--fs-dense); line-height:1.55;">
           El radio que entra toma el lugar exacto del que sale.
           ${entregado
     ? 'Como la gestión ya se entregó, el que sale vuelve al estante marcado <b>verificar físicamente</b>: confirma que lo tienes.'
@@ -1333,9 +1333,9 @@ window.AlmacenAsignar = (() => {
     const faltan = () => [...pend.values()].filter(f => !f.ok).length;
     const filaHtml = (k, f) => `<tr data-k="${esc(k)}" style="${f.ok ? 'background:#ECFDF5;' : ''}">
         <td style="width:28px; text-align:center; color:#067647; font-weight:700;">${f.ok ? '✓' : ''}</td>
-        <td style="font-family:var(--font-mono, monospace); font-size:14px;">${esc(f.serial)}</td>
-        <td style="font-size:13px;">${esc(f.modelo || '—')}</td>
-        <td style="font-size:12px; color:var(--fg-3);">${esc(f.ubicacion)}${f.sustituye ? `<br>en lugar de ${esc(f.sustituye)}` : ''}</td>
+        <td style="font-family:var(--font-mono, monospace); font-size:var(--fs-body-s);">${esc(f.serial)}</td>
+        <td style="font-size:var(--fs-dense);">${esc(f.modelo || '—')}</td>
+        <td style="font-size:var(--fs-caption); color:var(--fg-3);">${esc(f.ubicacion)}${f.sustituye ? `<br>en lugar de ${esc(f.sustituye)}` : ''}</td>
         <td style="text-align:right;">${f.ok ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-ver="reemplazar" data-k="${esc(k)}" title="No apareció en el estante: sustituirlo por otro disponible del mismo modelo">No está…</button>`}</td>
       </tr>`;
     const pintar = (root) => {
@@ -1401,11 +1401,11 @@ window.AlmacenAsignar = (() => {
     const r = await Modal.sheet({
       title: 'Verificar la lista', icon: 'scan-line', size: 'md',
       html: `
-        <p style="margin:0 0 10px; font-size:14px; color:var(--fg-2);">Estos ${pend.size} salieron del estante o de una columna pegada: con el radio en la mano, escanea o teclea su serial y pulsa Enter. Cada uno se marca ✓; el que no aparezca se sustituye con <b>No está…</b>.${manual ? ` Los <b>${manual}</b> que tecleaste tú ya cuentan como verificados.` : ''}</p>
+        <p style="margin:0 0 10px; font-size:var(--fs-body-s); color:var(--fg-2);">Estos ${pend.size} salieron del estante o de una columna pegada: con el radio en la mano, escanea o teclea su serial y pulsa Enter. Cada uno se marca ✓; el que no aparezca se sustituye con <b>No está…</b>.${manual ? ` Los <b>${manual}</b> que tecleaste tú ya cuentan como verificados.` : ''}</p>
         <input class="form-input" data-ver="input" type="text" autocomplete="off" placeholder="Escanea o teclea el serial y pulsa Enter"
-               style="font-family:var(--font-mono, monospace); font-size:15px; height:42px; margin-bottom:8px;">
-        <div data-ver="aviso" style="display:none; padding:8px 10px; border-radius:8px; font-size:13px; margin-bottom:8px;"></div>
-        <div style="display:flex; justify-content:space-between; align-items:center; font-size:14px; margin-bottom:6px;">
+               style="font-family:var(--font-mono, monospace); font-size:var(--fs-body); height:42px; margin-bottom:8px;">
+        <div data-ver="aviso" style="display:none; padding:8px 10px; border-radius:8px; font-size:var(--fs-dense); margin-bottom:8px;"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:var(--fs-body-s); margin-bottom:6px;">
           <span data-ver="faltan"></span><span style="color:var(--fg-3);">${esc(destinoTexto())}</span>
         </div>
         <div style="border:1px solid var(--border); border-radius:8px; max-height:300px; overflow-y:auto;">

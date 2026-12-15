@@ -103,8 +103,8 @@ function mapeoBadge(p){
 // Origen del dato (G1): QBO = sincronizado desde QuickBooks; manual = creado a mano.
 function origenBadge(p){
   return p.origen==='quickbooks'
-    ? '<span title="Sincronizado desde QuickBooks" style="background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:999px;padding:0 6px;font-size:11px;font-weight:700;">QBO</span>'
-    : '<span title="Creado manualmente en la app" style="background:#eef2f7;color:#475569;border-radius:999px;padding:0 6px;font-size:11px;font-weight:700;">manual</span>';
+    ? '<span title="Sincronizado desde QuickBooks" style="background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:999px;padding:0 6px;font-size:var(--fs-micro);font-weight:700;">QBO</span>'
+    : '<span title="Creado manualmente en la app" style="background:#eef2f7;color:#475569;border-radius:999px;padding:0 6px;font-size:var(--fs-micro);font-weight:700;">manual</span>';
 }
 
 function margenInfo(p){
@@ -177,7 +177,7 @@ function renderRow(p){
       <span class="pieza-sub" title="${esc(p.descripcion||'')}">${esc(p.descripcion||'(sin descripción)')}</span>
       <span class="pieza-sub">${esc(p.marca||'')}${p.sku?(' · '+esc(p.sku)):''}</span>
       ${p.revision_estado==='por_revisar' && p.qbo_pendiente ? `
-        <div style="margin-top:4px; font-size:11px; background:#FFFBEB; border:1px solid #FDE68A; border-radius:6px; padding:4px 6px; white-space:normal;">
+        <div style="margin-top:4px; font-size:var(--fs-micro); background:#FFFBEB; border:1px solid #FDE68A; border-radius:6px; padding:4px 6px; white-space:normal;">
           <b>⚠ Por revisar</b> — QBO propone: "${esc(p.qbo_pendiente.descripcion||'')}"${p.qbo_pendiente.sku?(' · SKU '+esc(p.qbo_pendiente.sku)):''}
           <div style="margin-top:3px; display:flex; gap:6px;">
             <button class="btn btn-sm btn-primary" onclick="resolverRevision('${id}','qbo')">Usar QBO</button>
@@ -185,7 +185,7 @@ function renderRow(p){
           </div>
         </div>` : ''}
     </td>
-    <td style="font-family:var(--font-mono); font-size:12px;">${esc(p.sku||'—')}</td>
+    <td style="font-family:var(--font-mono); font-size:var(--fs-caption);">${esc(p.sku||'—')}</td>
     <td><select class="td-select" data-field="categoria" style="min-width:140px;">${categoriaOptions(p.categoria)}</select></td>
     <td><input type="number" step="any" min="0" class="td-input td-num" data-field="precio_venta"
           value="${Number.isFinite(p.precio_venta)?p.precio_venta:''}" placeholder="0.00"></td>
@@ -353,12 +353,12 @@ function renderQboPreview(){
     : e==='difiere' ? '<span class="map-badge map-warn">difiere → por revisar</span>'
     : '<span class="map-badge map-none">ya existe</span>';
   body.innerHTML = `
-    <p style="margin:0 0 10px; font-size:14px; color:var(--fg-3);">
+    <p style="margin:0 0 10px; font-size:var(--fs-body-s); color:var(--fg-3);">
       <b>${rows.length}</b> productos en QuickBooks · <b style="color:#065F46;">${nuevas}</b> nuevas · <b style="color:#92400E;">${difieren}</b> difieren (se marcan "Por revisar") · <b>${iguales}</b> iguales.
       Revisa y desmarca lo que no quieras antes de aprobar.
     </p>
     <div class="table-scroll" style="max-height:55vh; overflow:auto;">
-      <table class="app-table" style="font-size:14px;">
+      <table class="app-table" style="font-size:var(--fs-body-s);">
         <thead><tr>
           <th style="width:34px;"><input type="checkbox" id="qbo-all" checked onchange="toggleAllQbo(this.checked)"></th>
           <th>Descripción</th><th>SKU / código</th>
@@ -369,7 +369,7 @@ function renderQboPreview(){
           <tr style="${r.estado==='igual'?'opacity:.55;':''}">
             <td><input type="checkbox" class="qbo-chk" data-idx="${r.idx}" ${r.estado==='igual'?'disabled':'checked'}></td>
             <td>${esc(r.descripcion||r.name)}</td>
-            <td style="font-family:var(--font-mono); font-size:12px;">${esc(r.sku||'—')}</td>
+            <td style="font-family:var(--font-mono); font-size:var(--fs-caption);">${esc(r.sku||'—')}</td>
             <td style="text-align:right; font-family:var(--font-mono);">$${num(r.precio_venta).toFixed(2)}</td>
             <td style="text-align:right; font-family:var(--font-mono);">$${num(r.costo_unitario).toFixed(2)}</td>
             <td>${r.tipo==='Inventory'?'Inventario':'No-inventario'}</td>

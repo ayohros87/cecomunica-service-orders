@@ -48,10 +48,10 @@
     const rows = state.alertas.map((a, i) => `
       <tr data-i="${i}" ${a.enabled === false ? 'style="opacity:.55;"' : ''}>
         <td><input type="checkbox" data-field="enabled" ${a.enabled !== false ? 'checked' : ''} style="width:18px;height:18px;"></td>
-        <td><select class="form-input form-input-sm" data-field="kind" style="font-size:12px;padding:3px 6px;">${kindOpts(a.kind)}</select></td>
-        <td><input type="number" class="form-input form-input-sm" data-field="threshold" value="${Number(a.threshold) || 0}" style="font-size:12px;padding:3px 6px;width:90px;"></td>
-        <td><select class="form-input form-input-sm" data-field="severity" style="font-size:12px;padding:3px 6px;">${sevOpts(a.severity || 'warning')}</select></td>
-        <td><input type="text" class="form-input form-input-sm" data-field="message" value="${escapeHtml(a.message || '')}" placeholder="(auto)" style="font-size:12px;padding:3px 6px;width:100%;"></td>
+        <td><select class="form-input form-input-sm" data-field="kind" style="font-size:var(--fs-caption);padding:3px 6px;">${kindOpts(a.kind)}</select></td>
+        <td><input type="number" class="form-input form-input-sm" data-field="threshold" value="${Number(a.threshold) || 0}" style="font-size:var(--fs-caption);padding:3px 6px;width:90px;"></td>
+        <td><select class="form-input form-input-sm" data-field="severity" style="font-size:var(--fs-caption);padding:3px 6px;">${sevOpts(a.severity || 'warning')}</select></td>
+        <td><input type="text" class="form-input form-input-sm" data-field="message" value="${escapeHtml(a.message || '')}" placeholder="(auto)" style="font-size:var(--fs-caption);padding:3px 6px;width:100%;"></td>
         <td style="text-align:right;"><button class="btn btn-ghost btn-sm" data-action="delete" title="Eliminar"><i data-lucide="trash-2"></i></button></td>
       </tr>`).join('');
     el.innerHTML = `<table class="admin-table">
@@ -174,7 +174,7 @@
       const metrics = { ordenes_abiertas, contratos_pendientes, cotizaciones_vencen, poc_activos };
       const triggered = AdminMetrics.evaluateAlertas(state.alertas, metrics);
 
-      const metricsHtml = `<div style="font-size:12px;color:var(--fg-3);margin-bottom:var(--sp-2);">
+      const metricsHtml = `<div style="font-size:var(--fs-caption);color:var(--fg-3);margin-bottom:var(--sp-2);">
         Métricas actuales — Órdenes abiertas: <strong>${ordenes_abiertas}</strong> ·
         Contratos pendientes: <strong>${contratos_pendientes}</strong> ·
         Cotizaciones por vencer: <strong>${cotizaciones_vencen}</strong> ·

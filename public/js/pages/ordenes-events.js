@@ -790,7 +790,7 @@ function _entregaLightbox(url, alt) {
          style="width:min(96vw,1200px);max-width:none;max-height:94vh;padding:8px;display:flex;flex-direction:column;overflow:hidden;">
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0 2px 8px;">
         <button type="button" class="btn btn-sm" data-lb="out" aria-label="Alejar" title="Alejar" style="min-width:36px;">−</button>
-        <span data-lb-pct class="muted" style="min-width:46px;text-align:center;font-size:12px;">100%</span>
+        <span data-lb-pct class="muted" style="min-width:46px;text-align:center;font-size:var(--fs-caption);">100%</span>
         <button type="button" class="btn btn-sm" data-lb="in" aria-label="Acercar" title="Acercar" style="min-width:36px;">+</button>
         <button type="button" class="btn btn-sm" data-lb="fit">Ajustar</button>
         <a class="btn btn-sm" href="${esc(url)}" target="_blank" rel="noopener">Abrir en pestaña nueva</a>
@@ -801,7 +801,7 @@ function _entregaLightbox(url, alt) {
         <img src="${esc(url)}" alt="${esc(alt || 'Imagen')}" draggable="false"
              style="max-width:100%;max-height:100%;object-fit:contain;display:block;transform-origin:center center;user-select:none;-webkit-user-drag:none;">
       </div>
-      <div class="muted" style="font-size:12px;padding:6px 2px 0;">Clic o rueda del mouse para ampliar · arrastra para moverte por la imagen</div>
+      <div class="muted" style="font-size:var(--fs-caption);padding:6px 2px 0;">Clic o rueda del mouse para ampliar · arrastra para moverte por la imagen</div>
     </div>`;
 
   const stage = overlay.querySelector('[data-lb-stage]');
@@ -924,7 +924,7 @@ function _faseFirma(url, cap) {
                  style="display:block;padding:0;margin:0;border:0;background:none;cursor:zoom-in;">
            <img src="${_entregaEsc(url)}" alt="${_entregaEsc(cap)}" style="max-width:240px;border:1px solid var(--line,#e5e7eb);border-radius:8px;background:#fff;display:block;">
          </button>
-         <div class="muted" style="font-size:12px;margin-top:3px;">Clic para ampliar</div></div>`
+         <div class="muted" style="font-size:var(--fs-caption);margin-top:3px;">Clic para ampliar</div></div>`
     : '';
 }
 
@@ -973,7 +973,7 @@ function mostrarEntregaRecepcion(ordenId) {
       idHtml = `<div class="muted" style="margin-top:8px;"><i data-lucide="trash-2"></i> Foto de identificación purgada por retención.</div>`;
     } else if (o.identificacion_path || o.identificacion_url) {
       idHtml = `<div style="margin-top:8px;"><button class="btn btn-sm" data-ver-id="1"><i data-lucide="id-card"></i> Ver identificación</button>
-          <span class="muted" style="margin-left:6px;font-size:12px;">enlace temporal</span></div>`;
+          <span class="muted" style="margin-left:6px;font-size:var(--fs-caption);">enlace temporal</span></div>`;
     }
   }
 
@@ -1040,14 +1040,14 @@ function mostrarEntregaRecepcion(ordenId) {
   // Equipos una sola vez (serial/modelo/accesorios).
   const eqs = _equiposEntregaRows(o);
   const equiposRows = eqs.map(e => `<tr>
-      <td style="padding:5px 8px;border-bottom:1px solid var(--line,#eee);font-family:monospace;font-size:12px;">${esc(e.serial)}</td>
+      <td style="padding:5px 8px;border-bottom:1px solid var(--line,#eee);font-family:monospace;font-size:var(--fs-caption);">${esc(e.serial)}</td>
       <td style="padding:5px 8px;border-bottom:1px solid var(--line,#eee);">${esc(e.modelo)}</td>
       <td style="padding:5px 8px;border-bottom:1px solid var(--line,#eee);">${esc(e.accesorios)}</td>
     </tr>`).join('');
   const equiposHtml = eqs.length
     ? `<div style="margin-top:14px;">
          <div class="muted" style="margin-bottom:4px;">Equipos (${eqs.length})</div>
-         <table width="100%" style="border-collapse:collapse;font-size:14px;">
+         <table width="100%" style="border-collapse:collapse;font-size:var(--fs-body-s);">
            <tr style="text-align:left;">
              <td style="padding:5px 8px;border-bottom:2px solid var(--line,#e5e7eb);font-weight:600;">Serial</td>
              <td style="padding:5px 8px;border-bottom:2px solid var(--line,#e5e7eb);font-weight:600;">Modelo</td>

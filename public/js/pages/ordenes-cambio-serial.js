@@ -115,11 +115,11 @@
       closable: () => !enviando,
       html: `
         <div style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;">
-          <div style="font-family:var(--font-mono,monospace);font-size:14px;font-weight:600;">${esc(serial)}</div>
-          <div style="font-size:14px;color:var(--fg-2);">${esc(equipo.modelo || '—')}</div>
-          <div style="font-size:13px;color:var(--fg-3);margin-top:4px;">Gestión ${esc(gid)} · ${esc(orden.cliente_nombre || 'Cliente')}</div>
+          <div style="font-family:var(--font-mono,monospace);font-size:var(--fs-body-s);font-weight:600;">${esc(serial)}</div>
+          <div style="font-size:var(--fs-body-s);color:var(--fg-2);">${esc(equipo.modelo || '—')}</div>
+          <div style="font-size:var(--fs-dense);color:var(--fg-3);margin-top:4px;">Gestión ${esc(gid)} · ${esc(orden.cliente_nombre || 'Cliente')}</div>
         </div>
-        <p style="margin:0 0 12px;font-size:14px;color:var(--fg-3);">
+        <p style="margin:0 0 12px;font-size:var(--fs-body-s);color:var(--fg-3);">
           Esto le avisa a <b>bodega</b> que este radio no sirve para esta gestión, para que ponga otro.
           <b>No es un reemplazo</b>: el radio no salió a ningún lado, simplemente se va otro en su lugar.
           Bodega elige cuál — tú dices cuál no y por qué.
@@ -134,7 +134,7 @@
           <label class="form-label" for="csDet">Detalle</label>
           <textarea id="csDet" class="form-input" rows="3"
             placeholder="Qué viste. Es lo que bodega va a leer para saber qué radio mandar.">${esc(diagPrevio)}</textarea>
-          ${diagPrevio ? '<div class="form-hint" style="font-size:12px;color:var(--fg-3);margin-top:4px;">Traído de la intervención — corrígelo si hace falta.</div>' : ''}
+          ${diagPrevio ? '<div class="form-hint" style="font-size:var(--fs-caption);color:var(--fg-3);margin-top:4px;">Traído de la intervención — corrígelo si hace falta.</div>' : ''}
         </div>`,
       buttons: [
         { action: 'cerrar', label: 'Cancelar' },

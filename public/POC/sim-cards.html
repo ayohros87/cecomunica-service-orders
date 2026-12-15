@@ -26,31 +26,31 @@
     /* Page-local — kit primitives handle the rest */
     .sim-badge {
       display:inline-flex; align-items:center; gap:5px;
-      font-size:12px; font-weight:600;
+      font-size:var(--fs-caption); font-weight:600;
       padding:3px 10px; border-radius:var(--radius-pill);
     }
     .sim-badge-disponible { background:#dcfce7; color:#15803d; }
     .sim-badge-asignado   { background:#fef9c3; color:#a16207; }
 
-    .sim-asignado-a { font-size:12px; color:var(--fg-3); display:block; }
+    .sim-asignado-a { font-size:var(--fs-caption); color:var(--fg-3); display:block; }
 
     /* Tabs de estado (pills) */
     .sim-tabs { display:flex; gap:var(--sp-2); }
     .sim-tab {
       padding:5px 14px; border-radius:var(--radius-pill);
       border:1px solid var(--border-default); background:var(--surface-sunken);
-      font-size:14px; font-weight:500; color:var(--fg-2); cursor:pointer;
+      font-size:var(--fs-body-s); font-weight:500; color:var(--fg-2); cursor:pointer;
       transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
     }
     .sim-tab:hover { border-color:var(--accent); color:var(--accent-text); }
     .sim-tab.is-active { background:var(--accent-soft); border-color:var(--accent); color:var(--accent-text); font-weight:600; }
 
     /* Preview del import */
-    #importPreview table td, #importPreview table th { font-size:14px; }
-    .import-stat { display:inline-flex; align-items:center; gap:6px; margin-right:var(--sp-4); font-size:14px; }
-    .import-stat strong { font-size:16px; }
+    #importPreview table td, #importPreview table th { font-size:var(--fs-body-s); }
+    .import-stat { display:inline-flex; align-items:center; gap:6px; margin-right:var(--sp-4); font-size:var(--fs-body-s); }
+    .import-stat strong { font-size:var(--fs-lead); }
 
-    table.app-table tbody td { font-size:14px; }
+    table.app-table tbody td { font-size:var(--fs-body-s); }
     table.app-table tbody tr:nth-child(even) { background:#f1f5f9; }
   </style>
 
@@ -166,7 +166,7 @@
   <div id="simEditModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="simEditModalTitle">
     <div class="modal" style="max-width:420px;">
       <div class="modal-header">
-        <h3 class="modal-title" id="simEditModalTitle"><i data-lucide="pencil"></i> Editar SIM <span id="editSimLabel" style="font-family:var(--font-mono); font-size:14px;"></span></h3>
+        <h3 class="modal-title" id="simEditModalTitle"><i data-lucide="pencil"></i> Editar SIM <span id="editSimLabel" style="font-family:var(--font-mono); font-size:var(--fs-body-s);"></span></h3>
         <button class="modal-close" onclick="Modal.close('simEditModal')" aria-label="Cerrar"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
       </div>
       <div class="modal-body">
@@ -197,8 +197,8 @@
         <label class="form-file-zone" tabindex="0" role="button" aria-label="Subir archivo Excel" style="padding:var(--sp-4); min-height:auto;">
           <input type="file" id="simImportFile" accept=".xlsx,.xls,.csv" onchange="SimCards.previsualizarImport(this)">
           <i data-lucide="file-spreadsheet"></i>
-          <p style="margin:0; font-size:14px;"><strong>Arrastra el Excel</strong> o haz clic</p>
-          <span style="font-size:12px; color:var(--fg-3);">Columnas: <code>SIM</code>, <code>TELEFONO</code>, <code>OPERADOR</code> (primera hoja). Todos entran como <strong>disponibles</strong>.</span>
+          <p style="margin:0; font-size:var(--fs-body-s);"><strong>Arrastra el Excel</strong> o haz clic</p>
+          <span style="font-size:var(--fs-caption); color:var(--fg-3);">Columnas: <code>SIM</code>, <code>TELEFONO</code>, <code>OPERADOR</code> (primera hoja). Todos entran como <strong>disponibles</strong>.</span>
         </label>
         <div id="importPreview" style="margin-top:var(--sp-3);"></div>
       </div>

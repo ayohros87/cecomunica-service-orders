@@ -35,13 +35,13 @@
     /* Page-local — kit classes hacen el trabajo pesado */
     .app-body { padding-bottom: 84px; } /* espacio para el footer-strip sticky */
     .serial-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
-    .serial-num { width:24px; text-align:right; color:var(--fg-3); font-size:12px; }
+    .serial-num { width:24px; text-align:right; color:var(--fg-3); font-size:var(--fs-caption); }
     .serial-input { height:36px; flex:1; min-width:180px; font-family:var(--font-mono, monospace); }
     .serial-input.dup { border-color:#dc2626 !important; background:#fef2f2; }
     /* Modo reemplazo: seriales marcados en la solicitud (editables sobre candado). */
     .serial-input.reemplazo { border-color:#2563eb !important; background:#eff6ff; box-shadow:0 0 0 2px rgba(37,99,235,.15); }
-    .serial-omit { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--fg-3); white-space:nowrap; cursor:pointer; }
-    .motivo-input { flex-basis:100%; margin-left:32px; height:34px; font-size:14px; }
+    .serial-omit { display:flex; align-items:center; gap:5px; font-size:var(--fs-caption); color:var(--fg-3); white-space:nowrap; cursor:pointer; }
+    .motivo-input { flex-basis:100%; margin-left:32px; height:34px; font-size:var(--fs-body-s); }
     /* Buscador de seriales: coincidencia resaltada (verde, distinta de dup/reemplazo). */
     .serial-input.buscado { border-color:#059669 !important; background:#ecfdf5; box-shadow:0 0 0 2px rgba(5,150,105,.25); }
   </style>
@@ -85,7 +85,7 @@
       </div>
     </div>
 
-    <p style="margin:0 0 16px; font-size:14px; color:var(--fg-3);">
+    <p style="margin:0 0 16px; font-size:var(--fs-body-s); color:var(--fg-3);">
       <i data-lucide="info" style="width:14px;height:14px;vertical-align:-2px;"></i>
       Una unidad, un serial. Lo normal es <b>“Tomar del pool”</b> (reserva radios que están en bodega);
       también puedes teclear, escanear o pegar una columna de Excel. Si una unidad no llevará serial,

@@ -253,15 +253,15 @@
     const r = await Modal.sheet({
       title: 'Falta el acuse', icon: 'pen-line', size: 'sm',
       html: `
-        <p style="margin:0 0 10px;font-size:14px;line-height:1.45;">
+        <p style="margin:0 0 10px;font-size:var(--fs-body-s);line-height:1.45;">
           Ya registraste <b>${sinAcuse.length} unidad${sinAcuse.length === 1 ? '' : 'es'}</b> como recibida${sinAcuse.length === 1 ? '' : 's'},
           pero nadie ha firmado el acuse.
         </p>
-        <p style="margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--fg-2,#374151);">
+        <p style="margin:0 0 10px;font-size:var(--fs-body-s);line-height:1.45;color:var(--fg-2,#374151);">
           El acuse es el papel que dice qué entregó el cliente y en qué estado. Si se va sin firmarlo,
           después no hay con qué responder por los accesorios ni por el daño.
         </p>
-        <p style="margin:0;font-size:13px;color:var(--fg-3,#6b7280);">
+        <p style="margin:0;font-size:var(--fs-dense);color:var(--fg-3,#6b7280);">
           ¿No está el cliente para firmar? Usa <b>«El cliente no puede firmar ahora»</b> y di quién trajo los equipos.
         </p>`,
       buttons: [
@@ -324,14 +324,14 @@
   function checklistHtml(titulo, previo) {
     const acc = previo?.accesorios || null;
     return `
-      <div style="font-size:12px;font-weight:600;margin-bottom:6px;">${titulo}</div>
-      <label style="display:flex;align-items:center;gap:4px;margin:0 0 6px;font-size:12px;font-weight:700;width:max-content;cursor:pointer;">
+      <div style="font-size:var(--fs-caption);font-weight:600;margin-bottom:6px;">${titulo}</div>
+      <label style="display:flex;align-items:center;gap:4px;margin:0 0 6px;font-size:var(--fs-caption);font-weight:700;width:max-content;cursor:pointer;">
         <input type="checkbox" id="devAccTodos"> Todos
       </label>
-      <div style="display:flex;gap:4px 12px;flex-wrap:wrap;font-size:12px;">
+      <div style="display:flex;gap:4px 12px;flex-wrap:wrap;font-size:var(--fs-caption);">
         ${ACCESORIOS.map(([k, l]) => `<label style="display:flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" class="dev-acc" data-acc="${k}"${acc && acc[k] ? ' checked' : ''}> ${l}</label>`).join('')}
       </div>
-      <input class="form-input" id="devDano" value="${esc(previo?.dano || '')}" placeholder="Daño obvio a la vista (opcional) — ej.: carcasa rajada" style="height:30px;font-size:12px;margin-top:6px;width:100%;">`;
+      <input class="form-input" id="devDano" value="${esc(previo?.dano || '')}" placeholder="Daño obvio a la vista (opcional) — ej.: carcasa rajada" style="height:30px;font-size:var(--fs-caption);margin-top:6px;width:100%;">`;
   }
 
   // Mini-checklist al recibir: qué entregó el cliente con la unidad + daño
@@ -369,10 +369,10 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
           <input class="form-input" id="devCorregirSerial" value="${esc(e.serial || '')}" placeholder="Serial" autocomplete="off"
                  title="Serial tal como aparece en la etiqueta del radio"
-                 style="height:30px;font-size:12px;max-width:200px;font-family:var(--font-mono,monospace);">
+                 style="height:30px;font-size:var(--fs-caption);max-width:200px;font-family:var(--font-mono,monospace);">
           <input class="form-input" id="devCorregirModelo" list="devModelosList" value="${esc(e.modelo || '')}" placeholder="Modelo" autocomplete="off"
                  title="Modelo del radio — se completa solo si el inventario reconoce el serial"
-                 style="height:30px;font-size:12px;max-width:200px;">
+                 style="height:30px;font-size:var(--fs-caption);max-width:200px;">
         </div>` : '';
     const nota = puedeCorregirIdentidad(e)
       ? `Esto corrige el <b>acuse</b> de la devolución y la orden de ENTRADA mientras el taller no
@@ -384,10 +384,10 @@
          regístralo con <b>Pegar lista de seriales</b> y elige "sustituye a…".`;
     return `
       <div style="border:1px solid #fcd34d;background:#fffbeb;border-radius:8px;padding:8px;max-width:440px;">
-        <div style="font-size:12px;font-weight:600;margin-bottom:6px;">Corregir lo registrado con ${esc(e.serial)}</div>
+        <div style="font-size:var(--fs-caption);font-weight:600;margin-bottom:6px;">Corregir lo registrado con ${esc(e.serial)}</div>
         ${identidad}
         ${checklistHtml('¿Qué entregó el cliente?', { accesorios: e.accesorios, dano: e.dano_visible })}
-        <div style="font-size:11px;color:#92400e;margin-top:6px;">${nota}</div>
+        <div style="font-size:var(--fs-micro);color:#92400e;margin-top:6px;">${nota}</div>
         <div style="display:flex;gap:6px;margin-top:8px;">
           <button type="button" class="btn btn-primary btn-sm" id="devCorregirConfirm">Guardar corrección</button>
           <button type="button" class="btn btn-sm" id="devCorregirCancel">Cancelar</button>
@@ -445,15 +445,15 @@
     if (e.serial_corregido_de) det.push(`<span title="El serial se corrigió después del check-in, antes de la firma. El inventario y la ENTRADA siguen al serial nuevo.">serial corregido (antes ${esc(e.serial_corregido_de)})</span>`);
     else if (e.corregido_at) det.push('<span title="Los accesorios, el daño o el modelo se corrigieron después del check-in, antes de la firma.">corregido</span>');
     if (!e.acuse_id && editable) det.push('<b style="color:#92400e;">acuse pendiente de firma</b>');
-    const linea = det.length ? `<div style="font-size:11px;color:var(--fg-3,#6b7280);">${det.join(' · ')}</div>` : '';
+    const linea = det.length ? `<div style="font-size:var(--fs-micro);color:var(--fg-3,#6b7280);">${det.join(' · ')}</div>` : '';
 
     // Corregir (antes de la firma) o explicar por qué ya no se puede.
     const accion = puedeCorregir(e, editable)
       ? `<button type="button" class="btn btn-ghost btn-sm dev-corregir" data-id="${esc(e.id)}"
                  title="Corregir ${puedeCorregirIdentidad(e) ? 'serial, modelo, ' : ''}accesorios o daño de esta unidad — se puede mientras el cliente no firme el acuse"
-                 style="padding:1px 5px;font-size:11px;margin-top:3px;">✎ Corregir</button>`
+                 style="padding:1px 5px;font-size:var(--fs-micro);margin-top:3px;">✎ Corregir</button>`
       : (editable && e.resolucion === 'recibido' && e.acuse_id
-        ? `<div style="font-size:11px;color:var(--fg-3,#6b7280);margin-top:2px;"
+        ? `<div style="font-size:var(--fs-micro);color:var(--fg-3,#6b7280);margin-top:2px;"
                 title="El acuse firmado del cliente ya dice qué accesorios entregó; cambiarlo aquí lo dejaría distinto al papel que se llevó.">
              🔒 firmado por el cliente — corrige en la orden de ENTRADA
            </div>`
@@ -501,7 +501,7 @@
       if (f.destino !== 'sustituye') return '';
       const tomados = new Set(filas.filter((x, j) => j !== i && x.destino === 'sustituye').map(x => x.esperado_id));
       const opciones = pendientesLibres.filter(e => e.id === f.esperado_id || !tomados.has(e.id));
-      return `<select class="form-select dev-lote-sustituye" data-i="${i}" style="height:26px;font-size:12px;max-width:200px;" title="Esperado que sustituye">
+      return `<select class="form-select dev-lote-sustituye" data-i="${i}" style="height:26px;font-size:var(--fs-caption);max-width:200px;" title="Esperado que sustituye">
         ${opciones.map(e => `<option value="${esc(e.id)}"${e.id === f.esperado_id ? ' selected' : ''}>en lugar de ${esc(e.serial)}${e.modelo ? ` · ${esc(e.modelo)}` : ''}</option>`).join('')}
       </select>`;
     };
@@ -509,7 +509,7 @@
       const bloqueada = !f.incluir;
       const modeloCell = (f.destino === 'nuevo' || f.destino === 'por_modelo')
         ? `<input class="form-input dev-lote-modelo" data-i="${i}" list="devModelosList" value="${esc(f.modelo)}"
-                  placeholder="Modelo" style="height:28px;font-size:12px;max-width:180px;" autocomplete="off">`
+                  placeholder="Modelo" style="height:28px;font-size:var(--fs-caption);max-width:180px;" autocomplete="off">`
         : `<span style="white-space:nowrap;">${esc(f.modelo || '—')}</span>`;
       return `
         <tr style="${bloqueada ? 'opacity:.62;' : ''}">
@@ -520,7 +520,7 @@
           </td>
           <td style="padding:5px 8px;border-bottom:1px solid var(--border-subtle,#e5e7eb);text-align:right;">
             <button type="button" class="btn btn-ghost btn-sm dev-lote-quitar" data-i="${i}"
-                    title="Quitar del lote" style="padding:2px 6px;font-size:12px;line-height:1;">✕</button>
+                    title="Quitar del lote" style="padding:2px 6px;font-size:var(--fs-caption);line-height:1;">✕</button>
           </td>
         </tr>`;
     }).join('');
@@ -537,25 +537,25 @@
     const totalEsperado = Number(dev.total_esperado || 0);
     const yaRecibidos = (dev.esperados || []).filter(e => e.resolucion === 'recibido').length;
     const excede = (dev.modo === 'sin_contrato' && totalEsperado && inc.length && yaRecibidos + inc.length > totalEsperado)
-      ? `<div style="margin:0 0 8px;font-size:12px;color:#92400e;background:#fef3c7;border-radius:6px;padding:6px 8px;">
+      ? `<div style="margin:0 0 8px;font-size:var(--fs-caption);color:#92400e;background:#fef3c7;border-radius:6px;padding:6px 8px;">
            Con este lote quedarían <b>${yaRecibidos + inc.length}</b> recibidos y el contrato de papel declara
            <b>${totalEsperado}</b>. Confirma si quieres, pero corrige el "Debe devolver" para que el pendiente cuadre.
          </div>`
       : '';
     return `
       <div id="devLoteBox" style="margin:0 0 12px;border:1px solid #bae6fd;background:#eff6ff;border-radius:10px;padding:10px 12px;">
-        <div style="font-weight:700;font-size:14px;margin-bottom:2px;">
+        <div style="font-weight:700;font-size:var(--fs-body-s);margin-bottom:2px;">
           Revisión del lote — se van a registrar ${inc.length} de ${filas.length}
         </div>
-        <p style="margin:0 0 8px;font-size:12px;color:${fuera.length ? '#92400e' : 'var(--fg-3,#6b7280)'};">
+        <p style="margin:0 0 8px;font-size:var(--fs-caption);color:${fuera.length ? '#92400e' : 'var(--fg-3,#6b7280)'};">
           ${fuera.length
             ? `Quedan fuera <b>${fueraTxt}</b> — el motivo va en su fila. Corrígelos y vuelve a pegar la lista, o regístralos aparte.`
             : 'El modelo sale del inventario por serial; puedes corregirlo aquí. Confirmar mueve los equipos.'}
         </p>
         ${excede}
         <div style="overflow:auto;max-height:45vh;border:1px solid var(--border-subtle,#e5e7eb);border-radius:8px;background:var(--bg-1,#fff);">
-          <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:460px;">
-            <thead><tr style="text-align:left;color:var(--fg-3,#6b7280);font-size:12px;">
+          <table style="width:100%;border-collapse:collapse;font-size:var(--fs-dense);min-width:460px;">
+            <thead><tr style="text-align:left;color:var(--fg-3,#6b7280);font-size:var(--fs-caption);">
               <th style="padding:5px 8px;">Serial</th><th style="padding:5px 8px;">Modelo</th>
               <th style="padding:5px 8px;">Inventario</th><th style="padding:5px 8px;"></th>
             </tr></thead>
@@ -565,7 +565,7 @@
         ${inc.length ? `
         <div style="margin-top:10px;">
           ${checklistHtml(`¿Qué entregó el cliente con ${inc.length === 1 ? 'esta unidad' : `estas ${inc.length} unidades`}?`)}
-          <div style="font-size:11px;color:var(--fg-3,#6b7280);margin-top:4px;">
+          <div style="font-size:var(--fs-micro);color:var(--fg-3,#6b7280);margin-top:4px;">
             Se aplica igual a todo el lote. Si una unidad llegó distinta, quítala de aquí y regístrala aparte.
           </div>
         </div>` : ''}
@@ -628,7 +628,7 @@
     const bannerPendientes = totalPend > 0
       ? `<div style="margin:0 0 12px;border:1px solid #fcd34d;background:#fffbeb;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px;">
            <i data-lucide="package-x" style="width:16px;height:16px;color:#b45309;"></i>
-           <span style="font-size:14px;color:#78350f;">
+           <span style="font-size:var(--fs-body-s);color:#78350f;">
              <b>${totalPend} equipo${totalPend === 1 ? '' : 's'} pendiente${totalPend === 1 ? '' : 's'} por devolver</b>${esSinContrato && totalEsperado ? ` — recibidos ${recibidos} de ${totalEsperado}.` : '.'}
              ${cerrada
                ? 'La orden se cerró así: la recuperación o el cobro se coordina fuera del sistema.'
@@ -655,7 +655,7 @@
             : '';
           return `<div style="margin:0 0 12px;border:1px solid #A7F3D0;background:#ECFDF5;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px;">
              <i data-lucide="package-check" style="width:16px;height:16px;color:#059669;flex:none;"></i>
-             <span style="font-size:14px;color:#065F46;"><b>Completo:</b> ${detalle}.${siguiente}</span>
+             <span style="font-size:var(--fs-body-s);color:#065F46;"><b>Completo:</b> ${detalle}.${siguiente}</span>
            </div>`;
         })();
 
@@ -677,7 +677,7 @@
                 <button type="button" class="btn btn-primary btn-sm dev-recibido" data-id="${esc(e.id)}"
                         title="Registrar la llegada física de esta unidad — abre el checklist de accesorios y daño"><i data-lucide="arrow-down-to-line"></i> Marcar recibido</button>
                 ${esConfirmacion ? `<button type="button" class="btn btn-sm dev-nunca" data-id="${esc(e.id)}">Nunca salió</button>` : ''}
-                <select class="form-select dev-motivo" data-id="${esc(e.id)}" style="height:30px;font-size:12px;max-width:230px;">
+                <select class="form-select dev-motivo" data-id="${esc(e.id)}" style="height:30px;font-size:var(--fs-caption);max-width:230px;">
                   <option value="">No se devuelve — motivo…</option>
                   ${MOTIVOS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}
                 </select>
@@ -707,7 +707,7 @@
         <td style="${tdS}white-space:nowrap;">${esc(e.modelo || '—')}</td>
         <td style="${tdS}">
           ${RES_LABEL[e.resolucion] || esc(e.resolucion)}
-          ${e.motivo_codigo ? `<div style="font-size:11px;color:var(--fg-3,#6b7280);">${esc((MOTIVOS.find(([v]) => v === e.motivo_codigo) || [,''])[1])}${e.motivo_detalle ? ': ' + esc(e.motivo_detalle) : ''}</div>` : ''}
+          ${e.motivo_codigo ? `<div style="font-size:var(--fs-micro);color:var(--fg-3,#6b7280);">${esc((MOTIVOS.find(([v]) => v === e.motivo_codigo) || [,''])[1])}${e.motivo_detalle ? ': ' + esc(e.motivo_detalle) : ''}</div>` : ''}
         </td>
       </tr>`).join('');
 
@@ -720,8 +720,8 @@
           ${_draftModelo.idx == null ? `
             <input class="form-input" id="devDraftModelo" list="devModelosList" value="${esc(_draftModelo.modelo || '')}" placeholder="Modelo" autocomplete="off"
                    title="Modelo del radio — todavía se puede escribir o elegir antes de confirmar"
-                   style="height:28px;font-size:12px;max-width:180px;">
-            ${!(_draftModelo.modelo || '').trim() ? '<div style="font-size:11px;color:#92400e;margin-top:3px;">sin modelo: escríbelo o elígelo de la lista</div>' : ''}`
+                   style="height:28px;font-size:var(--fs-caption);max-width:180px;">
+            ${!(_draftModelo.modelo || '').trim() ? '<div style="font-size:var(--fs-micro);color:#92400e;margin-top:3px;">sin modelo: escríbelo o elígelo de la lista</div>' : ''}`
             : esc(_draftModelo.modelo || '—')}
         </td>
         <td style="padding:6px 8px;border-bottom:1px solid var(--border-subtle,#e5e7eb);">${miniFormHtml(_draftModelo.serial)}</td>
@@ -732,16 +732,16 @@
     const bloqueCapturaLibre = (editable && esSinContrato && !_draftModelo && !_draftLote) ? `
       <div style="margin-top:${esperados.length ? '12px' : '0'};border:1px dashed var(--border-subtle,#cbd5e1);border-radius:10px;padding:10px 12px;">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <span style="font-weight:600;font-size:14px;">Registrar unidad recibida</span>
-          <span style="font-size:12px;color:var(--fg-3,#6b7280);margin-left:auto;">Debe devolver</span>
+          <span style="font-weight:600;font-size:var(--fs-body-s);">Registrar unidad recibida</span>
+          <span style="font-size:var(--fs-caption);color:var(--fg-3,#6b7280);margin-left:auto;">Debe devolver</span>
           <input class="form-input" id="devTotalEsperado" type="number" min="0" max="999" value="${totalEsperado || ''}"
                  placeholder="—" title="Cantidad de equipos que el cliente debe devolver según el contrato de papel"
-                 style="height:28px;font-size:13px;width:64px;text-align:center;">
-          <span style="font-size:12px;color:var(--fg-3,#6b7280);">equipos</span>
+                 style="height:28px;font-size:var(--fs-dense);width:64px;text-align:center;">
+          <span style="font-size:var(--fs-caption);color:var(--fg-3,#6b7280);">equipos</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <input class="form-input" id="devSerialLibre" placeholder="Serial (tecléalo o escanéalo)" style="height:32px;font-size:13px;max-width:220px;" autocomplete="off">
-          <input class="form-input" id="devModeloLibre" list="devModelosList" placeholder="Modelo" style="height:32px;font-size:13px;max-width:220px;" autocomplete="off">
+          <input class="form-input" id="devSerialLibre" placeholder="Serial (tecléalo o escanéalo)" style="height:32px;font-size:var(--fs-dense);max-width:220px;" autocomplete="off">
+          <input class="form-input" id="devModeloLibre" list="devModelosList" placeholder="Modelo" style="height:32px;font-size:var(--fs-dense);max-width:220px;" autocomplete="off">
           <button type="button" class="btn btn-sm dev-checkin-libre" style="height:32px;">Check-in</button>
         </div>
       </div>` : '';
@@ -755,15 +755,15 @@
 
     const bloquePegar = !pegarPosible ? '' : (_pegarAbierto ? `
       <div id="devPegarBox" style="margin:0 0 12px;border:1px solid #bae6fd;background:#eff6ff;border-radius:10px;padding:10px 12px;">
-        <div style="font-weight:700;font-size:14px;margin-bottom:2px;">Pegar lista de seriales</div>
-        <p style="margin:0 0 8px;font-size:12px;color:var(--fg-3,#6b7280);">
+        <div style="font-weight:700;font-size:var(--fs-body-s);margin-bottom:2px;">Pegar lista de seriales</div>
+        <p style="margin:0 0 8px;font-size:var(--fs-caption);color:var(--fg-3,#6b7280);">
           Cópialos del POC (botón <b>Copiar seriales</b>) o de cualquier lista: uno por línea, o separados
           por coma o espacio. Se buscan en el inventario para traer el modelo y avisar de seriales ajenos;
           después confirmas todo el lote con un solo checklist.
         </p>
         <textarea class="form-input form-textarea" id="devPegarSeriales" rows="5" spellcheck="false"
                   placeholder="25219A0944&#10;24O31A0947&#10;…"
-                  style="font-family:var(--font-mono,monospace);font-size:13px;width:100%;"></textarea>
+                  style="font-family:var(--font-mono,monospace);font-size:var(--fs-dense);width:100%;"></textarea>
         <div style="display:flex;gap:6px;margin-top:8px;">
           <button type="button" class="btn btn-primary btn-sm" id="devPegarProcesar">Revisar seriales</button>
           <button type="button" class="btn btn-sm" id="devPegarCancelar">Cancelar</button>
@@ -771,7 +771,7 @@
       </div>` : `
       <div style="margin:0 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <button type="button" class="btn btn-sm" id="devPegarAbrir"><i data-lucide="clipboard-paste"></i> Pegar lista de seriales</button>
-        <span style="font-size:12px;color:var(--fg-3,#6b7280);">Recibe varios de una — cópialos del POC y pégalos aquí.</span>
+        <span style="font-size:var(--fs-caption);color:var(--fg-3,#6b7280);">Recibe varios de una — cópialos del POC y pégalos aquí.</span>
       </div>`);
 
     const bloqueLote = (editable && _draftLote) ? bloqueLoteHtml() : '';
@@ -785,7 +785,7 @@
         <td style="padding:6px 8px;border-bottom:1px solid var(--border-subtle,#e5e7eb);">
           ${(editable && falta > 0) ? `
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <input class="form-input dev-serial-modelo" data-idx="${i}" placeholder="Serial recibido (tecléalo o escanéalo)" style="height:30px;font-size:12px;max-width:220px;">
+              <input class="form-input dev-serial-modelo" data-idx="${i}" placeholder="Serial recibido (tecléalo o escanéalo)" style="height:30px;font-size:var(--fs-caption);max-width:220px;">
               <button type="button" class="btn btn-sm dev-checkin-modelo" data-idx="${i}">Check-in</button>
             </div>` : (falta === 0 ? '<span class="chip-estado chip-aprobada">completo</span>' : '')}
         </td>
@@ -801,14 +801,14 @@
     const emailPrellenado = _acuseEmailDraft != null ? _acuseEmailDraft : (_emailCliente || '');
     const bloqueEnvioCopia = `
         <div style="border-top:1px solid #fcd34d;margin-top:10px;padding-top:8px;">
-          <label class="form-check" style="display:flex;align-items:center;gap:8px;font-size:13px;margin:0 0 6px;">
+          <label class="form-check" style="display:flex;align-items:center;gap:8px;font-size:var(--fs-dense);margin:0 0 6px;">
             <input type="checkbox" id="acuseEnviarCopia"${_acuseEnviarCopia ? ' checked' : ''}>
             <span>Enviar copia del acuse al cliente al guardar</span>
           </label>
           <div class="form-field" style="margin:0;">
             <input class="form-input" id="acuseEmail" type="email" placeholder="correo@cliente.com" autocomplete="off"
                    style="height:32px;max-width:320px;" value="${esc(emailPrellenado)}">
-            <div style="font-size:11px;color:var(--fg-3,#6b7280);margin-top:3px;">
+            <div style="font-size:var(--fs-micro);color:var(--fg-3,#6b7280);margin-top:3px;">
               Sale de la ficha del cliente${_emailCliente ? '' : ' (no tiene correo registrado)'} — si lo corriges aquí,
               queda guardado para los próximos envíos. También se puede enviar o reenviar después, desde la tarjeta del acuse.
             </div>
@@ -817,13 +817,13 @@
     const bloqueAcuse = (editable && sinAcuse.length) ? `
       <div id="devAcuseBloque" style="border-top:1px solid #fcd34d;background:#fffbeb;padding:12px 14px;scroll-margin-top:12px;">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-          <span style="font-weight:700;font-size:14px;">Acuse de recibido — firma del cliente</span>
-          <span style="font-family:var(--font-mono,monospace);font-size:12px;background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:1px 8px;">${esc(numeroSiguiente)}</span>
+          <span style="font-weight:700;font-size:var(--fs-body-s);">Acuse de recibido — firma del cliente</span>
+          <span style="font-family:var(--font-mono,monospace);font-size:var(--fs-caption);background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:1px 8px;">${esc(numeroSiguiente)}</span>
           ${(!_solTabletId && FirmaTablet.disponible()) ? `<button type="button" class="btn btn-sm btn-firma-tablet" id="acuseTabletBtn" style="margin-left:auto;"
               title="La solicitud aparece sola en la tablet del mostrador; cuando el cliente confirme allá, el acuse se guarda aquí automáticamente.">
               <i data-lucide="tablet"></i> Firmar en la tablet</button>` : ''}
         </div>
-        <p style="margin:0 0 10px;font-size:12px;color:#92400e;background:#fef3c7;border-radius:6px;padding:6px 8px;">
+        <p style="margin:0 0 10px;font-size:var(--fs-caption);color:#92400e;background:#fef3c7;border-radius:6px;padding:6px 8px;">
           Los radios ingresarán al taller para su revisión. Cualquier daño identificado como causado por mal uso,
           así como los accesorios o equipos no devueltos, serán notificados oportunamente mediante cotización
           para su posterior facturación.
@@ -831,7 +831,7 @@
         ${_solTabletId ? `
         <div style="display:flex;align-items:center;gap:10px;border:1px dashed #fcd34d;border-radius:8px;background:#fff;padding:10px 12px;">
           <span style="width:14px;height:14px;border:2px solid #fcd34d;border-top-color:#b45309;border-radius:99px;display:inline-block;animation:devspin 1s linear infinite;flex:none;"></span>
-          <span style="font-size:13px;color:#78350f;flex:1;">
+          <span style="font-size:var(--fs-dense);color:#78350f;flex:1;">
             <b>Esperando la firma en la tablet…</b> Pásale la tablet al cliente; al confirmar allá, el acuse se guarda aquí solo.
           </span>
           <button type="button" class="btn btn-ghost btn-sm" id="acuseTabletCancelar">Cancelar</button>
@@ -845,14 +845,14 @@
           <label class="form-label">Firma</label>
           <canvas id="acuseFirmaCanvas" style="width:100%;height:140px;border:1px dashed var(--line,#cbd5e1);border-radius:8px;background:#fff;touch-action:none;cursor:crosshair;"></canvas>
           <div style="display:flex;align-items:center;gap:10px;margin-top:2px;">
-            <button type="button" class="btn btn-ghost btn-sm" id="acuseLimpiarFirma" style="padding:3px 8px;font-size:12px;">Limpiar firma</button>
-            <span id="acuseFirmaEstado" style="font-size:12px;color:var(--fg-3,#6b7280);">Firme dentro del recuadro</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="acuseLimpiarFirma" style="padding:3px 8px;font-size:var(--fs-caption);">Limpiar firma</button>
+            <span id="acuseFirmaEstado" style="font-size:var(--fs-caption);color:var(--fg-3,#6b7280);">Firme dentro del recuadro</span>
           </div>
-          <div style="font-size:11px;color:var(--fg-3,#6b7280);margin-top:2px;">
+          <div style="font-size:var(--fs-micro);color:var(--fg-3,#6b7280);margin-top:2px;">
             Sirve con dedo, mouse, lápiz o pad de firma USB — mantenga presionado y trace; el trazo continúa aunque se salga del recuadro.
           </div>
         </div>
-        <label class="form-check" style="margin-top:6px;display:flex;align-items:center;gap:8px;font-size:13px;">
+        <label class="form-check" style="margin-top:6px;display:flex;align-items:center;gap:8px;font-size:var(--fs-dense);">
           <input type="checkbox" id="acuseSinFirma"> <span>El cliente no puede firmar ahora</span>
         </label>
         <div class="hidden" id="acuseSinFirmaBloque" style="margin-top:6px;border:1px solid #fcd34d;border-radius:8px;padding:8px 10px;background:#fff;">
@@ -873,7 +873,7 @@
             <label class="form-label" for="acuseSinFirmaMotivo">Detalle <span id="acuseDetalleReq" style="color:var(--fg-3,#6b7280);font-weight:400;">(opcional)</span></label>
             <input class="form-input" id="acuseSinFirmaMotivo" style="height:32px;" placeholder="Lo que haga falta saber después">
           </div>
-          <div style="font-size:11px;color:#92400e;margin-top:5px;">
+          <div style="font-size:var(--fs-micro);color:#92400e;margin-top:5px;">
             Queda constancia de quién trajo los equipos y por qué no hay firma del cliente. Es lo que responde la pregunta el día que alguien la haga.
           </div>
         </div>`}
@@ -887,7 +887,7 @@
     const puedeEnviar = puedeOperar();
     const secAcuses = acuses.length ? `
       <div style="margin-top:16px;">
-        <div style="font-weight:700;font-size:14px;margin-bottom:6px;">Acuses de recibido</div>
+        <div style="font-weight:700;font-size:var(--fs-body-s);margin-bottom:6px;">Acuses de recibido</div>
         <div style="border:1px solid var(--border-subtle,#e5e7eb);border-radius:10px;overflow:hidden;">
         ${acuses.map((a, idx) => {
           const numero = a.numero || `${_ordenId}-A${idx + 1}`;
@@ -898,35 +898,35 @@
           const st = envio?.status || 'sin_enviar';
           const btnEnviar = !puedeEnviar ? '' : (
             st === 'enviado'
-              ? `<button type="button" class="btn btn-ghost btn-sm dev-acuse-enviar" data-idx="${idx}" style="padding:3px 8px;font-size:12px;">Reenviar</button>`
+              ? `<button type="button" class="btn btn-ghost btn-sm dev-acuse-enviar" data-idx="${idx}" style="padding:3px 8px;font-size:var(--fs-caption);">Reenviar</button>`
               : (st === 'solicitado' || st === 'encolado')
               ? ''
-              : `<button type="button" class="btn btn-primary btn-sm dev-acuse-enviar" data-idx="${idx}" style="padding:3px 10px;font-size:12px;">${st === 'fallo' ? 'Reenviar' : 'Enviar al cliente'}</button>`);
+              : `<button type="button" class="btn btn-primary btn-sm dev-acuse-enviar" data-idx="${idx}" style="padding:3px 10px;font-size:var(--fs-caption);">${st === 'fallo' ? 'Reenviar' : 'Enviar al cliente'}</button>`);
           return `
           <div style="padding:10px 14px;${idx ? 'border-top:1px solid var(--border-subtle,#e5e7eb);' : ''}">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span style="font-family:var(--font-mono,monospace);font-size:12px;font-weight:600;background:var(--bg-2,#f3f4f6);border:1px solid var(--border-subtle,#e5e7eb);border-radius:6px;padding:1px 8px;white-space:nowrap;">${esc(numero)}</span>
+              <span style="font-family:var(--font-mono,monospace);font-size:var(--fs-caption);font-weight:600;background:var(--bg-2,#f3f4f6);border:1px solid var(--border-subtle,#e5e7eb);border-radius:6px;padding:1px 8px;white-space:nowrap;">${esc(numero)}</span>
               <div style="flex:1;min-width:160px;">
-                <div style="font-size:14px;font-weight:600;">
+                <div style="font-size:var(--fs-body-s);font-weight:600;">
                   ${a.sin_firma ? `Sin firma — ${esc(a.sin_firma_motivo || '')}` : `Firmado por ${esc(a.nombre_entrega || '—')}`}
-                  ${a.via === 'tablet' ? '<span style="font-size:11px;color:var(--fg-3,#6b7280);font-weight:400;"> · en tablet</span>' : ''}
+                  ${a.via === 'tablet' ? '<span style="font-size:var(--fs-micro);color:var(--fg-3,#6b7280);font-weight:400;"> · en tablet</span>' : ''}
                 </div>
-                <div style="font-size:12px;color:var(--fg-3,#6b7280);">${esc(fecha)} · ${unidadesA.length} unidad(es)</div>
+                <div style="font-size:var(--fs-caption);color:var(--fg-3,#6b7280);">${esc(fecha)} · ${unidadesA.length} unidad(es)</div>
               </div>
               ${_chipEnvioHtml(envio)}
               <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-ghost btn-sm dev-acuse-ver" data-idx="${idx}" style="padding:3px 8px;font-size:12px;"
+                <button type="button" class="btn btn-ghost btn-sm dev-acuse-ver" data-idx="${idx}" style="padding:3px 8px;font-size:var(--fs-caption);"
                         title="Abre el documento del acuse en una pestaña nueva, listo para imprimir.">Ver / Imprimir</button>
                 ${btnEnviar}
               </div>
             </div>
             <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">
-              ${unidadesA.map(u => `<span style="font-family:var(--font-mono,monospace);font-size:11px;background:var(--bg-2,#f3f4f6);border:1px solid var(--border-subtle,#e5e7eb);border-radius:6px;padding:1px 7px;color:var(--fg-2,#374151);"
+              ${unidadesA.map(u => `<span style="font-family:var(--font-mono,monospace);font-size:var(--fs-micro);background:var(--bg-2,#f3f4f6);border:1px solid var(--border-subtle,#e5e7eb);border-radius:6px;padding:1px 7px;color:var(--fg-2,#374151);"
                 title="${esc(_accResumen(u.accesorios))}${u.dano_visible ? ` · Daño: ${esc(u.dano_visible)}` : ''}">${esc(u.serial)}</span>`).join('')}
             </div>
-            ${st === 'enviado' && envio?.to ? `<div style="font-size:12px;color:var(--fg-3,#6b7280);margin-top:5px;">Copia enviada a <b>${esc(envio.to)}</b></div>` : ''}
-            ${(st === 'solicitado' || st === 'encolado') && envio?.to ? `<div style="font-size:12px;color:var(--fg-3,#6b7280);margin-top:5px;">Enviando copia a <b>${esc(envio.to)}</b>… (tarda unos segundos; el chip cambia solo)</div>` : ''}
-            ${st === 'fallo' ? `<div style="font-size:12px;color:#b91c1c;margin-top:5px;">El envío falló${envio?.error ? `: ${esc(envio.error)}` : ''} — verifica el correo y reenvía.</div>` : ''}
+            ${st === 'enviado' && envio?.to ? `<div style="font-size:var(--fs-caption);color:var(--fg-3,#6b7280);margin-top:5px;">Copia enviada a <b>${esc(envio.to)}</b></div>` : ''}
+            ${(st === 'solicitado' || st === 'encolado') && envio?.to ? `<div style="font-size:var(--fs-caption);color:var(--fg-3,#6b7280);margin-top:5px;">Enviando copia a <b>${esc(envio.to)}</b>… (tarda unos segundos; el chip cambia solo)</div>` : ''}
+            ${st === 'fallo' ? `<div style="font-size:var(--fs-caption);color:#b91c1c;margin-top:5px;">El envío falló${envio?.error ? `: ${esc(envio.error)}` : ''} — verifica el correo y reenvía.</div>` : ''}
           </div>`;
         }).join('')}
         </div>
@@ -943,7 +943,7 @@
           <span style="width:${(recibidos / totalUnidades) * 100}%;background:#059669;"></span>
           <span style="width:${(excCount / totalUnidades) * 100}%;background:#d97706;"></span>
         </div>
-        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:5px;font-size:12px;color:var(--fg-3,#6b7280);">
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:5px;font-size:var(--fs-caption);color:var(--fg-3,#6b7280);">
           <span><span style="display:inline-block;width:8px;height:8px;border-radius:99px;background:#059669;margin-right:4px;"></span><b style="color:var(--fg-1,#111827);">${recibidos}</b> recibidos</span>
           ${excCount ? `<span><span style="display:inline-block;width:8px;height:8px;border-radius:99px;background:#d97706;margin-right:4px;"></span><b style="color:var(--fg-1,#111827);">${excCount}</b> con excepción</span>` : ''}
           <span><span style="display:inline-block;width:8px;height:8px;border-radius:99px;background:#d1d5db;margin-right:4px;"></span><b style="color:var(--fg-1,#111827);">${totalPend}</b> pendientes</span>
@@ -952,7 +952,7 @@
       </div>` : '';
 
     const theadUnidades = (col3) => `
-      <thead><tr style="text-align:left;color:var(--fg-3,#6b7280);font-size:12px;">
+      <thead><tr style="text-align:left;color:var(--fg-3,#6b7280);font-size:var(--fs-caption);">
         <th style="padding:6px 8px;">Serial</th><th style="padding:6px 8px;">Modelo</th><th style="padding:6px 8px;">${col3}</th>
       </tr></thead>`;
 
@@ -961,13 +961,13 @@
     const hayPorRecibir = filas || filaDraft || porModelo.length || bloqueCapturaLibre;
     const secPorRecibir = hayPorRecibir ? `
       <div style="border:1px solid var(--border-subtle,#e5e7eb);border-radius:10px;overflow:hidden;margin-bottom:14px;">
-        <div style="padding:8px 14px;background:var(--bg-2,#f8fafc);border-bottom:1px solid var(--border-subtle,#e5e7eb);font-weight:700;font-size:14px;">
+        <div style="padding:8px 14px;background:var(--bg-2,#f8fafc);border-bottom:1px solid var(--border-subtle,#e5e7eb);font-weight:700;font-size:var(--fs-body-s);">
           Por recibir
         </div>
         <div style="padding:10px 14px;">
           ${(filas || filaDraft) ? `
           <div style="overflow-x:auto;">
-            <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:520px;">
+            <table style="width:100%;border-collapse:collapse;font-size:var(--fs-body-s);min-width:520px;">
               ${theadUnidades('Check-in')}
               <tbody>${filas}${filaDraft}</tbody>
             </table>
@@ -975,10 +975,10 @@
           ${bloqueCapturaLibre}
           ${porModelo.length ? `
           <div style="margin-top:${(filas || filaDraft) ? '12px' : '0'};">
-            <div style="font-weight:600;font-size:13px;margin-bottom:6px;color:var(--fg-2,#374151);">Por modelo (la baja no registró seriales — se capturan al llegar)</div>
+            <div style="font-weight:600;font-size:var(--fs-dense);margin-bottom:6px;color:var(--fg-2,#374151);">Por modelo (la baja no registró seriales — se capturan al llegar)</div>
             <div style="overflow-x:auto;">
-              <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:520px;">
-                <thead><tr style="text-align:left;color:var(--fg-3,#6b7280);font-size:12px;">
+              <table style="width:100%;border-collapse:collapse;font-size:var(--fs-body-s);min-width:520px;">
+                <thead><tr style="text-align:left;color:var(--fg-3,#6b7280);font-size:var(--fs-caption);">
                   <th style="padding:6px 8px;">Modelo</th><th style="padding:6px 8px;text-align:center;">Recibidos</th><th style="padding:6px 8px;">Check-in</th>
                 </tr></thead>
                 <tbody>${filasModelo}</tbody>
@@ -993,11 +993,11 @@
     const secTanda = sinAcuse.length ? `
       <div style="border:1px solid #fcd34d;border-radius:10px;overflow:hidden;margin-bottom:14px;">
         <div style="padding:8px 14px;background:#fffbeb;border-bottom:1px solid #fcd34d;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-weight:700;font-size:14px;color:#92400e;">Tanda en curso — sin acuse firmado</span>
-          <span style="font-size:12px;color:#b45309;">${sinAcuse.length} unidad(es)</span>
+          <span style="font-weight:700;font-size:var(--fs-body-s);color:#92400e;">Tanda en curso — sin acuse firmado</span>
+          <span style="font-size:var(--fs-caption);color:#b45309;">${sinAcuse.length} unidad(es)</span>
         </div>
         <div style="overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:520px;">
+          <table style="width:100%;border-collapse:collapse;font-size:var(--fs-body-s);min-width:520px;">
             ${theadUnidades('Registrado en el check-in')}
             <tbody>${filasTanda}</tbody>
           </table>
@@ -1020,21 +1020,21 @@
     const secPoc = fichasPoc.length ? `
       <div style="border:1px solid #bae6fd;border-radius:10px;overflow:hidden;margin-bottom:14px;">
         <div style="padding:8px 14px;background:#eff6ff;border-bottom:1px solid #bae6fd;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-weight:700;font-size:14px;color:#075985;">Desconexión del airtime — datos de POC</span>
-          <span style="font-size:12px;color:#0369a1;">${fichasPoc.length} equipo(s)</span>
+          <span style="font-weight:700;font-size:var(--fs-body-s);color:#075985;">Desconexión del airtime — datos de POC</span>
+          <span style="font-size:var(--fs-caption);color:#0369a1;">${fichasPoc.length} equipo(s)</span>
           <button type="button" class="btn btn-sm" id="devPocCopiar" style="margin-left:auto;"
                   title="Copia la lista lista para pegarla en el correo de desconexión">
             <i data-lucide="copy"></i> Copiar para desconexión
           </button>
         </div>
         <div style="padding:8px 14px 10px;">
-          <p style="margin:0 0 8px;font-size:12px;color:var(--fg-3,#6b7280);">
+          <p style="margin:0 0 8px;font-size:var(--fs-caption);color:var(--fg-3,#6b7280);">
             Al recibirlos, su ficha de POC quedó <b>cerrada</b>. Esto es lo que hace falta para pedir la
             desconexión; el SIM y el operador que tenían se consultan en POC con el filtro <b>“Incluir cerradas”</b>.
           </p>
           <div style="overflow-x:auto;">
-            <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:520px;">
-              <thead><tr style="text-align:left;color:var(--fg-3,#6b7280);font-size:12px;">
+            <table style="width:100%;border-collapse:collapse;font-size:var(--fs-body-s);min-width:520px;">
+              <thead><tr style="text-align:left;color:var(--fg-3,#6b7280);font-size:var(--fs-caption);">
                 <th style="padding:6px 8px;">Unit ID</th><th style="padding:6px 8px;">Nombre del radio</th>
                 <th style="padding:6px 8px;">Serial</th>
               </tr></thead>
@@ -1052,11 +1052,11 @@
     // Otras resoluciones: nunca salió / no se devuelve — no van al taller.
     const secOtras = filasOtras ? `
       <div style="border:1px solid var(--border-subtle,#e5e7eb);border-radius:10px;overflow:hidden;margin-top:16px;">
-        <div style="padding:8px 14px;background:var(--bg-2,#f8fafc);border-bottom:1px solid var(--border-subtle,#e5e7eb);font-weight:700;font-size:14px;">
+        <div style="padding:8px 14px;background:var(--bg-2,#f8fafc);border-bottom:1px solid var(--border-subtle,#e5e7eb);font-weight:700;font-size:var(--fs-body-s);">
           Otras resoluciones
         </div>
         <div style="overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;font-size:14px;min-width:520px;">
+          <table style="width:100%;border-collapse:collapse;font-size:var(--fs-body-s);min-width:520px;">
             ${theadUnidades('Resolución')}
             <tbody>${filasOtras}</tbody>
           </table>
@@ -1068,13 +1068,13 @@
         <div class="sheet-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
           <div>
             <div style="font-weight:700;">Devolución de equipos — orden ${esc(_ordenId)}</div>
-            <div style="font-size:13px;color:var(--fg-3,#6b7280);">${esc(_orden.cliente_nombre || '')} · ${esc(_orden.contrato?.contrato_id || '')} ${cerrada ? '· <b>CERRADA</b>' : ''}</div>
+            <div style="font-size:var(--fs-dense);color:var(--fg-3,#6b7280);">${esc(_orden.cliente_nombre || '')} · ${esc(_orden.contrato?.contrato_id || '')} ${cerrada ? '· <b>CERRADA</b>' : ''}</div>
           </div>
           <button type="button" class="btn btn-ghost btn-sm" id="devCerrarModal"><i data-lucide="x"></i></button>
         </div>
         <div style="padding:14px 18px;overflow:auto;flex:1;">
           <datalist id="devModelosList">${(_modelos || []).filter(m => m.activo !== false).map(m => `<option value="${esc(m.nombre)}"></option>`).join('')}</datalist>
-          <p style="margin:0 0 10px;font-size:14px;color:var(--fg-2,#374151);">${intro}</p>
+          <p style="margin:0 0 10px;font-size:var(--fs-body-s);color:var(--fg-2,#374151);">${intro}</p>
           ${progreso}
           ${bannerPendientes}
           ${bloquePegar}
@@ -1088,14 +1088,14 @@
         ${(editable && sinAcuse.length) ? `
         <div class="sheet-footer" style="display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:2px solid #f59e0b;background:#fffbeb;">
           <i data-lucide="pen-line" style="width:18px;height:18px;color:#b45309;flex:none;"></i>
-          <span style="font-size:14px;color:#78350f;flex:1;">
+          <span style="font-size:var(--fs-body-s);color:#78350f;flex:1;">
             <b>Falta el acuse de ${sinAcuse.length} unidad${sinAcuse.length === 1 ? '' : 'es'} ya recibida${sinAcuse.length === 1 ? '' : 's'}.</b>
             El cliente firma aquí mismo, o se deja dicho por qué no puede firmar.
           </span>
           <button type="button" class="btn btn-primary" id="devIrAFirma" style="flex:none;"><i data-lucide="arrow-down"></i> Ir a la firma</button>
         </div>` : `
         <div class="sheet-footer" style="display:flex;justify-content:space-between;gap:8px;padding:12px 18px;border-top:1px solid var(--border-subtle,#e5e7eb);">
-          <span style="font-size:12px;color:var(--fg-3,#6b7280);align-self:center;">${cerrada
+          <span style="font-size:var(--fs-caption);color:var(--fg-3,#6b7280);align-self:center;">${cerrada
             ? `Orden cerrada.${Number(dev.cierre_pendientes || 0) ? ` <b style="color:#92400e;">Cerró con ${dev.cierre_pendientes} equipo(s) sin devolver.</b>` : ''}`
             : `${totalPend} equipo(s) pendiente(s) por devolver${esSinContrato ? '' : ' · se cierra sola al resolver y firmar todo'}`}</span>
           ${cierreManual ? `<button type="button" class="btn btn-primary" id="devCerrarOrden" ${bloqueaCierre ? 'disabled title="Resuelve todas las unidades para cerrar"' : ''}><i data-lucide="check"></i> Cerrar devolución</button>` : ''}
@@ -2337,14 +2337,14 @@
     Modal.sheet({
       title: `Enviar acuse ${numero}`, size: 'sm',
       html: `
-          <p style="margin:0 0 10px;font-size:14px;color:var(--fg-2,#374151);">
+          <p style="margin:0 0 10px;font-size:var(--fs-body-s);color:var(--fg-2,#374151);">
             El cliente recibe el documento completo del acuse — unidades, accesorios registrados y firma —
             listo para archivar o imprimir.
           </p>
           <div class="form-field">
             <label class="form-label" for="devEnvioEmail">Correo del cliente</label>
             <input class="form-input" id="devEnvioEmail" type="email" value="${esc(prellenado)}" style="height:34px;" autocomplete="off">
-            <div style="font-size:11px;color:var(--fg-3,#6b7280);margin-top:3px;">Si lo corriges, queda guardado en la ficha para los próximos envíos.</div>
+            <div style="font-size:var(--fs-micro);color:var(--fg-3,#6b7280);margin-top:3px;">Si lo corriges, queda guardado en la ficha para los próximos envíos.</div>
           </div>`,
       footerHtml: `
           <button class="btn btn-secondary" data-close="1">Cancelar</button>
@@ -2459,15 +2459,15 @@
         <tr data-i="${i}">
           <td style="padding:4px;">
             <input class="form-input fl-modelo" list="flModelos" value="${esc(l.modelo)}"
-                   placeholder="Modelo" style="height:30px;font-size:12px;min-width:170px;">
+                   placeholder="Modelo" style="height:30px;font-size:var(--fs-caption);min-width:170px;">
           </td>
           <td style="padding:4px;">
             <input type="number" min="1" step="1" class="form-input fl-cant" value="${Number(l.cantidad) || 1}"
-                   style="height:30px;font-size:12px;width:70px;text-align:right;">
+                   style="height:30px;font-size:var(--fs-caption);width:70px;text-align:right;">
           </td>
           <td style="padding:4px;">
             <input type="number" min="0" step="any" class="form-input fl-monto" value="${l.monto === '' ? '' : Number(l.monto)}"
-                   placeholder="0.00" style="height:30px;font-size:12px;width:100px;text-align:right;">
+                   placeholder="0.00" style="height:30px;font-size:var(--fs-caption);width:100px;text-align:right;">
           </td>
           <td style="padding:4px;">
             <button type="button" class="btn btn-sm fl-quitar" title="Quitar">✕</button>
@@ -2488,12 +2488,12 @@
       Modal.sheet({
         title: `Equipos que el cliente no devolvió`, size: 'lg',
         html: `
-            <p style="margin:0 0 10px;font-size:14px;line-height:1.45;">
+            <p style="margin:0 0 10px;font-size:var(--fs-body-s);line-height:1.45;">
               Faltan <b>${faltan.total}</b> equipo(s). Antes de cerrar hay que decir <b>qué son</b> y
               <b>a cuánto se cobran</b>: así quedan como renglones que alguien puede perseguir, en vez de
               un número que se pierde al cerrar la orden.
             </p>
-            <table style="width:100%;border-collapse:collapse;font-size:12px;">
+            <table style="width:100%;border-collapse:collapse;font-size:var(--fs-caption);">
               <thead><tr style="text-align:left;color:var(--fg-3,#6b7280);">
                 <th style="padding:4px;">Modelo</th><th style="padding:4px;">Cant.</th>
                 <th style="padding:4px;">$ c/u</th><th></th>
@@ -2502,8 +2502,8 @@
             </table>
             <datalist id="flModelos">${catalogo.map(m => `<option value="${esc(m.nombre)}"></option>`).join('')}</datalist>
             <button type="button" class="btn btn-sm" id="flAgregar" style="margin-top:8px;">+ Otra línea</button>
-            <div id="flResumen" style="margin-top:10px;font-size:13px;"></div>
-            <div style="margin-top:8px;font-size:12px;color:var(--fg-3,#6b7280);">
+            <div id="flResumen" style="margin-top:10px;font-size:var(--fs-dense);"></div>
+            <div style="margin-top:8px;font-size:var(--fs-caption);color:var(--fg-3,#6b7280);">
               El monto sale del precio de venta del catálogo y se puede ajustar. Un descuento mayor al
               ${(window.CobrosEquiposService?.DESCUENTO_LIBRE_PCT) || 15}% pedirá aprobación antes de facturar,
               y condonar solo lo puede hacer un administrador.
@@ -2719,7 +2719,7 @@
     Modal.sheet({
       title: `Devolución sin contrato en el sistema`, icon: 'package-open', size: 'md',
       html: `
-          <p style="margin:0 0 10px;font-size:14px;color:var(--fg-2,#374151);">
+          <p style="margin:0 0 10px;font-size:var(--fs-body-s);color:var(--fg-2,#374151);">
             Para equipos alquilados con <b>contrato de papel</b> (fuera del sistema). Se crea el
             tiquete de devolución y los seriales se registran al recibirlos, con checklist de
             accesorios/daño y acuse firmado — las unidades quedan trackeadas en Equipos por serial.
@@ -2733,12 +2733,12 @@
           <div class="form-field" style="margin-bottom:8px;">
             <label class="form-label" for="devNuevaRef">Referencia del contrato de papel</label>
             <input class="form-input" id="devNuevaRef" placeholder="Ej.: contrato físico #123 / carpeta 2019" autocomplete="off">
-            <div id="devNuevaRefInfo" style="font-size:12px;margin-top:3px;"></div>
+            <div id="devNuevaRefInfo" style="font-size:var(--fs-caption);margin-top:3px;"></div>
           </div>
           <div class="form-field" style="margin-bottom:8px;">
             <label class="form-label" for="devNuevaTotal">¿Cuántos equipos debe devolver? <span class="req"></span></label>
             <input class="form-input" id="devNuevaTotal" type="number" min="1" max="999" placeholder="Ej.: 9" style="max-width:120px;" autocomplete="off">
-            <div style="font-size:12px;color:var(--fg-3,#6b7280);margin-top:3px;">
+            <div style="font-size:var(--fs-caption);color:var(--fg-3,#6b7280);margin-top:3px;">
               Total del alquiler según el contrato de papel. Es lo que permite saber cuántos radios
               quedan pendientes cuando el cliente trae solo una parte, y dispara el aviso diario a
               recepción. Se puede corregir después.
@@ -2778,7 +2778,7 @@
     async function revisarCliente() {
       const cli = clienteDe();
       if (!cli || !panel) { if (panel) panel.innerHTML = ''; return; }
-      panel.innerHTML = `<div style="font-size:12px;color:var(--fg-3,#6b7280);margin:0 0 8px;">Revisando contratos y devoluciones del cliente…</div>`;
+      panel.innerHTML = `<div style="font-size:var(--fs-caption);color:var(--fg-3,#6b7280);margin:0 0 8px;">Revisando contratos y devoluciones del cliente…</div>`;
       try {
         const db = firebase.firestore();
         const [cs, ds] = await Promise.all([
@@ -2799,26 +2799,26 @@
         panel.innerHTML = `
           ${abiertas.length ? `
           <div style="margin:0 0 8px;border:1px solid #fcd34d;background:#fffbeb;border-radius:8px;padding:8px 10px;">
-            <div style="font-weight:700;font-size:13px;color:#78350f;margin-bottom:4px;">Este cliente ya tiene ${abiertas.length === 1 ? 'una devolución abierta' : `${abiertas.length} devoluciones abiertas`}</div>
+            <div style="font-weight:700;font-size:var(--fs-dense);color:#78350f;margin-bottom:4px;">Este cliente ya tiene ${abiertas.length === 1 ? 'una devolución abierta' : `${abiertas.length} devoluciones abiertas`}</div>
             ${abiertas.map(o => `
-              <div style="display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0;">
+              <div style="display:flex;align-items:center;gap:8px;font-size:var(--fs-caption);padding:3px 0;">
                 <span style="font-family:var(--font-mono,monospace);">${esc(o.id)}</span>
                 <span style="color:#78350f;">${pend(o)} pendiente${pend(o) === 1 ? '' : 's'}${o.contrato?.contrato_id ? ` · ${esc(o.contrato.contrato_id)}` : ''}</span>
                 <button type="button" class="btn btn-sm dev-nueva-abrir" data-id="${esc(o.id)}" style="margin-left:auto;height:26px;">Abrir esa</button>
               </div>`).join('')}
-            <div style="font-size:11px;color:#92400e;margin-top:4px;">Si el radio que tienes en el mostrador es de una de estas, regístralo ahí en vez de crear otra.</div>
+            <div style="font-size:var(--fs-micro);color:#92400e;margin-top:4px;">Si el radio que tienes en el mostrador es de una de estas, regístralo ahí en vez de crear otra.</div>
           </div>` : ''}
           ${sinEntrega.length ? `
           <div style="margin:0 0 8px;border:1px solid #bae6fd;background:#eff6ff;border-radius:8px;padding:8px 10px;">
-            <div style="font-weight:700;font-size:13px;margin-bottom:4px;">Contratos con equipo asignado y entrega sin confirmar</div>
+            <div style="font-weight:700;font-size:var(--fs-dense);margin-bottom:4px;">Contratos con equipo asignado y entrega sin confirmar</div>
             ${sinEntrega.map(c => `
-              <div style="display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0;" data-cid="${esc(c.id)}">
+              <div style="display:flex;align-items:center;gap:8px;font-size:var(--fs-caption);padding:3px 0;" data-cid="${esc(c.id)}">
                 <span style="font-family:var(--font-mono,monospace);">${esc(c.contrato_id || c.id)}</span>
                 <span style="color:var(--fg-3,#6b7280);">${esc(c.tipo_contrato || '')} · ${Number(c.seriales_count || 0)} equipo${Number(c.seriales_count || 0) === 1 ? '' : 's'} · ${esc(c.estado)}</span>
                 <button type="button" class="btn btn-sm btn-primary dev-nueva-confirmar" data-cid="${esc(c.id)}" style="margin-left:auto;height:26px;"
                         title="El cliente ya recibió estos equipos. Al confirmar, si el contrato reclama equipo (reemplazo/renovación), la orden de devolución se crea sola.">Confirmar entrega</button>
               </div>`).join('')}
-            <div style="font-size:11px;color:var(--fg-3,#6b7280);margin-top:4px;">
+            <div style="font-size:var(--fs-micro);color:var(--fg-3,#6b7280);margin-top:4px;">
               Si el radio que trae el cliente es el <b>sustituido</b> por uno de estos contratos, confirma la entrega aquí: el tiquete de devolución correcto se crea solo en unos segundos y no hace falta uno de papel.
             </div>
           </div>` : ''}`;

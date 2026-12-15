@@ -120,10 +120,10 @@
             </button>
           </div>
 
-          <div class="muted" style="margin-top:10px;font-size:12px;display:flex;align-items:center;gap:6px;">
+          <div class="muted" style="margin-top:10px;font-size:var(--fs-caption);display:flex;align-items:center;gap:6px;">
             <i data-lucide="camera"></i>
             <!-- Galería modal (§5.23) — la página fotos-taller.html se retiró. -->
-            <span>¿Fotos del sitio? <button type="button" class="btn btn-ghost" style="padding:2px 8px;font-size:12px;" data-action="go-fotos-taller" data-orden-id="${ordenId}">Abrir fotos de la visita</button></span>
+            <span>¿Fotos del sitio? <button type="button" class="btn btn-ghost" style="padding:2px 8px;font-size:var(--fs-caption);" data-action="go-fotos-taller" data-orden-id="${ordenId}">Abrir fotos de la visita</button></span>
           </div>`,
       footerHtml: `
           <button class="btn btn-secondary" data-close="1">Cancelar</button>
@@ -304,7 +304,7 @@
     // (2026-11-18): al cerrar se le recuerda al técnico. No tranca el cierre.
     const llevados = Object.values(orden.radios_salida || {}).filter(r => r && r.estado === 'llevado' && r.serial);
     const llevadosHtml = llevados.length ? `
-          <div role="alert" style="margin-top:12px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:10px;font-size:14px;line-height:1.45;">
+          <div role="alert" style="margin-top:12px;padding:8px 12px;border:1px solid #FCD34D;background:#FFFBEB;color:#92400E;border-radius:10px;font-size:var(--fs-body-s);line-height:1.45;">
             <b>Tienes ${llevados.length === 1 ? 'un radio' : `${llevados.length} radios`} de bodega de esta visita:</b>
             ${llevados.map(r => esc(String(r.serial).toUpperCase())).join(' · ')}.
             Si lo${llevados.length === 1 ? '' : 's'} dejaste con el cliente, regístralo en el menú ⋯ → "Registrar cambio de radio en sitio".
@@ -321,12 +321,12 @@
       title: `Cerrar visita — Orden ${ordenId}`, icon: 'pen-line', size: 'md',
       html: `
 
-          <div style="border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:14px;">
+          <div style="border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:var(--fs-body-s);">
             <div style="display:flex;gap:8px;padding:2px 0;"><span class="muted" style="min-width:110px;">Cliente</span><strong>${esc(nombreClienteDe(orden))}</strong></div>
             ${sitio ? `<div style="display:flex;gap:8px;padding:2px 0;"><span class="muted" style="min-width:110px;">Sitio</span><strong>${esc(sitio)}</strong></div>` : ''}
             <div style="display:flex;gap:8px;padding:2px 0;"><span class="muted" style="min-width:110px;">Visita</span><strong>${esc(inf.fecha_visita || '—')} · ${esc(motivoLabel)}</strong></div>
             <div style="display:flex;gap:8px;padding:2px 0;align-items:flex-start;"><span class="muted" style="min-width:110px;">Trabajo</span><span>${esc((inf.trabajo_realizado || '').slice(0, 160))}${(inf.trabajo_realizado || '').length > 160 ? '…' : ''}</span></div>
-            <button type="button" class="btn btn-ghost" data-editar-informe="1" style="padding:4px 8px;margin-top:2px;font-size:12px;"><i data-lucide="pencil"></i> Editar informe</button>
+            <button type="button" class="btn btn-ghost" data-editar-informe="1" style="padding:4px 8px;margin-top:2px;font-size:var(--fs-caption);"><i data-lucide="pencil"></i> Editar informe</button>
           </div>
 
           <div class="form-field" style="margin-bottom:10px;">
@@ -341,7 +341,7 @@
           <div id="cierreFirmaWrap">
             <label class="form-label">Firma de conformidad <span class="req"></span></label>
             <canvas id="cierreFirmaCanvas" style="width:100%;height:180px;border:1px dashed var(--line,#cbd5e1);border-radius:8px;background:#fff;touch-action:none;"></canvas>
-            <button type="button" class="btn btn-ghost" data-limpiar-firma="1" style="margin-top:4px;padding:4px 10px;font-size:12px;"><i data-lucide="eraser"></i> Limpiar firma</button>
+            <button type="button" class="btn btn-ghost" data-limpiar-firma="1" style="margin-top:4px;padding:4px 10px;font-size:var(--fs-caption);"><i data-lucide="eraser"></i> Limpiar firma</button>
           </div>
 
           <label class="form-check" style="margin-top:10px;display:flex;align-items:center;gap:8px;">
