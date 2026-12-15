@@ -67,7 +67,29 @@ function qcPorEquipoHistorialDe(equipos) {
     descartados_n: (equipos.descartados || []).length,
     equipos_denegados:   equipos.denegados   || [],
     equipos_descartados: equipos.descartados || [],
+    // Solo los radios con alguna falla, y de cada falla lo justo para
+    // compararla después (domain/historialTaller.js: falla repetida). Una
+    // pasada devuelta y corregida deja aquí lo que se encontró; en `qc` solo
+    // queda la última.
+    fallas_equipos: Object.values(equipos.por_equipo)
+      .filter(d => d && d.serial && Array.isArray(d.fallas) && d.fallas.length)
+      .map(d => ({ serial: d.serial, fallas: d.fallas.map(f => ({ punto: f.punto || '', motivo: f.motivo || '', label: f.label || '' })) })),
   };
+}
+
+/**
+ * ¿La firma de QC es AUTOVERIFICADA? (propuesta de control de calidad,
+ * 2026-12-15, mejora 4). Lo es cuando quien firma es el técnico asignado o
+ * quien presionó «Completar». No se bloquea —la jefa de taller también trabaja
+ * órdenes— pero queda dicho en `qc` y en `qc_historial`, para que el registro
+ * distinga una segunda mirada de una autorrevisión.
+ * @returns {{autoverificado: boolean, autoverificado_por?: string}}
+ */
+function qcAutoverificadoDe(orden, uid) {
+  if (!uid) return { autoverificado: false };
+  if (orden?.tecnico_uid === uid) return { autoverificado: true, autoverificado_por: 'tecnico' };
+  if (orden?.completado_por_uid === uid) return { autoverificado: true, autoverificado_por: 'completo' };
+  return { autoverificado: false };
 }
 
 const OrdenesService = {
@@ -521,6 +543,7 @@ const OrdenesService = {
     const user = firebase.auth().currentUser;
     const orden = (await db.collection("ordenes_de_servicio").doc(ordenId).get()).data() || {};
     const cobertura = qcCoberturaDe(orden);
+    const auto = qcAutoverificadoDe(orden, user?.uid || '');
     await db.collection("ordenes_de_servicio").doc(ordenId).update({
       qc: {
         resultado: 'aprobado',
@@ -535,6 +558,7 @@ const OrdenesService = {
         // decir cuáles.
         equipos_n: cobertura.equipos_n,
         seriales: cobertura.seriales,
+        ...auto,
         por_uid: user?.uid || '',
         por_email: user?.email || '',
         fecha: firebase.firestore.FieldValue.serverTimestamp()
@@ -549,6 +573,7 @@ const OrdenesService = {
         equipos_n: cobertura.equipos_n,
         tecnico_uid: orden.tecnico_uid || '',
         tecnico: orden.tecnico_asignado || '',
+        ...auto,
         por_email: user?.email || '',
         fecha_iso: new Date().toISOString()
       }),
@@ -572,6 +597,7 @@ const OrdenesService = {
     const user = firebase.auth().currentUser;
     const orden = (await db.collection("ordenes_de_servicio").doc(ordenId).get()).data() || {};
     const cobertura = qcCoberturaDe(orden);
+    const auto = qcAutoverificadoDe(orden, user?.uid || '');
     await db.collection("ordenes_de_servicio").doc(ordenId).update({
       estado_reparacion: "ASIGNADO",
       qc: {
@@ -583,6 +609,7 @@ const OrdenesService = {
         ...qcPorEquipoDe(equipos),
         equipos_n: cobertura.equipos_n,
         seriales: cobertura.seriales,
+        ...auto,
         por_uid: user?.uid || '',
         por_email: user?.email || '',
         fecha: firebase.firestore.FieldValue.serverTimestamp()
@@ -597,6 +624,7 @@ const OrdenesService = {
         equipos_n: cobertura.equipos_n,
         tecnico_uid: orden.tecnico_uid || '',
         tecnico: orden.tecnico_asignado || '',
+        ...auto,
         por_email: user?.email || '',
         fecha_iso: new Date().toISOString()
       }),

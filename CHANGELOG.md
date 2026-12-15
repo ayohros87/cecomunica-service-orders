@@ -1,5 +1,41 @@
 # Changelog
 
+## [Control de calidad · falla por punto, reingresos e historial por serial] — 2026-12-15
+
+> Propuesta de Solangel (15-dic-2026, «Propuesta de mejora del control de
+> calidad»): el QC decidía si un radio salía, pero no registraba qué falló
+> ni si el radio ya había pasado por el taller. Lo que quiere ver: si un
+> equipo entregado hace 15 días vuelve, que es una pista para inspeccionarlo
+> a fondo.
+>
+> - **Falla por punto.** Cada punto del checklist pasa a OK / Falla / N/A. Al
+>   marcar Falla se elige el motivo de una lista por punto (p. ej. «GPS: no
+>   fija posición») u «Otro» con texto. Denegar y descartar exigen al menos
+>   una Falla; la nota queda opcional. Aprobar un radio con una Falla pide la
+>   condición con que sale, precargada con la falla (queda pegada al serial).
+>   Se guarda en `qc.por_equipo[].fallas` y, compacto, en
+>   `qc_historial[].fallas_equipos`. El resumen `qc.checklist` dice `falla`
+>   en ese punto (la regla de Firestore cuenta claves, no valores).
+> - **Alerta de reingreso** en la tarjeta de cada radio
+>   (`domain/historialTaller.js`): roja si volvió en menos de 7 días o con la
+>   misma falla que la vez anterior; amarilla entre 7 y 30 días. No cuenta un
+>   radio que volvió por una ENTRADA o DEVOLUCIÓN (alquiler devuelto). Medido
+>   en las órdenes ago–dic: 44 reingresos en ≤30 días, 16 en rojo.
+> - **Paso por taller** en la Ficha del equipo: todas las órdenes del serial
+>   con lo reportado, lo que hizo el técnico, el resultado de QC y la falla.
+>   Sale también para radios del cliente que no están en el pool. Se abre
+>   desde «Ver historial» en la alerta y desde Órdenes · Más · Historial de
+>   equipo.
+> - **Autoverificado.** Si quien firma el QC es el técnico asignado o quien
+>   completó la orden, la firma queda marcada (`qc.autoverificado`) y el modal
+>   lo avisa antes. Si completó una orden de otro técnico, el aviso recuerda
+>   que la completa el técnico. No se bloquea.
+> - **Datos técnicos opcionales** por radio (firmware, perfil, SIM, batería,
+>   llamada de prueba, accesorios) en `por_equipo[].datos_tecnicos`.
+> - Pruebas: `functions/test/qcFallas.test.js` y
+>   `tools/emulador-almacen/emu-test-qc-fallas-historial.mjs` (26 pasos en el
+>   app real contra el emulador).
+
 ## [Legibilidad · la letra de toda la app sube un paso] — 2026-12-15
 
 > Revisión de legibilidad con criterio de ingeniería industrial. Medido en

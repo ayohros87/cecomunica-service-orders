@@ -21,19 +21,147 @@
   // qc.checklist y las métricas; no renombrar sin migrar.
   const QC_CHECKLISTS = {
     programacion: [
-      { key: 'programacion_verificada', label: 'Programación cargada y verificada en el equipo' },
-      { key: 'grupos_ok',               label: 'Grupos correctamente configurados' },
-      { key: 'gps_ok',                  label: 'GPS funcionando correctamente' },
-      { key: 'estado_fisico',           label: 'Estado físico del equipo revisado' },
-      { key: 'limpieza',                label: 'Limpieza y presentación (pantalla y exterior)' },
+      { key: 'programacion_verificada', label: 'Programación cargada y verificada en el equipo', corto: 'Programación' },
+      { key: 'grupos_ok',               label: 'Grupos correctamente configurados',              corto: 'Grupos' },
+      { key: 'gps_ok',                  label: 'GPS funcionando correctamente',                  corto: 'GPS' },
+      { key: 'estado_fisico',           label: 'Estado físico del equipo revisado',              corto: 'Estado físico' },
+      { key: 'limpieza',                label: 'Limpieza y presentación (pantalla y exterior)',  corto: 'Limpieza' },
     ],
     reparacion: [
-      { key: 'enciende_opera',  label: 'El equipo enciende y opera correctamente' },
-      { key: 'falla_resuelta',  label: 'La falla reportada quedó resuelta' },
-      { key: 'componentes_ok',  label: 'Componentes físicos completos y en buen estado' },
-      { key: 'limpieza',        label: 'Limpieza del equipo' },
+      { key: 'enciende_opera',  label: 'El equipo enciende y opera correctamente',        corto: 'Operación' },
+      { key: 'falla_resuelta',  label: 'La falla reportada quedó resuelta',               corto: 'Falla reportada' },
+      { key: 'componentes_ok',  label: 'Componentes físicos completos y en buen estado', corto: 'Componentes' },
+      { key: 'limpieza',        label: 'Limpieza del equipo',                             corto: 'Limpieza' },
     ],
   };
+
+  // Motivos de FALLA por punto del checklist (propuesta de control de calidad,
+  // Solangel 2026-12-15). Antes cada punto solo aceptaba OK o N/A: lo que
+  // fallaba se escribía en observaciones —incluso en órdenes aprobadas— y no se
+  // podía contar ni comparar. Ahora cada punto admite "Falla" con un motivo de
+  // esta lista, y eso es lo que alimenta el historial por serial y la alerta de
+  // falla repetida (domain/historialTaller.js compara punto + motivo). Las keys
+  // son estables: agregar motivos está bien; renombrar uno rompe la comparación
+  // con las fallas ya guardadas.
+  const MOTIVOS_FALLA = {
+    programacion_verificada: [
+      { key: 'no_carga',   label: 'No carga la programación' },
+      { key: 'incorrecta', label: 'Programación incorrecta o desactualizada' },
+      { key: 'canales',    label: 'Canales o frecuencias mal configurados' },
+    ],
+    grupos_ok: [
+      { key: 'falta',       label: 'Falta un grupo' },
+      { key: 'equivocado',  label: 'Grupo equivocado' },
+      { key: 'no_comunica', label: 'No escucha o no transmite en el grupo' },
+    ],
+    gps_ok: [
+      { key: 'no_fija',    label: 'No fija posición' },
+      { key: 'incorrecta', label: 'Posición incorrecta' },
+      { key: 'no_reporta', label: 'No reporta a la plataforma' },
+    ],
+    estado_fisico: [
+      { key: 'carcasa',  label: 'Carcasa rota o rajada' },
+      { key: 'pantalla', label: 'Pantalla dañada' },
+      { key: 'teclado',  label: 'Teclado o botones' },
+      { key: 'antena',   label: 'Antena dañada' },
+    ],
+    limpieza: [
+      { key: 'sucio',    label: 'Sucio' },
+      { key: 'residuos', label: 'Etiquetas o residuos' },
+    ],
+    enciende_opera: [
+      { key: 'no_enciende',  label: 'No enciende' },
+      { key: 'se_apaga',     label: 'Se apaga o reinicia' },
+      { key: 'no_transmite', label: 'No transmite' },
+      { key: 'no_recibe',    label: 'No recibe o sin audio' },
+      { key: 'bateria',      label: 'Batería o carga' },
+    ],
+    falla_resuelta: [
+      { key: 'persiste',   label: 'La falla reportada persiste' },
+      { key: 'no_replica', label: 'No se pudo replicar la falla' },
+      { key: 'nueva',      label: 'Apareció otra falla' },
+    ],
+    componentes_ok: [
+      { key: 'falta_accesorio', label: 'Falta clip o accesorio' },
+      { key: 'pieza_segunda',   label: 'Pieza de segunda o no original' },
+      { key: 'antena',          label: 'Antena' },
+      { key: 'bateria',         label: 'Batería' },
+    ],
+  };
+  const MOTIVO_OTRO = { key: 'otro', label: 'Otro (escribir)' };
+  const motivosFallaDe = (itemKey) => [...(MOTIVOS_FALLA[itemKey] || []), MOTIVO_OTRO];
+
+  // Una falla tal como se guarda (por_equipo[].fallas y el historial):
+  // { punto, punto_label, motivo, motivo_label, texto, label }.
+  // `label` ya viene armado ("GPS: no fija posición") para que el historial y el
+  // correo no necesiten este catálogo.
+  function _fallaDoc(item, sel) {
+    const m = motivosFallaDe(item.key).find(x => x.key === sel.motivo) || null;
+    const texto = String(sel.texto || '').trim();
+    const motivoLabel = sel.motivo === 'otro' ? texto : (m ? m.label : '');
+    const corto = item.corto || item.label;
+    return {
+      punto: item.key, punto_label: corto,
+      motivo: sel.motivo || '', motivo_label: motivoLabel,
+      texto: sel.motivo === 'otro' ? texto : '',
+      label: motivoLabel ? `${corto}: ${motivoLabel.charAt(0).toLowerCase()}${motivoLabel.slice(1)}` : corto,
+    };
+  }
+
+  // Fallas marcadas en el estado de UN equipo (puntos en 'falla').
+  function fallasDeEstado(st, items) {
+    return items
+      .filter(it => st.checklist[it.key] === 'falla')
+      .map(it => _fallaDoc(it, (st.fallas || {})[it.key] || {}));
+  }
+
+  // ¿Qué le falta a un equipo para quedar resuelto? '' = listo. Puro (lo
+  // ejercita functions/test/qcFallas.test.js).
+  //   · aprobado: todos los puntos marcados; si alguno es Falla, el radio sale
+  //     igual pero con la condición escrita (queda pegada al serial). Así una
+  //     falla menor —pantalla de segunda por falta de piezas— queda registrada
+  //     en vez de ir a observaciones.
+  //   · denegado y descartado: al menos un punto en Falla (propuesta: "Denegado
+  //     y Descartado exigen al menos una Falla"). La nota pasa a ser opcional:
+  //     la falla con su motivo es el porqué.
+  //   · descartado: además destino y causa, y un radio de Cecomunica no se
+  //     "devuelve sin reparar".
+  function faltaEquipo(st, items, { propio = false } = {}) {
+    if (!st || !st.resultado) return 'Elige el resultado.';
+    const enFalla = items.filter(it => st.checklist[it.key] === 'falla');
+    for (const it of enFalla) {
+      const sel = (st.fallas || {})[it.key] || {};
+      if (!sel.motivo) return `Elige qué falló en «${it.corto || it.label}».`;
+      if (sel.motivo === 'otro' && !String(sel.texto || '').trim()) return `Escribe qué falló en «${it.corto || it.label}».`;
+    }
+    if (st.resultado === 'aprobado') {
+      const marcados = items.every(it => ['ok', 'na', 'falla'].includes(st.checklist[it.key]));
+      if (!marcados) return 'Marca todos los puntos (OK, Falla o N/A).';
+      if (enFalla.length && !(st.conCondicion && String(st.condicion || '').trim())) {
+        return 'Sale con una falla: escribe la condición con que se entrega.';
+      }
+      if (st.conCondicion && !String(st.condicion || '').trim()) return 'Escribe cuál es la condición.';
+      return '';
+    }
+    if (!enFalla.length) return 'Marca en «Falla» el punto que no pasó.';
+    if (st.resultado === 'descartado') {
+      if (st.destino === 'cliente' && propio) return 'El radio es de Cecomunica: se queda para su baja.';
+      if (!st.destino) return 'Indica dónde queda el radio.';
+      if (!st.causa) return 'Indica la causa del descarte.';
+    }
+    return '';
+  }
+
+  // Datos técnicos opcionales por equipo (mejora 5 de la propuesta). Se
+  // guardan solo los que se llenaron.
+  const DATOS_TECNICOS = [
+    { key: 'firmware',    label: 'Firmware',               tipo: 'texto', ph: 'Ej.: V5.6.15' },
+    { key: 'perfil',      label: 'Perfil de programación', tipo: 'texto', ph: 'Ej.: Seprosa Q4' },
+    { key: 'sim',         label: 'SIM',                    tipo: 'texto', ph: 'Número o ICCID' },
+    { key: 'bateria',     label: 'Batería',                tipo: 'opcion', opciones: ['Buena', 'Regular', 'Reemplazar'] },
+    { key: 'llamada',     label: 'Llamada de prueba',      tipo: 'opcion', opciones: ['Hecha', 'No hecha'] },
+    { key: 'accesorios',  label: 'Accesorios',             tipo: 'texto', ph: 'Ej.: clip, antena, cargador' },
+  ];
 
   // Categorías de motivo de rechazo — chips de un tap; alimentan las
   // métricas de rechazo por motivo (fase 2).
@@ -130,6 +258,7 @@
         <p style="margin-bottom:4px;"><strong style="color:${color};">${titulo}</strong></p>
         <ul style="margin-top:0;">${arr.map(d => `
           <li><strong>${escapeHtml(d.serial || '(sin serial)')}</strong>${d.modelo ? ' · ' + escapeHtml(d.modelo) : ''}
+          ${(d.fallas || []).length ? ' — ' + escapeHtml(d.fallas.map(f => f.label).join(', ')) : ''}
           ${d.nota ? ' — ' + escapeHtml(d.nota) : ''}</li>`).join('')}</ul>` : '';
 
       await MailService.enqueue({
@@ -156,19 +285,32 @@
   }
 
   function _itemRowHtml(item, valor, eqKey = '') {
-    // valor: 'ok' | 'na' | '' — chips mutuamente excluyentes por ítem.
+    // valor: 'ok' | 'falla' | 'na' | '' — chips mutuamente excluyentes por ítem.
     // eqKey: clave del equipo al que pertenece la fila (vacío = checklist de
-    // orden, el camino legacy para órdenes sin equipos).
+    // orden, el camino legacy para órdenes sin equipos: ahí no hay "Falla",
+    // porque no hay a qué radio pegarla).
+    const conFalla = !!eqKey;
+    const motivos = conFalla ? motivosFallaDe(item.key) : [];
     return `
       <div class="qc-item-row" data-key="${esc(item.key)}" data-eq="${esc(eqKey)}"
-           style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line,#eee);">
+           style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line,#eee);">
         <span style="flex:1 1 auto;">${esc(item.label)}</span>
         <div style="display:flex;gap:6px;flex:0 0 auto;">
           <button type="button" class="btn ${valor === 'ok' ? 'btn-primary' : 'btn-secondary'} qc-chip" data-valor="ok"
                   style="padding:6px 14px;">OK</button>
+          ${conFalla ? `<button type="button" class="btn btn-secondary qc-chip" data-valor="falla"
+                  title="Este punto no pasa: elige qué falló">Falla</button>` : ''}
           <button type="button" class="btn ${valor === 'na' ? 'btn-primary' : 'btn-secondary'} qc-chip" data-valor="na"
                   style="padding:6px 10px;" title="No aplica a este equipo">N/A</button>
         </div>
+        ${conFalla ? `
+        <div class="qc-falla-wrap">
+          <select class="form-input qc-falla-motivo">
+            <option value="">¿Qué falló?</option>
+            ${motivos.map(m => `<option value="${esc(m.key)}">${esc(m.label)}</option>`).join('')}
+          </select>
+          <input type="text" class="form-input qc-falla-texto" hidden placeholder="Escribe qué falló">
+        </div>` : ''}
       </div>`;
   }
 
@@ -277,6 +419,7 @@
                   title="Marca todos los puntos de ESTE equipo como OK y lo deja aprobado">Todo OK</button>
         </div>
         <div style="font-size:var(--fs-caption);line-height:1.45;margin:4px 0 6px;">${detalle}</div>
+        <div class="qc-eq-reingreso-slot"></div>
         ${bannerReg}
 
         <div class="qc-eq-checklist">
@@ -292,10 +435,25 @@
 
         <div class="qc-eq-nota-wrap" style="display:none;margin-top:8px;">
           <input type="text" class="form-input qc-eq-nota" style="font-size:var(--fs-body-s);"
-                 placeholder="Motivo (obligatorio) — qué falló o por qué se descarta">
+                 placeholder="Nota para el técnico (opcional)">
         </div>
         ${_descarteOpcionesHtml()}
         ${condBlock}
+        <div class="qc-eq-falta" hidden></div>
+        <details class="qc-eq-datos">
+          <summary>Datos técnicos (opcional)</summary>
+          <div class="qc-datos-grid">
+            ${DATOS_TECNICOS.map(d => `
+              <label>
+                <span class="muted">${esc(d.label)}</span>
+                ${d.tipo === 'opcion'
+                  ? `<select class="form-input qc-dato" data-campo="${d.key}">
+                       <option value="">—</option>${d.opciones.map(o => `<option>${esc(o)}</option>`).join('')}
+                     </select>`
+                  : `<input type="text" class="form-input qc-dato" data-campo="${d.key}" placeholder="${esc(d.ph || '')}">`}
+              </label>`).join('')}
+          </div>
+        </details>
       </div>`;
   }
 
@@ -310,7 +468,10 @@
     const out = {};
     items.forEach(it => {
       const vals = eqs.map(({ key }) => porEquipo[key]?.checklist?.[it.key]).filter(Boolean);
-      out[it.key] = (!vals.length || vals.every(v => v === 'na')) ? 'na' : 'ok';
+      // 'falla' manda: si un solo radio falló ese punto, el resumen no puede
+      // decir OK. La regla de Firestore cuenta claves, no valores.
+      out[it.key] = vals.includes('falla') ? 'falla'
+        : ((!vals.length || vals.every(v => v === 'na')) ? 'na' : 'ok');
     });
     return out;
   }
@@ -331,7 +492,8 @@
           orden_id: ordenId,
           equipo_id: d.equipo_id,
           cliente: orden.cliente_nombre || orden.cliente || orden.nombre_cliente || '',
-          motivo: d.nota,
+          // Sin nota escrita, el motivo del registro son las fallas marcadas.
+          motivo: d.nota || (d.fallas || []).map(f => f.label).join(', '),
           checklist: d.checklist,
           destino: d.destino,
           causa: d.causa,
@@ -397,7 +559,7 @@
     const filas = Object.values(pe).map(d => {
       const marcas = items.map(it => {
         const v = (d.checklist || {})[it.key];
-        return `<span title="${esc(it.label)}">${v === 'ok' ? '✅' : (v === 'na' ? '·' : '—')}</span>`;
+        return `<span title="${esc(it.label)}">${v === 'ok' ? '✅' : (v === 'falla' ? '⚠️' : (v === 'na' ? '·' : '—'))}</span>`;
       }).join(' ');
       return `<div style="padding:6px 0;border-bottom:1px solid var(--line,#eee);font-size:var(--fs-dense);">
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
@@ -408,7 +570,10 @@
             <span><span style="letter-spacing:2px;">${marcas}</span>
               &nbsp;<b>${ICONO[d.resultado] || ''} ${esc(d.resultado || '')}</b></span>
           </div>
+          ${(d.fallas || []).length ? `<div class="qc-falla-txt">Falla: ${esc(d.fallas.map(f => f.label).join(', '))}</div>` : ''}
           ${d.nota ? `<div class="muted" style="color:#991B1B;">${esc(d.nota)}</div>` : ''}
+          ${d.datos_tecnicos && Object.keys(d.datos_tecnicos).length ? `<div class="muted">${esc(DATOS_TECNICOS
+            .filter(x => d.datos_tecnicos[x.key]).map(x => `${x.label}: ${d.datos_tecnicos[x.key]}`).join(' · '))}</div>` : ''}
           ${d.resultado === 'descartado' ? `<div class="muted" style="color:#991B1B;">${esc(_descarteEtiqueta(d))}</div>` : ''}
           ${d.condicion ? `<div class="muted" style="color:#92400E;">⚠ Con condición: ${esc(d.condicion)}</div>` : ''}
           ${d.levantar_condicion ? '<div class="muted" style="color:#065F46;">✓ Condición levantada en esta orden</div>' : ''}
@@ -451,7 +616,7 @@
       ${detallePorEquipo}
       ${motivosLbl ? `<div style="margin-bottom:8px;color:#991b1b;"><b>Motivo de la devolución:</b> ${esc(motivosLbl)}</div>` : ''}
       ${qc.observaciones ? `<div class="muted" style="margin-bottom:8px;"><b>Observaciones:</b> ${esc(qc.observaciones)}</div>` : ''}
-      <div class="muted" style="font-size:var(--fs-caption);">Revisado por ${esc(qc.por_email || '')}${fecha ? ` · ${esc(fecha)}` : ''}</div>`;
+      <div class="muted" style="font-size:var(--fs-caption);">Revisado por ${esc(qc.por_email || '')}${qc.autoverificado ? ' <b>(autoverificado)</b>' : ''}${fecha ? ` · ${esc(fecha)}` : ''}</div>`;
     }
     return `
       <div style="border:1px solid var(--line,#eee);border-radius:8px;padding:10px 12px;margin-bottom:10px;">
@@ -461,7 +626,7 @@
       ${qc.observaciones ? `<div class="muted" style="margin-bottom:8px;"><b>Observaciones:</b> ${esc(qc.observaciones)}</div>` : ''}
       ${seriales.length ? `<div class="muted" style="margin-bottom:8px;font-size:var(--fs-caption);">
         <b>Equipos cubiertos (${seriales.length}):</b> ${esc(seriales.join(', '))}</div>` : ''}
-      <div class="muted" style="font-size:var(--fs-caption);">Revisado por ${esc(qc.por_email || '')}${fecha ? ` · ${esc(fecha)}` : ''}</div>`;
+      <div class="muted" style="font-size:var(--fs-caption);">Revisado por ${esc(qc.por_email || '')}${qc.autoverificado ? ' <b>(autoverificado)</b>' : ''}${fecha ? ` · ${esc(fecha)}` : ''}</div>`;
   }
 
   // Pasadas anteriores. El resumen de arriba solo pinta `qc` (la última), así
@@ -477,7 +642,9 @@
         .join(', ');
       return `<div style="padding:6px 0;border-bottom:1px solid var(--line,#eee);font-size:var(--fs-caption);">
           <b>${h.resultado === 'aprobado' ? '✅ Aprobado' : '↩️ Devuelta para corregir'}</b>
-          <span class="muted"> · ${esc(f)} · ${esc(h.por_email || '')}</span>
+          <span class="muted"> · ${esc(f)} · ${esc(h.por_email || '')}${h.autoverificado ? ' (autoverificado)' : ''}</span>
+          ${(h.fallas_equipos || []).length ? `<div class="qc-falla-txt">${esc(h.fallas_equipos
+            .map(fe => `${fe.serial}: ${(fe.fallas || []).map(x => x.label).join(', ')}`).join(' · '))}</div>` : ''}
           ${motivos ? `<div style="color:#991b1b;">${esc(motivos)}</div>` : ''}
           ${h.observaciones ? `<div class="muted">${esc(h.observaciones)}</div>` : ''}
         </div>`;
@@ -559,6 +726,23 @@
 
     let overlay = null, sheetApi = null;
 
+    // Autoverificado (mejora 4 de la propuesta de QC, 2026-12-15): quien firma
+    // es quien trabajó o completó la orden. No se bloquea —la jefa de taller
+    // también trabaja órdenes— pero la firma queda marcada así en el historial
+    // (lo estampa OrdenesService.saveQc*; esto solo lo avisa antes).
+    const yoUid = firebase.auth().currentUser?.uid || '';
+    const autoTipo = !yoUid ? ''
+      : (orden.tecnico_uid === yoUid ? 'tecnico'
+        : (orden.completado_por_uid === yoUid ? 'completo' : ''));
+    const autoAvisoHtml = autoTipo === 'tecnico'
+      ? `<div class="qc-aviso" data-tono="info">
+           Esta orden está a tu nombre como técnico: tu firma queda marcada como <b>autoverificada</b> en el historial.</div>`
+      : (autoTipo === 'completo'
+        ? `<div class="qc-aviso" data-tono="aviso">
+             Completaste tú esta orden${orden.tecnico_asignado ? `, que está asignada a <b>${esc(orden.tecnico_asignado)}</b>` : ''}. Lo correcto es que la complete el técnico.
+             Tu firma queda marcada como <b>autoverificada</b>.</div>`
+        : '');
+
     const tituloTipo = tipo === 'programacion' ? 'Programación' : 'Reparación';
 
     Modal.sheet({
@@ -607,6 +791,8 @@
           ` : soloLectura ? `
             <div class="muted">Esta orden no tiene control de calidad registrado.</div>
           ` : `
+            ${autoAvisoHtml}
+            <div id="qcReingresosResumen" class="qc-aviso" hidden></div>
             ${caducado ? `
               <div style="background:#fffbeb;border:1px solid #fcd34d;color:#92400e;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:var(--fs-body-s);">
                 <b>El QC aprobado caducó.</b> La orden tenía ${esc(qcPrev.equipos_n)} equipo(s)
@@ -686,6 +872,9 @@
       const marcada = !!(eq.condicion_especial && String(eq.condicion_texto || '').trim());
       porEquipo[key] = {
         checklist: {}, resultado: '', nota: '',
+        fallas: {},   // itemKey → { motivo, texto } de los puntos en 'falla'
+        datos: {},    // datos técnicos opcionales
+        serial: String(eq.numero_de_serie || eq.serial || '').trim(),
         destino: '', causa: '',   // solo si resultado === 'descartado'
         conCondicion: marcada,
         condicion: marcada ? String(eq.condicion_texto || '').trim() : '',
@@ -699,22 +888,76 @@
     // la firma); denegar y descartar piden el motivo escrito (es lo que lee
     // después el técnico o bodega). Exigir el checklist completo para descartar
     // un radio que ni enciende sería puro ritual.
+    // Las reglas viven en faltaEquipo() (arriba, puro y con prueba).
+    function _faltaDe(key) {
+      const it = eqs.find(x => x.key === key);
+      return faltaEquipo(porEquipo[key], items, { propio: !!(it && esDeCecomunica(it.eq)) });
+    }
     function _equipoResuelto(key) {
+      return !!porEquipo[key] && !_faltaDe(key);
+    }
+
+    // Aprobar un radio con un punto en Falla = sale con una condición. Se
+    // marca sola y se precarga con las fallas para no pedirle a quien firma que
+    // escriba dos veces lo mismo; puede editarla.
+    function _sincronizarCondicion(key) {
       const st = porEquipo[key];
-      if (!st || !st.resultado) return false;
-      if (st.resultado === 'aprobado') {
-        const checklistOk = items.every(it => st.checklist[it.key] === 'ok' || st.checklist[it.key] === 'na');
-        // "Con condición" sin decir cuál no sirve de nada a bodega.
-        return checklistOk && (!st.conCondicion || !!st.condicion.trim());
+      if (!st || st.resultado !== 'aprobado') return;
+      const fallas = fallasDeEstado(st, items).filter(f => f.motivo_label);
+      if (!fallas.length) return;
+      const card = overlay.querySelector(`.qc-equipo-card[data-eq="${CSS.escape(key)}"]`);
+      const chk = card && card.querySelector('.qc-eq-cond-chk');
+      const txt = card && card.querySelector('.qc-eq-cond-txt');
+      if (!st.conCondicion) {
+        st.conCondicion = true;
+        if (chk) chk.checked = true;
+        if (txt) txt.style.display = '';
+        const lev = card && card.querySelector('.qc-eq-cond-levantar');
+        if (lev) { lev.checked = false; st.levantar = false; }
       }
-      // Descartar pide además adónde va el radio y por qué: sin destino no se
-      // sabe si el cliente firma por él al retirar la orden.
-      if (st.resultado === 'descartado') {
-        const it = eqs.find(x => x.key === key);
-        if (st.destino === 'cliente' && it && esDeCecomunica(it.eq)) return false;
-        return !!st.nota.trim() && !!st.destino && !!st.causa;
+      if (!String(st.condicion || '').trim()) {
+        st.condicion = fallas.map(f => f.label).join(', ');
+        if (txt) txt.value = st.condicion;
       }
-      return !!st.nota.trim();
+    }
+
+    // ── Reingreso (mejora 3): el historial de cada serial se lee en segundo
+    // plano y la franja se pinta cuando llega. Se recalcula al marcar una
+    // falla: si coincide con la de la vez anterior, pasa a "Falla repetida".
+    const historialPorKey = {};
+    function _pintarReingreso(key) {
+      const fs = historialPorKey[key];
+      const card = overlay && overlay.querySelector(`.qc-equipo-card[data-eq="${CSS.escape(key)}"]`);
+      const slot = card && card.querySelector('.qc-eq-reingreso-slot');
+      if (!slot || !fs || !window.HistorialTaller || !window.HistorialTallerUI) return;
+      const alerta = HistorialTaller.reingreso(fs, ordenId, fallasDeEstado(porEquipo[key], items));
+      slot.innerHTML = HistorialTallerUI.bannerHtml(alerta, porEquipo[key].serial);
+      _resumenReingresos();
+    }
+    function _resumenReingresos() {
+      const el = overlay && overlay.querySelector('#qcReingresosResumen');
+      if (!el) return;
+      const rojos = overlay.querySelectorAll('.qc-reingreso[data-nivel="rojo"]').length;
+      const amar = overlay.querySelectorAll('.qc-reingreso[data-nivel="amarillo"]').length;
+      el.hidden = !rojos && !amar;
+      if (el.hidden) return;
+      el.dataset.tono = rojos ? 'alerta' : 'aviso';
+      el.textContent = `${rojos + amar} radio(s) de esta orden ya pasaron por el taller hace poco${rojos ? ` (${rojos} en rojo)` : ''}: mira la franja en su tarjeta.`;
+    }
+    async function _cargarReingresos() {
+      if (!window.HistorialTallerUI || !porEquipoUI) return;
+      // De a 6: una programación puede traer 80 radios.
+      const cola = eqs.filter(({ key }) => porEquipo[key].serial);
+      const trabajar = async () => {
+        while (cola.length) {
+          const { key } = cola.shift();
+          try {
+            historialPorKey[key] = await HistorialTallerUI.cargar(porEquipo[key].serial);
+            _pintarReingreso(key);
+          } catch (e) { console.warn('[OrdenesQC] historial de', porEquipo[key].serial, e); }
+        }
+      };
+      await Promise.all(Array.from({ length: 6 }, trabajar));
     }
 
     // Al marcar "Descartado" se precarga lo que ya se sabe del radio:
@@ -795,9 +1038,22 @@
     function _pintarItem(row, valor) {
       row.querySelectorAll('.qc-chip').forEach(b => {
         const activo = b.dataset.valor === valor;
-        b.classList.toggle('btn-primary', activo);
+        const rojo = activo && valor === 'falla';
+        b.classList.toggle('btn-primary', activo && !rojo);
+        b.classList.toggle('btn-danger', rojo);
         b.classList.toggle('btn-secondary', !activo);
       });
+      const fw = row.querySelector('.qc-falla-wrap');
+      if (fw) {
+        fw.classList.toggle('is-abierta', valor === 'falla');
+        const st = porEquipo[row.dataset.eq];
+        const sel = st && st.fallas[row.dataset.key];
+        const selEl = fw.querySelector('.qc-falla-motivo');
+        const txEl = fw.querySelector('.qc-falla-texto');
+        if (selEl) selEl.value = (sel && sel.motivo) || '';
+        if (txEl) { txEl.value = (sel && sel.texto) || ''; txEl.hidden = !(sel && sel.motivo === 'otro'); }
+        if (valor === 'falla' && selEl && !selEl.value) setTimeout(() => selEl.focus(), 0);
+      }
     }
 
     function _pintarResultado(eqKey) {
@@ -817,8 +1073,14 @@
       wrap.style.display = pide ? '' : 'none';
       const inp = wrap.querySelector('.qc-eq-nota');
       inp.placeholder = sel === 'descartado'
-        ? 'Motivo del descarte (obligatorio) — quedará en el registro que consulta bodega'
-        : 'Qué debe corregir el técnico (obligatorio)';
+        ? 'Nota del descarte (opcional) — sin nota, el registro de bodega dice las fallas marcadas'
+        : 'Nota para el técnico (opcional) — la falla marcada ya le dice qué corregir';
+      const faltaEl = card.querySelector('.qc-eq-falta');
+      if (faltaEl) {
+        const falta = sel ? _faltaDe(eqKey) : '';
+        faltaEl.textContent = falta;
+        faltaEl.hidden = !falta;
+      }
       // Aviso explícito: descartar deja huella fuera de esta orden.
       let aviso = card.querySelector('.qc-eq-aviso-descarte');
       if (sel === 'descartado' && !aviso) {
@@ -863,6 +1125,17 @@
 
     // El motivo por equipo se teclea, no se clickea: va por 'input'.
     overlay.addEventListener('input', (e) => {
+      const ftx = e.target.closest('.qc-falla-texto');
+      if (ftx) {
+        const row = ftx.closest('.qc-item-row');
+        const st = porEquipo[row.dataset.eq];
+        st.fallas[row.dataset.key] = { ...(st.fallas[row.dataset.key] || {}), texto: ftx.value };
+        _pintarResultado(row.dataset.eq);
+        _refrescarEstado();
+        return;
+      }
+      const dato = e.target.closest('input.qc-dato');
+      if (dato) { porEquipo[dato.closest('.qc-equipo-card').dataset.eq].datos[dato.dataset.campo] = dato.value; return; }
       const nota = e.target.closest('.qc-eq-nota');
       const cond = e.target.closest('.qc-eq-cond-txt');
       if (!nota && !cond) return;
@@ -876,6 +1149,22 @@
     // Condición particular: marcarla y "se resolvió" a la vez se contradicen,
     // así que una desmarca la otra.
     overlay.addEventListener('change', (e) => {
+      const fsel = e.target.closest('.qc-falla-motivo');
+      if (fsel) {
+        const row = fsel.closest('.qc-item-row');
+        const eqK = row.dataset.eq;
+        const st = porEquipo[eqK];
+        st.fallas[row.dataset.key] = { motivo: fsel.value, texto: fsel.value === 'otro' ? ((st.fallas[row.dataset.key] || {}).texto || '') : '' };
+        const tx = row.querySelector('.qc-falla-texto');
+        if (tx) { tx.hidden = fsel.value !== 'otro'; if (fsel.value === 'otro') setTimeout(() => tx.focus(), 0); }
+        _sincronizarCondicion(eqK);
+        _pintarResultado(eqK);
+        _pintarReingreso(eqK);
+        _refrescarEstado();
+        return;
+      }
+      const dsel = e.target.closest('select.qc-dato');
+      if (dsel) { porEquipo[dsel.closest('.qc-equipo-card').dataset.eq].datos[dsel.dataset.campo] = dsel.value; return; }
       const chk = e.target.closest('.qc-eq-cond-chk');
       const lev = e.target.closest('.qc-eq-cond-levantar');
       if (!chk && !lev) return;
@@ -912,14 +1201,21 @@
       // Con N equipos el ahorro es N veces mayor, así que aquí también deja
       // cada equipo en "aprobado".
       if (e.target.closest('#qcTodoOkBtn')) {
+        // Un radio en el que ya se marcó una falla, o que ya se denegó o
+        // descartó, no se toca: "aprobar todos" es para los que están bien.
+        const intocable = (k) => !!k && !!porEquipo[k] && (
+          Object.values(porEquipo[k].checklist).includes('falla')
+          || ['denegado', 'descartado'].includes(porEquipo[k].resultado));
         overlay.querySelectorAll('.qc-item-row').forEach(row => {
           const eqK = row.dataset.eq;
+          if (intocable(eqK)) return;
           if (eqK && porEquipo[eqK]) porEquipo[eqK].checklist[row.dataset.key] = 'ok';
           else checklist[row.dataset.key] = 'ok';
           _pintarItem(row, 'ok');
         });
         if (porEquipoUI) {
           eqs.forEach(({ key }) => {
+            if (intocable(key)) return;
             porEquipo[key].resultado = 'aprobado';
             _pintarResultado(key);
           });
@@ -933,13 +1229,21 @@
       if (todoOkEq) {
         const card = todoOkEq.closest('.qc-equipo-card');
         const eqK = card.dataset.eq;
+        porEquipo[eqK].fallas = {};
         card.querySelectorAll('.qc-item-row').forEach(row => {
           porEquipo[eqK].checklist[row.dataset.key] = 'ok';
           _pintarItem(row, 'ok');
         });
         porEquipo[eqK].resultado = 'aprobado';
         _pintarResultado(eqK);
+        _pintarReingreso(eqK);
         _refrescarEstado();
+        return;
+      }
+
+      const verHist = e.target.closest('.qc-ver-historial');
+      if (verHist) {
+        if (window.EquipoFicha) EquipoFicha.abrir(verHist.dataset.serial);
         return;
       }
 
@@ -949,9 +1253,16 @@
         const key = row.dataset.key;
         const eqK = row.dataset.eq;
         const valor = chip.dataset.valor;
-        if (eqK && porEquipo[eqK]) porEquipo[eqK].checklist[key] = valor;
-        else checklist[key] = valor;
+        if (eqK && porEquipo[eqK]) {
+          porEquipo[eqK].checklist[key] = valor;
+          if (valor !== 'falla') delete porEquipo[eqK].fallas[key];
+        } else checklist[key] = valor;
         _pintarItem(row, valor);
+        if (eqK && porEquipo[eqK]) {
+          _sincronizarCondicion(eqK);
+          _pintarResultado(eqK);
+          _pintarReingreso(eqK);
+        }
         _refrescarEstado();
         return;
       }
@@ -966,6 +1277,7 @@
         // no debería obligar a elegir otro para poder volver atrás.
         porEquipo[eqK].resultado = porEquipo[eqK].resultado === res.dataset.resultado
           ? '' : res.dataset.resultado;
+        _sincronizarCondicion(eqK);
         if (porEquipo[eqK].resultado === 'descartado') {
           const info = _precargarDescarte(eqK);
           const inp = card.querySelector('.qc-eq-nota');
@@ -1026,6 +1338,14 @@
           checklist: { ...st.checklist },
           resultado: st.resultado,
           nota: st.nota.trim(),
+          // Qué falló, con su motivo de la lista (mejora 1). Lo lee el
+          // historial por serial y la alerta de falla repetida.
+          fallas: fallasDeEstado(st, items),
+          ...(() => {
+            const dt = {};
+            DATOS_TECNICOS.forEach(d => { const v = String(st.datos[d.key] || '').trim(); if (v) dt[d.key] = v; });
+            return Object.keys(dt).length ? { datos_tecnicos: dt } : {};
+          })(),
           // Destino y causa solo existen en un descartado. Los lee
           // domain/descarteEntrega.js (navegador y servidor) al entregar.
           ...(st.resultado === 'descartado' ? { destino: st.destino, causa: st.causa } : {}),
@@ -1076,6 +1396,7 @@
         });
         const fallos = pe ? await _registrarDescartes(ordenId, orden, pe.por_equipo) : [];
         const fallosCond = pe ? await _registrarCondiciones(ordenId, orden, pe.por_equipo) : [];
+        window.HistorialTallerUI?.invalidar(eqs.map(({ key }) => porEquipo[key].serial));
         cleanup();
         window.Uso?.accion('ordenes.qc-orden:ok');   // resultado del paso (ver ordenes-flujo.js)
         if (fallos.length) {
@@ -1132,6 +1453,7 @@
         // ya no vuelven al técnico.
         const fallosCond = pe ? await _registrarCondiciones(ordenId, orden, pe.por_equipo) : [];
         await _notificarRechazo(ordenId, orden, payload);
+        window.HistorialTallerUI?.invalidar(eqs.map(({ key }) => porEquipo[key].serial));
         cleanup();
         window.Uso?.accion('ordenes.qc-orden:rechazo');
         if (fallos.length) {
@@ -1152,7 +1474,10 @@
 
     // Pinta de una vez "Faltan N equipo(s) por resolver": sin esto el modal
     // abre mudo y no se ve por qué "Aprobar QC" está deshabilitado.
-    if (!soloLectura) _refrescarEstado();
+    if (!soloLectura) {
+      _refrescarEstado();
+      _cargarReingresos();
+    }
   }
 
   window.OrdenesQC = {
@@ -1162,5 +1487,7 @@
     // una regla de Firestore que cuenta claves, y los checklists fijan ese
     // mínimo. Son el acoplamiento que el test congela.
     QC_CHECKLISTS, RESULTADOS_EQUIPO, _rollupChecklist,
+    // Falla por punto (2026-12-15): functions/test/qcFallas.test.js.
+    MOTIVOS_FALLA, faltaEquipo, fallasDeEstado, _fallaDoc,
   };
 })();

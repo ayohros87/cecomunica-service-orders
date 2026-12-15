@@ -123,9 +123,13 @@ test("D: el correo de la nota marca el radio que se devuelve sin reparar", () =>
 
 test("E: el QC exige destino y causa para resolver un descartado, y los guarda", () => {
   const qc = leer("public", "js", "pages", "ordenes-qc.js");
-  assert.match(qc, /return !!st\.nota\.trim\(\) && !!st\.destino && !!st\.causa/);
+  // Las reglas viven en faltaEquipo() (2026-12-15); su comportamiento lo
+  // prueba qcFallas.test.js (F6). Aquí basta que sigan en pie.
+  assert.match(qc, /if \(!st\.destino\) return/);
+  assert.match(qc, /if \(!st\.causa\) return/);
   // Un radio de Cecomunica no se "devuelve sin reparar" (PANDEPORTES 24220A2188).
-  assert.match(qc, /st\.destino === 'cliente' && it && esDeCecomunica\(it\.eq\)\) return false/);
+  assert.match(qc, /st\.destino === 'cliente' && propio\) return/);
+  assert.match(qc, /propio: !!\(it && esDeCecomunica\(it\.eq\)\)/);
   assert.match(qc, /destino: st\.destino, causa: st\.causa/);
   assert.match(qc, /destino: d\.destino,\s*causa: d\.causa/);
 });

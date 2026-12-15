@@ -18,6 +18,8 @@ import '/js/domain/modeloFamilia.js';
 import '/js/services/equiposPoolService.js';
 import '/js/domain/stockAgg.js';
 import '/js/ui/toast.js';
+import '/js/domain/historialTaller.js';
+import '/js/ui/historial-taller-ui.js';
 import '/js/ui/equipo-ficha.js';
 import '/js/ui/asistente-conteo.js';
 import '/js/ui/filtered-select.js';

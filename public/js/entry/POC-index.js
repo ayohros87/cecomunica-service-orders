@@ -17,6 +17,8 @@ import '/js/ui/clave-poc.js'; // la llave de cada fila abre la clave PoC del cli
 import '/js/services/equiposPoolService.js';
 import '/js/services/equiposDescartadosService.js';
 import '/js/services/equiposCondicionesService.js';
+import '/js/domain/historialTaller.js';
+import '/js/ui/historial-taller-ui.js';
 import '/js/ui/equipo-ficha.js';
 import '/js/ui/serial-field.js';
 import '/js/firebase-aggregates.js'; // totales de la base en la cabecera (count() del servidor, P4)

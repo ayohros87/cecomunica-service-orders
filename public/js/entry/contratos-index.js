@@ -13,6 +13,8 @@ import '/js/services/usuariosService.js';
 import '/js/services/ordenesService.js';
 import '/js/services/equiposPoolService.js';
 import '/js/services/equiposDescartadosService.js';
+import '/js/domain/historialTaller.js';
+import '/js/ui/historial-taller-ui.js';
 import '/js/ui/equipo-ficha.js';
 import '/js/domain/totales.js';
 import '/js/ui/toast.js';

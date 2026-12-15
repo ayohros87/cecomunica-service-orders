@@ -87,14 +87,16 @@ window.EquipoFicha = {
     if (!docs.length) {
       // Sin ficha en el pool la condición igual se muestra: vive por serial,
       // no por ficha (equipo del cliente que nunca entró a bodega).
-      const condicionHtml = await this._condicionHtml(serialRaw);
+      const [condicionHtml, tallerHtml] = await Promise.all([
+        this._condicionHtml(serialRaw), this._tallerHtml(serialRaw)]);
       this._render(`
         <div style="padding:18px 6px; text-align:center; color:var(--fg-3); line-height:1.6;">
           <div style="font-family:var(--mono, monospace); font-size:var(--fs-lead); color:var(--text);">${this._esc(serialRaw)}</div>
           Este serial no está registrado en el inventario de equipos.<br>
           Se registrará automáticamente la próxima vez que toque un contrato, una orden o bodega.
         </div>
-        ${condicionHtml}`);
+        ${condicionHtml}
+        ${tallerHtml}`);
       return;
     }
     if (docs.length > 1) {
@@ -118,6 +120,18 @@ window.EquipoFicha = {
     await this._ficha(docs[0]);
   },
 
+  // "Paso por taller" (propuesta de control de calidad, Solangel 2026-12-15):
+  // todas las órdenes del serial con lo que reportó el cliente, lo que hizo el
+  // técnico y lo que encontró QC — para ver si un radio vuelve por lo mismo.
+  // Vive por serial, no por ficha: sale también para radios del cliente que
+  // nunca entraron a bodega. Best-effort: si no se puede leer, no se pinta.
+  async _tallerHtml(serial) {
+    if (!window.HistorialTallerUI || !window.HistorialTaller) return '';
+    let fs;
+    try { fs = await HistorialTallerUI.cargar(serial); } catch (e) { console.warn('[EquipoFicha] historial de taller', e); return ''; }
+    return `<div class="ht-titulo">Paso por taller</div>${HistorialTallerUI.tablaHtml(fs)}`;
+  },
+
   async abrirPorId(docId) {
     try {
       const d = await firebase.firestore().collection('equipos_pool').doc(docId).get();
@@ -129,7 +143,8 @@ window.EquipoFicha = {
     const esc = this._esc.bind(this);
     let movs = [];
     try { movs = await EquiposPoolService.getMovimientos(eq.id); } catch (e) { /* sin historia */ }
-    const condicionHtml = await this._condicionHtml(eq.serial || eq.serial_norm);
+    const [condicionHtml, tallerHtml] = await Promise.all([
+      this._condicionHtml(eq.serial || eq.serial_norm), this._tallerHtml(eq.serial || eq.serial_norm)]);
 
     const asig = eq.asignacion || null;
     // Franja de contexto (auditoría de módulos 2026-09-30, 08 P8): cliente y
@@ -231,6 +246,7 @@ window.EquipoFicha = {
       <div style="font-size:var(--fs-dense); color:var(--fg-3); margin:2px 0 12px;">${esc(eq.modelo_label || eq.modelo_id || 'Modelo sin registrar')}</div>
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px 16px; margin-bottom:14px;">${meta}</div>
       ${condicionHtml}
+      ${tallerHtml}
       <div style="font-size:var(--fs-micro); text-transform:uppercase; letter-spacing:.07em; color:var(--fg-3); margin-bottom:8px;">Historia</div>
       <ul style="list-style:none; margin:0; padding:0; max-height:290px; overflow-y:auto;">${historia}</ul>`,
       footerAcciones + footerInv);

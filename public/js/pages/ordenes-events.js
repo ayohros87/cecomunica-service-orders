@@ -84,6 +84,13 @@
     },
     'go-reporte-pendientes': () => window.open(BASE + 'reporte-pendientes.html', '_blank'),
     'go-progreso-tecnicos': () => window.location.href = 'progreso-tecnicos.html',
+    // Historial de equipo (propuesta de QC 2026-12-15): pide un serial y abre
+    // la Ficha del equipo, que trae la sección "Paso por taller".
+    'historial-equipo': async () => {
+      const serial = await Modal.prompt({ title: 'Historial de equipo', confirmLabel: 'Buscar',
+        message: 'Serial del radio:', placeholder: 'Ej.: 26314A1710' });
+      if (serial && String(serial).trim() && window.EquipoFicha) EquipoFicha.abrir(String(serial).trim());
+    },
     'go-descartados': () => window.location.href = '../inventario/descartados.html',
     'go-condiciones': () => window.location.href = '../inventario/condiciones.html',
     'go-menu-principal': () => window.location.href = '../index.html',

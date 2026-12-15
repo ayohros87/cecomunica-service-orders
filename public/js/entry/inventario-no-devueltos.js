@@ -8,6 +8,8 @@ import '/js/ui/toast.js';
 import '/js/services/equiposPoolService.js';
 import '/js/services/equiposDescartadosService.js';
 import '/js/services/cobrosEquiposService.js';
+import '/js/domain/historialTaller.js';
+import '/js/ui/historial-taller-ui.js';
 import '/js/ui/equipo-ficha.js';
 import '/js/pages/inventario-no-devueltos.js';
 import '/js/vendor/lucide.min.js';

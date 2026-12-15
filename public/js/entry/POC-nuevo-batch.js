@@ -11,6 +11,8 @@ import '/js/services/contratosService.js';
 import '/js/domain/consolasContrato.js';
 import '/js/services/equiposPoolService.js';
 import '/js/services/equiposDescartadosService.js';
+import '/js/domain/historialTaller.js';
+import '/js/ui/historial-taller-ui.js';
 import '/js/ui/equipo-ficha.js';
 import '/js/services/simCardsService.js';
 import '/js/pages/poc-sim-liberar.js';
