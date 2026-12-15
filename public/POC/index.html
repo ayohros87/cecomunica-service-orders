@@ -112,8 +112,14 @@
     <!-- Card containing filter bar + table + footer (kit data-table pattern) -->
     <div class="ds-card">
 
-      <!-- Filter bar -->
-      <div class="filter-bar">
+      <!-- Filter bar. Orden por uso real (uso_diario, 10–15 dic 2026): el
+           buscador (60 búsquedas), el estado (34) y "Contratos recientes" (9)
+           van siempre a la vista; los cuatro filtros de 2–5 usos y
+           "Duplicados" (0) se pliegan tras "Más filtros" en pantallas de menos
+           de 1700 px, donde partían la barra en dos filas y dejaban el
+           buscador en 300 px. Un filtro PRENDIDO se queda a la vista aunque
+           la barra esté plegada. Los id y los manejadores no cambian. -->
+      <div class="filter-bar" id="pocFiltros">
         <div class="filter-search">
           <span class="search-icon"><i data-lucide="search"></i></span>
           <select id="filtroCampo" aria-label="Campo a filtrar" style="min-width:130px; border:none; background:transparent; padding-right:var(--sp-1); font-size:var(--fs-body-s); font-weight:500; color:var(--fg-2); cursor:pointer;">
@@ -141,31 +147,36 @@
         </div>
         <input type="checkbox" id="soloActivos" hidden aria-hidden="true">
         <input type="checkbox" id="soloInactivos" hidden aria-hidden="true">
-        <label class="toggle-pill" title="Fichas sin cliente, sin serial o sin Unit ID (las que faltan de SIM se cuentan aparte en la cabecera)"><input type="checkbox" id="soloIncompletos" onchange="PocList.manejarCambioIncompletos()"> <i data-lucide="alert-triangle" style="width:14px;height:14px;"></i> Solo incompletos</label>
-        <label class="toggle-pill" title="Equipos sin contrato vinculado"><input type="checkbox" id="soloSinContrato" onchange="PocList.manejarCambioSinContrato()"> <i data-lucide="file-x" style="width:14px;height:14px;"></i> Sin contrato</label>
-        <!-- Histórico: una devolución CIERRA la ficha de POC (el radio ya no está
-             con el cliente). Con esto la búsqueda también trae esas fichas, con el
-             SIM que tenían — es como recepción pide la desconexión del airtime
-             después de cerrar la devolución. -->
-        <label class="toggle-pill" title="Trae también las fichas cerradas: equipos que el cliente ya devolvió, con el SIM que tenían"><input type="checkbox" id="incluirCerradas" onchange="PocList.manejarCambioCerradas()"> <i data-lucide="archive" style="width:14px;height:14px;"></i> Incluir cerradas</label>
-        <!-- Baja reciente (Brenda, 2026-10-16): los radios que pasaron a inactivo
-             en los últimos 60 días (sello PocBaja), del más nuevo al más viejo,
-             separados de los que ya estaban inactivos. Con o sin texto en el
-             buscador; combina con el filtro por cliente. -->
-        <label class="toggle-pill" title="Radios dados de baja en los últimos 60 días, del más reciente al más viejo: los que acaban de pasar a inactivo, separados de los que ya lo estaban"><input type="checkbox" id="soloRecientes" onchange="PocList.manejarCambioRecientes()"> <i data-lucide="clock" style="width:14px;height:14px;"></i> Baja reciente</label>
 
         <!-- Selección rápida por contrato: los últimos contratos con equipos POC.
-             Elegir uno filtra la tabla a ese contrato y deja TODOS seleccionados,
-             listos para Imprimir / Copiar seriales / Exportar. El menú se llena al
+             Elegir uno filtra la tabla a la ÚLTIMA CARGA de ese contrato y la deja
+             seleccionada, lista para Imprimir / Copiar seriales / Exportar; si
+             el contrato tiene más radios, un aviso sobre la tabla deja verlo entero. El menú se llena al
              abrirlo (PocList.cargarMenuContratosRecientes). -->
         <div class="overflow-menu" id="pocContratosWrap">
-          <button class="btn btn-ghost btn-sm" id="pocContratosBtn" data-stop-propagation="true" aria-haspopup="true" aria-expanded="false" title="Selecciona de un clic todos los equipos de un contrato recién creado">
+          <button class="btn btn-ghost btn-sm" id="pocContratosBtn" data-stop-propagation="true" aria-haspopup="true" aria-expanded="false" title="Selecciona de un clic los radios de la última carga de un contrato: lo último que pidió el cliente">
             <i data-lucide="file-check"></i> Contratos recientes <i data-lucide="chevron-down" class="menu-caret"></i>
           </button>
           <div class="overflow-menu-dropdown" id="pocContratosDrop" style="min-width:260px;"></div>
         </div>
 
-        <div style="flex:1;"></div>
+        <button type="button" class="btn btn-ghost btn-sm" id="pocMasFiltrosBtn" aria-expanded="false" aria-controls="pocFiltrosExtra" title="Baja reciente, Incluir cerradas, Solo incompletos, Sin contrato y Duplicados">
+          <i data-lucide="sliders-horizontal"></i> Más filtros <i data-lucide="chevron-down" class="menu-caret"></i>
+        </button>
+
+        <div class="poc-filtros-extra" id="pocFiltrosExtra">
+        <!-- Baja reciente (Brenda, 2026-10-16): los radios que pasaron a inactivo
+             en los últimos 60 días (sello PocBaja), del más nuevo al más viejo,
+             separados de los que ya estaban inactivos. Con o sin texto en el
+             buscador; combina con el filtro por cliente. -->
+        <label class="toggle-pill" title="Radios dados de baja en los últimos 60 días, del más reciente al más viejo: los que acaban de pasar a inactivo, separados de los que ya lo estaban"><input type="checkbox" id="soloRecientes" onchange="PocList.manejarCambioRecientes()"> <i data-lucide="clock" style="width:14px;height:14px;"></i> Baja reciente</label>
+        <!-- Histórico: una devolución CIERRA la ficha de POC (el radio ya no está
+             con el cliente). Con esto la búsqueda también trae esas fichas, con el
+             SIM que tenían — es como recepción pide la desconexión del airtime
+             después de cerrar la devolución. -->
+        <label class="toggle-pill" title="Trae también las fichas cerradas: equipos que el cliente ya devolvió, con el SIM que tenían"><input type="checkbox" id="incluirCerradas" onchange="PocList.manejarCambioCerradas()"> <i data-lucide="archive" style="width:14px;height:14px;"></i> Incluir cerradas</label>
+        <label class="toggle-pill" title="Fichas sin cliente, sin serial o sin Unit ID (las que faltan de SIM se cuentan aparte en la cabecera)"><input type="checkbox" id="soloIncompletos" onchange="PocList.manejarCambioIncompletos()"> <i data-lucide="alert-triangle" style="width:14px;height:14px;"></i> Solo incompletos</label>
+        <label class="toggle-pill" title="Equipos sin contrato vinculado"><input type="checkbox" id="soloSinContrato" onchange="PocList.manejarCambioSinContrato()"> <i data-lucide="file-x" style="width:14px;height:14px;"></i> Sin contrato</label>
 
         <!-- Herramientas de duplicados / datos (menú desplegable) -->
         <div class="overflow-menu" id="pocDupWrap">
@@ -179,7 +190,12 @@
             <button class="overflow-menu-item" onclick="PocList.buscarGruposInvalidos()" title="Busca equipos cuyo campo grupos contiene '...' o '🔍'"><i data-lucide="alert-triangle"></i> Grupos inválidos</button>
           </div>
         </div>
+        </div>
       </div>
+
+      <!-- Aviso de "Contratos recientes": se ve la última carga y el contrato
+           tiene más radios (PocList._pintarAvisoContrato). -->
+      <div class="poc-aviso-contrato" id="pocAvisoContrato" role="status" hidden></div>
 
       <!-- Devices table -->
       <div class="app-table-wrap" style="border:none; box-shadow:none; border-radius:0;">

@@ -513,6 +513,38 @@ const PocService = {
     return snap.docs.map(d => ({ id: d.id, ...d.data() }));
   },
 
+  // ── La última carga de un contrato ──────────────────────────────
+  // Un contrato junta radios de varias gestiones: los 10 con que nació, 6 de
+  // un aumento, 5 de otro. Al abrirlo desde "Contratos recientes" salían los
+  // 21 y lo que se busca son los 5 que el cliente acaba de pedir (dirección,
+  // 2026-12-15). "Última carga" = las fichas creadas el MISMO DÍA (Panamá) que
+  // la más nueva del contrato, más las que comparten su gestión si la trae.
+  // Función pura: no lee Firestore.
+  _msCreada(d) {
+    const v = d && d.created_at;
+    if (!v) return 0;
+    if (typeof v.toMillis === 'function') return v.toMillis();
+    if (typeof v.seconds === 'number') return v.seconds * 1000;
+    const n = v instanceof Date ? v.getTime() : (typeof v === 'number' ? v : Date.parse(v));
+    return Number.isFinite(n) ? n : 0;
+  },
+  // Panamá es UTC−5 todo el año.
+  _diaPanama(ms) { return new Date(ms - 5 * 3600 * 1000).toISOString().slice(0, 10); },
+  ultimaTanda(devices) {
+    const lista = (devices || []).filter(Boolean);
+    let nueva = null, t0 = 0;
+    lista.forEach(d => { const t = this._msCreada(d); if (t > t0) { t0 = t; nueva = d; } });
+    // Sin fechas no hay forma de saber cuál es la última: todo el contrato.
+    if (!nueva) return { tanda: lista.slice(), ms: 0, dia: '', gestion: '' };
+    const dia = this._diaPanama(t0);
+    const gestion = (nueva.gestion_id || '').toString();
+    const tanda = lista.filter(d => {
+      const t = this._msCreada(d);
+      return (t && this._diaPanama(t) === dia) || (!!gestion && (d.gestion_id || '').toString() === gestion);
+    });
+    return { tanda, ms: t0, dia, gestion };
+  },
+
   // Agrupa los equipos más recientes por contrato para el menú "Contratos
   // recientes" (selección de un batch completo sin marcar uno por uno). Lee una
   // ventana acotada de los devices más nuevos (created_at desc) y devuelve los
@@ -520,6 +552,8 @@ const PocService = {
   // con su etiqueta + el conteo de equipos VISTOS EN LA VENTANA. El conteo es un
   // preview: al elegir el contrato se re-consulta completo (getByContrato), así
   // que un batch mayor que la ventana igual se selecciona entero.
+  // `tanda` y `ultima_ms`: cuántos radios trae la última carga del contrato y
+  // cuándo fue (ultimaTanda), que es lo que el menú muestra y selecciona.
   async getContratosRecientes({ windowSize = 600, max = 12 } = {}) {
     const db = firebase.firestore();
     const snap = await db.collection('poc_devices')
@@ -541,6 +575,7 @@ const PocService = {
           cliente_id: d.cliente_id || '',
           cliente: d.cliente_nombre || d.cliente || '',
           count: 0,
+          _docs: [],
         };
         porClave.set(clave, entry);
         orden.push(clave);
@@ -550,8 +585,13 @@ const PocService = {
       if (!entry.cliente_id && d.cliente_id) entry.cliente_id = d.cliente_id;
       if (!entry.contrato_id && ref) entry.contrato_id = ref;
       entry.count++;
+      entry._docs.push(d);
     });
-    return orden.slice(0, max).map(k => porClave.get(k));
+    return orden.slice(0, max).map(k => {
+      const { _docs, ...e } = porClave.get(k);
+      const ut = this.ultimaTanda(_docs);
+      return { ...e, tanda: ut.tanda.length, ultima_ms: ut.ms };
+    });
   },
 
   // Trae TODOS los equipos de un contrato. Corre la query sobre las anclas

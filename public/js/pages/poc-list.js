@@ -272,7 +272,29 @@ window.PocList = {
     const limitado = texto.length > 20 ? texto.slice(0, 20) + '...' : texto;
     const td = document.createElement('td');
     td.className = 'truncate-cell';
-    td.textContent = limitado;
+    // Grupos (2026-12-15): la columna se queda con el ancho libre de la tabla,
+    // así que va el texto ENTERO y lo corta el ancho de la celda, no un tope
+    // de 20 letras. La lupa sigue trayendo la lista completa en su title, que
+    // es de donde la toma la edición en masa (poc-bulk).
+    if (campo === 'grupos') {
+      td.className = 'truncate-cell truncate-cell--fluida';
+      const txt = document.createElement('span');
+      txt.className = 'tc-txt';
+      // Cada grupo en su propio tramo sin corte: la línea parte ENTRE grupos y
+      // no en el guion de «G1-AVANZADA». El texto de la celda queda igual.
+      const partes = texto.split(', ');
+      partes.forEach((g, i) => {
+        const tramo = document.createElement('span');
+        tramo.className = 'tc-g';
+        tramo.textContent = g + (i < partes.length - 1 ? ',' : '');
+        txt.appendChild(tramo);
+        if (i < partes.length - 1) txt.appendChild(document.createTextNode(' '));
+      });
+      if (texto.length > 20) txt.title = texto;
+      td.appendChild(txt);
+    } else {
+      td.textContent = limitado;
+    }
     if (texto.length > 20 && (campo === 'grupos' || campo === 'notas')) {
       const btn = document.createElement('span');
       btn.innerHTML = '<i data-lucide="search"></i>';
@@ -1045,7 +1067,9 @@ window.PocList = {
 
   limpiarFiltro() {
     document.getElementById('filtroValor').value = '';
-    document.getElementById('filtroCampo').value = 'cliente';
+    // El campo elegido se QUEDA (2026-12-15): limpiar lo devolvía a "Cliente" y
+    // quien busca por serial lo cambiaba otra vez en cada búsqueda — 67 cambios
+    // del selector por 60 búsquedas en cuatro días, 30 de ellos a "Serial".
     const cerradas = document.getElementById('incluirCerradas');
     if (cerradas) cerradas.checked = false;
     const recientes = document.getElementById('soloRecientes');
@@ -1414,6 +1438,7 @@ window.PocList = {
   },
 
   _resumenDup(html) {
+    this._pintarAvisoContrato(null);
     ['resumenEquipos', 'resumenEquiposTop'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = html; });
   },
 
@@ -1737,6 +1762,8 @@ window.PocList = {
   // Live count of checked rows, shown in the top summary strip. Lets the user
   // see "X de N" at a glance (e.g. 13 de 14) without printing the list.
   actualizarSeleccion() {
+    // Las casillas de las cabeceras de grupo siguen a la selección (poc-agrupar).
+    window.PocAgrupar?.sincronizar?.();
     const el = document.getElementById('resumenSeleccionados');
     if (!el) return;
     const todas = document.querySelectorAll('#devicesTable .seleccion-sim');
@@ -1798,17 +1825,21 @@ window.PocList = {
       contratos.forEach(c => {
         const cliente = PocState.nombreClienteDe(c) || 'Sin cliente';
         const ref     = c.contrato_id || '(sin ref)';
+        // Lo que se ofrece es la ÚLTIMA CARGA del contrato (lo último que pidió
+        // el cliente), no todo lo que el contrato acumula.
+        const n       = c.tanda || c.count;
+        const cuando  = this._fechaCorta(c.ultima_ms);
         const btn = document.createElement('button');
         btn.className = 'overflow-menu-item';
-        btn.title = `Seleccionar los ${c.count} equipos del contrato ${ref}`;
+        btn.title = `Seleccionar ${n === 1 ? 'el radio' : `los ${n} radios`} de la última carga del contrato ${ref}${cuando ? ` (${cuando})` : ''}`;
         btn.dataset.sonda = 'contrato-reciente';
         btn.innerHTML =
           '<i data-lucide="file-check"></i>'
           + '<span style="flex:1;min-width:0;">'
           +   `<strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${FMT.esc(cliente)}</strong>`
-          +   `<span style="font-size:var(--fs-micro);color:var(--fg-3);font-family:var(--font-mono,monospace);">${FMT.esc(ref)}</span>`
+          +   `<span style="font-size:var(--fs-micro);color:var(--fg-3);"><span class="poc-mono">${FMT.esc(ref)}</span>${cuando ? ` · ${cuando}` : ''}</span>`
           + '</span>'
-          + `<span class="badge" style="margin-left:auto;">${c.count}</span>`;
+          + `<span class="badge" style="margin-left:auto;">${n}</span>`;
         btn.addEventListener('click', () => {
           drop.classList.remove('open');
           document.getElementById('pocContratosBtn')?.setAttribute('aria-expanded', 'false');
@@ -1825,12 +1856,45 @@ window.PocList = {
     }
   },
 
-  // Filtra la tabla al contrato elegido y deja TODOS sus equipos seleccionados
-  // (un clic desde "Contratos recientes"). Re-consulta el contrato completo, así
-  // que la selección es exacta aunque el batch supere la ventana del menú. Para
-  // volver a la lista normal: el botón de limpiar filtro o cualquier toggle
-  // resetea la vista (cargar(true) reactiva la paginación).
-  async seleccionarContrato(c) {
+  // "16 nov" (este año) o "16 nov 2025": la fecha de una carga, sin hora.
+  _fechaCorta(ms) {
+    if (!ms) return '';
+    const d = new Date(ms - 5 * 3600 * 1000);   // día de Panamá
+    const mes = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][d.getUTCMonth()];
+    const esteAno = new Date(Date.now() - 5 * 3600 * 1000).getUTCFullYear() === d.getUTCFullYear();
+    return `${d.getUTCDate()} ${mes}${esteAno ? '' : ' ' + d.getUTCFullYear()}`;
+  },
+
+  // Aviso sobre la tabla cuando el contrato tiene más radios que su última
+  // carga: dice cuántos se ven y deja pasar al contrato entero (y volver).
+  // `v` nulo lo quita; lo hace PocState.actualizarResumen con cualquier otra vista.
+  _pintarAvisoContrato(v) {
+    const el = document.getElementById('pocAvisoContrato');
+    if (!el) return;
+    if (!v || !v.hayMas) { el.hidden = true; el.textContent = ''; this._contratoVista = null; return; }
+    this._contratoVista = v;
+    const ref = FMT.esc(v.ref || 'el contrato');
+    const cuando = this._fechaCorta(v.ms);
+    const rad = (n) => `${n} radio${n === 1 ? '' : 's'}`;
+    el.innerHTML = v.todo
+      ? `<i data-lucide="file-check"></i><span><strong>Contrato ${ref} completo:</strong> ${rad(v.total)}. La última carga${cuando ? ` (${cuando})` : ''} fueron ${v.tanda}.</span>`
+        + `<button type="button" class="btn btn-secondary btn-sm" data-sonda="contrato-solo-ultima">Solo la última carga (${v.tanda})</button>`
+      : `<i data-lucide="file-check"></i><span><strong>Última carga del contrato ${ref}:</strong> ${rad(v.tanda)}${cuando ? ` del ${cuando}` : ''}. El contrato tiene ${v.total}.</span>`
+        + `<button type="button" class="btn btn-secondary btn-sm" data-sonda="contrato-ver-todo">Ver los ${v.total} del contrato</button>`;
+    el.querySelector('button').onclick = () => this.seleccionarContrato(v.c, { todo: !v.todo });
+    el.hidden = false;
+    if (window.Icons) Icons.pintar(el); else if (typeof lucide !== 'undefined') lucide.createIcons();
+  },
+
+  // Filtra la tabla al contrato elegido y deja seleccionados los radios de su
+  // ÚLTIMA CARGA (un clic desde "Contratos recientes"): lo último que pidió el
+  // cliente, no todo lo que el contrato acumula (PocService.ultimaTanda). Si el
+  // contrato tiene más, un aviso sobre la tabla deja verlo entero (`todo`).
+  // Re-consulta el contrato completo, así que la selección es exacta aunque la
+  // carga supere la ventana del menú. Para volver a la lista normal: el botón
+  // de limpiar filtro o cualquier toggle resetea la vista (cargar(true)
+  // reactiva la paginación).
+  async seleccionarContrato(c, { todo = false } = {}) {
     const tbody     = document.getElementById('devicesTable');
     const btnCargar = document.getElementById('btnCargarMas');
     if (!tbody) return;
@@ -1845,10 +1909,16 @@ window.PocList = {
     this._lastDoc    = null;
 
     try {
-      const devices = (await PocService.getByContrato({
+      const delContrato = (await PocService.getByContrato({
         contratoDocId: c?.contrato_doc_id || null,
         contratoRef:   ref || null,
       })).filter(d => d.deleted !== true);
+      const ut      = PocService.ultimaTanda(delContrato);
+      const hayMas  = ut.tanda.length > 0 && ut.tanda.length < delContrato.length;
+      const devices = (hayMas && !todo) ? ut.tanda : delContrato;
+      // Sonda: cuántas veces el contrato traía más que su última carga y
+      // cuántas se pidió verlo entero.
+      if (window.Uso) Uso.accion(`poc.contrato.${hayMas ? (todo ? 'todo' : 'ultima-carga') : 'completo'}`);
 
       // Respeta la columna de orden activa (igual que la búsqueda filtrada).
       this._ordenarDocs(devices);
@@ -1872,13 +1942,17 @@ window.PocList = {
       });
       devices.forEach(d => { if (this._sinSim(d)) sinSim++; });
       PocState.actualizarResumen({ total: devices.length, activos, incompletos, sinSim, contexto: 'contrato' });
+      this._pintarAvisoContrato({ c, ref, hayMas, todo: !!todo && hayMas, total: delContrato.length, tanda: ut.tanda.length, ms: ut.ms });
       this.actualizarSeleccion();
       this.actualizarFlechitas();
       if (typeof lucide !== 'undefined') lucide.createIcons();
 
       const cliente = PocState.nombreClienteDe(c) || 'contrato';
       const n = devices.length;
-      Toast.show(`${n} ${n === 1 ? 'equipo seleccionado' : 'equipos seleccionados'} del contrato ${ref} · ${cliente}.`, 'ok');
+      const sel = `${n} ${n === 1 ? 'equipo seleccionado' : 'equipos seleccionados'}`;
+      Toast.show(hayMas && !todo
+        ? `${sel}: la última carga del contrato ${ref} · ${cliente} (de ${delContrato.length}).`
+        : `${sel} del contrato ${ref} · ${cliente}.`, 'ok');
     } catch (err) {
       console.error('❌ Error al seleccionar el contrato:', err);
       this._mostrarErrorCarga(tbody, btnCargar,
@@ -1970,10 +2044,34 @@ window.PocList = {
     // Sonda: por cuál campo se busca ("poc.buscar-por.serial"); el automático
     // "sel:filtroCampo" solo dice que el selector cambió, no a qué.
     const campo = document.getElementById('filtroCampo');
+    // El campo se recuerda en este navegador (mismo motivo que en limpiarFiltro).
+    try {
+      const guardado = localStorage.getItem('poc.filtroCampo');
+      if (campo && guardado && [...campo.options].some(o => o.value === guardado)) campo.value = guardado;
+    } catch (_) { /* sin almacenamiento: queda "Cliente" */ }
     if (campo) campo.addEventListener('change', () => {
+      try { localStorage.setItem('poc.filtroCampo', campo.value); } catch (_) { /* nada */ }
       if (window.Uso) Uso.accion(`poc.buscar-por.${campo.value}`);
       if (document.getElementById('filtroValor')?.value.trim()) self.filtrar();
     });
+
+    // «Más filtros»: abre o pliega los filtros de poco uso; se recuerda.
+    const barraFiltros = document.getElementById('pocFiltros');
+    const btnFiltros   = document.getElementById('pocMasFiltrosBtn');
+    if (barraFiltros && btnFiltros) {
+      const poner = (abierta) => {
+        barraFiltros.classList.toggle('filtros-abiertos', abierta);
+        btnFiltros.setAttribute('aria-expanded', abierta ? 'true' : 'false');
+      };
+      let abierta = false;
+      try { abierta = localStorage.getItem('poc.filtrosAbiertos') === '1'; } catch (_) { /* queda plegada */ }
+      poner(abierta);
+      btnFiltros.addEventListener('click', () => {
+        const v = !barraFiltros.classList.contains('filtros-abiertos');
+        poner(v);
+        try { localStorage.setItem('poc.filtrosAbiertos', v ? '1' : '0'); } catch (_) { /* nada */ }
+      });
+    }
 
     // Sonda: clic en un botón que exige selección sin nada marcado (el aviso
     // "Selecciona al menos un equipo"), por botón: "poc.sin-seleccion.btnImprimir".

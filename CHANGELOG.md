@@ -1,5 +1,44 @@
 # Changelog
 
+## [Base PoC · casilla por grupo, última carga del contrato, Nombre ceñido y filtros en una fila] — 2026-12-15
+
+> Pedido de la dirección, con el uso real de la pantalla en la mano
+> (`uso_diario`, sondas automáticas del 10 al 15 de diciembre).
+>
+> - **Casilla por grupo.** Cada cabecera de cliente/contrato trae una casilla
+>   que marca o desmarca los radios de ese tramo; queda a medias si solo hay
+>   parte. Marcar radio por radio era el clic más repetido de la pantalla
+>   (107 en cuatro días).
+> - **«Contratos recientes» abre la última carga**, no todo el contrato. Un
+>   contrato junta los radios con que nació y los de cada aumento; al abrirlo
+>   salían todos y lo que se busca son los últimos que pidió el cliente.
+>   Última carga = las fichas creadas el mismo día que la más nueva del
+>   contrato (más las de su misma gestión). Si el contrato tiene más, un
+>   aviso sobre la tabla lo dice («6 radios del 16 nov. El contrato tiene
+>   21») y deja ver el contrato entero y volver. El menú muestra ese conteo y
+>   la fecha.
+> - **Nombre ceñido, Grupos con el ancho libre.** El Nombre se quedaba con
+>   todo lo que sobraba (592 px a 1920) para un dato de 7 letras de mediana;
+>   los Grupos iban en 150 px y cortados a 20 letras. Ahora el Nombre mide
+>   96–152 px y Grupos muestra lo que quepa, partiendo la línea entre grupos
+>   y no en el guion. La lupa y la edición en masa siguen con la lista entera.
+> - **Filtros en una fila.** Buscador, estado y «Contratos recientes» quedan
+>   siempre a la vista. «Baja reciente» (5 usos), «Incluir cerradas» (4),
+>   «Solo incompletos» (2), «Sin contrato» (2) y «Duplicados» (0) se pliegan
+>   tras «Más filtros» en pantallas de menos de 1700 px; a 1366 el buscador
+>   pasa de 300 a 465 px. Un filtro prendido sigue a la vista aunque la barra
+>   esté plegada, y abierta o plegada se recuerda. A 1920 se ven todos, como
+>   antes.
+> - **El campo del buscador se queda.** «Limpiar» lo devolvía a «Cliente» y
+>   quien busca por serial lo cambiaba en cada búsqueda (67 cambios del
+>   selector por 60 búsquedas). Ahora se conserva y se recuerda en el
+>   navegador.
+> - **Sondas nuevas:** `grupo-marcar`, `pocMasFiltrosBtn`,
+>   `contrato-ver-todo`, `contrato-solo-ultima` y
+>   `poc.contrato.{ultima-carga|todo|completo}`. Los filtros ya se contaban
+>   desde el 10 de diciembre (`chk:soloRecientes` y demás).
+>
+> Prueba nueva en emulador: `emu-test-poc-ultima-carga.mjs`.
 ## [Control de calidad · plazos de reingreso más amplios] — 2026-12-15
 
 > Pedido de Alberto sobre la alerta de reingreso del QC: los plazos de la

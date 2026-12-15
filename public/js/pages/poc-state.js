@@ -128,6 +128,8 @@ window.PocState = {
   actualizarResumen({ total = 0, activos = 0, incompletos = 0, sinSim = 0, contexto = 'busqueda' } = {}) {
     const footer = document.getElementById('resumenEquipos');
     const top    = document.getElementById('resumenEquiposTop');
+    // El aviso "última carga del contrato" solo acompaña a esa vista.
+    if (contexto !== 'contrato') window.PocList?._pintarAvisoContrato?.(null);
 
     if (!total) {
       if (footer) footer.textContent = 'No se encontraron resultados.';

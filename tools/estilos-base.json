@@ -1,6 +1,6 @@
 {
  "total": {
-  "estilos": 4303,
+  "estilos": 4302,
   "hex": 2212
  },
  "archivos": {
@@ -25,7 +25,7 @@
    "hex": 1
   },
   "public/POC/index.html": {
-   "estilos": 100,
+   "estilos": 99,
    "hex": 1
   },
   "public/POC/nueva-consola.html": {

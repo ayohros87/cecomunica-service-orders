@@ -56,6 +56,7 @@ function montar({ conEscucha = false, fichas = FICHAS } = {}) {
         appendChild(c) { this.children.push(c); return c; },
         querySelector() { return null; }, querySelectorAll() { return []; },
         addEventListener() {}, removeEventListener() {},
+        setAttribute() {}, getAttribute() { return null; },
         classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
       });
     }

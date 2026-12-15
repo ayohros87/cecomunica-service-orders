@@ -18,6 +18,11 @@
  * propio tramo y habría una cabecera por fila, así que ahí la columna Cliente
  * vuelve. Tampoco agrupa en las vistas de duplicados, que traen sus propias
  * cabeceras.
+ *
+ * 2026-12-15: cada cabecera lleva una casilla que marca (o desmarca) los
+ * radios de SU tramo — pedido de la dirección: en la lista los grupos
+ * recientes salen arriba y no había forma de tomar uno entero sin marcar
+ * radio por radio (fila-marcar era el clic más repetido de la pantalla).
  * ======================================== */
 (function () {
   // 11 y no 12: la cabecera solo existe con la columna Cliente oculta, y una
@@ -44,13 +49,43 @@
     tr.className = 'poc-grp';
     const n = g.filas.length;
     const inc = g.incompletas;
+    // Solo donde las filas traen casilla (un rol de solo lectura no selecciona).
+    const marcable = g.filas.some((f) => f.querySelector('.seleccion-sim'));
+    const quien = esc(g.nombre || 'este grupo');
     tr.innerHTML = `<td colspan="${COLUMNAS}"><div class="poc-grp__fila">
+      ${marcable ? `<input type="checkbox" class="poc-grp__chk" data-sonda="grupo-marcar" aria-label="Seleccionar los ${n} radios de ${quien}" title="Seleccionar ${n === 1 ? 'el radio' : `los ${n} radios`} de ${quien}${g.contrato ? ' · ' + esc(g.contrato) : ''} que están en la lista">` : ''}
       <strong class="poc-grp__nombre">${esc(g.nombre || 'Sin cliente')}</strong>
       ${g.contrato ? `<a class="eq-link poc-grp__contrato" href="${esc(g.href)}" data-sonda="fila-contrato" title="Contrato vinculado — buscar en la lista de contratos">${esc(g.contrato)}</a>` : ''}
       <span class="poc-grp__n">${n} radio${n === 1 ? '' : 's'}</span>
       ${inc ? `<span class="insignia insignia--sm" data-tono="alerta" title="Fichas sin cliente, sin serial o sin Unit ID">${inc} incompleta${inc === 1 ? '' : 's'}</span>` : ''}
     </div></td>`;
     return tr;
+  }
+
+  // Las casillas de radio que siguen a una cabecera, hasta la siguiente.
+  function casillasDe(cab) {
+    const out = [];
+    for (let tr = cab.nextElementSibling; tr && !tr.classList.contains('poc-grp'); tr = tr.nextElementSibling) {
+      const cb = tr.querySelector('.seleccion-sim');
+      if (cb) out.push(cb);
+    }
+    return out;
+  }
+
+  // La casilla de cada cabecera refleja su tramo: todo, nada o parte. La
+  // llama PocList.actualizarSeleccion, que corre tras cualquier cambio de
+  // selección (fila, encabezado, "Seleccionar los N", contrato reciente).
+  function sincronizar() {
+    const tbody = document.getElementById('devicesTable');
+    if (!tbody) return;
+    tbody.querySelectorAll('tr.poc-grp').forEach((cab) => {
+      const chk = cab.querySelector('.poc-grp__chk');
+      if (!chk) return;
+      const cbs = casillasDe(cab);
+      const n = cbs.filter((c) => c.checked).length;
+      chk.checked = cbs.length > 0 && n === cbs.length;
+      chk.indeterminate = n > 0 && n < cbs.length;
+    });
   }
 
   function agrupar() {
@@ -91,6 +126,7 @@
     } finally {
       obs?.observe(tbody, { childList: true, subtree: true });
     }
+    sincronizar();
   }
 
   function agendar() {
@@ -108,8 +144,19 @@
     tbody.addEventListener('click', (e) => {
       if (e.target.closest('tr.poc-grp') && !e.target.closest('a')) e.stopPropagation();
     }, true);
+    // La casilla de la cabecera marca su tramo y deja que la lista recuente.
+    tbody.addEventListener('change', (e) => {
+      const chk = e.target?.closest?.('.poc-grp__chk');
+      if (!chk) return;
+      const cab = chk.closest('tr.poc-grp');
+      casillasDe(cab).forEach((cb) => { cb.checked = chk.checked; });
+      if (window.PocList?.actualizarSeleccion) window.PocList.actualizarSeleccion();
+      else sincronizar();
+    });
     agendar();
   }
+
+  window.PocAgrupar = { sincronizar };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();

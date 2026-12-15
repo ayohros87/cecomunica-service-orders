@@ -279,5 +279,48 @@ table.app-table.poc-agrupada #devicesTable > tr[data-incompleta] { box-shadow: i
 table.app-table[aria-label="Base PoC"] input.seleccion-sim, table.app-table[aria-label="Base PoC"] input.check-all { width: 18px; height: 18px; cursor: pointer; }
 @media (max-width: 1400px) {
   table.app-table[aria-label="Base PoC"] thead th:nth-child(9)  { width: 126px; }
-  table.app-table[aria-label="Base PoC"] thead th:nth-child(10) { width: 136px; }
 }
+
+/* ── Nombre ceñido, Grupos con el ancho libre (2026-12-15) ───────────────
+   El Nombre era la columna sin ancho y se quedaba con todo lo que sobraba:
+   592 px a 1920 para un dato que mide 7 letras de mediana y 18 en el
+   percentil 99 (3,972 fichas vivas). Los Grupos, que miden 23 letras en el
+   percentil 75 y 45 en el 90, iban en 150 px y cortados a 20 letras por
+   código. Ahora el Nombre tiene ancho fijo y lo que sobra es de Grupos, que
+   muestra lo que quepa (la lupa sigue trayendo la lista entera). */
+table.app-table[aria-label="Base PoC"] thead th:nth-child(8)  { width: 112px; }
+table.app-table[aria-label="Base PoC"] thead th:nth-child(10) { width: auto; }
+@media (max-width: 1400px) { table.app-table[aria-label="Base PoC"] thead th:nth-child(8) { width: 96px; } }
+@media (min-width: 1600px) { table.app-table[aria-label="Base PoC"] thead th:nth-child(8) { width: 152px; } }
+@media (min-width: 1600px) { table.app-table[aria-label="Base PoC"] thead th:nth-child(9) { width: 176px; } }
+/* Hasta dos líneas (como antes en pantallas angostas) y, de ahí, puntos suspensivos. */
+#devicesTable .truncate-cell--fluida .tc-txt { display: -webkit-inline-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; max-width: calc(100% - 20px); vertical-align: middle; }
+#devicesTable .truncate-cell--fluida .tc-txt:only-child { max-width: 100%; }
+#devicesTable .truncate-cell--fluida .tc-g { white-space: nowrap; }
+
+/* ── Casilla por grupo (2026-12-15) ───────────────────────────────────── */
+.poc-grp__chk { width: 18px; height: 18px; margin: 0 6px 0 0; flex: none; cursor: pointer; accent-color: var(--accent); }
+
+/* ── Barra de filtros en una fila (2026-12-15) ────────────────────────────
+   Ver el comentario de POC/index.html. Plegada, de .poc-filtros-extra solo
+   se ve lo que está PRENDIDO; «Más filtros» la abre y el estado se recuerda. */
+.poc-filtros-extra { display: contents; }
+#pocFiltros .filter-search { max-width: 560px; }
+#pocFiltros #pocDupWrap { margin-left: auto; }
+#pocMasFiltrosBtn[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent-text); }
+#pocMasFiltrosBtn[aria-expanded="true"] .menu-caret { transform: rotate(180deg); }
+.toggle-pill:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+@media (max-width: 1699px) {
+  #pocFiltros:not(.filtros-abiertos) .poc-filtros-extra > .toggle-pill:not(:has(input:checked)),
+  #pocFiltros:not(.filtros-abiertos) .poc-filtros-extra > #pocDupWrap { display: none; }
+  /* Abierta: los filtros bajan a su propia fila y el buscador no se encoge. */
+  #pocFiltros.filtros-abiertos .poc-filtros-extra { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: 8px; }
+}
+@media (min-width: 1700px) { #pocMasFiltrosBtn { display: none; } }
+
+#pocContratosDrop .poc-mono { font-family: var(--font-mono, monospace); }
+
+/* ── Aviso «última carga del contrato» ─────────────────────────────────── */
+.poc-aviso-contrato { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 16px; background: var(--accent-soft); border-top: 1px solid var(--border-default); font-size: var(--fs-dense); color: var(--fg-1); }
+.poc-aviso-contrato[hidden] { display: none; }
+.poc-aviso-contrato > .lucide { width: 16px; height: 16px; color: var(--accent-text); flex: none; }
