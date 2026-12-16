@@ -34,11 +34,12 @@ window.MODULOS = (() => {
     // admin/contabilidad llegan a la bandeja por Finanzas → Bandeja; el módulo
     // suelto "facturacion_bandeja" es solo para recepción (una sola entrada
     // por rol, sin duplicar tarjetas en el home — Alberto 2026-09-04).
-    // "caja" (caja menuda, 2026-11-26): EN PILOTO, solo administración y
-    // contabilidad, hasta que Alberto asigne el jefe de cada quien en
-    // Usuarios y Cheila valide el recorrido. Las reglas ya admiten a todo el
-    // personal (pide cualquiera, aprueba su jefe): abrirlo es agregar "caja"
-    // a los demás roles de este mapa.
+    // "caja" (caja menuda, 2026-11-26): abierta a todo el personal el
+    // 2026-12-16 (Alberto, a pedido de Zuleika): pide cualquiera y aprueba su
+    // jefe (usuarios/{uid}.jefe_uid). Para el personal se llama "Solicitar
+    // viático o reembolso"; "Caja menuda" queda para gerencia y contabilidad
+    // (ver `personal` en el catálogo y MODULOS.vista). "vista" (solo lectura)
+    // no la tiene: no pide gastos.
     // "pagos" (solicitudes de pago, 2026-11-27): información financiera, solo
     // administración y contabilidad (así lo exigen también las reglas).
     // "compras" (órdenes de compra a proveedores, 2026-12-04): precios de
@@ -51,29 +52,29 @@ window.MODULOS = (() => {
     // la plataforma, que hoy tiene rol recepción y se identifica por correo
     // (empresa/config.plataforma_responsables).
     administrador: ["ordenes", "poc", "plataforma", "almacen", "inventario", "equipos", "pendientes", "facturacion", "caja", "pagos", "compras", "vendedores", "centro", "contratos", "cotizaciones", "piezas", "firma"],
-    gerente:       ["ordenes", "poc", "plataforma", "almacen", "inventario", "equipos", "centro", "contratos", "cotizaciones", "firma"],
+    gerente:       ["ordenes", "poc", "plataforma", "almacen", "inventario", "equipos", "centro", "contratos", "cotizaciones", "caja", "firma"],
     // inventario perdió "centro" el 2026-09-03: bodega asigna los seriales de
     // las gestiones desde Almacén · Asignar, ya no desde la ficha del cliente.
     // + "plataforma" el 2026-12-11 (Brenda): quien prepara los SIM Cards de
     // una programación consulta ahí cuál lleva cada radio. Solo lectura.
-    inventario:    ["almacen", "inventario", "equipos", "pendientes", "piezas", "plataforma", "firma"],
+    inventario:    ["almacen", "inventario", "equipos", "pendientes", "piezas", "plataforma", "caja", "firma"],
     // contratos: archivo de CONSULTA (Alberto 2026-09-28). centro (D17, Alberto
     // 2026-10-01): contabilidad ve Finanzas, Centro de gestión y Clientes — el
     // Centro ES la entrada a clientes; ahí entra de consulta (sin gestiones).
     contabilidad:  ["facturacion", "caja", "pagos", "compras", "contratos", "centro", "firma"],
     vista:         ["ordenes", "poc", "plataforma", "firma"],
-    tecnico:       ["ordenes", "poc", "plataforma", "firma"],
+    tecnico:       ["ordenes", "poc", "plataforma", "caja", "firma"],
     // "no-devueltos" (2026-10-15): la jefa de taller cotiza la reposición de
     // los equipos que el cliente no devolvió; los demás llegan por Almacén.
-    jefe_taller:   ["ordenes", "poc", "plataforma", "cotizaciones", "no-devueltos", "firma"],
+    jefe_taller:   ["ordenes", "poc", "plataforma", "cotizaciones", "no-devueltos", "caja", "firma"],
     // "facturacion_bandeja" (2026-09-04): la cola de Recepción para facturar a
     // mano en QuickBooks. Es un módulo APARTE del espacio Finanzas a propósito:
     // la información financiera de la empresa (tarifas, costos, QuickBooks,
     // panorama) es solo admin/contabilidad (need-to-know, Alberto 2026-09-04).
     // Recepción ve la bandeja y nada más del espacio.
-    recepcion:     ["ordenes", "poc", "plataforma", "vendedores", "centro", "contratos", "facturacion_bandeja", "firma"],
-    vendedor:      ["ordenes", "vendedores", "centro", "contratos", "cotizaciones", "firma"],
-    tecnico_operativo: ["ordenes", "plataforma", "firma"]
+    recepcion:     ["ordenes", "poc", "plataforma", "vendedores", "centro", "contratos", "facturacion_bandeja", "caja", "firma"],
+    vendedor:      ["ordenes", "vendedores", "centro", "contratos", "cotizaciones", "caja", "firma"],
+    tecnico_operativo: ["ordenes", "plataforma", "caja", "firma"]
   };
 
   // Catálogo de módulos navegables (auditoría A9): fuente ÚNICA de id, label,
@@ -131,6 +132,9 @@ window.MODULOS = (() => {
         keywords: 'finanzas facturacion contabilidad tarifas alquiler cargos modelos quickbooks activacion' },
       { id: 'caja', label: 'Caja menuda', icon: 'banknote', href: '/caja/index.html',
         subtitulo: 'Reembolsos y anticipos', beta: 'caja_menuda',
+        // Lo que ve el personal (todos menos `gerencia`): pide, no administra.
+        personal: { label: 'Solicitar viático o reembolso', subtitulo: 'Pide y sigue lo que te deben', titulo: 'Viáticos y reembolsos' },
+        gerencia: ['administrador', 'gerente', 'contabilidad'],
         keywords: 'caja menuda gasto reembolso anticipo viatico peaje combustible estacionamiento factura efectivo' },
       { id: 'pagos', label: 'Solicitudes de pago', icon: 'file-check', href: '/pagos/index.html',
         subtitulo: 'Revisar, aprobar y pagar', beta: 'solicitudes_pago',
@@ -151,6 +155,18 @@ window.MODULOS = (() => {
 
   function rolLabel(rol) {
     return ROL_LABELS[rol] || rol || '';
+  }
+
+  // El módulo como lo ve ese rol: algunos tienen otro nombre para el personal
+  // (`personal`) que para quien los administra (`gerencia`). Lo usan el rail,
+  // las tarjetas del inicio y la página misma.
+  function vista(item, rol) {
+    if (!item || !item.personal || (item.gerencia || []).includes(rol)) return item;
+    return Object.assign({}, item, item.personal);
+  }
+  function vistaDe(id, rol) {
+    for (const g of CATALOGO) for (const it of g.items) if (it.id === id) return vista(it, rol);
+    return null;
   }
 
   function deRol(rol) {
@@ -193,5 +209,5 @@ window.MODULOS = (() => {
     return rechazar(o.motivo);
   }
 
-  return { visiblesPorRol, CATALOGO, ROL_LABELS, rolLabel, deRol, puedeVer, rolEfectivo, exigir, rechazar };
+  return { visiblesPorRol, CATALOGO, ROL_LABELS, rolLabel, vista, vistaDe, deRol, puedeVer, rolEfectivo, exigir, rechazar };
 })();

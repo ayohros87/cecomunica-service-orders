@@ -1,5 +1,25 @@
 # Changelog
 
+## [Caja menuda abierta a todo el personal · «Solicitar viático o reembolso»] — 2026-12-16
+
+> Pedido de Zuleika (correo «VIATICOS»): que todos registren sus viáticos y
+> reembolsos en el sistema, que los apruebe su jefe inmediato y que, aprobados,
+> lleguen solos a quien maneja la caja y se le avise al solicitante. Ese
+> recorrido ya existía; faltaba abrir el módulo, que estaba en piloto.
+>
+> - **Abierto a todos los roles que piden**: gerencia, inventario, técnicos,
+>   jefa de taller, recepción, ventas y técnicos operativos. «Solo lectura» no.
+> - **Jefes ya asignados** en Usuarios: todos reportan a Zuleika, Reynaldo a
+>   Víctor y Zuleika a Alberto.
+> - **El personal lo ve como «Solicitar viático o reembolso»** en el menú
+>   lateral y en el inicio. La página se llama «Viáticos y reembolsos», con
+>   «Mis solicitudes» y el botón «Solicitar». Administración, gerencia y
+>   contabilidad lo siguen viendo como «Caja menuda»
+>   (`MODULOS.vista` / `vistaDe` y `personal` en el catálogo).
+> - El formulario se titula «Nueva solicitud».
+>
+> Prueba: `functions/test/cajaAbiertaPersonal.test.js`.
+
 ## [Reposición por daño · se usa la cotización que ya hizo el taller y el precio negociado llega al aprobador] — 2026-12-16
 
 > Pedido de Solangel (caso KADIMA, orden 2026121001). Ella cotizó la

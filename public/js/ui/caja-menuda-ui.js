@@ -172,7 +172,7 @@ window.CajaUI = (() => {
       return f;
     };
     const res = await Modal.sheet({
-      title: previo ? 'Corregir el gasto' : 'Nuevo gasto', icon: 'banknote', size: 'md', html,
+      title: previo ? 'Corregir la solicitud' : 'Nueva solicitud', icon: 'banknote', size: 'md', html,
       buttons: [{ action: 'cancelar', label: 'Cancelar' }, { action: 'enviar', label: previo ? 'Guardar' : 'Enviar a aprobación', primary: true, icon: 'send' }],
       onMount(root) {
         const refrescar = () => {

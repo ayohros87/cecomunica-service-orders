@@ -33,7 +33,9 @@
       const abiertos = mios.filter(g => C().ABIERTOS.includes(g.estado));
       const hechos = mios.filter(g => !C().ABIERTOS.includes(g.estado)).slice(0, 30);
       cont.innerHTML = !mios.length
-        ? `<div class="cm-vacio"><i data-lucide="banknote"></i><p>Todavía no has pedido nada.<br>Toca <b>Nuevo gasto</b> para pedir un reembolso o un anticipo.</p></div>`
+        ? (personal
+          ? `<div class="cm-vacio"><i data-lucide="banknote"></i><p>Todavía no has pedido nada.<br>Toca <b>Solicitar</b> para pedir un viático, un reembolso o un anticipo.</p></div>`
+          : `<div class="cm-vacio"><i data-lucide="banknote"></i><p>Todavía no has pedido nada.<br>Toca <b>Nuevo gasto</b> para pedir un reembolso o un anticipo.</p></div>`)
         : (abiertos.length ? `<h2 class="cm-grupo-t">En curso</h2>${abiertos.map(g => CajaUI.tarjeta(g)).join('')}` : '')
           + (hechos.length ? `<h2 class="cm-grupo-t">Terminados</h2>${hechos.map(g => CajaUI.tarjeta(g)).join('')}` : '');
     }
@@ -50,6 +52,23 @@
       console.error('[caja] cargar:', e);
       $('cmLista').innerHTML = `<div class="cm-vacio">No se pudo cargar. Revisa la conexión y recarga.</div>`;
     }
+  }
+
+  // Para el personal la pantalla es "Viáticos y reembolsos" (2026-12-16);
+  // "Caja menuda" queda para gerencia y contabilidad (MODULOS.vista).
+  let personal = false;
+  function nombrarParaRol(rol) {
+    const v = MODULOS.vistaDe && MODULOS.vistaDe('caja', rol);
+    personal = !!(v && v.personal && v.label === v.personal.label);
+    if (!personal) return;
+    const titulo = v.personal.titulo || v.label;
+    document.title = `${titulo} - Cecomunica`;
+    const h = document.querySelector('.topbar-title');
+    if (h) h.innerHTML = `<i data-lucide="banknote"></i> ${titulo}` + (window.Beta ? Beta.chip('caja_menuda') : '');
+    const tabMios = document.querySelector('.cm-tab[data-tab="mios"]');
+    if (tabMios) tabMios.textContent = 'Mis solicitudes';
+    $('cmNuevo').innerHTML = '<i data-lucide="plus"></i> Solicitar';
+    if (window.lucide?.createIcons) lucide.createIcons();
   }
 
   async function abrirPorId(id) {
@@ -86,6 +105,7 @@
           location.replace('contabilidad.html');
           return;
         }
+        nombrarParaRol(yo.rol);
         S().usar(yo);
         const cfg = await S().config();
         CajaUI.init({ yo, cfg, onCambio: cargar });

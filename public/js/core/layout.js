@@ -245,7 +245,7 @@ const Layout = (() => {
     const inicioActivo = active === 'inicio' || (inicioEsCentro && active === 'centro');
     const visibles = ((window.MODULOS && MODULOS.deRol(rol)) || []).filter(id => !(inicioEsCentro && id === 'centro'));
     const grupos = _catalogo().map(g => {
-      const items = g.items.filter(it => visibles.includes(it.id));
+      const items = g.items.filter(it => visibles.includes(it.id)).map(it => (MODULOS.vista ? MODULOS.vista(it, rol) : it));
       if (!items.length) return '';
       return `<div class="rail__group">${g.grupo}</div>` + items.map(it => `
         <a class="rail__link${it.id === active ? ' is-active' : ''}" href="${it.href}" title="${it.label}">

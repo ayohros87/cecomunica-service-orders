@@ -24,22 +24,22 @@
   <title>Cecomunica - Plataforma</title>
   <!-- Rediseño Command Center (F1) — esta página usa ceco-command.css.
        Las páginas aún no migradas siguen con ceco-ui.css. -->
-  <link rel="stylesheet" href="css/ceco-command.css?v=fb45ec9b">
-  <link rel="stylesheet" href="css/bandeja.css?v=f7f47680"> <!-- kit de bandeja: panel de señales y feeds -->
+  <link rel="stylesheet" href="css/ceco-command.css?v=a5f3e629">
+  <link rel="stylesheet" href="css/bandeja.css?v=50b734fd"> <!-- kit de bandeja: panel de señales y feeds -->
   <!-- Rail lateral (P2 auditoría UX 2026-09-28): el home era la única página
        de trabajo sin rail y navegar de un módulo a otro cambiaba de forma. Va
        DESPUÉS de ceco-command: sus reglas de .rail son la misma marca, y el
        drawer ≤1024px es el de las páginas híbridas. -->
-  <link rel="stylesheet" href="css/ceco-rail.css?v=5b2812c2">
+  <link rel="stylesheet" href="css/ceco-rail.css?v=c49d2027">
 
   <!-- Firebase -->
-          <script src="js/core/modulos.js?v=5e358248"></script>
+          <script src="js/core/modulos.js?v=107ec5d5"></script>
   <!-- Chip "Beta" de las tarjetas (MODULOS.CATALOGO[].beta): síncrono porque
        las tarjetas se generan en el parse. -->
-  <script src="js/ui/beta.js?v=a6386711"></script>
+  <script src="js/ui/beta.js?v=ba5102c0"></script>
   <!-- Síncrono como en el resto de páginas: su IIFE fija <html data-cc-rail>
        en el parse y la columna del rail no salta al montarse. -->
-  <script src="js/core/layout.js?v=4885ac1c"></script>
+  <script src="js/core/layout.js?v=aa4c93ad"></script>
     <!-- Versión compartida a propósito: home-signals llama métodos nuevos de
        senalesService (S15), así que las dos mitades tienen que ir juntas. -->
   <!-- Predicados de pendiente (espejo del servidor + test de sincronía):
@@ -247,6 +247,15 @@
         document.querySelectorAll("#gridModulos .mcard").forEach(card => {
           const mod = card.getAttribute("data-mod");
           card.setAttribute("data-visible", visibles.has(mod) ? "true" : "false");
+          // El nombre que ese rol le ve al módulo (caja menuda = "Solicitar
+          // viático o reembolso" para el personal; MODULOS.vista).
+          const v = MODULOS.vistaDe && MODULOS.vistaDe(mod, effectiveRol);
+          if (v && v.personal && v.label === v.personal.label) {
+            const t = card.querySelector(".mcard__t"), st = card.querySelector(".mcard__s");
+            if (t && t.firstChild) t.firstChild.nodeValue = v.label;
+            if (st) st.textContent = v.subtitulo || "";
+            card.setAttribute("data-keywords", v.keywords || v.label);
+          }
         });
         // Uso (2026-10-15): ¿alguien navega por las tarjetas de módulo o solo
         // por el rail? `home.modulo.<id>` por clic; el rail no se cuenta aquí.
