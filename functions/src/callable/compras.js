@@ -115,7 +115,7 @@ async function guardar(yo, d) {
   if (errores.length) throw new HttpsError("invalid-argument", errores[0]);
   const datos = C.contenido(d.datos);
   if (!C.puedePreparar(yo.rol, datos.tipo)) {
-    throw new HttpsError("permission-denied", "Las órdenes a proveedores de fuera las prepara administración.");
+    throw new HttpsError("permission-denied", "Las órdenes a proveedores internacionales las prepara administración.");
   }
   if (!adjuntosOk(datos.adjuntos)) throw new HttpsError("invalid-argument", "Uno de los adjuntos no es válido.");
 

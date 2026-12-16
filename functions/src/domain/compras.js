@@ -388,7 +388,7 @@
     const e = [];
     const d = p || {};
     if (linea1(d.nombre, 120).length < 2) e.push("Escribe el nombre del proveedor.");
-    if (!TIPOS[d.tipo]) e.push("Di si es un proveedor local o de fuera.");
+    if (!TIPOS[d.tipo]) e.push("Di si es un proveedor local o internacional.");
     if (!MONEDAS[d.moneda]) e.push("Elige en qué moneda cobra.");
     if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(d.email).trim())) e.push("El correo del proveedor no es válido.");
     return e;

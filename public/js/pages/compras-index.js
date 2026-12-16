@@ -606,7 +606,7 @@
             <option value="__nuevo">＋ Nuevo proveedor…</option></select></label>
         <div class="cm-campo"><span>Compra</span>
           <div class="cm-seg sp-seg" role="radiogroup" aria-label="Tipo de compra">
-            ${Object.entries(C().TIPOS).map(([k, v]) => `<button type="button" class="cm-seg-btn${f.tipo === k ? ' is-on' : ''}" data-oc-tipo="${k}"${soloLocal && k !== 'local' ? ' disabled title="Las de fuera las prepara administración"' : ''}><b>${esc(v)}</b></button>`).join('')}
+            ${Object.entries(C().TIPOS).map(([k, v]) => `<button type="button" class="cm-seg-btn${f.tipo === k ? ' is-on' : ''}" data-oc-tipo="${k}"${soloLocal && k !== 'local' ? ' disabled title="Las internacionales las prepara administración"' : ''}><b>${esc(v)}</b></button>`).join('')}
           </div></div>
         <label class="cm-campo"><span>Moneda</span>
           <select id="ocMoneda" class="form-input">${Object.entries(C().MONEDAS).map(([k, v]) => `<option value="${k}"${f.moneda === k ? ' selected' : ''}>${esc(v.papel)}</option>`).join('')}</select></label>
@@ -739,7 +739,7 @@
                   e.target.insertAdjacentHTML('afterbegin', `<option value="${esc(nuevo.id)}">${esc(nuevo.nombre)}</option>`);
                   e.target.value = nuevo.id; ponerProveedor(nuevo);
                 } else {
-                  Toast.show(`${nuevo.nombre} quedó como proveedor de fuera: esas órdenes las prepara administración.`, 'warn');
+                  Toast.show(`${nuevo.nombre} quedó como proveedor internacional: esas órdenes las prepara administración.`, 'warn');
                 }
               }
               return;
@@ -837,7 +837,7 @@
   // ── Proveedores ─────────────────────────────────────────────────────────
   async function formProveedor(previo) {
     // Quien solo prepara órdenes locales (contabilidad) da de alta proveedores
-    // locales: uno "de fuera" no le saldría luego al preparar la orden.
+    // locales: uno internacional no le saldría luego al preparar la orden.
     const soloLocal = !C().puedePreparar(yo.rol, 'internacional');
     const nace = soloLocal ? 'local' : 'internacional';
     const p = C().contenidoProveedor(previo || { tipo: nace, moneda: 'USD', activo: true, itbms_pct: soloLocal ? 7 : 0 });
@@ -850,7 +850,7 @@
         <div class="cm-dos" style="margin-top:0;">
           <div class="cm-campo"><span>Es un proveedor</span>
             <div class="cm-seg sp-seg" role="radiogroup" aria-label="Tipo de proveedor">
-              ${Object.entries({ internacional: 'De fuera', local: 'Local' }).map(([k, v]) => `<button type="button" class="cm-seg-btn${tipo === k ? ' is-on' : ''}" data-pv-tipo="${k}"${soloLocal && k !== 'local' && tipo !== k ? ' disabled title="Los de fuera los da de alta administración"' : ''}><b>${v}</b></button>`).join('')}
+              ${Object.entries({ internacional: 'Internacional', local: 'Local' }).map(([k, v]) => `<button type="button" class="cm-seg-btn${tipo === k ? ' is-on' : ''}" data-pv-tipo="${k}"${soloLocal && k !== 'local' && tipo !== k ? ' disabled title="Los internacionales los da de alta administración"' : ''}><b>${v}</b></button>`).join('')}
             </div></div>
           <label class="cm-campo"><span>Cobra en</span>
             <select id="pvMoneda" class="form-input">${Object.entries(C().MONEDAS).map(([k, v]) => `<option value="${k}"${p.moneda === k ? ' selected' : ''}>${esc(v.papel)}</option>`).join('')}</select></label>
@@ -916,7 +916,7 @@
       const r = await Modal.sheet({
         title: 'Proveedores', icon: 'building-2', size: 'md',
         html: provs.length ? `<div class="oc-provs">${provs.map(p => `<button type="button" class="oc-prov${p.activo === false ? ' is-off' : ''}" data-pv="${esc(p.id)}">
-            <span><b>${esc(p.nombre)}</b><small>${esc([p.tipo === 'local' ? 'Local' : 'De fuera', C().MONEDAS[p.moneda]?.papel, p.pago && `pago ${p.pago}`, p.precios, p.formato_propio && 'formulario propio', p.activo === false && 'inactivo'].filter(Boolean).join(' · '))}</small></span>
+            <span><b>${esc(p.nombre)}</b><small>${esc([p.tipo === 'local' ? 'Local' : 'Internacional', C().MONEDAS[p.moneda]?.papel, p.pago && `pago ${p.pago}`, p.precios, p.formato_propio && 'formulario propio', p.activo === false && 'inactivo'].filter(Boolean).join(' · '))}</small></span>
             <i data-lucide="pencil"></i></button>`).join('')}</div>`
           : '<p class="cm-sin-recibo">Todavía no hay proveedores. Registra el primero.</p>',
         buttons: [{ action: 'cerrar', label: 'Cerrar' }, { action: 'nuevo', label: 'Nuevo proveedor', primary: true, icon: 'plus' }],
