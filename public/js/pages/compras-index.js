@@ -738,6 +738,8 @@
                 if (C().puedePreparar(yo.rol, nuevo.tipo)) {
                   e.target.insertAdjacentHTML('afterbegin', `<option value="${esc(nuevo.id)}">${esc(nuevo.nombre)}</option>`);
                   e.target.value = nuevo.id; ponerProveedor(nuevo);
+                } else {
+                  Toast.show(`${nuevo.nombre} quedó como proveedor de fuera: esas órdenes las prepara administración.`, 'warn');
                 }
               }
               return;
@@ -834,8 +836,12 @@
 
   // ── Proveedores ─────────────────────────────────────────────────────────
   async function formProveedor(previo) {
-    const p = C().contenidoProveedor(previo || { tipo: 'internacional', moneda: 'USD', activo: true });
-    let tipo = previo ? p.tipo : 'internacional';
+    // Quien solo prepara órdenes locales (contabilidad) da de alta proveedores
+    // locales: uno "de fuera" no le saldría luego al preparar la orden.
+    const soloLocal = !C().puedePreparar(yo.rol, 'internacional');
+    const nace = soloLocal ? 'local' : 'internacional';
+    const p = C().contenidoProveedor(previo || { tipo: nace, moneda: 'USD', activo: true, itbms_pct: soloLocal ? 7 : 0 });
+    let tipo = previo ? p.tipo : nace;
     const campo = (id, label, val, extra = '') => `<label class="cm-campo"><span>${label}</span><input type="text" id="${id}" class="form-input" value="${esc(val)}" ${extra}></label>`;
     const res = await Modal.sheet({
       title: previo ? `Proveedor: ${previo.nombre || ''}` : 'Nuevo proveedor', icon: 'building-2', size: 'md',
@@ -844,7 +850,7 @@
         <div class="cm-dos" style="margin-top:0;">
           <div class="cm-campo"><span>Es un proveedor</span>
             <div class="cm-seg sp-seg" role="radiogroup" aria-label="Tipo de proveedor">
-              ${Object.entries({ internacional: 'De fuera', local: 'Local' }).map(([k, v]) => `<button type="button" class="cm-seg-btn${tipo === k ? ' is-on' : ''}" data-pv-tipo="${k}"><b>${v}</b></button>`).join('')}
+              ${Object.entries({ internacional: 'De fuera', local: 'Local' }).map(([k, v]) => `<button type="button" class="cm-seg-btn${tipo === k ? ' is-on' : ''}" data-pv-tipo="${k}"${soloLocal && k !== 'local' && tipo !== k ? ' disabled title="Los de fuera los da de alta administración"' : ''}><b>${v}</b></button>`).join('')}
             </div></div>
           <label class="cm-campo"><span>Cobra en</span>
             <select id="pvMoneda" class="form-input">${Object.entries(C().MONEDAS).map(([k, v]) => `<option value="${k}"${p.moneda === k ? ' selected' : ''}>${esc(v.papel)}</option>`).join('')}</select></label>
@@ -877,7 +883,7 @@
       onMount(root) {
         root.addEventListener('click', (e) => {
           const b = e.target.closest('[data-pv-tipo]');
-          if (!b) return;
+          if (!b || b.disabled) return;
           tipo = b.dataset.pvTipo;
           root.querySelectorAll('[data-pv-tipo]').forEach(x => x.classList.toggle('is-on', x === b));
           const it = root.querySelector('#pvItbms');
