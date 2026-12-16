@@ -868,10 +868,16 @@ Object.assign(window.Centro, {
           <div style="font-size:var(--fs-dense); font-weight:700;">Daño causado por el cliente · ${this.esc(this.TIPOS_DANO[g.dano?.tipo] || g.dano?.tipo || 'daño físico')}</div>
           <div style="display:flex; flex-wrap:wrap; gap:6px 16px; font-size:var(--fs-body-s); margin-top:6px;">
             <span>Valor de reposición (catálogo): <b class="num">${cb.monto_referencia ? '$' + Number(cb.monto_referencia).toFixed(2) : 'sin precio'}</b></span>
+            ${Number(cb.monto_propuesto) > 0 ? `<span>Negociado por el taller: <b class="num">$${Number(cb.monto_propuesto).toFixed(2)}</b> + ITBMS</span>` : ''}
             ${cb.monto ? `<span>Se cobra: <b class="num">$${Number(cb.monto).toFixed(2)}</b> + ITBMS</span>` : ''}
             <span>Cobro: <b>${this.esc(EST_COBRO[cb.estado] || cb.estado || '—')}</b></span>
             ${cb.cotizacion_doc_id ? `<a href="../cotizaciones/detalle-cotizacion.html?id=${encodeURIComponent(cb.cotizacion_doc_id)}">Cotización ${this.esc(cb.cotizacion_id || '')}</a>` : ''}
           </div>
+          ${cb.propuesta_nota ? `<div style="font-size:var(--fs-dense); margin-top:4px;">Nota del taller: ${this.esc(cb.propuesta_nota)}</div>` : ''}
+          ${cb.cotizacion_previa_id && !cb.cotizacion_doc_id ? `<div style="font-size:var(--fs-dense); margin-top:4px;">El taller ya cotizó este radio en
+            <a href="../cotizaciones/detalle-cotizacion.html?id=${encodeURIComponent(cb.cotizacion_previa_doc_id || '')}">${this.esc(cb.cotizacion_previa_id)}</a>:
+            al aprobar con cargo se cobra en esa y no se crea otra.</div>` : ''}
+          ${cb.cotizacion_adoptada ? `<div style="font-size:var(--fs-dense); margin-top:4px;">Se cobra en la cotización que hizo el taller${Number(cb.monto_cotizado) > 0 ? ` ($${Number(cb.monto_cotizado).toFixed(2)} + ITBMS)` : ''}.</div>` : ''}
           ${cb.cortesia?.motivo ? `<div style="font-size:var(--fs-dense); margin-top:4px;">Cortesía: ${this.esc(cb.cortesia.motivo)}</div>` : ''}
           ${(g.dano?.fotos || []).length ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
             ${(g.dano.fotos || []).map((p, i) => `<button class="btn btn-ghost btn-sm cg-act" onclick="event.stopPropagation(); Centro.verAnexo('${this.esc(p)}')"><i data-lucide="camera"></i> Foto ${i + 1}</button>`).join('')}
@@ -1087,14 +1093,20 @@ Object.assign(window.Centro, {
   async _aprobarConCargoGestion(gid) {
     const g = (this.gestiones || []).find(x => x.id === gid) || await GestionesService.get(gid);
     const ref = Number(g?.cobro?.monto_referencia || 0);
+    // Lo que el taller ya negoció con el cliente (2026-12-16) manda sobre el
+    // catálogo como valor sugerido: es lo que el cliente espera pagar.
+    const neg = Number(g?.cobro?.monto_propuesto || 0);
+    const previa = g?.cobro?.cotizacion_previa_id || '';
     const it = (g?.items || [])[0] || {};
     const v = await Modal.prompt({
       title: 'Aprobar con cargo',
       // Modal.prompt escapa el mensaje: texto plano.
       message: `Reposición del radio ${it.serial_saliente || '—'} (${it.modelo || '—'}). `
-        + (ref ? `Valor de reposición del catálogo: $${ref.toFixed(2)}. ` : 'El modelo no tiene precio en el catálogo: escribe el monto. ')
+        + (ref ? `Valor de reposición del catálogo: $${ref.toFixed(2)}. ` : 'El modelo no tiene precio en el catálogo. ')
+        + (neg ? `Negociado por el taller con el cliente: $${neg.toFixed(2)}${g?.cobro?.propuesta_nota ? ` (${g.cobro.propuesta_nota})` : ''}. ` : '')
+        + (previa ? `Ya está cotizado en ${previa}: se cobra ahí y no se crea otra cotización. ` : '')
         + 'Monto a cobrar SIN ITBMS (la cotización lo suma si aplica):',
-      defaultValue: ref ? ref.toFixed(2) : '',
+      defaultValue: neg ? neg.toFixed(2) : ref ? ref.toFixed(2) : '',
       confirmLabel: 'Aprobar con este monto',
     });
     if (v === null || v === undefined) return;

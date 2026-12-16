@@ -1,5 +1,32 @@
 # Changelog
 
+## [Reposición por daño · se usa la cotización que ya hizo el taller y el precio negociado llega al aprobador] — 2026-12-16
+
+> Pedido de Solangel (caso KADIMA, orden 2026121001). Ella cotizó la
+> reposición antes de pedir el reemplazo (COT-2026-0316, $150 con 10 %, el
+> cliente la aceptó y se facturó). Al aprobarse el reemplazo con cargo, el
+> sistema no la vio y armó otra (COT-2026-0321, $180, en borrador). La gestión
+> se quedó esperando una respuesta que el cliente ya había dado y Bodega nunca
+> recibió el aviso. Se aprobó con $180 porque el aprobador solo veía el catálogo.
+>
+> - **La cotización previa se adopta.** Al aprobar con cargo, el servidor busca
+>   en la orden una cotización viva del mismo cliente que cobre ese serial
+>   (borrador, enviada, aprobada o aceptada; nunca rechazada, vencida ni
+>   descartada). Si la hay, la reposición se cobra en ella y no nace otra
+>   cotización. Si ya estaba aceptada, la gestión pasa directo a Bodega, sin
+>   abrir otra fila de facturación. Si el monto aprobado no coincide, vale la
+>   cotización y la diferencia queda escrita. La jefa de taller recibe «Se usó
+>   tu cotización».
+> - **Precio negociado en la propuesta.** En «Daño causado por el cliente», el
+>   técnico puede señalar la cotización que ya envió y escribir el precio que
+>   habló con el cliente, con una nota. Es una propuesta: `cobro.monto` sigue
+>   siendo solo de administración. El correo de aprobación y el expediente
+>   muestran catálogo y negociado, y «Aprobar con cargo» viene lleno con el
+>   negociado.
+> - Anular una gestión adoptada suelta la cotización del taller y no la
+>   descarta. La cotización adoptada conserva el candado de materiales de la
+>   orden, como cualquier cotización de taller.
+
 ## [Base PoC · casilla por grupo, última carga del contrato, Nombre ceñido y filtros en una fila] — 2026-12-15
 
 > Pedido de la dirección, con el uso real de la pantalla en la mano

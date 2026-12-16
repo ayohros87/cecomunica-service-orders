@@ -92,7 +92,10 @@ module.exports = onDocumentUpdated(
     // La cotización de una REPOSICIÓN no es de piezas: no bloquea los
     // materiales de la orden ni manda resumen a bodega (el radio de
     // reposición lo pide la gestión, no esta cotización).
-    if (esReposicion || after.cobro_equipo_id) return null;
+    // Una cotización que el TALLER hizo y después se adoptó para la reposición
+    // (reposicion_adoptada) sigue siendo suya: puede cobrar piezas y conserva
+    // el candado de siempre.
+    if ((esReposicion && after.reposicion_adoptada !== true) || after.cobro_equipo_id) return null;
 
     let emitida = null;
     if (ESTADOS_BLOQUEAN.includes(estadoDespues)) emitida = true;

@@ -242,7 +242,7 @@ test("R · bodega espera al cliente; aceptar libera, rechazar cierra y va a cobr
   assert.match(est, /alRechazarseTodas\(event\.params\.docId, after\)/, "rechazarla las cierra todas");
   // Desde 2026-10-15 la reposición de un equipo NO DEVUELTO (cobro_equipo_id)
   // tampoco bloquea materiales: comparte la misma salida.
-  assert.match(est, /if \(esReposicion \|\| after\.cobro_equipo_id\) return null;/, "la reposición no bloquea los materiales de la orden");
+  assert.match(est, /if \(\(esReposicion && after\.reposicion_adoptada !== true\) \|\| after\.cobro_equipo_id\) return null;/, "la reposición no bloquea los materiales de la orden");
   const ent = leer("functions", "src", "triggers", "ordenes", "onOrdenEntregada.js");
   assert.match(ent, /CS\.esFacturable\(d\.data\(\)\) && !CS\.gestionesDe\(d\.data\(\)\)\.length/,
     "la entrega nunca factura una reposición que el cliente no aceptó");
@@ -272,4 +272,74 @@ test("P · reglas: sin fotos no hay propuesta por daño; pendiente_cliente solo 
   assert.match(r, /soloTocaG\(\["estado","aprobacion","cierre","cobro","cambio_modelo","cambio_modelo_pedido"\]\)/);
   assert.match(r, /resource\.data\.estado in \["pendiente_aprobacion","pendiente_firma","pendiente_bodega","pendiente_cliente"\]/,
     "mientras espera al cliente la gestión sigue blanda: se corrige o se anula sin efectos regados");
+});
+
+// ── K · la cotización que el taller ya hizo (KADIMA, 2026-12-16) ──────────
+const cotK = (id, estado, serial, extra = {}) => ({
+  id,
+  data: {
+    cotizacion_id: id.toUpperCase(), estado, origen: "orden", orden_id: "2026121001", clienteId: "cliK", deleted: false,
+    descuentoPct: 10, items: [{ cant: 1, precio: 150, desc: 0, equipo: { serial } }], ...extra,
+  },
+});
+
+test("K · la cotización previa: misma orden, mismo cliente, viva, del taller y con ese serial", () => {
+  const q = { clienteId: "cliK", serial: "23418A0396" };
+  assert.equal(RD.elegirCotizacionPrevia([cotK("a", "convertida", "23418A0396")], q).id, "a");
+  assert.equal(RD.elegirCotizacionPrevia([cotK("a", "enviada", "23418-a0396")], q).id, "a", "el serial se compara normalizado");
+  assert.equal(RD.elegirCotizacionPrevia([cotK("a", "enviada", "OTRO")], q), null, "otro radio no");
+  assert.equal(RD.elegirCotizacionPrevia([cotK("a", "enviada", "23418A0396", { clienteId: "otro" })], q), null, "otro cliente no");
+  for (const e of ["rechazada", "vencida", "descartada"]) {
+    assert.equal(RD.elegirCotizacionPrevia([cotK("a", e, "23418A0396")], q), null, `${e} no se adopta`);
+  }
+  assert.equal(RD.elegirCotizacionPrevia([cotK("a", "enviada", "23418A0396", { deleted: true })], q), null, "borrada no");
+  assert.equal(RD.elegirCotizacionPrevia([cotK("a", "borrador", "23418A0396", { generada_por: "sistema:reposicion_dano" })], q), null,
+    "la automática se suma por su propio camino");
+  assert.equal(RD.elegirCotizacionPrevia([cotK("a", "enviada", "23418A0396", { cobro_equipo_id: "x" })], q), null, "la de un no devuelto no");
+  assert.equal(RD.elegirCotizacionPrevia([], q), null);
+  assert.equal(RD.elegirCotizacionPrevia([cotK("a", "enviada", "23418A0396")], { clienteId: "cliK", serial: "" }), null);
+});
+
+test("K · entre varias: la que señaló el técnico; si no, la aceptada y la más reciente", () => {
+  const q = { clienteId: "cliK", serial: "S1" };
+  const t = (ms) => ({ fecha_creacion: { toMillis: () => ms } });
+  const cots = [
+    cotK("borr", "borrador", "S1", t(300)), cotK("env", "enviada", "S1", t(200)),
+    cotK("acep", "convertida", "S1", t(100)), cotK("acep2", "convertida", "S1", t(150)),
+  ];
+  assert.equal(RD.elegirCotizacionPrevia(cots, q).id, "acep2", "aceptada antes que enviada; la más reciente");
+  assert.equal(RD.elegirCotizacionPrevia(cots, { ...q, preferDocId: "env" }).id, "env", "manda la que señaló el técnico");
+  assert.equal(RD.elegirCotizacionPrevia(cots, { ...q, preferDocId: "no-existe" }).id, "acep2");
+});
+
+test("K · lo que esa cotización le cobra al radio: sin ITBMS y con los descuentos", () => {
+  const c = {
+    descuentoPct: 10,
+    items: [
+      { cant: 1, precio: 150, desc: 0, equipo: { serial: "S1" } },
+      { cant: 2, precio: 10, desc: 50, equipo: { serial: "S1" } },
+      { cant: 1, precio: 99, desc: 0, equipo: { serial: "S2" } },
+    ],
+  };
+  assert.equal(RD.montoEnCotizacion(c, "S1"), 144, "(150 + 10) − 10 %");
+  assert.equal(RD.montoEnCotizacion(c, "S2"), 89.1);
+  assert.equal(RD.montoEnCotizacion(c, "S3"), null);
+  assert.equal(RD.montoEnCotizacion({ descuentoPct: 10, items: [{ cant: 1, precio: 150, equipo: { serial: "23418A0396" } }] }, "23418A0396"), 135,
+    "KADIMA: $150 con 10 % → $135");
+});
+
+test("K · la propuesta trae el precio negociado y la cotización previa; administración aprueba con él", () => {
+  const ui = leer("public", "js", "pages", "ordenes-reemplazo.js");
+  assert.match(ui, /id="rpPrecio"/);
+  assert.match(ui, /id="rpCotPrevia"/);
+  assert.match(ui, /monto_propuesto: opts\.negociado\.monto/);
+  assert.match(ui, /cotizacion_previa_doc_id: opts\.negociado\.previaId/);
+  assert.doesNotMatch(ui, /cobro:\s*\{[^}]*\bmonto: /, "el técnico nunca escribe cobro.monto: eso es de administración");
+  const cg = leer("public", "js", "pages", "centro-gestiones.js");
+  assert.match(cg, /defaultValue: neg \? neg\.toFixed\(2\) : ref \? ref\.toFixed\(2\) : ''/, "el monto sugerido es el negociado");
+  assert.match(cg, /Negociado por el taller/);
+  const tr = leer("functions", "src", "triggers", "gestiones", "onGestionWrite.js");
+  assert.match(tr, /"Valor de catálogo", "Negociado por el taller"/, "el correo de aprobación trae las dos cifras");
+  const est = leer("functions", "src", "triggers", "cotizaciones", "onEstadoChange.js");
+  assert.match(est, /esReposicion && after\.reposicion_adoptada !== true/, "la del taller adoptada conserva el candado de materiales");
 });

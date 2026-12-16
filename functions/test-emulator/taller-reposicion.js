@@ -347,6 +347,13 @@ async function main() {
   await db.doc(`ordenes_de_servicio/${OF}`).set({
     tipo_de_servicio: "REPARACION", estado_reparacion: "COMPLETADO (EN OFICINA)", cliente_nombre: "GAMBOA, S.A.", cliente_id: CLIENTE,
   });
+  const GF = ["GR20261119-11", "GR20261119-12"];
+  for (const [i, gid] of GF.entries()) {
+    await escribirGestion(gid, danoDe(gid, OF, `F000${i + 1}`), { crear: true });
+    await aprobarConCargo(gid, 180);
+  }
+  // La del taller se hizo DESPUÉS de aprobar (si ya existía, la aprobación la
+  // adopta: recorrido G).
   await db.doc("cotizaciones/cotMano").set({
     cotizacion_id: "COT-2026-0253", estado: "enviada", origen: "orden", orden_id: OF, clienteId: CLIENTE, cliente_nombre: "GAMBOA, S.A.",
     itbmsPct: 7, itbms_aplica: true, itbms_monto: 21, subtotal: 300, total: 321, total_con_itbms: 321,
@@ -356,11 +363,6 @@ async function main() {
       { id: "m2", nombre: "RADIO HYTERA PNC 360", modelo: "", cant: 1, precio: 150, desc: 0, equipo: { serial: "F0002", modelo: "PNC360S-R" } },
     ],
   });
-  const GF = ["GR20261119-11", "GR20261119-12"];
-  for (const [i, gid] of GF.entries()) {
-    await escribirGestion(gid, danoDe(gid, OF, `F000${i + 1}`), { crear: true });
-    await aprobarConCargo(gid, 180);
-  }
   const cotAuto = (await db.doc(`gestiones/${GF[0]}`).get()).data().cobro.cotizacion_doc_id;
   assert.equal((await db.doc(`gestiones/${GF[1]}`).get()).data().cobro.cotizacion_doc_id, cotAuto);
   const RDm = require("../src/lib/reposicionDano");
@@ -393,6 +395,115 @@ async function main() {
   assert.equal(avF.data().resumen.total, 321, "F: por lo que el taller le cotizó al cliente");
   assert.ok(!(await db.doc(`facturacion_avisos/cotizacion_servicio__${cotAuto}`).get()).exists, "F: la duplicada no se factura");
   console.log("  PASS F · reposición ya cotizada a mano → se une a esa, la automática se descarta, una sola factura");
+
+  // ── G · el taller cotizó ANTES de pedir el reemplazo (KADIMA, 2026-12-16) ─
+  const OG = "2026121001";
+  await db.doc(`ordenes_de_servicio/${OG}`).set({
+    tipo_de_servicio: "REPARACION", estado_reparacion: "ASIGNADO", cliente_nombre: "GAMBOA, S.A.", cliente_id: CLIENTE,
+  });
+  const cotMan = (id, legible, serial, estado, extra = {}) => db.doc(`cotizaciones/${id}`).set({
+    cotizacion_id: legible, estado, origen: "orden", orden_id: OG, clienteId: CLIENTE, cliente_nombre: "GAMBOA, S.A.",
+    itbmsPct: 7, itbms_aplica: true, descuentoPct: 10, itbms_monto: 9.45, subtotal: 150, total: 144.45, total_con_itbms: 144.45,
+    creado_por_email: JEFA, creado_por_uid: "uJefa", deleted: false,
+    items: [{ id: "k1", nombre: "RADIO HYTERA PNC 360", modelo: "", cant: 1, precio: 150, desc: 0, equipo: { serial, modelo: "PNC360S-R" } }],
+    ...extra,
+  });
+  const cotsDeOG = async () => (await db.collection("cotizaciones").where("orden_id", "==", OG).get()).docs;
+
+  // G1 · ya ACEPTADA y facturada; el técnico la señala y trae el precio negociado.
+  await cotMan("cotG1", "COT-2026-0316", "G0001", "enviada");
+  await escribirCot("cotG1", {
+    estado: "convertida", fecha_conversion: admin.firestore.Timestamp.now(),
+    aceptacion: { medio: "correo", nota: "Vendedora me dio su autorización", por_email: JEFA, at: admin.firestore.Timestamp.now() },
+  });
+  assert.ok((await db.doc("facturacion_avisos/cotizacion_servicio__cotG1").get()).exists, "G1: aceptarla ya abrió la facturación");
+  const G1 = "GR20261215-01";
+  const g1 = danoDe(G1, OG, "G0001");
+  g1.cobro = { ...g1.cobro, monto_propuesto: 135, propuesta_nota: "10 % autorizado por la vendedora",
+    cotizacion_previa_doc_id: "cotG1", cotizacion_previa_id: "COT-2026-0316", cotizacion_previa_estado: "convertida" };
+  await escribirGestion(G1, g1, { crear: true });
+  const propG1 = (await pasos("aprobacion")).find((m) => m.meta?.gestion_id === G1);
+  assert.ok(propG1, "G1: sale la propuesta a administración");
+  assert.match(propG1.bodyContent, /Negociado por el taller/, "G1: el correo trae la columna del negociado");
+  assert.match(propG1.bodyContent, /\$135\.00/, "G1: con el monto negociado");
+  assert.match(propG1.bodyContent, /COT-2026-0316/, "G1: y la cotización que ya existe");
+  assert.match(propG1.bodyContent, /10 % autorizado por la vendedora/, "G1: y la nota");
+  const avisosAntesG = (await db.collection("facturacion_avisos").get()).size;
+  const bodegaAntesG = (await pasos("bodega")).length;
+  // Aprobar con cargo a mano para quedarse con la foto "esperando al
+  // cliente": la gestión la deja atrás dentro del mismo disparo, y el eco
+  // desde ella es el que en producción le manda el correo a bodega.
+  const g1Ref = db.doc(`gestiones/${G1}`);
+  const g1Antes = await g1Ref.get();
+  await g1Ref.update({
+    estado: "pendiente_cliente", "cierre.aprobacion": true,
+    aprobacion: { requiere: true, motivo: "dano_cliente", decision: "con_cargo", aprobado_por_email: "alberto@cecomunica.com" },
+    cobro: { ...(g1Antes.data().cobro || {}), requiere: true, monto: 135, estado: "por_cotizar" },
+  });
+  const g1Cliente = await g1Ref.get();
+  await onGestion.run({ data: { before: g1Antes, after: g1Cliente }, params: { gid: G1 } });
+  await eco(G1, g1Cliente);
+  let gG1 = (await db.doc(`gestiones/${G1}`).get()).data();
+  assert.equal(gG1.cobro.cotizacion_doc_id, "cotG1", "G1: se cobra en la del taller");
+  assert.equal(gG1.cobro.cotizacion_adoptada, true);
+  assert.equal(gG1.cobro.monto_cotizado, 135, "G1: lo que cobra esa cotización, con el descuento global");
+  assert.equal(gG1.estado, "pendiente_bodega", "G1: ya estaba aceptada → pasa directo a bodega");
+  assert.equal(gG1.cobro.estado, "aceptada");
+  assert.equal((await cotsDeOG()).length, 1, "G1: NO nace otra cotización");
+  assert.ok((await db.doc("cotizaciones/cotG1").get()).data().gestion_ids.includes(G1), "G1: la cotización sabe qué gestión cobra");
+  assert.equal((await db.collection("facturacion_avisos").get()).size, avisosAntesG, "G1: no se abre otra fila de facturación");
+  const ad1 = (await pasos("cotizacion_reposicion_adoptada")).filter((m) => m.meta?.gestion_id === G1);
+  assert.equal(ad1.length, 1, "G1: la jefa recibe UN aviso de que se usó su cotización");
+  assert.match(ad1[0].subject, /Se usó tu cotización COT-2026-0316/);
+  assert.equal((await pasos("cotizacion_reposicion")).filter((m) => m.meta?.gestion_id === G1).length, 0, "G1: ni el de cotización nueva");
+  // El eco del trigger sobre la gestión no hace nada dos veces.
+  const sG1 = await db.doc(`gestiones/${G1}`).get();
+  await eco(G1, sG1);
+  assert.equal((await cotsDeOG()).length, 1, "G1: el eco no arma otra");
+  assert.ok((await pasos("bodega")).length > bodegaAntesG, "G1: Bodega recibe el aviso");
+  console.log("  PASS G1 · cotización del taller ya aceptada → la reposición se cobra ahí, va a bodega, sin duplicado ni otra factura");
+
+  // G2 · ENVIADA, sin que el técnico la señale: el servidor la encuentra sola;
+  // el monto aprobado difiere y vale la cotización.
+  await cotMan("cotG2", "COT-2026-0330", "G0002", "enviada");
+  const G2 = "GR20261215-02";
+  await escribirGestion(G2, danoDe(G2, OG, "G0002"), { crear: true });
+  await aprobarConCargo(G2, 200);
+  let gG2 = (await db.doc(`gestiones/${G2}`).get()).data();
+  assert.equal(gG2.cobro.cotizacion_doc_id, "cotG2", "G2: la encuentra por el serial");
+  assert.equal(gG2.estado, "pendiente_cliente", "G2: enviada → sigue esperando al cliente");
+  assert.equal((await cotsDeOG()).length, 2, "G2: tampoco nace otra");
+  const evG2 = (await db.collection(`gestiones/${G2}/eventos`).get()).docs.map((d) => d.data());
+  assert.ok(evG2.some((e) => e.accion === "cotizacion_reposicion_adoptada" && /\$135\.00.*\$200\.00/.test(e.detalle)), "G2: la diferencia queda escrita");
+  await escribirCot("cotG2", {
+    estado: "convertida", fecha_conversion: admin.firestore.Timestamp.now(),
+    aceptacion: { medio: "verbal", nota: "", por_email: JEFA, at: admin.firestore.Timestamp.now() },
+  });
+  gG2 = (await db.doc(`gestiones/${G2}`).get()).data();
+  assert.equal(gG2.estado, "pendiente_bodega", "G2: al aceptarla, la gestión sigue a bodega");
+  console.log("  PASS G2 · cotización del taller enviada → se adopta sola; aceptarla libera a bodega");
+
+  // G3 · se ANULA una gestión adoptada: la cotización del taller no se descarta.
+  await cotMan("cotG3", "COT-2026-0331", "G0003", "enviada");
+  const G3 = "GR20261215-03";
+  await escribirGestion(G3, danoDe(G3, OG, "G0003"), { crear: true });
+  await aprobarConCargo(G3, 135);
+  assert.equal((await db.doc(`gestiones/${G3}`).get()).data().cobro.cotizacion_doc_id, "cotG3");
+  await escribirGestion(G3, { estado: "anulada", anulada_motivo: "El cliente lo pensó mejor" });
+  const cG3 = (await db.doc("cotizaciones/cotG3").get()).data();
+  assert.equal(cG3.estado, "enviada", "G3: la del taller NO se descarta");
+  assert.ok(!(cG3.gestion_ids || []).includes(G3), "G3: solo deja de cobrar esa gestión");
+  console.log("  PASS G3 · anular una gestión adoptada suelta la cotización del taller sin descartarla");
+
+  // G4 · una cotización RECHAZADA no se adopta: nace la automática.
+  await cotMan("cotG4", "COT-2026-0332", "G0004", "rechazada");
+  const G4 = "GR20261215-04";
+  await escribirGestion(G4, danoDe(G4, OG, "G0004"), { crear: true });
+  await aprobarConCargo(G4, 180);
+  const gG4 = (await db.doc(`gestiones/${G4}`).get()).data();
+  assert.notEqual(gG4.cobro.cotizacion_doc_id, "cotG4", "G4: la rechazada no cobra nada");
+  assert.equal((await db.doc(`cotizaciones/${gG4.cobro.cotizacion_doc_id}`).get()).data().generada_por, "sistema:reposicion_dano");
+  console.log("  PASS G4 · cotización rechazada → el sistema arma la suya, como siempre");
 
   console.log("\nTALLER + REPOSICIÓN POR DAÑO: TODOS LOS RECORRIDOS PASARON");
 }

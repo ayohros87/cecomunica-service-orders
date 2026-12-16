@@ -197,6 +197,40 @@
     }
   }
 
+  // Las cotizaciones del TALLER que esta orden ya tiene para ESTE radio
+  // (2026-12-16, Solangel / KADIMA): a veces la reposición se cotiza antes de
+  // pedir el reemplazo, porque el cliente quiere ver el precio. El técnico la
+  // señala al proponer y el servidor la usa en vez de armar otra. Mismo
+  // criterio que lib/reposicionDano.elegirCotizacionPrevia.
+  const ESTADOS_PREVIA = { convertida: 'Aceptada', aprobada: 'Aprobada', enviada: 'Enviada', borrador: 'Borrador' };
+  function montoEnCotizacion(c, serial) {
+    const k = normSerial(serial);
+    let s = 0, hay = false;
+    for (const it of (c.items || [])) {
+      if (normSerial(it?.equipo?.serial) !== k) continue;
+      hay = true;
+      s += (Number(it.cant) || 0) * (Number(it.precio) || 0) * (1 - (Number(it.desc) || 0) / 100);
+    }
+    return hay ? Math.round(s * (1 - (Number(c.descuentoPct) || 0) / 100) * 100) / 100 : null;
+  }
+  async function cotizacionesDelRadio(orden, ordenId, serial) {
+    try {
+      const snap = await firebase.firestore().collection('cotizaciones').where('orden_id', '==', String(ordenId)).get();
+      const rango = { convertida: 3, aprobada: 2, enviada: 1, borrador: 0 };
+      const ms = (c) => (c.fecha_creacion?.toMillis?.() ?? Date.parse(c.fecha || '')) || 0;
+      return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .filter(c => c.deleted !== true && ESTADOS_PREVIA[c.estado]
+          && c.generada_por !== 'sistema:reposicion_dano' && !c.cobro_equipo_id
+          && String(c.clienteId || '') === String(orden.cliente_id || '')
+          && montoEnCotizacion(c, serial) !== null)
+        .sort((a, b) => (rango[b.estado] - rango[a.estado]) || (ms(b) - ms(a)));
+    } catch (e) {
+      // Sin permiso o sin red: el servidor la busca igual al aprobarse.
+      console.warn('[ordenes-reemplazo] cotizaciones de la orden no leídas', e);
+      return [];
+    }
+  }
+
   // `equipoId` es el id del equipo DENTRO de la orden (e.id), el mismo que
   // usan las acciones de intervención.
   async function abrir(ordenId, equipoId) {
@@ -263,6 +297,9 @@
         ${porQue ? `<div style="font-size:var(--fs-caption);color:var(--fg-3);margin-top:6px;">${porQue}</div>` : ''}
       </label>`;
 
+    const cotsPrevias = esPropio ? [] : await cotizacionesDelRadio(orden, ordenId, serial);
+    const fmt$ = (n) => '$' + Number(n || 0).toFixed(2);
+
     let enviando = false;
     return Modal.sheet({
       title: `Proponer reemplazo — ${serial}`,
@@ -308,10 +345,28 @@
               <div id="rpFotosInfo" class="form-hint" style="font-size:var(--fs-caption);color:var(--fg-3);margin-top:4px;">
                 Hasta ${MAX_FOTOS}. Es la prueba con la que administración decide el cobro.</div>
             </div>
+            ${cotsPrevias.length ? `
+            <div class="form-field" style="margin-bottom:10px;">
+              <label class="form-label" for="rpCotPrevia">¿Ya le enviaste una cotización al cliente por este radio?</label>
+              <select id="rpCotPrevia" class="form-select">
+                ${cotsPrevias.map((c, i) => `<option value="${esc(c.id)}" ${i === 0 ? 'selected' : ''}>${esc(c.cotizacion_id || c.id)} · ${esc(ESTADOS_PREVIA[c.estado])} · ${fmt$(montoEnCotizacion(c, serial))} + ITBMS</option>`).join('')}
+                <option value="">No, que el sistema arme una nueva</option>
+              </select>
+              <div class="form-hint" style="font-size:var(--fs-caption);color:var(--fg-3);margin-top:4px;">
+                Al aprobarse, la reposición se cobra en esa cotización y no se crea otra.</div>
+            </div>` : ''}
+            <div class="form-field" style="margin-bottom:10px;">
+              <label class="form-label" for="rpPrecio">Precio negociado con el cliente, sin ITBMS <span style="color:var(--fg-3);font-weight:400;">(opcional)</span></label>
+              <input type="number" id="rpPrecio" class="form-input" min="0" step="0.01" inputmode="decimal" placeholder="Ej.: 135.00"
+                value="${cotsPrevias.length ? esc(String(montoEnCotizacion(cotsPrevias[0], serial) ?? '')) : ''}">
+              <input type="text" id="rpPrecioNota" class="form-input" maxlength="200" style="margin-top:6px;"
+                placeholder="Con quién y cómo se acordó. Ej.: 10 % de descuento autorizado por la vendedora">
+              <div class="form-hint" style="font-size:var(--fs-caption);color:var(--fg-3);margin-top:4px;">
+                Si ya hablaste el precio, escríbelo: administración lo ve junto al valor de catálogo y aprueba con él.</div>
+            </div>
             <p style="margin:0 0 10px;font-size:var(--fs-dense);color:var(--fg-3);">
-              El monto lo fija administración partiendo del <b>valor de reposición del catálogo</b>. Si lo aprueba con cargo,
-              el sistema arma la cotización y la jefatura de taller se la envía al cliente. Bodega no asigna el radio nuevo
-              hasta que el cliente acepte.</p>
+              El monto final lo fija administración. Si aprueba con cargo y no hay cotización previa, el sistema arma una
+              y la jefatura de taller se la envía al cliente. Bodega no asigna el radio nuevo hasta que el cliente acepte.</p>
           </div>
           <div class="form-field" style="margin-bottom:10px;">
             <label class="form-label" for="rpDiag">Diagnóstico de este radio</label>
@@ -350,6 +405,17 @@
                <b>${esc(orden.cliente_nombre || orden.cliente || 'el cliente')}</b> en copia. Bodega repone el <b>mismo modelo</b>, sin cargo.`;
         };
         root.querySelectorAll('input[name="rpCausa"]').forEach(r => r.addEventListener('change', pintar));
+        // Elegir otra cotización trae su precio, si el técnico no escribió otro.
+        const selPrevia = root.querySelector('#rpCotPrevia');
+        const inPrecio = root.querySelector('#rpPrecio');
+        let precioAuto = inPrecio.value;
+        selPrevia?.addEventListener('change', () => {
+          const c = cotsPrevias.find(x => x.id === selPrevia.value);
+          if (inPrecio.value === precioAuto) {
+            precioAuto = c ? String(montoEnCotizacion(c, serial) ?? '') : '';
+            inPrecio.value = precioAuto;
+          }
+        });
         root.querySelector('#rpFotos').addEventListener('change', (e) => {
           const n = e.target.files?.length || 0;
           infoFotos.textContent = n > MAX_FOTOS
@@ -370,6 +436,22 @@
           if (!tipoDano) { Toast.show('Elige qué daño tiene el radio.', 'warn'); root.querySelector('#rpTipoDano').focus(); return false; }
           if (!fotos.length) { Toast.show('Agrega al menos una foto del daño — sin ella no se puede decidir el cobro.', 'warn'); return false; }
         }
+        const precioTxt = String(root.querySelector('#rpPrecio')?.value || '').trim();
+        const precio = precioTxt ? Number(precioTxt.replace(',', '.')) : null;
+        if (causa === 'dano_cliente' && precioTxt && !(precio > 0)) {
+          Toast.show('El precio negociado tiene que ser mayor que cero, o déjalo vacío.', 'warn');
+          root.querySelector('#rpPrecio').focus();
+          return false;
+        }
+        const previaId = root.querySelector('#rpCotPrevia')?.value || '';
+        const previaCot = cotsPrevias.find(c => c.id === previaId) || null;
+        const negociado = causa === 'dano_cliente' ? {
+          monto: precio ? Math.round(precio * 100) / 100 : null,
+          nota: String(root.querySelector('#rpPrecioNota')?.value || '').trim().slice(0, 200),
+          previaId: previaCot ? previaCot.id : '',
+          previaLegible: previaCot ? (previaCot.cotizacion_id || previaCot.id) : '',
+          previaEstado: previaCot ? previaCot.estado : '',
+        } : null;
         if (diagnostico.length < 10) {
           Toast.show('Escribe el diagnóstico — es lo que administración lee para decidir.', 'warn');
           root.querySelector('#rpDiag')?.focus();
@@ -381,7 +463,7 @@
         root.querySelectorAll('button').forEach(b => { b.disabled = true; });
         try {
           const gid = await enviar(orden, ordenId, { equipo, ficha, sit },
-            { motivo, diagnostico, salienteEnCasa, causa, tipoDano, fotos });
+            { motivo, diagnostico, salienteEnCasa, causa, tipoDano, fotos, negociado });
           Toast.show(causa === 'dano_cliente'
             ? `✅ ${serial}: reemplazo por daño ${gid} enviado a administración`
             : `✅ ${serial}: propuesta ${gid} enviada a administración`, 'ok');
@@ -433,8 +515,21 @@
           fotos,
         },
         // El monto de referencia (valor de reposición del catálogo) lo pone
-        // el servidor al crearse: el técnico no decide el precio.
-        cobro: { requiere: true, fuente: 'valor_reposicion', estado: 'por_aprobar' },
+        // el servidor al crearse: el técnico no decide el precio. Lo que SÍ
+        // trae es lo que ya se habló con el cliente (2026-12-16): el precio
+        // negociado y la cotización que ya le envió, para que administración
+        // no apruebe a ciegas. Son una PROPUESTA: `cobro.monto` sigue siendo
+        // solo de administración.
+        cobro: {
+          requiere: true, fuente: 'valor_reposicion', estado: 'por_aprobar',
+          ...(opts.negociado?.monto ? { monto_propuesto: opts.negociado.monto } : {}),
+          ...(opts.negociado?.nota ? { propuesta_nota: opts.negociado.nota } : {}),
+          ...(opts.negociado?.previaId ? {
+            cotizacion_previa_doc_id: opts.negociado.previaId,
+            cotizacion_previa_id: opts.negociado.previaLegible,
+            cotizacion_previa_estado: opts.negociado.previaEstado,
+          } : {}),
+        },
       } : { causa: 'falla' }),
       origen: {
         tipo: 'taller',

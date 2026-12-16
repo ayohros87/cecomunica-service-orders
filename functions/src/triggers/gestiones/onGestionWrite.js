@@ -132,6 +132,11 @@ async function correoPropuestaTaller(gid, g) {
   const dano = RD.esReposicionDano(g);
   const ref = RD.montoReposicion(g);
   const fotos = (g.dano?.fotos || []).length;
+  // Lo que el taller ya habló con el cliente (2026-12-16): sin esto el
+  // aprobador solo veía el catálogo y aprobaba otro monto.
+  const neg = Number(g.cobro?.monto_propuesto) > 0 ? Number(g.cobro.monto_propuesto) : null;
+  const previaLeg = g.cobro?.cotizacion_previa_id || "";
+  const ESTADO_COT = { convertida: "ya aceptada por el cliente", aprobada: "aprobada", enviada: "enviada al cliente", borrador: "en borrador" };
   await G.encolarCorreo({
     to: await G.aprobacionesTo(),
     cc: await ccTaller(g),
@@ -153,14 +158,21 @@ async function correoPropuestaTaller(gid, g) {
         <p style="margin:0 0 4px;font:700 13px Arial,sans-serif;color:#334155;">Diagnóstico del taller</p>
         <p style="margin:0;font:14px/1.5 Arial,sans-serif;">${G.escapeHtml(o.diagnostico || "—")}</p>
       </div>
-      ${G.tablaHtml(["Radio", "Modelo", "Contrato", "Valor de reposición"], [[
+      ${G.tablaHtml(["Radio", "Modelo", "Contrato", "Valor de catálogo", "Negociado por el taller"], [[
         `<code>${G.escapeHtml(serial)}</code>`,
         G.escapeHtml(it.modelo || "—"),
         `<code>${G.escapeHtml(it.contrato_id || "custodia")}</code>`,
-        ref ? `<b>$${ref.toFixed(2)}</b> + ITBMS` : "<b>sin precio en el catálogo</b> — lo fijas al aprobar",
+        ref ? `<b>$${ref.toFixed(2)}</b> + ITBMS` : "<b>sin precio en el catálogo</b>",
+        neg ? `<b>$${neg.toFixed(2)}</b> + ITBMS` : "—",
       ]])}
+      ${neg || previaLeg || g.cobro?.propuesta_nota ? `
+      <div style="margin:12px 0 0;padding:10px 12px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:6px;font:14px/1.5 Arial,sans-serif;">
+        ${neg ? `<p style="margin:0 0 4px;">El taller ya negoció <b>$${neg.toFixed(2)}</b> + ITBMS con el cliente${ref && Math.abs(neg - ref) >= 0.01 ? ` (catálogo: $${ref.toFixed(2)})` : ""}.</p>` : ""}
+        ${g.cobro?.propuesta_nota ? `<p style="margin:0 0 4px;">Nota: ${G.escapeHtml(g.cobro.propuesta_nota)}</p>` : ""}
+        ${previaLeg ? `<p style="margin:0;">Cotización <b>${G.escapeHtml(previaLeg)}</b> ${G.escapeHtml(ESTADO_COT[g.cobro?.cotizacion_previa_estado] || "")}: al aprobar con cargo, la reposición se cobra en ella y <b>no se crea otra</b>.</p>` : ""}
+      </div>` : ""}
       <p style="margin:12px 0 0;font:14px/1.5 Arial,sans-serif;">
-        <b>Tres salidas en el expediente:</b> aprobar <b>con cargo</b> (fijas el monto; el sistema arma la cotización y
+        <b>Tres salidas en el expediente:</b> aprobar <b>con cargo</b> (fijas el monto${neg ? ", que viene lleno con el negociado" : ""}; el sistema arma la cotización${previaLeg ? " si no hay una" : ""} y
         la jefatura de taller se la envía al cliente — Bodega no asigna hasta que el cliente acepte), aprobar
         <b>sin cargo</b> como cortesía (con motivo), o <b>rechazar</b>.
         ${fotos ? `El técnico adjuntó <b>${fotos} foto(s)</b> del daño: están en el expediente.` : ""}</p>` : `
@@ -946,6 +958,9 @@ module.exports = onDocumentWritten(
           } else if (queHizo === "renglon_quitado") {
             await G.registrarEvento(gid, "cotizacion_renglon_quitado",
               `La cotización ${cotLeg} cobra otras reposiciones de la misma orden y sigue en borrador: se le quitó el renglón de este radio.`);
+          } else if (queHizo === "desvinculada") {
+            await G.registrarEvento(gid, "cotizacion_desvinculada",
+              `La cotización ${cotLeg} la había hecho el taller: no se descartó, solo dejó de cobrar esta reposición. Si ya salió al cliente, avísale que el radio no se repone.`);
           } else if (queHizo === "enviada_con_otras") {
             await G.registrarEvento(gid, "cotizacion_por_corregir",
               `OJO: la cotización ${cotLeg} ya salió al cliente e incluye este radio junto con otros. No se modificó: hay que rehacerla sin este renglón (Rehacer) antes de que el cliente la acepte.`);

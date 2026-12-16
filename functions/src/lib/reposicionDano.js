@@ -36,6 +36,17 @@
 // gestiones; rechazarla las cierra todas. Anular una gestión le quita su
 // renglón a la cotización en borrador.
 //
+// LA COTIZACIÓN QUE YA HIZO EL TALLER (2026-12-16, Solangel / KADIMA, orden
+// 2026121001). A veces la jefa de taller cotiza la reposición ANTES de pedir el
+// reemplazo, porque el cliente quiere ver el precio antes de decidir. Al
+// aprobarse, el sistema no la veía y armaba otra: dos cotizaciones por el mismo
+// radio (la del taller ya aceptada y facturada, la automática en borrador por
+// el monto de catálogo) y la gestión esperando una respuesta que ya se había
+// dado. Ahora, antes de crear, se busca en la orden una cotización viva del
+// mismo cliente que cobre ese serial; si la hay, la gestión se cobra en ella
+// (`reposicion_adoptada`) y no nace ninguna. Si ya estaba aceptada, la gestión
+// sigue de una vez a bodega, sin abrir otra fila de facturación.
+//
 // Las funciones puras (renglón, totales, documento) van exportadas para los
 // tests; las que escriben reciben ids y releen en transacción.
 const logger = require("firebase-functions/logger");
@@ -203,6 +214,138 @@ function docCotizacionReposicion({ gid, g, cliente = {}, firmante = {}, cotizaci
   return { ...base, ...(overrides.extra || {}) };
 }
 
+// ── La cotización que el taller ya hizo ─────────────────────────────────
+// Estados en que una cotización todavía cobra algo: la de un "no" del cliente,
+// la vencida o la descartada no se adopta (sí nace la automática).
+const ESTADOS_PREVIA = ["borrador", "enviada", "aprobada", "convertida"];
+const normSerial = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+// ¿La cotización cobra este radio? Por el serial de sus renglones.
+function cobraSerial(cot = {}, serial = "") {
+  const k = normSerial(serial);
+  return !!k && (Array.isArray(cot.items) ? cot.items : []).some((it) => normSerial(it?.equipo?.serial) === k);
+}
+
+/**
+ * De las cotizaciones de la orden (`[{id, data}]`), la que el TALLER ya hizo
+ * para este radio, o null. Gana la que el técnico señaló al proponer
+ * (`preferDocId`); si no, la aceptada antes que la enviada y la más reciente.
+ * Nunca una automática (esas se suman por su propio camino) ni la de un
+ * equipo no devuelto.
+ */
+function elegirCotizacionPrevia(cots = [], { clienteId = "", serial = "", preferDocId = "" } = {}) {
+  const vivas = (cots || []).filter(({ data: c } = {}) => c && c.deleted !== true
+    && ESTADOS_PREVIA.includes(String(c.estado || ""))
+    && c.generada_por !== "sistema:reposicion_dano"
+    && !c.cobro_equipo_id
+    && String(c.clienteId || "") === String(clienteId || "")
+    && cobraSerial(c, serial));
+  if (!vivas.length) return null;
+  const pref = preferDocId && vivas.find((x) => x.id === preferDocId);
+  if (pref) return pref;
+  const rango = { convertida: 3, aprobada: 2, enviada: 1, borrador: 0 };
+  const ms = (c) => (c.fecha_creacion?.toMillis?.() ?? Date.parse(c.fecha || "")) || 0;
+  return [...vivas].sort((a, b) => (rango[b.data.estado] - rango[a.data.estado]) || (ms(b.data) - ms(a.data)))[0];
+}
+
+// Lo que esa cotización le cobra al radio, sin ITBMS y con el descuento global:
+// es lo que se le negoció al cliente. null si no se puede leer.
+function montoEnCotizacion(cot = {}, serial = "") {
+  const k = normSerial(serial);
+  let s = 0;
+  let hay = false;
+  for (const it of (Array.isArray(cot.items) ? cot.items : [])) {
+    if (normSerial(it?.equipo?.serial) !== k) continue;
+    hay = true;
+    s += (Number(it.cant) || 0) * (Number(it.precio) || 0) * (1 - (Number(it.desc) || 0) / 100);
+  }
+  if (!hay) return null;
+  return r2(s * (1 - (Number(cot.descuentoPct) || 0) / 100));
+}
+
+async function buscarCotizacionPrevia(g) {
+  const ordenId = String(g.origen?.orden_id || "");
+  const serial = (g.items || [])[0]?.serial_saliente || g.origen?.serial || "";
+  if (!ordenId || !serial) return null;
+  const snap = await db.collection("cotizaciones").where("orden_id", "==", ordenId).get();
+  return elegirCotizacionPrevia(snap.docs.map((d) => ({ id: d.id, data: d.data() })), {
+    clienteId: g.cliente_id, serial, preferDocId: g.cobro?.cotizacion_previa_doc_id || "",
+  });
+}
+
+/**
+ * La reposición se cobra en la cotización que el taller ya había hecho: se le
+ * cuelga la gestión y no nace otra. Si el cliente ya la había aceptado, la
+ * gestión sigue a bodega (la facturación ya se abrió al aceptarse).
+ */
+async function adoptarCotizacionPrevia(gid, g, previa) {
+  const FV = admin.firestore.FieldValue;
+  const c = previa.data;
+  const legible = c.cotizacion_id || previa.id;
+  const serial = (g.items || [])[0]?.serial_saliente || "";
+  const enCot = montoEnCotizacion(c, serial);
+  await db.collection("cotizaciones").doc(previa.id).update({
+    gestion_ids: FV.arrayUnion(gid),
+    reposicion_adoptada: true,
+  });
+  await db.collection("gestiones").doc(gid).update({
+    "cobro.cotizacion_doc_id": previa.id,
+    "cobro.cotizacion_id": legible,
+    "cobro.estado": "cotizada",
+    "cobro.cotizacion_adoptada": true,
+    ...(enCot !== null ? { "cobro.monto_cotizado": enCot } : {}),
+    "cobro.cotizacion_en_curso": FV.delete(),
+  });
+  const G = require("./gestiones");
+  const aprobado = montoReposicion(g);
+  const difiere = enCot !== null && aprobado && Math.abs(enCot - aprobado) >= 0.01;
+  await G.registrarEvento(gid, "cotizacion_reposicion_adoptada",
+    `La reposición se cobra en la cotización ${legible}, que el taller ya había hecho para este radio`
+    + ` (${c.estado === "convertida" ? "el cliente ya la aceptó" : `está "${c.estado}"`}). No se creó otra.`
+    + (difiere ? ` Esa cotización cobra $${enCot.toFixed(2)} y se aprobó $${aprobado.toFixed(2)}: vale la cotización, que es lo que vio el cliente.` : ""));
+  let aceptada = false;
+  if (c.estado === "convertida") {
+    const r = await alAceptarse(previa.id, { ...c, gestion_ids: [...gestionesDe(c), gid] }, gid);
+    aceptada = !!r?.ok;
+  }
+  await correoCotizacionAdoptada(gid, g, { docId: previa.id, cotizacionId: legible, estado: c.estado, aceptada, enCot, aprobado, difiere })
+    .catch((e) => logger.warn("[reposicionDano] correo de cotización adoptada no encolado", { gid, error: e.message }));
+  return { docId: previa.id, cotizacionId: legible, sumada: false, adoptada: true, aceptada };
+}
+
+async function correoCotizacionAdoptada(gid, g, { docId, cotizacionId, estado, aceptada, enCot, aprobado, difiere }) {
+  const G = require("./gestiones");
+  const { tallerEmailTo } = require("./mailRecipients");
+  const firmante = await firmanteTaller();
+  const to = firmante?.email || await tallerEmailTo();
+  if (!to) return;
+  const it = (g.items || [])[0] || {};
+  const cc = [g.origen?.tecnico_email].filter(Boolean).filter((e) => e !== to).join(",") || null;
+  const siguiente = aceptada
+    ? "Como el cliente ya la había aceptado, la gestión pasó a <b>Bodega</b> para asignar el radio de reposición. La facturación ya se había abierto al aceptarla: no se abre otra."
+    : estado === "convertida"
+      ? "La cotización ya estaba aceptada, pero la gestión no pudo avanzar sola: revísala en el expediente."
+      : "Cuando el cliente responda, márcalo en esa cotización con <b>Respuesta del cliente</b>: si acepta, Bodega recibe el aviso; si no, el caso pasa a cobranza.";
+  await G.encolarCorreo({
+    to, cc,
+    subject: `Se usó tu cotización ${cotizacionId}: reposición del radio ${it.serial_saliente || "—"} · ${g.cliente_nombre || "Cliente"}`,
+    preheader: "Administración aprobó el reemplazo con cargo; no se creó otra cotización",
+    bodyContent: `
+      <h2 style="margin:0 0 12px;font:700 22px Arial,sans-serif;color:#0B2A47;">Se usó la cotización que ya habías hecho</h2>
+      <p style="margin:0 0 12px;font:14px/1.5 Arial,sans-serif;">
+        Administración aprobó <b>con cargo</b> el reemplazo del radio <b><code>${G.escapeHtml(it.serial_saliente || "—")}</code></b>
+        de <b>${G.escapeHtml(g.cliente_nombre || "—")}</b> (gestión <b>${G.escapeHtml(gid)}</b>). La orden ya tenía tu cotización
+        <b>${G.escapeHtml(cotizacionId)}</b> para ese radio, así que se cobra en ella. <b>No se creó otra cotización.</b></p>
+      ${difiere ? `<p style="margin:0 0 12px;font:14px/1.5 Arial,sans-serif;color:#92400E;">
+        Tu cotización cobra <b>$${enCot.toFixed(2)}</b> y administración aprobó <b>$${aprobado.toFixed(2)}</b> (sin ITBMS).
+        Vale la cotización, que es lo que vio el cliente.</p>` : ""}
+      <p style="margin:0 0 12px;font:14px/1.5 Arial,sans-serif;">${siguiente}</p>`,
+    ctaUrl: `${APP_BASE_URL}/cotizaciones/detalle-cotizacion.html?id=${encodeURIComponent(docId)}`,
+    ctaLabel: "Abrir la cotización",
+    meta: { gestion_id: gid, paso: "cotizacion_reposicion_adoptada", cotizacion_id: cotizacionId },
+  });
+}
+
 // Fecha de hoy en Panamá (YYYY-MM-DD): la cotización se fecha como la vería
 // quien la firma, no en UTC — a las 8 p. m. de Panamá UTC ya es mañana.
 function hoyPanamaIso(d = new Date()) {
@@ -296,6 +439,10 @@ async function crearCotizacionReposicion(gid) {
 
   const G = require("./gestiones");
   try {
+    // Primero: ¿el taller ya la cotizó? Entonces se cobra ahí y no nace otra.
+    const previa = await buscarCotizacionPrevia(g);
+    if (previa) return await adoptarCotizacionPrevia(gid, g, previa);
+
     const monto = montoReposicion(g);
     if (!monto) throw new Error("La gestión no tiene monto de reposición");
     const ordenId = String(g.origen?.orden_id || "");
@@ -569,7 +716,9 @@ async function correoRechazo(gid, g, cot, cobroId) {
  *     el renglón de esta y se recalcula.                   → 'renglon_quitado'
  *   · Cobra otras y YA SALIÓ al cliente → no se toca (cambiarle el monto a un
  *     documento enviado sería peor): hay que rehacerla.     → 'enviada_con_otras'
- * @returns {Promise<false|'descartada'|'renglon_quitado'|'enviada_con_otras'>}
+ *   · La cotización la hizo el taller y se adoptó → se le suelta la gestión y
+ *     el documento no se toca.                              → 'desvinculada'
+ * @returns {Promise<false|'descartada'|'renglon_quitado'|'enviada_con_otras'|'desvinculada'>}
  */
 async function alAnularse(gid, g) {
   const docId = g?.cobro?.cotizacion_doc_id;
@@ -582,6 +731,16 @@ async function alAnularse(gid, g) {
     const c = s.data();
     if (!["borrador", "enviada", "aprobada", "vencida"].includes(String(c.estado || ""))) return false;
     const otras = gestionesDe(c).filter((x) => x !== gid);
+    // La cotización la hizo el TALLER y se adoptó (puede cobrar más cosas que
+    // la reposición): se suelta la gestión y el documento queda como estaba.
+    if (c.reposicion_adoptada === true) {
+      tx.update(ref, {
+        gestion_ids: FV.arrayRemove(gid),
+        ...(String(c.gestion_id || "") === gid ? { gestion_id: FV.delete() } : {}),
+        ...(otras.length ? {} : { reposicion_adoptada: FV.delete() }),
+      });
+      return "desvinculada";
+    }
     if (!otras.length) {
       tx.update(ref, {
         estado: "descartada",
@@ -686,6 +845,7 @@ module.exports = {
   TIPOS_DANO, esReposicionDano, cobraCargo, montoReposicion, totalesReposicion,
   renglonReposicion, docCotizacionReposicion, hoyPanamaIso, introReposicion,
   siguienteCotizacionId, firmanteTaller, gestionesDe,
+  elegirCotizacionPrevia, montoEnCotizacion, cobraSerial,
   crearCotizacionReposicion, alAceptarse, alRechazarse, alAnularse,
   alAceptarseTodas, alRechazarseTodas, unirACotizacion,
 };
