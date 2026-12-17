@@ -5,7 +5,7 @@
 //
 //   C1  — El número (fecha + consecutivo) y los totales, con las tres
 //         órdenes de muestra (EPCOM, Sepura, Multitek).
-//   C2  — Quién prepara: de fuera, administración; locales, también contabilidad.
+//   C2  — Quién prepara: administración y contabilidad, locales e internacionales.
 //   C3  — Quién aprueba: cualquier monto el Gerente General; hasta $500 la
 //         gerente administrativa (y, mientras no se diga otra cosa, no las suyas).
 //   C4  — El recorrido: qué puede hacer cada quien en cada paso.
@@ -83,7 +83,8 @@ test("C1 — el número y los totales de las muestras", () => {
 test("C2 — quién prepara", () => {
   assert.equal(C.puedePreparar("administrador", "internacional"), true);
   assert.equal(C.puedePreparar("contabilidad", "local"), true);
-  assert.equal(C.puedePreparar("contabilidad", "internacional"), false, "las de fuera, solo administración");
+  assert.equal(C.puedePreparar("contabilidad", "internacional"), true, "contabilidad también prepara internacionales");
+  assert.equal(C.puedePreparar("bodega", "local"), false);
   assert.equal(C.puedePreparar("inventario", "local"), false);
 });
 
@@ -115,7 +116,7 @@ test("C3 — quién aprueba", () => {
 
 test("C4 — el recorrido", () => {
   assert.deepEqual(C.acciones(oc(EPCOM), zuleika, cfg), ["editar", "enviar", "anular"]);
-  assert.deepEqual(C.acciones(oc(EPCOM), cheila, cfg), [], "contabilidad no toca una de fuera");
+  assert.deepEqual(C.acciones(oc(EPCOM), cheila, cfg), ["editar", "enviar", "anular"], "contabilidad también prepara una internacional");
   assert.deepEqual(C.acciones(oc(MULTITEK), cheila, cfg), ["editar", "enviar", "anular"]);
   assert.deepEqual(C.acciones(oc(EPCOM), jose, cfg), []);
   // En aprobación: solo quien aprueba.
@@ -123,7 +124,7 @@ test("C4 — el recorrido", () => {
   assert.deepEqual(C.acciones(oc(EPCOM, { estado: "aprobacion" }), zuleika, cfg), []);
   // Aprobada: se imprime y se marca enviada.
   assert.deepEqual(C.acciones(oc(EPCOM, { estado: "aprobada" }), zuleika, cfg), ["imprimir", "enviada", "anular"]);
-  assert.deepEqual(C.acciones(oc(EPCOM, { estado: "aprobada" }), cheila, cfg), ["imprimir"]);
+  assert.deepEqual(C.acciones(oc(EPCOM, { estado: "aprobada" }), cheila, cfg), ["imprimir", "enviada"]);
   // Con el proveedor: bodega recibe; administración y contabilidad piden el pago.
   assert.deepEqual(C.acciones(oc(EPCOM, { estado: "enviada" }), jose, cfg), ["recibir"]);
   assert.deepEqual(C.acciones(oc(EPCOM, { estado: "enviada" }), cheila, cfg), ["imprimir", "pagar"]);

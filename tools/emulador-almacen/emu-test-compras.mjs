@@ -7,7 +7,7 @@
 //      condiciones del proveedor, suma sola y se va a aprobación.
 //   3) Quién aprueba: la grande, Alberto; la local chica que preparó
 //      contabilidad, Zuleika; la chica que preparó Zuleika sube a Alberto.
-//      Contabilidad no prepara una de fuera.
+//      Contabilidad también prepara internacionales.
 //   4) Alberto aprueba desde el teléfono. Zuleika la imprime (en inglés, con
 //      lo aprobado sellado) y anota "Enviada al proveedor".
 //   5) Bodega la ve SIN precios, imprime la hoja para contar, anota una
@@ -253,15 +253,13 @@ ok(typeof (await llamar('zuleika', 'compras', { accion: 'aprobar', ids: [epcom.i
 
 // ═══ 3) Quién aprueba qué ══════════════════════════════════════════════════
 console.log('\n3) La local chica de contabilidad va a Zuleika; la chica de Zuleika sube a Alberto');
-const r0 = await llamar('cheila', 'compras', { accion: 'guardar', datos: { tipo: 'internacional', moneda: 'USD', proveedor: { nombre: 'EL PASO COMMUNICATION SYSTEMS' }, lineas: [{ parte: 'X', cantidad: 1, precio: 10 }] } });
-ok(typeof r0 === 'string' && /administración/.test(r0), `contabilidad no prepara una orden a un proveedor de fuera: ${r0}`);
 const che = await abrir({ email: GENTE.cheila.email, carpeta: 'compras' });
 await che.ir('/compras/index.html', { esperar: 1800 });
 ok(await che.page.$eval('#ocConfig', e => e.hidden), 'contabilidad no ve "Quién aprueba"');
 await che.page.click('#ocNueva');
 await che.page.waitForSelector(`${hoja} #ocProv`, { timeout: 5000 });
-ok(await che.page.$eval(`${hoja} [data-oc-tipo="internacional"]`, b => b.disabled) && (await che.page.$$eval('#ocProv option', os => os.map(o => o.textContent).join('|'))) === 'Elige…|＋ Nuevo proveedor…',
-  'en su formulario "Internacional" está apagado y no le salen los proveedores de fuera');
+ok(!(await che.page.$eval(`${hoja} [data-oc-tipo="internacional"]`, b => b.disabled)) && (await che.page.$$eval('#ocProv option', os => os.map(o => o.textContent).join('|'))).includes('EL PASO COMMUNICATION SYSTEMS'),
+  'contabilidad también prepara internacionales: "Internacional" está encendido y le salen esos proveedores');
 await che.page.select('#ocProv', '__nuevo');
 await che.page.waitForSelector(`${hoja} #pvNombre`, { timeout: 5000 });
 await escribir(che, '#pvNombre', 'MULTITEK INTERNACIONAL, S.A.');

@@ -184,12 +184,11 @@
   const porSolicitarDe = (oc) => Math.max(0, Math.round((saldoDe(oc) - enSolicitudDe(oc)) * 100) / 100);
 
   // ── Quién ──────────────────────────────────────────────────────────────
-  // Zuleika: a proveedores de fuera, la gerente administrativa; a los
-  // locales, también contabilidad.
+  // Administración y contabilidad preparan locales e internacionales
+  // (Alberto, 2026-12-16: "Cheila también hace internacionales"; antes
+  // las internacionales eran solo de administración).
   function puedePreparar(rol, tipo) {
-    if (rol === "administrador") return true;
-    if (rol === "contabilidad") return tipo == null || tipo === "local";
-    return false;
+    return rol === "administrador" || rol === "contabilidad";
   }
 
   // "Solo el Gerente General puede aprobar cualquier monto… la gerente
