@@ -477,6 +477,7 @@ import { httpsCallable } from 'firebase/functions';
       const existe = await KpiReportsService.getMes(S.mes);
       await KpiReportsService.upsertMes(S.mes, {
         recurrente: inf.recurrente, poc: inf.poc, sistema: inf.sistema,
+        contratos: inf.contratos, taller: inf.taller,
         ventas: inf.ventas, otros: inf.otros, ajustes: inf.ajustes, total_ingresos: inf.total_ingresos, concilia: true,
         ingresos_desglose: { contratos: inf.contratos, taller: inf.taller, gob_poc: inf.gob_poc, gob_sistema: inf.gob_sistema, notas },
         ingresos_fuente: 'clasificador',

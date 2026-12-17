@@ -1,5 +1,40 @@
 # Changelog
 
+## [Informe mensual a la junta, formato nuevo] — 2026-12-17
+
+> El reporte a la junta (`admin/kpi-reporte-print.html`) se rehízo como un
+> informe mensual. Reemplaza al anterior, que estaba centrado en el acumulado.
+>
+> - **Ingresos.** Es la tabla principal. Cada concepto se compara contra el mes
+>   anterior, contra el mismo mes del año pasado y en el acumulado enero–mes
+>   contra el del año pasado. Los conceptos son recurrente, contratos y
+>   prorrateos, mano de obra y piezas, ventas, ingreso bruto, ajustes y total.
+> - **Suscriptores.** Con el mismo formato: inicio, activaciones brutas, bajas,
+>   netas, cierre, churn y ARPU. Le siguen los suscriptores por línea (POC,
+>   Trunking, Kenwood).
+> - **Operación del mes.** Se calcula en vivo con el informe de activaciones y
+>   el clasificador de ingresos:
+>   - radios pedidos que no quedaron listos;
+>   - radios cortados por mora que siguen desconectados;
+>   - gobierno sin facturar;
+>   - equipos listos en oficina sin entrega registrada.
+> - **Gráficas.** Ingresos y churn de los últimos 13 meses.
+> - **Comentarios.** El informe muestra solo lo que gerencia escribe en el
+>   archivo de KPIs, tal cual. Si no hay texto, no sale nada; la app no redacta
+>   comentarios. También salen las notas de crédito que se explicaron en el
+>   clasificador.
+> - **Churn.** Ahora es bajas del mes ÷ suscriptores al cierre del mes anterior.
+>   El acumulado es el promedio mensual.
+> - **Importación del Financial Report.** Lee también contratos y prorrateos,
+>   mano de obra y piezas, y los suscriptores por línea del detalle. El editor
+>   del mes tiene esos campos y el clasificador escribe contratos y taller al
+>   cerrar.
+> - **Reglas** en `public/js/domain/informeMensual.js`. La lectura del informe
+>   de activaciones se movió a `public/js/services/activacionesLectura.js`
+>   para usarla en las dos páginas.
+> - **Pruebas:** `functions/test/informeMensual.test.js` y
+>   `tools/emulador-almacen/emu-test-kpi-reporte.mjs`.
+
 ## [Informe de activaciones del mes desde la app] — 2026-12-17
 
 > El informe de activaciones que Recepción armaba a mano en Excel sale ahora de la

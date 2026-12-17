@@ -20,6 +20,8 @@ const KpiImport = {
     { key: 'kenwood',        re: /^ingresos?\s+recurrente\s+kenwood/i },
     { key: 'hytera',         re: /^ingresos?\s+recurrente\s+hytera/i },
     { key: 'recurrente',     re: /^ingresos?\s+recurrentes?\s*$/i },
+    { key: 'contratos',      re: /^prorrateos/i },
+    { key: 'taller',         re: /^mano\s+de\s+obra/i },
     { key: 'ventas',         re: /^ingresos?\s+por\s+ventas/i },
     { key: 'otros',          re: /^otros\s*$/i },
     { key: 'ajustes',        re: /^otros\s*-\s*ajustes/i },
@@ -195,6 +197,20 @@ const KpiImport = {
       if (found[req] == null) throw new Error(`No encontré la fila "${req}" en la hoja`);
     }
 
+    // Suscriptores por línea, del bloque «Detalle de Suscriptores»: la fila
+    // Kenwood trae su total (corporativo + gobierno); POC y Trunking aparecen
+    // una vez en corporativo y otra en gobierno, y se suman.
+    const lineas = { subs_kenwood: [], subs_poc: [], subs_trunking: [] };
+    const iDet = rows.findIndex((row) => row && /^detalle\s+de\s+suscriptores/i.test(String(row[0] ?? '').trim()));
+    if (iDet >= 0) {
+      for (let i = iDet + 1; i < rows.length; i++) {
+        const label = String(rows[i]?.[0] ?? '').trim();
+        if (/^kenwood$/i.test(label)) lineas.subs_kenwood.push(i);
+        else if (/^poc$/i.test(label)) lineas.subs_poc.push(i);
+        else if (/^trunking$/i.test(label)) lineas.subs_trunking.push(i);
+      }
+    }
+
     const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
     const val = (key, col) => (found[key] != null ? num(rows[found[key]][col]) : null);
     const r2 = x => Math.round(x * 100) / 100;
@@ -214,7 +230,13 @@ const KpiImport = {
         bajas: val('bajas', col) ?? 0,
         total_subs: val('total_subs', col),
         churn: val('churn', col),
+        contratos: val('contratos', col),
+        taller: val('taller', col),
       };
+      for (const [k, filas] of Object.entries(lineas)) {
+        const vs = filas.map((i) => num(rows[i][col])).filter((v) => v != null);
+        d[k] = vs.length ? vs.reduce((a, b) => a + b, 0) : null;
+      }
       // Mes sin datos (columnas futuras del template) → se salta.
       if (d.recurrente == null && d.total_ingresos == null && d.total_subs == null) continue;
 
@@ -231,6 +253,13 @@ const KpiImport = {
       if (netasSrc != null && (d.act_brutas - d.bajas) !== netasSrc) {
         avisos.push(`${mes}: netas de la fuente (${netasSrc}) ≠ brutas−bajas (${d.act_brutas - d.bajas})`);
       }
+      if (d.contratos != null && d.taller != null && Math.abs(r2(d.contratos + d.taller) - d.otros) > 1) {
+        avisos.push(`${mes}: contratos (${d.contratos}) + mano de obra (${d.taller}) ≠ otros (${d.otros})`);
+      }
+      const porLinea = (d.subs_kenwood ?? 0) + (d.subs_poc ?? 0) + (d.subs_trunking ?? 0);
+      if (d.subs_poc != null && d.total_subs != null && porLinea !== d.total_subs) {
+        avisos.push(`${mes}: suscriptores por línea (${porLinea}) ≠ total (${d.total_subs})`);
+      }
       meses[mes] = d;
     }
     if (!Object.keys(meses).length) throw new Error(`La hoja no tiene meses desde ${this.DESDE}`);
@@ -238,4 +267,5 @@ const KpiImport = {
   },
 };
 
-window.KpiImport = KpiImport;
+if (typeof window !== 'undefined') window.KpiImport = KpiImport;
+if (typeof module !== 'undefined') module.exports = KpiImport;

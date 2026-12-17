@@ -12,57 +12,59 @@
   <link rel="icon" type="image/svg+xml" href="/brand/cecomunica-monogram.svg">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Reporte Ejecutivo de KPIs — Cecomunica</title>
+  <title>Informe mensual a la junta — Cecomunica</title>
 
-  <!-- Página print standalone (como los demás print templates): NO carga
-       ceco-ui.css; su CSS es autónomo para fidelidad de impresión, portado
-       1:1 del rediseño "Reporte Ejecutivo KPIs.dc.html". -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <!-- Página print standalone: NO carga ceco-ui.css; su CSS es autónomo para
+       que la impresión y el PDF salgan iguales. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 
             <script src="../js/core/roles.js?v=36df3f84"></script>
   <script src="../js/core/auth.js?v=5bb0cc34"></script>
-      
+
   <!-- id=report-css: buildStandaloneHtml() reutiliza este CSS tal cual para el
        snapshot PDF server-side (callable kpiReportSnapshot). -->
   <style id="report-css">
     :root {
-      --navy: #0B2A47; --ink: #0E1418; --body: #2F3942; --gris: #4A5560;
-      --muted: #6B7884; --line: #DDE4EB; --row: #F7F9FB;
-      --azul: #005781; --rojo: #D24545; --verde: #1FA56B;
-      --hytera: #00B4D8; --kenwood: #9AA7B4; --bar: #A1D5F7;
-      --sans: 'IBM Plex Sans', sans-serif;
-      --display: 'Barlow', sans-serif;
-      --mono: 'IBM Plex Mono', monospace;
+      --navy: #0B2A47; --sky: #0091D7; --sky-soft: #99D3EF;
+      --ink: #0E1418; --mute: #5C6975; --line: #DDE4EB; --soft: #EEF2F6;
+      --fila: #F7F9FB; --total: #E6F4FB; --regla: #C2CCD6; --fondo: #E9EEF3; --blanco: #FFFFFF;
+      --up: #1A8F5C; --down: #C93C3C; --down-soft: #F0A3A3;
+      --aviso-bg: #FDF3E0; --aviso-fg: #B07818; --marca: rgba(201, 60, 60, 0.07);
+      --sans: 'IBM Plex Sans', system-ui, sans-serif;
+      --display: 'Barlow', 'IBM Plex Sans', sans-serif;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: #EEF1F4; font-family: var(--sans); color: var(--body); }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--fondo); font: 14px/1.5 var(--sans); color: var(--ink); }
 
-    /* ── Toolbar en pantalla (no imprime) ── */
+    /* ── Barra en pantalla (no imprime) ── */
     .toolbar {
       position: sticky; top: 0; z-index: 10;
       display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-      background: #fff; border-bottom: 1px solid var(--line);
+      background: var(--blanco); border-bottom: 1px solid var(--line);
       padding: 10px 18px; font-size: 13.5px;
     }
-    .toolbar a { color: var(--azul); text-decoration: none; font-weight: 600; }
+    .toolbar a { color: var(--navy); text-decoration: none; font-weight: 600; }
     .toolbar a:hover { text-decoration: underline; }
     .toolbar select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
-    .toolbar .sp { flex: 1; }
+    .toolbar .esp { flex: 1; }
     .toolbar label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+    .toolbar .info { font-size: 12.5px; color: var(--mute); }
     .btn-print {
-      background: var(--navy); color: #fff; border: 0; border-radius: 8px;
+      background: var(--navy); color: var(--blanco); border: 0; border-radius: 8px;
       padding: 7px 16px; font: inherit; font-weight: 600; cursor: pointer;
     }
-    .btn-print:hover { background: #0d3358; }
+    .btn-print.sec { background: var(--sky); }
+    .btn-print:disabled { opacity: .6; cursor: default; }
     .badge-borrador {
-      background: #FDF3E0; color: #B07818; border-radius: 999px;
+      background: var(--aviso-bg); color: var(--aviso-fg); border-radius: 999px;
       padding: 3px 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
     }
 
     /* ── Hoja ── */
     .sheet {
-      width: 8.5in; max-width: 100%; margin: 20px auto; padding: 0.65in;
-      background: #fff; box-shadow: 0 2px 14px rgba(11, 42, 71, 0.12);
+      width: 8.5in; max-width: 100%; margin: 20px auto; padding: 0.55in;
+      background: var(--blanco); box-shadow: 0 2px 14px rgba(11, 42, 71, 0.12);
       position: relative; overflow: hidden;
     }
     .watermark {
@@ -71,99 +73,80 @@
     }
     .watermark span {
       font-family: var(--display); font-weight: 700; font-size: 110px; letter-spacing: 0.1em;
-      color: rgba(210, 69, 69, 0.07); transform: rotate(-30deg); white-space: nowrap;
+      color: var(--marca); transform: rotate(-30deg); white-space: nowrap;
     }
+    .contenido { position: relative; z-index: 2; }
 
-    /* ── Masthead ── */
-    .masthead {
-      display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
-      padding-bottom: 16px; border-bottom: 3px solid var(--navy);
+    .mast {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 6px 20px; border-bottom: 3px solid var(--navy); padding-bottom: 10px; margin-bottom: 16px;
     }
-    .masthead img { height: 34px; width: auto; display: block; margin-bottom: 10px; }
-    .kicker {
-      font-weight: 600; font-size: 11px; letter-spacing: 0.14em;
-      text-transform: uppercase; color: var(--azul);
-    }
-    .fechas { text-align: right; font-family: var(--mono); font-size: 12px; line-height: 1.5; color: var(--muted); }
+    .mast img { height: 30px; width: auto; display: block; }
+    .mast .meta { font-size: 12px; color: var(--mute); text-align: right; line-height: 1.45; }
+    h1, h2 { font-family: var(--display); line-height: 1.1; margin: 0; color: var(--navy); }
+    h1 { font-size: 30px; }
+    h2 { font-size: 17px; margin: 22px 0 6px; }
+    .sub { font-size: 12.5px; color: var(--mute); margin: 4px 0 0; }
+    .nota { font-size: 11.5px; color: var(--mute); margin: 6px 0 0; }
+    .nota + .nota { margin-top: 2px; }
 
-    h1 {
-      font-family: var(--display); font-weight: 700; font-size: 34px; line-height: 1.15;
-      letter-spacing: -0.01em; color: var(--ink); margin: 22px 0 4px;
-    }
-    .subtitle { font-size: 14px; line-height: 1.55; color: var(--gris); margin: 0 0 24px; }
+    table.r { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+    table.r th { font-size: 10.5px; color: var(--mute); font-weight: 600; text-align: right; padding: 4px 5px; white-space: nowrap; vertical-align: bottom; }
+    table.r thead tr:first-child th { padding-bottom: 2px; color: var(--navy); }
+    table.r thead tr:last-child th { border-bottom: 1px solid var(--regla); }
+    table.r th.g { text-align: center; border-bottom: 2px solid var(--navy); }
+    table.r th:first-child, table.r td:first-child { text-align: left; }
+    table.r td { padding: 5px 5px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--soft); }
+    table.r td.v { font-size: 11px; color: var(--mute); }
+    table.r .sp { border-left: 1px solid var(--line); }
+    table.r tr.sub td { font-weight: 600; background: var(--fila); }
+    table.r tr.t td { font-weight: 700; font-size: 12.5px; border-top: 2px solid var(--navy); border-bottom: 0; background: var(--total); }
+    table.r td.up { color: var(--up); }
+    table.r td.down { color: var(--down); }
+    table.r td.mes { font-weight: 600; color: var(--navy); }
+    table.r tr.t td.mes { color: var(--ink); }
 
-    .section-label {
-      font-weight: 600; font-size: 11px; letter-spacing: 0.14em;
-      text-transform: uppercase; color: var(--azul); margin: 8px 0 10px;
-    }
-
-    /* ── KPI tiles ── */
-    .tile-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-    .kpi-tile { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: #fff; }
-    .kpi-tile .lbl { font-size: 12px; font-weight: 500; color: var(--muted); }
-    .kpi-tile .val {
-      font-family: var(--display); font-weight: 700; font-size: 27px;
-      letter-spacing: -0.01em; color: var(--ink); margin-top: 2px; font-feature-settings: 'tnum' 1;
-    }
-    .kpi-tile .val.sm { font-size: 22px; }
-    .kpi-tile .delta { font-size: 12px; font-weight: 600; margin-top: 2px; }
-    .kpi-tile .delta .ctx { font-weight: 400; color: var(--muted); }
-    .kpi-tile .note { font-size: 11px; color: var(--muted); }
-    .up { color: var(--verde); } .down { color: var(--rojo); } .flat { color: var(--muted); }
-
-    /* ── Tablas ── */
-    table.rpt {
-      width: 100%; border-collapse: collapse; font-size: 13px; color: var(--body);
-      font-feature-settings: 'tnum' 1; margin-bottom: 14px;
-    }
-    table.rpt th {
-      background: var(--navy); color: #fff; font-weight: 600; padding: 8px 12px;
-      border: 1px solid var(--navy); text-align: right;
-    }
-    table.rpt th:first-child { text-align: left; }
-    table.rpt td { padding: 7px 12px; border: 1px solid var(--line); text-align: right; }
-    table.rpt td:first-child { text-align: left; }
-    table.rpt td.strong { font-weight: 600; color: var(--ink); }
-    table.rpt td.sub { padding-left: 28px; color: var(--gris); }
-    table.rpt td.subval { color: var(--gris); }
-    table.rpt tr.total { background: var(--row); }
-    table.rpt tr.total td { padding: 8px 12px; font-weight: 700; color: var(--ink); }
-    .var-pos { color: var(--verde); font-weight: 600; }
-    .var-neg { color: var(--rojo); font-weight: 600; }
-    .var-flat { color: var(--muted); }
-
-    /* ── Charts y comentarios ── */
-    .chart-block {
-      border: 1px solid var(--line); border-radius: 10px;
-      padding: 14px 16px 10px; background: #fff; margin-bottom: 14px;
-    }
-    .chart-title { font-size: 12px; font-weight: 600; color: var(--body); margin-bottom: 8px; }
-    .chart-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    .legend { display: flex; gap: 16px; font-size: 11px; color: var(--gris); }
-    .legend span { display: inline-flex; align-items: center; gap: 6px; }
-    .legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
-    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-    .comment-box {
-      border: 1px solid var(--line); border-radius: 10px; background: var(--row);
-      padding: 12px 16px; margin-bottom: 26px;
-    }
-    .comment-box .tag {
-      font-weight: 600; font-size: 10px; letter-spacing: 0.14em;
-      text-transform: uppercase; color: var(--azul); margin-bottom: 4px;
-    }
-    .comment-box p { font-size: 13px; line-height: 1.55; margin: 0; }
-    .nota { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 6px; }
-    .nota p { font-size: 11px; line-height: 1.5; color: var(--muted); margin: 0; }
+    .comment-box { border-left: 3px solid var(--sky); background: var(--fila); padding: 10px 14px; margin-top: 12px; }
+    .comment-box .h { display: block; font-family: var(--display); font-weight: 700; font-size: 14px; color: var(--navy); margin-bottom: 3px; }
+    .comment-box p { margin: 4px 0 0; font-size: 13px; white-space: pre-line; }
+    .comment-box p b { color: var(--navy); font-weight: 600; }
     body.sin-comentarios .comment-box { display: none; }
 
-    .kpi-tile, .comment-box, .chart-block, table.rpt { break-inside: avoid; }
+    .notas-cr { margin: 6px 0 0; padding-left: 18px; font-size: 11.5px; color: var(--mute); }
+
+    .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; }
+    .ops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-top: 4px; }
+    .ops div { border-top: 2px solid var(--navy); padding-top: 5px; font-size: 12px; color: var(--mute); line-height: 1.35; }
+    .ops b { display: block; font-family: var(--display); font-size: 19px; color: var(--navy); }
+    .ops-espera { font-size: 12px; color: var(--mute); }
+
+    svg.graf { display: block; width: 100%; height: auto; margin-top: 4px; }
+    svg.graf text { font-family: var(--sans); font-size: 9.5px; fill: var(--mute); }
+    svg.graf text.n { font-weight: 600; fill: var(--ink); }
+    svg.graf .rec { fill: var(--navy); }
+    svg.graf .resto { fill: var(--sky-soft); }
+    svg.graf .churn { fill: var(--down-soft); }
+    svg.graf .churn.ult { fill: var(--down); }
+    svg.graf .base { stroke: var(--regla); stroke-width: 1; }
+    svg.graf .prom { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .ley { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--mute); margin-top: 4px; }
+    .ley i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+    .ley i.rec { background: var(--navy); }
+    .ley i.resto { background: var(--sky-soft); }
+    .ley i.churn { background: var(--down); }
+    .ley i.prom { height: 0; border-top: 2px dashed var(--ink); border-radius: 0; vertical-align: 3px; }
+
+    .pie { font-size: 10.5px; color: var(--mute); border-top: 1px solid var(--line); margin-top: 20px; padding-top: 8px; }
+
+    table.r, .comment-box, .dos > div { break-inside: avoid; }
+    h2 { break-after: avoid; }
     p { orphans: 3; widows: 3; }
 
-    #estadoVacio { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 15px; }
+    #estadoVacio { text-align: center; padding: 60px 20px; color: var(--mute); font-size: 15px; }
 
     @media print {
-      @page { size: letter portrait; margin: 0.65in; }
-      body { background: #fff; }
+      @page { size: letter portrait; margin: 0.5in; }
+      body { background: var(--blanco); }
       .toolbar { display: none; }
       .sheet { width: auto; margin: 0; padding: 0; box-shadow: none; overflow: visible; }
       .watermark { position: fixed; }
@@ -177,18 +160,18 @@
     <a href="kpi-reportes.html">← Archivo KPIs</a>
     <select id="selMes" title="Mes de corte"></select>
     <span id="badgeEstado"></span>
-    <span class="sp"></span>
-    <span id="pdfInfo" style="font-size:12.5px;color:#6B7884;"></span>
+    <span class="esp"></span>
+    <span id="pdfInfo" class="info"></span>
     <label><input type="checkbox" id="chkComentarios" checked> Comentarios de gerencia</label>
-    <button class="btn-print" id="btnSnapshot" style="background:#005781;" title="Genera el PDF en el servidor y lo archiva en Storage (snapshot inmutable del mes)">Archivar PDF</button>
-    <button class="btn-print" onclick="window.print()">Imprimir / PDF</button>
+    <button class="btn-print sec" id="btnSnapshot" title="Genera el PDF en el servidor y lo archiva (copia fija del mes)">Archivar PDF</button>
+    <button class="btn-print" id="btnImprimir">Imprimir / PDF</button>
   </div>
 
-  <div class="sheet" id="sheet" style="display:none;">
-    <div class="watermark" id="watermark" style="display:none;"><span>BORRADOR</span></div>
-    <div id="reporte" style="position:relative;z-index:2;"></div>
+  <div class="sheet" id="sheet" hidden>
+    <div class="watermark" id="watermark" hidden><span>BORRADOR</span></div>
+    <div class="contenido" id="reporte"></div>
   </div>
-  <div id="estadoVacio" style="display:none;"></div>
+  <div id="estadoVacio" hidden></div>
 
 </body>
 </html>

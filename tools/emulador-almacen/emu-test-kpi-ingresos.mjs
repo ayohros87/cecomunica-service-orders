@@ -29,7 +29,7 @@ process.env.FIREBASE_AUTH_EMULATOR_HOST = AUTH_HOST;
 const admin = require('firebase-admin');
 admin.initializeApp({ projectId: 'cecomunica-service-orders' });
 const db = admin.firestore();
-const IC = require('../public/js/domain/ingresosClasificador.js');
+const IC = createRequire(import.meta.url)('../../public/js/domain/ingresosClasificador.js');
 
 let fallos = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FALLA ') + m); if (!c) fallos++; };
@@ -197,9 +197,10 @@ try {
   // ── D · PDF de la junta ─────────────────────────────────────────────────
   await s.ir(`/admin/kpi-reporte-print.html?mes=${MES}`, { esperar: 2500 });
   const pdf = await s.page.evaluate(() => document.body.innerText);
-  ok(/POC vs Sistema y otros/i.test(pdf) && !/Kenwood vs Hytera/i.test(pdf), 'D el reporte a la junta muestra POC vs Sistema y otros');
-  ok(!ncGrande || /Sin este crédito/i.test(pdf), 'D la nota de la NC sale en el reporte');
-  ok(/Prorrateos y contratos nuevos/i.test(pdf), 'D el desglose de otros ingresos sale en el reporte');
+  ok(/POC B\/\. [\d,]+ \(\d+ %\), Sistema y otros/.test(pdf), 'D el informe a la junta parte el recurrente en POC y Sistema y otros');
+  ok(!ncGrande || pdf.includes('Crédito por la entrega de radios viejos'), 'D la nota escrita para la NC sale en el informe');
+  ok(/Contratos y prorrateos/.test(pdf) && /Mano de obra y piezas/.test(pdf), 'D el desglose de otros ingresos sale en el informe');
+  ok(pdf.includes('Comentario que no se debe perder'), 'D el comentario de gerencia sale tal cual');
   await s.captura('06-reporte', { full: true });
   ok(s.errores.filter(e => !/favicon|DevTools/.test(e)).length === 0, 'D sin errores: ' + s.errores.slice(0, 3).join(' | '));
 

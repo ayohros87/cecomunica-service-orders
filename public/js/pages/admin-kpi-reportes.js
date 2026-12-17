@@ -14,12 +14,13 @@
   'use strict';
 
   const METRICAS = ['recurrente', 'kenwood', 'hytera', 'ventas', 'otros', 'ajustes',
-                    'total_ingresos', 'act_brutas', 'bajas', 'total_subs', 'churn'];
+                    'total_ingresos', 'act_brutas', 'bajas', 'total_subs', 'churn',
+                    'contratos', 'taller', 'subs_poc', 'subs_trunking', 'subs_kenwood'];
   // Recurrente por segmento (desde nov-2026, lo escribe el clasificador de
   // ingresos). Va solo en el formulario: el Excel del Financial Report no lo trae
   // y no debe marcar como "cambiado" un mes al reimportar.
   const SEGMENTOS = ['poc', 'sistema'];
-  const INGRESOS = ['recurrente', 'kenwood', 'hytera', 'ventas', 'otros', 'ajustes', 'total_ingresos', 'concilia'];
+  const INGRESOS = ['recurrente', 'kenwood', 'hytera', 'ventas', 'otros', 'ajustes', 'total_ingresos', 'concilia', 'contratos', 'taller'];
 
   const state = {
     docs: [],        // kpi_reports completos, orden ascendente
@@ -193,7 +194,9 @@
         : dataExcel;
       let status = 'nuevo';
       if (cur) {
-        const igual = METRICAS.filter((f) => f in data || !(cur.ingresos_fuente === 'clasificador' && INGRESOS.includes(f))).every((f) => {
+        // Solo los campos que trae el archivo: la plantilla no trae el desglose
+        // ni los suscriptores por línea, y no por eso el mes «cambió».
+        const igual = METRICAS.filter((f) => f in data).every((f) => {
           const a = data[f] ?? null, b = cur[f] ?? null;
           if (a == null || b == null) return a === b;
           return Math.abs(a - b) < 0.005;
