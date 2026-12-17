@@ -1,0 +1,46 @@
+/* Informe de activaciones del mes (admin/kpi-activaciones.html). */
+[hidden] { display: none !important; }
+
+.ka-head { background: var(--navy, #0B2A47); color: var(--bg); }
+.ka-head-in { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; padding-top: 18px; padding-bottom: 18px; }
+.ka-head h1 { font-family: var(--font-display, "Barlow", sans-serif); font-size: clamp(22px, 2.6vw, 30px); line-height: 1.1; margin: 0; color: var(--bg); }
+.ka-head p { margin: 4px 0 0; color: var(--accent-soft-strong); font-size: 14px; }
+.ka-acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ka-mes { display: flex; gap: 8px; align-items: center; color: var(--accent-soft-hov); font-size: 14px; }
+.ka-mes input { background: var(--navy-hover); border: 1px solid var(--accent-press); color: var(--bg); border-radius: 6px; padding: 8px 10px; min-height: 40px; font-size: 15px; color-scheme: dark; }
+.ka-btn-claro { color: var(--bg); border-color: var(--accent-press); min-height: 40px; }
+.ka-btn-claro:hover:not(:disabled) { background: var(--navy-hover); color: var(--bg); }
+
+.ka-main { padding-top: 20px; padding-bottom: 48px; }
+.ka-main h2 { font-family: var(--font-display, "Barlow", sans-serif); font-size: 20px; margin: 0; }
+.ka-regla { max-width: 95ch; margin: 12px 0 16px; }
+
+.ka-resumen { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.ka-tile { display: block; background: var(--bg); border: 1px solid var(--line, #DDE4EB); border-radius: 10px; padding: 12px 14px; text-decoration: none; color: inherit; }
+.ka-tile:hover { border-color: var(--accent, #0091D7); }
+.ka-tile .n { font-family: var(--font-display, "Barlow", sans-serif); font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--navy, #0B2A47); }
+.ka-tile .t { font-size: 13px; color: var(--fg-2, #2F3942); }
+.ka-tile .s { font-size: 12px; color: var(--fg-3, #6B7785); margin-top: 2px; }
+
+.ka-avisos ul { margin: 4px 0 0; padding-left: 18px; }
+.ka-avisos li { margin: 2px 0; }
+
+.ka-sec { margin-top: 22px; scroll-margin-top: 70px; }
+.ka-sec-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin-bottom: 4px; }
+.ka-sec-head .tot { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ka-sec-head .ts { margin: 0; }
+.ka-sec-nota { margin: 0 0 8px; color: var(--fg-3, #6B7785); font-size: 13px; }
+.ka-vacio { color: var(--fg-3, #6B7785); font-size: 14px; margin: 6px 0 0; }
+
+.ka-tabla td, .ka-tabla th { vertical-align: top; }
+.ka-tabla td.num, .ka-tabla th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ka-tabla td.nw { white-space: nowrap; }
+.ka-tabla td.cli { min-width: 12em; }
+.ka-tabla td:last-child { min-width: 14em; }
+.ka-tabla tr.fuera td { color: var(--fg-3, #8A96A3); }
+.ka-tabla tr.fuera td.cant { text-decoration: line-through; }
+.ka-tag { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: var(--tono-neutro-bg); color: var(--fg-2, #2F3942); white-space: nowrap; }
+.ka-tag.ok { background: var(--tono-listo-bg, #E6F5EE); color: var(--ok-deep, #13784C); }
+.ka-tag.warn { background: var(--tono-aviso-bg, #FDF3E1); color: var(--warn-deep, #8A5A0B); }
+.ka-tag.bad { background: var(--tono-alerta-bg, #FBE9E9); color: var(--bad-deep, #A12F2F); }
+.ka-nota { font-size: 13px; color: var(--fg-3, #6B7785); }

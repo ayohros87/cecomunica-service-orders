@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link rel="preconnect" href="https://www.gstatic.com">
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="dns-prefetch" href="https://securetoken.googleapis.com">
+  <link rel="icon" type="image/svg+xml" href="/brand/cecomunica-monogram.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0B2A47">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin · Activaciones del mes — Cecomunica</title>
+
+  <link rel="stylesheet" href="../css/ceco-ui.css?v=74b79c3f">
+  <link rel="stylesheet" href="../css/ceco-rail.css?v=c83fa1b2">
+  <link rel="stylesheet" href="../css/admin-panel.css?v=9e1d4ee3">
+  <link rel="stylesheet" href="../css/kpi-activaciones.css?v=1">
+
+  <script src="../js/core/modulos.js?v=9700916f"></script>
+  <script src="../js/core/layout.js?v=b5bb4629"></script>
+  <script src="../js/core/roles.js?v=36df3f84"></script>
+  <script src="../js/core/formatting.js?v=cf59a4c1"></script>
+  <script src="../js/core/auth.js?v=5bb0cc34"></script>
+  <script>
+    function cerrarSesion() {
+      firebase.auth().signOut().then(() => { window.location.href = "../login.html"; });
+    }
+  </script>
+  <script type="module" src="/js/entry/admin-kpi-activaciones.js"></script>
+</head>
+<body>
+  <div class="cc-app">
+  <div id="rail-mount"></div>
+  <div class="cc-work">
+  <div id="topbar-mount"></div>
+  <script>
+    Layout.renderTopbar({
+      title: '<i data-lucide="radio-tower"></i> Activaciones del mes',
+      back: { href: 'kpi-reportes.html', label: '<i data-lucide="arrow-left"></i> Reporte a la Junta' },
+      showHome: true, homeHref: '../index.html', showLogout: true
+    });
+  </script>
+
+  <div class="ka-head">
+    <div class="app-wrap app-wrap--wide ka-head-in">
+      <div>
+        <h1>Activaciones, bajas y movimientos del mes</h1>
+        <p>El informe que armaba Recepción, sacado de contratos, gestiones y la Base PoC</p>
+      </div>
+      <div class="ka-acciones">
+        <label class="ka-mes">Mes <input type="month" id="mes"></label>
+        <button type="button" id="btnExcel" class="btn btn-ghost ka-btn-claro" disabled><i data-lucide="download"></i> Excel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-wrap app-wrap--wide ka-main">
+    <p id="estadoCarga" class="ts">Cargando…</p>
+
+    <div id="contenido" hidden>
+      <div class="ka-resumen" id="resumen"></div>
+      <p class="ts ka-regla">Cuenta el mes en que el equipo quedó listo (orden de programación completada), como en el informe de Recepción.
+        Lo pedido en el mes que todavía no está listo aparece en gris y no suma. Las bajas de la Base PoC cuentan cada radio una vez.
+        Solo se ven radios PoC: las bajas de Kenwood y DMR no se registran en la app y hay que agregarlas a mano.</p>
+
+      <div id="avisos" class="alert-banner alert-warning ka-avisos" hidden>
+        <i data-lucide="alert-triangle"></i>
+        <div><strong>Revisar en la app</strong><ul id="avisosLista"></ul></div>
+      </div>
+
+      <div id="secciones"></div>
+    </div>
+  </div>
+
+  </div> <!-- /cc-work -->
+  </div> <!-- /cc-app -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => Layout.initRail('admin'));
+  </script>
+</body>
+</html>

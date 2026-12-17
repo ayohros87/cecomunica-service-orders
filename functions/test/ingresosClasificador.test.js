@@ -81,14 +81,14 @@ test("factura XXX fuera; anulada con su NC se cancelan y no restan", () => {
     L({ num: "XXX - 10543", prod: "Hytera:Alquileres:Alquiler - PNC-360", imp: 63 }),
     L({ num: "11375", cli: "ENTIDAD PUBLICA X", fecha: "05/11/2026", prod: "Hytera:Alquileres:Alquiler - PNC-360", desc: "Alquiler", imp: 550 }),
     L({ num: "1540", tipo: "Nota de crédito", cli: "ENTIDAD PUBLICA X", fecha: "06/11/2026", prod: "Hytera:Alquileres:Alquiler - PNC-360", desc: "Anula factura 11375", imp: -550 }),
-    L({ num: "1542", tipo: "Nota de crédito", cli: "CLIENTE GRANDE", fecha: "20/11/2026", prod: "Hytera:Radios:HP606", desc: "Crédito por entrega de HP606", imp: -24490.95 }),
+    L({ num: "1542", tipo: "Nota de crédito", cli: "CLIENTE GRANDE", fecha: "20/11/2026", prod: "Hytera:Radios:HP606", desc: "Crédito por entrega de HP606", imp: -20000 }),
   ];
   const r = IC.clasificar(ls, "2026-11");
   assert.equal(r.tab[ls[0].k], "Facturas XXX");
   assert.equal(r.tab[ls[1].k], "Facturas anuladas");
   assert.equal(r.anuladas["11375"], "1540");
   const inf = IC.informe(ls, r.tab, { anuladas: r.anuladas });
-  assert.equal(inf.ajustes, 24490.95);   // solo la NC que no anula
+  assert.equal(inf.ajustes, 20000);   // solo la NC que no anula
   assert.deepEqual(inf.ncs.map((o) => o.num), ["1542"]);
 });
 

@@ -39,8 +39,8 @@ const MES = '2026-11';
 
 // ── Siembra ────────────────────────────────────────────────────────────────
 const GENTE = {
-  alberto: { email: USUARIOS.admin, rol: 'administrador', nombre: 'Alberto Yohros' },
-  cheila: { email: USUARIOS.contabilidad, rol: 'contabilidad', nombre: 'Cheila Sánchez' },
+  alberto: { email: USUARIOS.admin, rol: 'administrador', nombre: 'Admin Prueba' },
+  cheila: { email: USUARIOS.contabilidad, rol: 'contabilidad', nombre: 'Contabilidad Prueba' },
 };
 for (const [uid, u] of Object.entries(GENTE)) {
   await admin.auth().deleteUser(uid).catch(() => {});
@@ -54,9 +54,9 @@ for (const id of ['2026-10', MES, 'config']) {
   await Promise.all(ls.docs.map(d => d.ref.delete()));
   await ref.delete().catch(() => {});
 }
-await db.doc('kpi_reports/2026-10').set({ recurrente: 73851.68, kenwood: 16758.95, hytera: 57092.73, ventas: 64539.84, otros: 14930.08,
-  ajustes: 694, total_ingresos: 152627.60, act_brutas: 134, bajas: 142, total_subs: 3926, concilia: true, estado: 'publicado' });
-await db.doc(`kpi_reports/${MES}`).set({ act_brutas: 42, bajas: 27, total_subs: 3935, estado: 'borrador',
+await db.doc('kpi_reports/2026-10').set({ recurrente: 50000, kenwood: 10000, hytera: 40000, ventas: 20000, otros: 5000,
+  ajustes: 100, total_ingresos: 75100, act_brutas: 30, bajas: 20, total_subs: 1000, concilia: true, estado: 'publicado' });
+await db.doc(`kpi_reports/${MES}`).set({ act_brutas: 25, bajas: 15, total_subs: 1010, estado: 'borrador',
   comentarios: { suscriptores: 'Comentario que no se debe perder' } });
 
 function sinteticas() {
@@ -73,7 +73,7 @@ function sinteticas() {
     L({ num: '11301', cli: 'CLIENTE CUATRO', fecha: '12/11/2026', prod: 'Hytera:Piezas:X1', desc: 'Front cover', imp: 55 }),
     L({ num: '11301', cli: 'CLIENTE CUATRO', fecha: '12/11/2026', prod: 'PARTES VARIAS', desc: 'Clip', imp: 25.9 }),
     L({ num: '11302', cli: 'CLIENTE CINCO', fecha: '05/11/2026', prod: 'Hytera:Radios:HP786', desc: 'HP786', imp: 30000 }),
-    L({ num: '1542', tipo: 'Nota de crédito', cli: 'CLIENTE CINCO', fecha: '20/11/2026', prod: 'Hytera:Radios:HP606', desc: 'Crédito por HP606', imp: -24490.95 }),
+    L({ num: '1542', tipo: 'Nota de crédito', cli: 'CLIENTE CINCO', fecha: '20/11/2026', prod: 'Hytera:Radios:HP606', desc: 'Crédito por HP606', imp: -20000 }),
     L({ num: '11303', cli: 'CLIENTE SEIS', fecha: '07/11/2026', prod: 'Hytera:Alquileres:Alquiler - PNC-360', desc: 'Prorrateo por 10 días', imp: 30 }),
   ];
 }
@@ -180,7 +180,7 @@ try {
   ok(kr.total_ingresos === esperado.total_ingresos && kr.poc === esperado.poc && kr.sistema === esperado.sistema && kr.otros === esperado.otros,
     `C kpi_reports: total ${kr.total_ingresos}, POC ${kr.poc}, Sistema ${kr.sistema}, otros ${kr.otros}`);
   ok(kr.ingresos_fuente === 'clasificador' && kr.ingresos_desglose?.contratos === esperado.contratos, 'C desglose y fuente del clasificador');
-  ok(kr.total_subs === 3935 && kr.comentarios?.suscriptores === 'Comentario que no se debe perder' && kr.estado === 'borrador',
+  ok(kr.total_subs === 1010 && kr.comentarios?.suscriptores === 'Comentario que no se debe perder' && kr.estado === 'borrador',
     'C suscriptores, comentarios y estado se conservan');
   ok(!ncGrande || kr.ingresos_desglose.notas?.[0]?.num === ncGrande.num, 'C la nota de la NC viaja al reporte');
   d = (await refMes.get()).data();

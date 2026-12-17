@@ -1,5 +1,33 @@
 # Changelog
 
+## [Informe de activaciones del mes desde la app] — 2026-12-17
+
+> El informe de activaciones que Recepción armaba a mano en Excel sale ahora de la
+> app. Está en Admin · Activaciones del mes (`admin/kpi-activaciones.html`) y es
+> solo para administración y solo de lectura. Tiene las mismas secciones:
+> activaciones (contratos nuevos y aumentos GA), temporales, cancelaciones (GB),
+> desconexiones por mora y otras bajas de la Base PoC, demos (GD), reemplazos (GR)
+> y renovaciones. Se agregan las devoluciones recibidas.
+>
+> - **Reglas** (`public/js/domain/informeActivaciones.js`):
+>   - Un renglón cuenta el mes en que el equipo quedó listo, es decir, cuando se
+>     completó su orden de programación, igual que en el informe manual.
+>   - Lo pedido en el mes que todavía no está listo se muestra pero no suma.
+>   - Las líneas que un aumento agrega al contrato se cuentan una sola vez.
+>   - Las entregas hechas por una gestión no cuentan como activación.
+>   - En la Base PoC cada radio cuenta una vez en el mes, con su reconexión antes
+>     o después del cierre. «Cambio de equipo» no es baja.
+> - **Avisos.** El informe marca los equipos listos en oficina cuya entrega no
+>   está registrada.
+> - **Excel** con el mismo orden de columnas que el informe de Recepción.
+> - **Límite.** Las bajas de Kenwood y DMR no se registran en la app y hay que
+>   agregarlas a mano.
+> - **Enlaces.** Se llega desde el panel de administración y desde el reporte a
+>   la junta.
+>
+> Además, los datos de prueba del clasificador de ingresos pasan a ser montos
+> ficticios.
+
 ## [Clasificación de ingresos del mes: de QuickBooks al reporte a la junta] — 2026-12-17
 
 > Los ingresos del Financial Report ya no se clasifican a mano en Excel.
