@@ -1898,6 +1898,18 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // ── Clasificador de ingresos del mes (admin/kpi-ingresos) ─────────────
+    // kpi_ingresos/{mes}: cambios manuales, bitácora, ajustes y cierre.
+    // kpi_ingresos/{mes}/lineas/{n}: foto de las ventas leídas de QBO (la
+    // escribe el callable ingresosQbo; el respaldo por Excel la escribe el admin).
+    // kpi_ingresos/config: segmento POC / Sistema por modelo.
+    match /kpi_ingresos/{mes} {
+      allow read, write: if isAdmin();
+      match /lineas/{n} {
+        allow read, write: if isAdmin();
+      }
+    }
+
     // ── Reportes de conciliación (cron conciliacionPool → Admin · Salud) ───
     // Escritos SOLO por Cloud Functions (admin SDK); el frontend solo lee.
     match /admin_reportes/{docId} {

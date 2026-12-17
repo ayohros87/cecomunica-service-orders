@@ -1,5 +1,47 @@
 # Changelog
 
+## [Clasificación de ingresos del mes: de QuickBooks al reporte a la junta] — 2026-12-17
+
+> Los ingresos del Financial Report ya no se clasifican a mano en Excel.
+> Admin · Clasificación de ingresos (`admin/kpi-ingresos.html`) es un asistente
+> de cinco pasos:
+>
+> 1. **Traer.** Lee de QuickBooks las facturas y notas de crédito del mes, con
+>    su detalle por renglón (callable `ingresosQbo`, `lib/ingresosQbo.js`). El
+>    Excel «Ventas por Cliente Detalle» queda solo como respaldo.
+> 2. **Clasificar.** Aplica las reglas de administración
+>    (`public/js/domain/ingresosClasificador.js`): Recurrente, Contratos (SERV,
+>    prorrateos, temporales), Taller y Ventas por la categoría del producto en
+>    QuickBooks, y PARTES VARIAS (batería, clip y antena a Ventas; descartado o
+>    hurtado a Ventas; lo demás a Taller). También separa Otros Meses, Otros
+>    Ingresos, NC, anuladas y XXX. Lo que no se puede decidir queda en
+>    «Por revisar».
+> 3. **Revisar.** Se cambia la pestaña de un renglón o de la factura completa.
+>    Cada cambio queda en la bitácora con su motivo y se puede deshacer.
+> 4. **Ajustes.** Gobierno no facturado por cliente y segmento, notas para la
+>    junta en las NC desde B/. 5,000, y el segmento de cada modelo.
+> 5. **Informe.** Línea por línea contra el mes anterior, el puente desde
+>    QuickBooks y el cuadre con contabilidad. Al cerrar se escribe
+>    `kpi_reports/{mes}`; suscriptores, comentarios y estado no se tocan.
+>
+> **El recurrente se parte en POC y Sistema y otros** (ya no hay LTE). El
+> segmento sale del modelo:
+>
+> - POC: PNC, MNC, P50, SC580/780, Inrico y SIM.
+> - Sistema y otros: Kenwood, DMR y lo demás.
+>
+> El reporte a la junta y el formulario de edición muestran POC y Sistema y
+> otros en los meses que los tienen. Los meses anteriores siguen con Kenwood y
+> Hytera. Al reimportar el Excel histórico no se pisan los ingresos de un mes
+> cerrado en el clasificador.
+>
+> Con noviembre 2026, la lectura de QuickBooks y el cierre coinciden con la
+> clasificación hecha a mano.
+>
+> Pruebas: `functions/test/ingresos*.test.js` y
+> `tools/emulador-almacen/emu-test-kpi-ingresos.mjs` (con `LINEAS=` usa
+> renglones reales).
+
 ## [Caja menuda abierta a todo el personal · «Solicitar viático o reembolso»] — 2026-12-16
 
 > Pedido de Zuleika (correo «VIATICOS»): que todos registren sus viáticos y
@@ -508,6 +550,14 @@
 >
 > Pruebas: `functions/test/solicitudesPago.test.js` (S12) y
 > `tools/emulador-almacen/emu-test-solicitudes-pago.mjs` (bloque 10).
+
+## [COPASECUVA: 15 radios liberados para Pan Deportes, orden 2026081205] — 2026-12-17
+
+> Luis Escudero (bodega), correo del 2026-12-17: necesita 360R para Pan
+> Deportes y de lo liberado antes le quedan 13. Se liberan 15 (orden de 42 a
+> 27). No mandó seriales: son los 15 primeros PNC360S-R de la orden.
+> `functions/scripts/libera-15-pan-deportes-copasecuva-2026081205.js`, mismo
+> procedimiento. El contrato ALQ20260723-01 sigue en 82, sin firma: faltan 55.
 
 ## [COPASECUVA: 20 radios más liberados de la orden 2026081205] — 2026-12-14
 

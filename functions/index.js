@@ -123,6 +123,8 @@ exports.onClienteDocumentoWrite       = require("./src/triggers/clientes/onClien
 // de corta vida, gated a admin/gerencia, con auditoría por vista
 exports.getFirmaIdentidadUrl          = require("./src/callable/getFirmaIdentidadUrl");
 exports.kpiReportSnapshot             = require("./src/callable/kpiReportSnapshot");
+// Clasificador de ingresos del informe ejecutivo: lee de QBO las ventas del mes (2026-12-17).
+exports.ingresosQbo                   = require("./src/callable/ingresosQbo");
 exports.listQBOItems                  = require("./src/callable/listQBOItems");
 exports.listQBOPiezas                 = require("./src/callable/listQBOPiezas");
 exports.listQBOEquipos                = require("./src/callable/listQBOEquipos");

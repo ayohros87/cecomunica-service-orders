@@ -15,6 +15,11 @@
 
   const METRICAS = ['recurrente', 'kenwood', 'hytera', 'ventas', 'otros', 'ajustes',
                     'total_ingresos', 'act_brutas', 'bajas', 'total_subs', 'churn'];
+  // Recurrente por segmento (desde nov-2026, lo escribe el clasificador de
+  // ingresos). Va solo en el formulario: el Excel del Financial Report no lo trae
+  // y no debe marcar como "cambiado" un mes al reimportar.
+  const SEGMENTOS = ['poc', 'sistema'];
+  const INGRESOS = ['recurrente', 'kenwood', 'hytera', 'ventas', 'otros', 'ajustes', 'total_ingresos', 'concilia'];
 
   const state = {
     docs: [],        // kpi_reports completos, orden ascendente
@@ -179,18 +184,23 @@
 
     // Diff contra lo existente — solo métricas (comentarios/estado se conservan).
     const byId = K().byId(state.docs);
-    state.diff = Object.entries(state.parsed.meses).map(([mes, data]) => {
+    state.diff = Object.entries(state.parsed.meses).map(([mes, dataExcel]) => {
       const cur = byId[mes];
+      // Un mes cerrado en el clasificador de ingresos ya tiene sus ingresos de
+      // QuickBooks: del Excel solo se toman suscriptores y actividad.
+      const data = cur?.ingresos_fuente === 'clasificador'
+        ? Object.fromEntries(Object.entries(dataExcel).filter(([f]) => !INGRESOS.includes(f)))
+        : dataExcel;
       let status = 'nuevo';
       if (cur) {
-        const igual = METRICAS.every((f) => {
+        const igual = METRICAS.filter((f) => f in data || !(cur.ingresos_fuente === 'clasificador' && INGRESOS.includes(f))).every((f) => {
           const a = data[f] ?? null, b = cur[f] ?? null;
           if (a == null || b == null) return a === b;
           return Math.abs(a - b) < 0.005;
         });
         status = igual ? 'igual' : 'cambiado';
       }
-      return { mes, data, status, publicado: cur?.estado === 'publicado' };
+      return { mes, data, status, publicado: cur?.estado === 'publicado', clasificador: cur?.ingresos_fuente === 'clasificador' };
     }).sort((a, b) => a.mes.localeCompare(b.mes));
 
     const nuevos = state.diff.filter((d) => d.status === 'nuevo').length;
@@ -200,6 +210,8 @@
       `${state.diff.length} meses · ${nuevos} nuevos · ${cambiados} cambiados`;
 
     const avisos = [...state.parsed.avisos];
+    const delClasif = state.diff.filter((d) => d.clasificador).map((d) => d.mes);
+    if (delClasif.length) avisos.unshift(`${delClasif.join(', ')}: los ingresos vienen del clasificador y se conservan; del Excel solo se toman suscriptores y actividad.`);
     if (pubCambiados) avisos.unshift(`⚠ ${pubCambiados} mes(es) ya PUBLICADOS cambiarían de cifras.`);
     $('importAvisos').style.display = avisos.length ? '' : 'none';
     $('importAvisos').innerHTML = avisos.map((a) => `<div>· ${a}</div>`).join('');
@@ -210,9 +222,9 @@
         : '<span class="ts">sin cambios</span>';
       return `<tr>
         <td>${mes}</td>
-        <td class="num">${K().fmtMoney$(data.total_ingresos)}</td>
+        <td class="num">${data.total_ingresos == null ? '<span class="ts">clasificador</span>' : K().fmtMoney$(data.total_ingresos)}</td>
         <td class="num">${K().fmtInt(data.total_subs)}</td>
-        <td>${data.concilia ? '✓' : '⚠'}</td>
+        <td>${data.concilia === false ? '⚠' : '✓'}</td>
         <td>${badge}</td>
       </tr>`;
     }).join('');
@@ -347,7 +359,7 @@
       : '<i data-lucide="plus"></i> Capturar mes';
     $('editMesRow').style.display = doc ? 'none' : '';
     $('editMes').value = doc ? doc.id : '';
-    for (const f of METRICAS) $('f_' + f).value = doc?.[f] ?? '';
+    for (const f of [...METRICAS, ...SEGMENTOS]) $('f_' + f).value = doc?.[f] ?? '';
     $('c_ingresos').value = doc?.comentarios?.ingresos ?? '';
     $('c_recurrente').value = doc?.comentarios?.recurrente ?? '';
     $('c_suscriptores').value = doc?.comentarios?.suscriptores ?? '';
@@ -359,7 +371,7 @@
   function readForm() {
     const num = (id) => { const v = $(id).value.trim(); return v === '' ? null : Number(v); };
     const d = {};
-    for (const f of METRICAS) d[f] = num('f_' + f);
+    for (const f of [...METRICAS, ...SEGMENTOS]) d[f] = num('f_' + f);
     return d;
   }
 

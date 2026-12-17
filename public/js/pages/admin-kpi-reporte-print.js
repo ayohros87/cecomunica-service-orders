@@ -122,6 +122,25 @@
     const ajuYtd = ytd('ajustes'),        ajuYtdPrev = ytdPrev('ajustes');
     const kenYtd = ytd('kenwood'),        kenYtdPrev = ytdPrev('kenwood');
     const hytYtd = ytd('hytera'),         hytYtdPrev = ytdPrev('hytera');
+    // Desde nov-2026 el recurrente se parte en POC / Sistema y otros (lo escribe
+    // el clasificador de ingresos). Los meses anteriores siguen en Kenwood /
+    // Hytera. El YTD por segmento solo se da si TODOS los meses del rango lo
+    // tienen: sumar medio año daría una cifra engañosa.
+    const porSegmento = d.poc != null || d.sistema != null;
+    const ytdCompleto = (f, hasta) => {
+      const { y: yy, m: mm } = K().parseKey(hasta);
+      let sum = 0;
+      for (let i = 1; i <= mm; i++) {
+        const x = state.byId[K().mesKey(yy, i)];
+        if (!x || x[f] == null) return null;
+        sum += x[f];
+      }
+      return K().round2(sum);
+    };
+    const pocYtd = ytdCompleto('poc', mes), pocYtdPrev = ytdCompleto('poc', prevKey);
+    const sisYtd = ytdCompleto('sistema', mes), sisYtdPrev = ytdCompleto('sistema', prevKey);
+    const dMesAnt = state.byId[K().addMonths(mes, -1)];
+    const desg = d.ingresos_desglose || null;
     const netasYtd = ytd('act_netas'),    netasYtdPrev = ytdPrev('act_netas');
     const netasMes = K().actNetas(d);
     const arpuMes = K().arpu(d);
@@ -217,10 +236,13 @@
         </tr></thead>
         <tbody>
           ${row('Ingreso recurrente', d.recurrente, recYtd, recYtdPrev)}
-          ${row('Kenwood', d.kenwood, kenYtd, kenYtdPrev, { sub: true })}
-          ${row('Hytera / LTE', d.hytera, hytYtd, hytYtdPrev, { sub: true })}
+          ${porSegmento
+            ? row('POC', d.poc, pocYtd, pocYtdPrev, { sub: true }) + row('Sistema y otros', d.sistema, sisYtd, sisYtdPrev, { sub: true })
+            : row('Kenwood', d.kenwood, kenYtd, kenYtdPrev, { sub: true }) + row('Hytera / LTE', d.hytera, hytYtd, hytYtdPrev, { sub: true })}
           ${row('Ventas de equipos', d.ventas, venYtd, venYtdPrev)}
           ${row('Otros ingresos', d.otros, otrYtd, otrYtdPrev)}
+          ${desg ? row('Prorrateos y contratos nuevos', desg.contratos, null, null, { sub: true })
+            + row('Mano de obra y piezas', desg.taller, null, null, { sub: true }) : ''}
           ${row('Ajustes', d.ajustes, ajuYtd, ajuYtdPrev, { negativo: true })}
           <tr class="total">
             <td>Total ingresos</td>
@@ -237,6 +259,13 @@
         ${barChart(sTot.values, sTot.labels, 660, 130, { valueLabels: true, fmt: fmtK })}
       </div>`);
     }
+    for (const nt of (desg?.notas || [])) {
+      if (!nt.texto) continue;
+      parts.push(`<div class="comment-box">
+        <div class="tag">Nota · crédito de ${esc(F(nt.monto))}</div>
+        <p>${esc(nt.texto)} Sin este crédito, el ingreso del mes sería ${esc(F(K().round2(d.total_ingresos + nt.monto)))}.</p>
+      </div>`);
+    }
     parts.push(comentario(d.comentarios?.ingresos));
 
     // ── 3 · recurrente ──
@@ -244,37 +273,75 @@
     const hytSharePrev = (recYtdPrev && hytYtdPrev != null) ? hytYtdPrev / recYtdPrev * 100 : null;
     const kenDelta = (kenYtd != null && kenYtdPrev != null) ? kenYtd - kenYtdPrev : null;
     const hytDelta = (hytYtd != null && hytYtdPrev != null) ? hytYtd - hytYtdPrev : null;
-    parts.push(`<div class="section-label">3 · Ingreso recurrente — Kenwood vs Hytera</div>`);
-    if (sHyt.values.length > 1) {
-      parts.push(`<div class="chart-block">
-        <div class="chart-head">
-          <div class="chart-title" style="margin:0;">Recurrente mensual por línea · ${rangoSerie}</div>
-          <div class="legend">
-            <span><i style="background:#00B4D8;"></i>Hytera / LTE</span>
-            <span><i style="background:#9AA7B4;"></i>Kenwood</span>
+    if (porSegmento) {
+      const sPoc = serie12('poc', mes), sSis = serie12('sistema', mes);
+      const pocShare = d.recurrente ? (d.poc ?? 0) / d.recurrente * 100 : null;
+      const pocShareAnt = dMesAnt?.poc != null && dMesAnt.recurrente ? dMesAnt.poc / dMesAnt.recurrente * 100 : null;
+      const sisDelta = dMesAnt?.sistema != null && d.sistema != null ? d.sistema - dMesAnt.sistema : null;
+      const pocDelta = dMesAnt?.poc != null && d.poc != null ? d.poc - dMesAnt.poc : null;
+      parts.push(`<div class="section-label">3 · Ingreso recurrente — POC vs Sistema y otros</div>`);
+      if (sPoc.values.length > 1) {
+        parts.push(`<div class="chart-block">
+          <div class="chart-head">
+            <div class="chart-title" style="margin:0;">Recurrente mensual por segmento · ${sPoc.labels[0]} – ${sPoc.labels[sPoc.labels.length - 1]} ${y}</div>
+            <div class="legend">
+              <span><i style="background:#00B4D8;"></i>POC</span>
+              <span><i style="background:#9AA7B4;"></i>Sistema y otros</span>
+            </div>
           </div>
-        </div>
-        ${lineChart([{ data: sHyt.values, color: '#00B4D8' }, { data: sKen.values, color: '#9AA7B4' }], sHyt.labels, 660, 130, { fmt: fmtK })}
-      </div>`);
+          ${lineChart([{ data: sPoc.values, color: '#00B4D8' }, { data: sSis.values, color: '#9AA7B4' }], sPoc.labels, 660, 130, { fmt: fmtK })}
+        </div>`);
+      }
+      parts.push(`<div class="tile-grid" style="margin-bottom:14px;">
+          <div class="kpi-tile" style="padding:12px 16px;">
+            <div class="lbl">POC sobre el recurrente · ${mesCortoCap} ${y}</div>
+            <div class="val sm">${pocShare == null ? '—' : pocShare.toFixed(1) + '%'}</div>
+            <div class="note">${pocShareAnt == null ? '&nbsp;' : pocShareAnt.toFixed(1) + '% el mes anterior'}</div>
+          </div>
+          <div class="kpi-tile" style="padding:12px 16px;">
+            <div class="lbl">ARPU recurrente · ${mesCortoCap} ${y}</div>
+            <div class="val sm">${arpuMes == null ? '—' : '$' + arpuMes.toFixed(2)}</div>
+            <div class="note">${arpuPrev == null ? '&nbsp;' : '$' + arpuPrev.toFixed(2) + ' en ' + mesCortoCap + ' ' + yPrev}</div>
+          </div>
+          <div class="kpi-tile" style="padding:12px 16px;">
+            <div class="lbl">Sistema y otros · vs mes anterior</div>
+            <div class="val sm" style="color:${sisDelta == null ? '#0E1418' : (sisDelta < 0 ? '#D24545' : '#1FA56B')};">${sisDelta == null ? '—' : F(K().round2(sisDelta))}</div>
+            <div class="note">${pocDelta == null ? '&nbsp;' : `POC ${pocDelta >= 0 ? '+' : ''}${F(K().round2(pocDelta))}`}</div>
+          </div>
+        </div>`);
+    } else {
+      parts.push(`<div class="section-label">3 · Ingreso recurrente — Kenwood vs Hytera</div>`);
+      if (sHyt.values.length > 1) {
+        parts.push(`<div class="chart-block">
+          <div class="chart-head">
+            <div class="chart-title" style="margin:0;">Recurrente mensual por línea · ${rangoSerie}</div>
+            <div class="legend">
+              <span><i style="background:#00B4D8;"></i>Hytera / LTE</span>
+              <span><i style="background:#9AA7B4;"></i>Kenwood</span>
+            </div>
+          </div>
+          ${lineChart([{ data: sHyt.values, color: '#00B4D8' }, { data: sKen.values, color: '#9AA7B4' }], sHyt.labels, 660, 130, { fmt: fmtK })}
+        </div>`);
+      }
+      parts.push(`<div class="tile-grid" style="margin-bottom:14px;">
+          <div class="kpi-tile" style="padding:12px 16px;">
+            <div class="lbl">Hytera sobre el recurrente</div>
+            <div class="val sm">${hytShare == null ? '—' : hytShare.toFixed(1) + '%'}</div>
+            <div class="note">${hytSharePrev == null ? '&nbsp;' : hytSharePrev.toFixed(1) + '% en ' + yPrev}</div>
+          </div>
+          <div class="kpi-tile" style="padding:12px 16px;">
+            <div class="lbl">ARPU recurrente · ${mesCortoCap} ${y}</div>
+            <div class="val sm">${arpuMes == null ? '—' : '$' + arpuMes.toFixed(2)}</div>
+            <div class="note">${arpuPrev == null ? '&nbsp;' : '$' + arpuPrev.toFixed(2) + ' en ' + mesCortoCap + ' ' + yPrev}</div>
+          </div>
+          <div class="kpi-tile" style="padding:12px 16px;">
+            <div class="lbl">Kenwood · variación YTD</div>
+            <div class="val sm" style="color:${kenDelta == null ? '#0E1418' : (kenDelta < 0 ? '#D24545' : '#1FA56B')};">${kenDelta == null ? '—' : F(K().round2(kenDelta))}</div>
+            <div class="note">${hytDelta == null ? '&nbsp;'
+              : (hytDelta >= 0 ? `compensado por Hytera (+${F(K().round2(hytDelta))})` : `Hytera también varía (${F(K().round2(hytDelta))})`)}</div>
+          </div>
+        </div>`);
     }
-    parts.push(`<div class="tile-grid" style="margin-bottom:14px;">
-        <div class="kpi-tile" style="padding:12px 16px;">
-          <div class="lbl">Hytera sobre el recurrente</div>
-          <div class="val sm">${hytShare == null ? '—' : hytShare.toFixed(1) + '%'}</div>
-          <div class="note">${hytSharePrev == null ? '&nbsp;' : hytSharePrev.toFixed(1) + '% en ' + yPrev}</div>
-        </div>
-        <div class="kpi-tile" style="padding:12px 16px;">
-          <div class="lbl">ARPU recurrente · ${mesCortoCap} ${y}</div>
-          <div class="val sm">${arpuMes == null ? '—' : '$' + arpuMes.toFixed(2)}</div>
-          <div class="note">${arpuPrev == null ? '&nbsp;' : '$' + arpuPrev.toFixed(2) + ' en ' + mesCortoCap + ' ' + yPrev}</div>
-        </div>
-        <div class="kpi-tile" style="padding:12px 16px;">
-          <div class="lbl">Kenwood · variación YTD</div>
-          <div class="val sm" style="color:${kenDelta == null ? '#0E1418' : (kenDelta < 0 ? '#D24545' : '#1FA56B')};">${kenDelta == null ? '—' : F(K().round2(kenDelta))}</div>
-          <div class="note">${hytDelta == null ? '&nbsp;'
-            : (hytDelta >= 0 ? `compensado por Hytera (+${F(K().round2(hytDelta))})` : `Hytera también varía (${F(K().round2(hytDelta))})`)}</div>
-        </div>
-      </div>`);
     parts.push(comentario(d.comentarios?.recurrente));
 
     // ── 4 · suscriptores ──

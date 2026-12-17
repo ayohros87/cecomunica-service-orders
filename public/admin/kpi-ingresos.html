@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link rel="preconnect" href="https://www.gstatic.com">
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="dns-prefetch" href="https://securetoken.googleapis.com">
+  <link rel="icon" type="image/svg+xml" href="/brand/cecomunica-monogram.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0B2A47">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin · Clasificación de ingresos — Cecomunica</title>
+
+  <link rel="stylesheet" href="../css/ceco-ui.css?v=74b79c3f">
+  <link rel="stylesheet" href="../css/ceco-rail.css?v=c83fa1b2">
+  <link rel="stylesheet" href="../css/admin-panel.css?v=9e1d4ee3">
+  <link rel="stylesheet" href="../css/kpi-ingresos.css?v=2">
+
+  <script src="../js/core/modulos.js?v=9700916f"></script>
+  <script src="../js/core/layout.js?v=b5bb4629"></script>
+  <script src="../js/core/roles.js?v=36df3f84"></script>
+  <script src="../js/core/formatting.js?v=cf59a4c1"></script>
+  <script src="../js/core/auth.js?v=5bb0cc34"></script>
+  <script>
+    function cerrarSesion() {
+      firebase.auth().signOut().then(() => { window.location.href = "../login.html"; });
+    }
+  </script>
+  <script type="module" src="/js/entry/admin-kpi-ingresos.js"></script>
+</head>
+<body>
+  <div class="cc-app">
+  <div id="rail-mount"></div>
+  <div class="cc-work">
+  <div id="topbar-mount"></div>
+  <script>
+    Layout.renderTopbar({
+      title: '<i data-lucide="list-checks"></i> Clasificación de ingresos',
+      back: { href: 'kpi-reportes.html', label: '<i data-lucide="arrow-left"></i> Reporte a la Junta' },
+      showHome: true, homeHref: '../index.html', showLogout: true
+    });
+  </script>
+
+  <div class="ki-head">
+    <div class="app-wrap app-wrap--wide ki-head-in">
+      <div>
+        <h1>Ingresos del mes para el informe ejecutivo</h1>
+        <p>De QuickBooks a la columna del mes en el reporte a la junta</p>
+      </div>
+      <label class="ki-mes">Mes <input type="month" id="mes"></label>
+      <nav class="ki-pasos" id="pasos" aria-label="Pasos"></nav>
+    </div>
+  </div>
+
+  <div class="app-wrap app-wrap--wide ki-main">
+    <p id="estadoCarga" class="ts">Cargando…</p>
+
+    <div id="bannerCerrado" class="alert-banner alert-info" hidden>
+      <i data-lucide="lock"></i>
+      <div><span id="cerradoTxt"></span> Para corregirlo, ábralo desde el paso Informe.</div>
+    </div>
+
+    <!-- 1 · Traer -->
+    <section id="p-traer" hidden>
+      <h2>Traer las ventas de QuickBooks</h2>
+      <p class="ki-lead">Facturas y notas de crédito del mes, con su detalle por renglón, leídas directo de QuickBooks.</p>
+      <div class="ki-grid">
+        <div class="app-card ki-card">
+          <p id="lecturaInfo"></p>
+          <div class="ki-row">
+            <button type="button" id="btnLeer" class="btn btn-primary"><i data-lucide="refresh-cw"></i> Leer de QuickBooks</button>
+          </div>
+          <p class="ts ki-respaldo">Si QuickBooks no responde, suba el Excel «Ventas por Cliente Detalle» del mes como respaldo.
+            <button type="button" id="btnExcel" class="btn btn-ghost btn-sm"><i data-lucide="upload"></i> Subir Excel</button>
+            <input type="file" id="fileExcel" accept=".xlsx,.xls" hidden>
+          </p>
+        </div>
+        <div class="app-card ki-card">
+          <h3>Revisión de los datos</h3>
+          <ul class="ki-checks" id="checksTraer"></ul>
+          <div class="ki-row ki-end"><button type="button" id="btnAClasificar" class="btn btn-primary">Ver clasificación <i data-lucide="arrow-right"></i></button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 · Clasificar -->
+    <section id="p-clasificar" hidden>
+      <h2 id="clasTitulo">Clasificación</h2>
+      <p class="ki-lead" id="clasLead"></p>
+      <div class="ki-grid">
+        <div class="app-card ki-card">
+          <h3>Importe por pestaña</h3>
+          <div class="ki-bars" id="barras"></div>
+          <p class="ts">Clic en una pestaña para ver sus renglones.</p>
+        </div>
+        <div class="app-card ki-card ki-side">
+          <div class="ki-stats" id="clasStats"></div>
+          <div id="clasPend"></div>
+          <div class="ki-row ki-end"><button type="button" id="btnARevisar" class="btn btn-primary">Revisar renglones <i data-lucide="arrow-right"></i></button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 · Revisar -->
+    <section id="p-revisar" hidden>
+      <h2>Revisar y reclasificar</h2>
+      <p class="ki-lead">Cambie la pestaña de cualquier renglón. Cada cambio queda en la bitácora con su motivo; los que se repitan se pueden proponer como regla.</p>
+      <div class="ki-review">
+        <div>
+          <div class="ki-chips" id="chips"></div>
+          <div class="ki-tools">
+            <input type="search" id="q" class="search-input" placeholder="Buscar cliente, factura, producto o descripción" aria-label="Buscar">
+            <label class="ki-opt"><input type="checkbox" id="porFactura" checked> Cambiar toda la factura</label>
+          </div>
+          <div class="app-card ki-tbl">
+            <div class="app-table-wrap">
+              <table class="app-table">
+                <thead><tr><th>Factura</th><th>Cliente</th><th>Producto y descripción</th><th class="num">Importe</th><th>Pestaña y regla</th></tr></thead>
+                <tbody id="tbodyLineas"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="ki-pager"><span id="pagInfo" class="ts"></span>
+            <button type="button" id="btnPrev" class="btn btn-ghost btn-sm">Anterior</button>
+            <button type="button" id="btnNext" class="btn btn-ghost btn-sm">Siguiente</button></div>
+        </div>
+        <aside class="ki-side">
+          <div class="app-card ki-card">
+            <label class="ki-fld"><b>Motivo del próximo cambio</b>
+              <input id="motivo" class="search-input" placeholder="p. ej. plantilla vieja, es mensualidad del mes"></label>
+          </div>
+          <div class="app-card ki-card">
+            <div class="ki-row"><h3 class="ki-sp">Bitácora</h3><button type="button" id="btnDeshacer" class="btn btn-ghost btn-sm"><i data-lucide="undo-2"></i> Deshacer</button></div>
+            <p class="ts" id="bitVacia">Todavía no hay cambios.</p>
+            <ul class="ki-log" id="bitacora"></ul>
+          </div>
+          <div class="app-card ki-card">
+            <div class="ki-stats" id="revStats"></div>
+            <button type="button" id="btnAAjustes" class="btn btn-primary ki-full">Seguir a ajustes <i data-lucide="arrow-right"></i></button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 4 · Ajustes -->
+    <section id="p-ajustes" hidden>
+      <h2>Ajustes del mes</h2>
+      <p class="ki-lead">Lo que no sale de la facturación: el gobierno que se presta sin factura, las notas que la junta debe leer junto al número y el segmento de cada modelo.</p>
+      <div class="ki-grid">
+        <div class="app-card ki-card">
+          <div class="ki-row"><h3 class="ki-sp">Gobierno no facturado</h3>
+            <button type="button" id="btnAgregarGob" class="btn btn-ghost btn-sm"><i data-lucide="plus"></i> Agregar cliente</button></div>
+          <p class="ts">Del COMPARA del mes. Un cliente por fila.</p>
+          <p class="ts ki-aviso" id="gobAviso" hidden>Se copiaron los clientes del mes anterior: revise los montos.</p>
+          <div class="app-table-wrap"><table class="app-table ki-gob">
+            <thead><tr><th>Cliente</th><th>Segmento</th><th class="num">Monto B/.</th><th></th></tr></thead>
+            <tbody id="tbodyGob"></tbody></table></div>
+          <p class="ts" id="gobTot"></p>
+        </div>
+        <div class="app-card ki-card">
+          <h3>Notas de crédito que restan</h3>
+          <p class="ts">Las que anulan una factura del mes se cancelan con ella y no aparecen aquí. Desde B/. 5,000 piden una nota para la junta.</p>
+          <div id="ncs"></div>
+        </div>
+      </div>
+      <div class="app-card ki-card" style="margin-top:16px;">
+        <h3>Recurrente por modelo: POC o Sistema y otros</h3>
+        <p class="ts">El segmento sale del modelo (PNC, MNC, P50, SC, Inrico → POC; Kenwood y DMR → Sistema y otros). Si un modelo está mal, cámbielo aquí: vale para todos los meses.</p>
+        <div class="app-table-wrap ki-modelos"><table class="app-table">
+          <thead><tr><th>Modelo</th><th class="num">Facturas</th><th class="num">Importe B/.</th><th>Segmento</th></tr></thead>
+          <tbody id="tbodyModelos"></tbody></table></div>
+        <p class="ts" id="segTot"></p>
+      </div>
+      <div class="ki-row ki-end" style="margin-top:16px;"><button type="button" id="btnAInforme" class="btn btn-primary">Ver informe <i data-lucide="arrow-right"></i></button></div>
+    </section>
+
+    <!-- 5 · Informe -->
+    <section id="p-informe" hidden>
+      <h2 id="infTitulo">Informe</h2>
+      <p class="ki-lead" id="infLead"></p>
+      <div class="ki-grid">
+        <div class="app-card ki-card">
+          <div class="app-table-wrap"><table class="app-table ki-fr">
+            <thead><tr><th>Línea</th><th class="num" id="thPrev">Anterior</th><th class="num" id="thMes">Mes</th></tr></thead>
+            <tbody id="tbodyInforme"></tbody></table></div>
+          <div id="notasInforme"></div>
+          <h3 style="margin-top:18px;">De QuickBooks al informe</h3>
+          <div class="app-table-wrap"><table class="app-table ki-puente"><tbody id="tbodyPuente"></tbody></table></div>
+          <div class="ki-row" style="margin-top:14px;"><button type="button" id="btnCopiar" class="btn btn-ghost btn-sm"><i data-lucide="copy"></i> Copiar columna para Excel</button></div>
+        </div>
+        <div class="app-card ki-card ki-side">
+          <h3>Antes de cerrar</h3>
+          <ul class="ki-checks" id="checksInforme"></ul>
+          <label class="ki-fld">Ventas netas del mes según contabilidad (B/.)
+            <input id="contab" class="search-input" inputmode="decimal" placeholder="0.00"></label>
+          <p class="ts" id="contabRef"></p>
+          <button type="button" id="btnCerrar" class="btn btn-primary ki-full"><i data-lucide="lock"></i> Cerrar el mes y pasarlo al reporte</button>
+          <button type="button" id="btnReabrir" class="btn btn-ghost ki-full" hidden><i data-lucide="unlock"></i> Reabrir el mes</button>
+          <a id="lnkReporte" class="btn btn-ghost ki-full" href="kpi-reportes.html" hidden><i data-lucide="presentation"></i> Ir al reporte a la junta</a>
+          <p class="ts">Al cerrar se escriben el recurrente (POC y Sistema y otros), ventas, otros, ajustes y total en el reporte a la junta. Suscriptores, comentarios y estado no se tocan.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  </div> <!-- /cc-work -->
+  </div> <!-- /cc-app -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => Layout.initRail('admin'));
+  </script>
+</body>
+</html>

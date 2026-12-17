@@ -81,7 +81,10 @@
   <div class="app-wrap app-wrap--wide">
 
     <div class="admin-toolbar">
-      <button id="btnImport" class="btn btn-primary btn-sm">
+      <a href="kpi-ingresos.html" class="btn btn-primary btn-sm" title="Trae las ventas del mes de QuickBooks, las clasifica y pasa los ingresos al reporte">
+        <i data-lucide="list-checks"></i> Clasificar ingresos del mes
+      </a>
+      <button id="btnImport" class="btn btn-ghost btn-sm">
         <i data-lucide="upload"></i> Importar Excel
       </button>
       <input type="file" id="fileImport" accept=".xlsx,.xls" style="display:none;">
@@ -101,8 +104,9 @@
     <div class="alert-banner alert-info" style="margin-bottom:var(--sp-4);">
       <i data-lucide="info"></i>
       <div>
-        Archivo mensual del <strong>reporte ejecutivo a la junta directiva</strong>. Cada mes: importa el
-        Excel actualizado (solo se escribe lo nuevo o cambiado), edita los comentarios de gerencia del mes
+        Archivo mensual del <strong>reporte ejecutivo a la junta directiva</strong>. Cada mes: los ingresos
+        salen de <strong>Clasificar ingresos del mes</strong> (lee QuickBooks y escribe el mes al cerrarlo);
+        suscriptores y lo demás se importan del Excel (solo se escribe lo nuevo o cambiado). Edita los comentarios de gerencia del mes
         y márcalo como <strong>publicado</strong>. "Ver" abre el reporte listo para imprimir/guardar en PDF.
         El import acepta dos formatos: la <strong>Plantilla</strong> (una fila por mes — descárgala con el
         botón de arriba, trae instrucciones) o el <em>Financial Report</em> original (hoja CC Executive Report).
@@ -174,8 +178,10 @@
       </div>
       <div class="form-grid-kpi">
         <label>Ingreso recurrente <input type="number" step="0.01" id="f_recurrente"></label>
-        <label>· Kenwood <input type="number" step="0.01" id="f_kenwood"></label>
-        <label>· Hytera / LTE <input type="number" step="0.01" id="f_hytera"></label>
+        <label>· POC <input type="number" step="0.01" id="f_poc"></label>
+        <label>· Sistema y otros <input type="number" step="0.01" id="f_sistema"></label>
+        <label>· Kenwood (meses anteriores) <input type="number" step="0.01" id="f_kenwood"></label>
+        <label>· Hytera / LTE (meses anteriores) <input type="number" step="0.01" id="f_hytera"></label>
         <label>Ventas de equipos <input type="number" step="0.01" id="f_ventas"></label>
         <label>Otros ingresos <input type="number" step="0.01" id="f_otros"></label>
         <label>Ajustes (resta) <input type="number" step="0.01" id="f_ajustes"></label>
@@ -189,7 +195,7 @@
 
       <label class="coment-label" for="c_ingresos">Comentario de gerencia — Ingresos</label>
       <textarea id="c_ingresos" class="coment-input"></textarea>
-      <label class="coment-label" for="c_recurrente">Comentario — Ingreso recurrente (Kenwood vs Hytera)</label>
+      <label class="coment-label" for="c_recurrente">Comentario — Ingreso recurrente (POC vs Sistema y otros)</label>
       <textarea id="c_recurrente" class="coment-input"></textarea>
       <label class="coment-label" for="c_suscriptores">Comentario — Suscriptores y actividad</label>
       <textarea id="c_suscriptores" class="coment-input"></textarea>
