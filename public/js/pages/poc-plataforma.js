@@ -29,11 +29,12 @@ window.PocPlataforma = {
       Toast.show('No se pudieron leer los equipos. Revisa tu conexión e intenta de nuevo.', 'bad');
       return;
     }
-    const vivos = radios.filter(d => d.deleted !== true);
-    if (!vivos.length) { Toast.show('Los seleccionados son fichas cerradas: no se le piden a plataforma.', 'warn'); return; }
-    if (vivos.length < radios.length) Toast.show(`${radios.length - vivos.length} ficha(s) cerrada(s) quedaron fuera de la solicitud.`, 'warn');
+    // Las fichas cerradas (el radio volvió en una devolución) también van: de
+    // ellas se pide la desconexión sin reabrirlas, y el diálogo solo ofrece
+    // eso (Brenda, 2026-12-18; antes quedaban fuera y había que reabrirlas o
+    // mandar el correo).
     // Las fichas viejas traen solo el id del cliente: el nombre sale del mapa de la lista.
-    const conNombre = vivos.map(d => ({ ...d, cliente_nombre: d.cliente_nombre || PocState.nombreClienteDe(d) || '' }));
+    const conNombre = radios.map(d => ({ ...d, cliente_nombre: d.cliente_nombre || PocState.nombreClienteDe(d) || '' }));
     const r = await PlataformaUI.pedir(conNombre);
     if (r && (r.estado_cambiado || []).length) await this.trasCambiarEstado(r, conNombre);
     return r;

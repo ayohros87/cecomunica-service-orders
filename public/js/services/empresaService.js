@@ -30,6 +30,7 @@ const EMPRESA_CONFIG_DEFAULTS = Object.freeze({
   plataforma_responsables:   [],   // emails de quien ATIENDE la plataforma PoC (crea los IDs y los grupos en el servidor): reciben las solicitudes a plataforma y las marcan procesadas. [] = administración
   plataforma_consolas:       [],   // emails de quien CREA las consolas de despacho PoC: recibe las solicitudes de consola y deja el usuario y la clave en la bóveda. [] = administración
   plataforma_sims:           [],   // emails de quien PREPARA los SIM Cards de una programación: recibe copia del pedido de crear IDs, con el SIM de cada radio. [] = quien tenga el rol de inventario
+  plataforma_avisos_copia:   [],   // emails que reciben COPIA de todos los avisos de las solicitudes a plataforma (lo pedido y lo respondido). [] = sin copia
   plataforma_copia:          [],   // emails que reciben COPIA del recordatorio diario de plataforma (lo que espera desde el día anterior). [] = sin copia
   qc_revisores_extra:        [],   // emails habilitados a FIRMAR el control de calidad (además de admin/jefe_taller). [] = solo esos dos. Sin suplentes, la cola de entregas se detiene si falta el jefe de taller
   cotizacion_descuento_max_pct: 20, // descuento % máximo que un vendedor puede enviar sin aprobación (== CotizacionTotales.POLICY_DEFAULT)

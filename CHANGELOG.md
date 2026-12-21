@@ -1,5 +1,35 @@
 # Changelog
 
+## [Plataforma PoC: observaciones de Recepción] — 2026-12-21
+
+> - **Fichas cerradas.** De un radio devuelto (ficha cerrada en la Base PoC) se
+>   pide la desconexión sin reabrir la ficha. Solo eso: crear, cambiar o
+>   reconectar siguen pidiendo una ficha viva. No se deja pedir si su Unit ID
+>   ya lo usa otro radio activo (el reemplazo), para no dejarlo sin servicio.
+> - **Notas con formato.** La nota guarda sus renglones y trae negrita,
+>   viñetas y numeración (botones y Ctrl+B). Llega así al correo, a la bandeja
+>   y al historial. En el correo, lo que se pidió y lo que respondió
+>   plataforma van cada uno en su recuadro. Tope: 1500 caracteres.
+> - **Otra gestión sobre un radio pendiente.** Se puede pedir un cambio sobre un
+>   radio que ya tiene otra solicitud sin atender. La nota le dice a
+>   plataforma cuál sigue pendiente. Lo mismo dos veces (crear sobre crear,
+>   consola sobre consola) sigue sin dejarse.
+> - **El SIM que llega después.** Si el SIM se asigna después de pedir, la hoja
+>   de programación de la orden y las etiquetas lo toman de la Base PoC,
+>   marcado «al día».
+> - **La orden con varias solicitudes.** La orden enseña todas las solicitudes
+>   abiertas de sus radios, no solo la última.
+> - **Copia de los avisos.** `empresa/config.plataforma_avisos_copia` (en
+>   Configuración → Operación). Quien esté en esa lista recibe copia de todo:
+>   lo que se pide y lo que responde plataforma.
+> - **Agregar radios a una consola que ya existe.** Es una quinta opción en
+>   «Pedir a plataforma». Si se marca la consola junto con los radios, sale ya
+>   elegida. Le llega a quien crea las consolas, no a plataforma, con la tabla
+>   de radios y los grupos que la consola todavía no tiene.
+>
+> Pruebas: unitarias, suite del emulador (35 bloques) y recorrido en el
+> navegador contra el emulador.
+
 ## [Informe mensual a la junta, formato nuevo] — 2026-12-17
 
 > El reporte a la junta (`admin/kpi-reporte-print.html`) se rehízo como un

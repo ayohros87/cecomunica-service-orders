@@ -43,6 +43,21 @@
 .pl-nota--aviso { background: var(--tono-aviso-bg); color: var(--warn-deep); }
 .pl-nota--listo { background: var(--tono-listo-bg); color: var(--ok-deep); }
 .pl-nota--neutro { background: var(--surface-sunken, #F6F8FA); color: var(--fg-2, #2F3942); }
+/* Notas con renglones, viñetas, numeración y negrita (Brenda, 2026-12-18):
+   P().notaHtml las pinta; aquí solo el aire entre párrafos y listas. */
+.pl-nota-t { display: block; margin: 0 0 2px; font-weight: 700; }
+.pl-fmt p { margin: 0 0 4px; }
+.pl-fmt p:last-child, .pl-fmt ul:last-child, .pl-fmt ol:last-child { margin-bottom: 0; }
+.pl-fmt ul, .pl-fmt ol { margin: 0 0 4px; padding-left: 20px; }
+.pl-fmt li { margin: 0 0 1px; }
+.pl-fmt-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 4px; }
+.pl-fmt-btn { min-height: 28px; padding: 2px 10px; border: 1px solid var(--border-default, #DDE4EB); border-radius: var(--radius-sm, 4px);
+  background: var(--surface-card, #FFFFFF); color: var(--fg-2, #2F3942); font: inherit; font-size: var(--fs-dense); cursor: pointer; }
+.pl-fmt-btn:hover { background: var(--surface-sunken, #F6F8FA); }
+.pl-fmt-btn:focus-visible { outline: 2px solid var(--accent, #2563EB); outline-offset: 1px; }
+.pl-fmt-ayuda { margin-left: 4px; color: var(--fg-3, #6B7884); font-size: var(--fs-dense); }
+.pl-sim-nuevo { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 8px; background: var(--tono-listo-bg); color: var(--ok-deep);
+  font-family: inherit; font-size: 11px; font-weight: 600; vertical-align: 1px; }
 .pl-bloque { margin: 0 0 12px; }
 .pl-bloque-t { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 6px;
   font-size: var(--fs-caption); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3, #6B7884); }

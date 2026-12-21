@@ -202,7 +202,7 @@ async function reglas() {
   assert.equal(q.length, 1);
   assert.deepEqual(lista(q[0].to), ["marcos@empresa.com", "recepcion@empresa.com", "taller@empresa.com"]);
   assert.match(q[0].subject, /procesada, ya se puede programar/);
-  assert.match(q[0].bodyContent, /Corrección de plataforma: El grupo &quot;general \(pan-deportes\)&quot; se llama &quot;GENERAL PD&quot;/);
+  assert.match(q[0].bodyContent, /Corrección de plataforma<\/div>[\s\S]*?El grupo &quot;general \(pan-deportes\)&quot; se llama &quot;GENERAL PD&quot;/);
   ok("la corrección del nombre de un grupo cambia la foto, la Base PoC y el catálogo; el taller y quien pidió se enteran");
 
   await rechaza(llamar(VICTOR, "procesar", { id: r1.id }), "failed-precondition");
@@ -228,8 +228,8 @@ async function reglas() {
   assert.match(q[0].bodyContent, /Falta: LOGISTICA · Sobra: PRUEBA · En 1 radio: 24522A0602/);
   ok("\"no coincide\" va directo a plataforma con copia a quien la pidió: nadie reenvía nada");
 
-  // Lo devuelto vuelve a estar "sin procesar": no se pide de nuevo, se corrige.
-  await rechaza(llamar(BRENDA, "pedir", { tipo: "cambio", device_ids: ["d2"], nota: "Agregar LOGISTICA" }), "already-exists");
+  // Lo devuelto vuelve a estar "sin procesar". (Otra gestión distinta sobre
+  // ese radio sí se puede pedir: ver "Observaciones de Brenda, 2026-12-18".)
 
   // ── Segunda vuelta y verificación ──
   await vaciarCorreos();
@@ -331,7 +331,7 @@ async function reglas() {
   assert.equal(q.length, 1);
   assert.equal(q[0].to, "victor@empresa.com");
   assert.equal(q[0].subject, `${b1.numero} · INSTITUTO PANAMENO DE DEPORTES: desconectar 2 radios`);
-  assert.match(q[0].bodyContent, /Motivo: Falta de pago — factura 11234/);
+  assert.match(q[0].bodyContent, /Motivo de la desconexión<\/div>[\s\S]*?Falta de pago — factura 11234/);
   assert.match(q[0].bodyContent, /89507010000000001/);
   assert.doesNotMatch(q[0].bodyContent, /Grupos/, "para desconectar los grupos no cuentan");
   assert.equal(q[0].cc, null, "una desconexión no es de quien prepara los SIM");
@@ -405,7 +405,7 @@ async function reglas() {
   assert.equal(q[0].subject, `${b2.numero} · INSTITUTO PANAMENO DE DEPORTES: desconectados en plataforma`);
   // Brenda, 2026-12-11: "ya desconectó el radio de SEPROSA" no decía cuál.
   // El aviso de lo procesado lleva la tabla, quién la pidió y por qué.
-  for (const dato of [/24522A0601/, /24522A0602/, /275901/, /BRAVO\*2/, /HYTERA PNC360S-R/, /89507010000000001/, /Pidió: Brenda Martinez/, /Motivo de la desconexión: Falta de pago/]) {
+  for (const dato of [/24522A0601/, /24522A0602/, /275901/, /BRAVO\*2/, /HYTERA PNC360S-R/, /89507010000000001/, /Pidió: Brenda Martinez/, /Motivo de la desconexión<\/div>[\s\S]*?Falta de pago/]) {
     assert.match(q[0].bodyContent, dato, `al aviso de "hecha" le falta ${dato}`);
   }
   for (const dato of [/24522A0601/, /275902/, /89507010000000001/]) assert.match(q[0].text, dato, "la versión de texto también lleva los equipos");
@@ -740,7 +740,7 @@ async function reglas() {
   assert.equal(q.length, 1);
   assert.ok(q[0].to, "el aviso de procesada va a Taller");
   for (const dato of [/24522A0671/, /24522A0672/, /24522A0673/, /275971/, /WPB17/, /HYTERA PNC360S-R/, /8950702902419318338/, /TIGO/, /GENERAL PD|GENERAL \(Pan-Deportes\)/,
-    /Pidió: Brenda Martinez/, /Nota de quien la pidió: Orden 2026121004/]) {
+    /Pidió: Brenda Martinez/, /Nota de quien la pidió<\/div>[\s\S]*?Orden 2026121004/]) {
     assert.match(q[0].bodyContent, dato, `al aviso de "procesada" le falta ${dato}`);
   }
   for (const dato of [/24522A0671/, /275972/, /8950701000000000072/]) assert.match(q[0].text, dato);
@@ -786,10 +786,14 @@ async function reglas() {
   assert.equal(q[0].to, "victor@empresa.com");
   assert.match(q[0].subject, /: cambio remoto en 2 radios$/);
   assert.match(q[0].bodyContent, /Los radios están con el cliente: el cambio es remoto y no pasa por Taller/);
-  assert.match(q[0].bodyContent, /Qué cambiar: Quitar todos los grupos/);
+  assert.match(q[0].bodyContent, /Qué hay que cambiar<\/div>[\s\S]*?Quitar todos los grupos/);
   assert.match(q[0].bodyContent, /25219C1001/);
   assert.match(q[0].bodyContent, /Grupos \(2\), los mismos en todos los radios/, "la tabla completa, con los grupos");
-  await rechaza(llamar(BRENDA, "pedir", { tipo: "cambio", device_ids: ["d-r2"], nota: "Otra cosa" }), "already-exists");
+  // Otra gestión sobre un radio del remoto pendiente: pasa, con su "Ojo".
+  const otraR = await llamar(BRENDA, "pedir", { tipo: "cambio", device_ids: ["d-r2"], nota: "Otra cosa", remoto: true });
+  assert.deepEqual(otraR.otras, [rem.numero]);
+  await llamar(BRENDA, "cancelar", { id: otraR.id });
+  await vaciarCorreos();
   await rechaza(llamar(BRENDA, "remoto", { id: rem.id }), "failed-precondition", /no te toca|ya cambió/);
   await rechaza(llamar(MARCOS, "verificar", { id: rem.id }), "failed-precondition");
   await vaciarCorreos();
@@ -805,7 +809,7 @@ async function reglas() {
   assert.equal(q[0].cc, null);
   assert.match(q[0].subject, /: cambio hecho en plataforma$/);
   assert.match(q[0].bodyContent, /no pasa por Taller/);
-  assert.match(q[0].bodyContent, /Nota de plataforma: Que apaguen y enciendan/);
+  assert.match(q[0].bodyContent, /Respuesta de plataforma<\/div>[\s\S]*?Que apaguen y enciendan/);
   for (const quien of [MARCOS, SOLANGEL]) await rechaza(llamar(quien, "verificar", { id: rem.id }), "failed-precondition", /ya está cerrada/);
   ok("un cambio remoto: plataforma lo deja hecho, se le avisa a quien lo pidió y el taller no recibe nada");
 
@@ -850,6 +854,100 @@ async function reglas() {
   assert.equal((await correos()).length, 0, "nadie nuevo tiene que hacer nada");
   assert.equal((await llamar(VICTOR, "procesar", { id: pen.id })).estado, "hecha");
   ok("dicho antes de que plataforma la atienda: sigue pendiente y al procesarla queda hecha");
+
+  // ── Observaciones de Brenda, 2026-12-18 ──
+  // 1) Ficha cerrada tras una devolución: se pide la desconexión sin reabrirla.
+  const cerradaPoc = dev(61, { serial: "25219D1061", unit_id: "291061", deleted: true, activo: false, sim_number: "",
+    cierre: { sim_number: "8950701000000000061", operador: "TIGO" } });
+  await db.collection("poc_devices").doc("d-c1").set(cerradaPoc);
+  await db.collection("poc_devices").doc("d-c2").set(dev(62, { serial: "25219D1062", unit_id: "291062", deleted: true, activo: false }));
+  // Su Unit ID lo heredó un radio vivo (el reemplazo): esa no se puede desconectar.
+  await db.collection("poc_devices").doc("d-c2-nuevo").set(dev(63, { serial: "25219D1063", unit_id: "291062" }));
+  await vaciarCorreos();
+  await rechaza(llamar(BRENDA, "pedir", { tipo: "crear", device_ids: ["d-c1"] }), "invalid-argument", /solo se pide la desconexión/);
+  await rechaza(llamar(BRENDA, "pedir", { tipo: "desconectar", device_ids: ["d-c2"] }), "failed-precondition", /291062 .*25219D1063.*sigue activo/);
+  const dc = await llamar(BRENDA, "pedir", { tipo: "desconectar", device_ids: ["d-c1"], nota: "Devolución de la orden 2026121001", baja: { motivo: "devolucion", detalle: "orden 2026121001" } });
+  assert.ok(dc.numero);
+  assert.deepEqual(dc.estado_cambiado, [], "la ficha cerrada no se toca");
+  const fc = (await db.collection("poc_devices").doc("d-c1").get()).data();
+  assert.equal(fc.deleted, true);
+  s = await sol(dc.id);
+  assert.equal(s.equipos[0].sim, "8950701000000000061", "con el SIM que tenía al cerrarse");
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.equal(q[0].to, "victor@empresa.com");
+  assert.match(q[0].bodyContent, /25219D1061/);
+  assert.match(q[0].bodyContent, /8950701000000000061/);
+  ok("de una ficha cerrada se pide la desconexión sin reabrirla, salvo que un radio vivo ya use su Unit ID");
+
+  // 2) La nota con renglones, viñetas y negrita llega así al correo; lo que
+  //    responde plataforma va en su propio recuadro.
+  for (const n2 of [71, 72, 73]) await db.collection("poc_devices").doc(`d-f${n2}`).set(dev(n2, { serial: `25219E10${n2}`, unit_id: String(292000 + n2) }));
+  await vaciarCorreos();
+  const nota = "Agregar al grupo **SEGURIDAD**:\n- 25219E1071\n- 25219E1072\n\nDespués, renombrar el 25219E1073.";
+  const fm = await llamar(BRENDA, "pedir", { tipo: "cambio", device_ids: ["d-f71", "d-f72"], nota, remoto: true });
+  s = await sol(fm.id);
+  assert.equal(s.nota, nota, "se guarda con sus renglones");
+  q = await correos();
+  assert.match(q[0].bodyContent, /Agregar al grupo <b>SEGURIDAD<\/b>:<\/p><ul [^>]*><li [^>]*>25219E1071<\/li><li [^>]*>25219E1072<\/li><\/ul><p [^>]*>Después, renombrar/);
+  assert.match(q[0].text, /Qué hay que cambiar:\nAgregar al grupo SEGURIDAD:\n- 25219E1071\n- 25219E1072\n\nDespués/);
+  // 3) Otro cambio sobre uno de esos radios, mientras el primero sigue pendiente.
+  await vaciarCorreos();
+  const fm2 = await llamar(BRENDA, "pedir", { tipo: "cambio", device_ids: ["d-f72", "d-f73"], nota: "Renombrar:\n1. 25219E1072 → GARITA\n2. 25219E1073 → PORTON" });
+  assert.deepEqual(fm2.otras, [fm.numero]);
+  s = await sol(fm2.id);
+  assert.match(s.nota, new RegExp(`\n\nOjo: el radio 25219E1072 también está en ${fm.numero} \\(Cambio remoto en 2 radios\\), sin atender\\.$`));
+  q = await correos();
+  assert.match(q[0].bodyContent, /<ol [^>]*><li [^>]*>25219E1072 → GARITA<\/li><li [^>]*>25219E1073 → PORTON<\/li><\/ol>/);
+  ok("las notas llegan con sus renglones, viñetas, numeración y negrita; otra gestión sobre un radio pendiente pasa y lo dice");
+
+  // 4) La copia de todos los avisos (Zuleika y Solangel).
+  await db.collection("empresa").doc("config").set({ plataforma_avisos_copia: ["Zuleika@Empresa.com", "taller@empresa.com"] }, { merge: true });
+  await vaciarCorreos();
+  await llamar(VICTOR, "procesar", { id: fm.id, correccion: { nota: "Listo.\n- Que apaguen y enciendan." } });
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.equal(q[0].to, "recepcion@empresa.com");
+  assert.deepEqual(lista(q[0].cc), ["taller@empresa.com", "zuleika@empresa.com"], "la respuesta de plataforma va con copia");
+  assert.match(q[0].bodyContent, /Qué hay que cambiar<\/div>[\s\S]*Respuesta de plataforma<\/div>[\s\S]*<li [^>]*>Que apaguen y enciendan\.<\/li>/, "lo pedido y lo respondido, cada uno en su recuadro");
+  await vaciarCorreos();
+  const cp = await llamar(BRENDA, "pedir", { tipo: "crear", device_ids: ["d-f73"] });
+  q = await correos();
+  assert.equal(q[0].to, "victor@empresa.com");
+  assert.deepEqual(lista(q[0].cc), ["taller@empresa.com", "zuleika@empresa.com"], "y lo que se le pide a plataforma también");
+  await vaciarCorreos();
+  await llamar(BRENDA, "cancelar", { id: cp.id });
+  q = await correos();
+  assert.deepEqual(lista(q[0].cc), ["taller@empresa.com", "zuleika@empresa.com"]);
+  await db.collection("empresa").doc("config").update({ plataforma_avisos_copia: admin.firestore.FieldValue.delete() });
+  ok("con plataforma_avisos_copia, lo pedido y lo que responde plataforma llegan con copia");
+
+  // 7) Agregar radios a una consola que ya existe: le llega a quien crea las
+  //    consolas, con los radios y los grupos que la consola todavía no tiene.
+  await db.collection("poc_devices").doc("con-2").set(dev(80, { serial: "CONSOLA", unit_id: "IPD2", unit_id_num: null, radio_name: "CONSOLA IPD 2",
+    grupos: ["GENERAL (Pan-Deportes)", "LOGISTICA", "GENERAL PD"] }));
+  await db.collection("poc_devices").doc("d-f74").set(dev(74, { serial: "25219E1074", unit_id: "292074", grupos: ["GENERAL PD", "SEGURIDAD"] }));
+  await db.collection("poc_devices").doc("d-otro").set(dev(75, { serial: "25219E1075", unit_id: "292075", cliente_id: "cli-otro", cliente_nombre: "OTRO" }));
+  await db.collection("empresa").doc("config").set({ plataforma_consolas: ["Taller@Empresa.com"] }, { merge: true });
+  await vaciarCorreos();
+  await rechaza(llamarC(BRENDA, "pedir", { tipo: "consola_cambio", device_ids: ["con-2"], agregar_ids: ["d-otro"] }), "invalid-argument", /mismo cliente/);
+  await rechaza(llamarC(BRENDA, "pedir", { tipo: "consola_cambio", device_ids: ["con-2"], agregar_ids: ["d-c1"] }), "invalid-argument", /ficha cerrada/);
+  await rechaza(llamarC(BRENDA, "pedir", { tipo: "consola_cambio", device_ids: ["con-2"], agregar_ids: ["no-existe"] }), "not-found");
+  const ag = await llamarC(BRENDA, "pedir", { tipo: "consola_cambio", device_ids: ["con-2"], agregar_ids: ["d-f74", "d-f71"] });
+  s = await sol(ag.id);
+  assert.equal(s.n_agregar, 2);
+  assert.deepEqual(s.agregar.map((e) => e.unit_id).sort(), ["292071", "292074"]);
+  assert.deepEqual(s.device_ids, ["con-2"], "la solicitud es de la consola");
+  q = await correos();
+  assert.equal(q.length, 1);
+  assert.equal(q[0].to, "taller@empresa.com", "a quien crea las consolas, no a plataforma");
+  assert.match(q[0].subject, /agregar 2 radios a la consola$/);
+  assert.match(q[0].bodyContent, /Radios que se le agregan \(2\)[\s\S]*292074[\s\S]*Grupos que la consola todavía no tiene \(1\):<\/b><br>SEGURIDAD/);
+  assert.match(q[0].text, /292074 · 25219E1074 · 25219E1074 · GENERAL PD, SEGURIDAD|292074 · .* · GENERAL PD, SEGURIDAD/);
+  await llamarC(SOLANGEL, "procesar", { id: ag.id });
+  await llamarC(BRENDA, "verificar", { id: ag.id });
+  assert.equal((await sol(ag.id)).estado, "verificada");
+  ok("agregar radios a una consola que ya existe: va a quien crea las consolas, con sus IDs y los grupos que le faltan");
 
   // ── Las reglas ──
   await reglas();

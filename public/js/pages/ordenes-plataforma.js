@@ -51,23 +51,16 @@ window.OrdenPlataforma = (() => {
   }
 
   function _html(ordenId, equipos, sols) {
-    const hoja = P().hojaPorSerial(sols);
     // Los seriales de ESTA orden, agrupados por la solicitud que los trae.
-    const porSol = new Map();
-    for (const e of equipos) {
-      const n = P().serialNorm(e.numero_de_serie || e.serial);
-      const h = n && hoja.get(n);
-      if (!h) continue;
-      if (!porSol.has(h.sol.id)) porSol.set(h.sol.id, { sol: h.sol, norms: new Set(), seriales: [] });
-      const g = porSol.get(h.sol.id);
-      if (!g.norms.has(n)) { g.norms.add(n); g.seriales.push(h.equipo.serial); }
-    }
-    if (!porSol.size) return '';
+    // Todas las que siguen abiertas: un radio puede tener dos a la vez (el
+    // nombre y un grupo; Brenda, 2026-12-18), y cada una se verifica aparte.
+    const grupos = P().hojaDeOrden(sols, equipos.map(e => e.numero_de_serie || e.serial));
+    if (!grupos.length) return '';
     const esc = U().esc;
     const plural = P().plural;
     // Un renglón por solicitud: el botón que abre la programación completa,
     // en qué va, y lo que se hace con el radio en mano.
-    return [...porSol.values()].map(({ sol, norms, seriales }) => {
+    return grupos.map(({ sol, norms, seriales }) => {
       const t = P().paraTaller(sol);
       const deAqui = { equipos: (sol.equipos || []).filter(e => norms.has(P().serialNorm(e.serial))) };
       const g = P().gruposDe(deAqui).length;

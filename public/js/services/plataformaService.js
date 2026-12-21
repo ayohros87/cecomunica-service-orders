@@ -63,27 +63,32 @@ window.PlataformaService = (() => {
     return [...porId.values()];
   }
 
-  // Las solicitudes anteriores al 2026-12-11 no guardaban en su foto la
-  // telefónica, el teléfono del SIM ni las notas (lo que lleva la etiqueta de
-  // entrega y la hoja "Programación"): se completan con la ficha de la Base
-  // PoC. Las nuevas ya los traen y no leen nada. No cambia la solicitud.
+  // La foto, al día con la Base PoC: el SIM, la telefónica y el teléfono que
+  // se asignaron DESPUÉS de pedir (Brenda, 2026-12-18: la programación se
+  // pide a veces antes de tener el SIM, y la etiqueta salía sin él), y lo que
+  // las solicitudes anteriores al 2026-12-11 no guardaban (telefónica,
+  // teléfono, notas). Lo usan "Programación" y las etiquetas. No cambia la
+  // solicitud. Regla en P().alDia.
   async function completar(s) {
     const eq = (s && s.equipos) || [];
-    const ids = [...new Set(eq.filter(e => e.device_id && e.operador === undefined).map(e => e.device_id))];
+    const ids = [...new Set(eq.map(e => e.device_id).filter(id => /^[A-Za-z0-9_-]{1,64}$/.test(id || '')))];
     if (!ids.length) return s;
     const fichas = new Map();
     const porId = firebase.firestore.FieldPath.documentId();
     const tandas = [];
     for (let i = 0; i < ids.length; i += 30) tandas.push(ids.slice(i, i + 30));
     const snaps = await Promise.all(tandas.map(t => db().collection('poc_devices').where(porId, 'in', t).get()));
-    for (const sn of snaps) sn.forEach(d => fichas.set(d.id, P().equipo({ id: d.id, ...d.data() })));
-    return {
-      ...s,
-      equipos: eq.map(e => {
-        const f = e.operador === undefined ? fichas.get(e.device_id) : null;
-        return f ? { ...e, sim: e.sim || f.sim, operador: f.operador, telefono: f.telefono, notas: f.notas } : e;
-      }),
-    };
+    for (const sn of snaps) sn.forEach(d => fichas.set(d.id, { id: d.id, ...d.data() }));
+    return { ...s, equipos: eq.map(e => P().alDia(e, fichas.get(e.device_id))) };
+  }
+
+  // Las consolas de despacho (vivas) de un cliente en la Base PoC: para
+  // "Agregarlos a una consola que ya existe".
+  async function consolasDe(clienteId) {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(clienteId || '')) return [];
+    const sn = await db().collection('poc_devices').where('cliente_id', '==', clienteId).get();
+    return deSnap(sn).filter(d => d.deleted !== true && P().esConsola(d))
+      .sort((a, b) => String(a.radio_name || '').localeCompare(String(b.radio_name || ''), 'es'));
   }
 
   // ── El servidor ─────────────────────────────────────────────────────────
@@ -93,5 +98,5 @@ window.PlataformaService = (() => {
     return r.data;
   }
 
-  return { config, get, lista, abiertas, porSeriales, completar, llamar, ms };
+  return { config, get, lista, abiertas, porSeriales, completar, consolasDe, llamar, ms };
 })();

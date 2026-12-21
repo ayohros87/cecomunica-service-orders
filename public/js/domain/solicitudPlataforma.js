@@ -65,6 +65,29 @@
 // Se dice al pedir, o después con la acción "remoto" (quien pide): si ya
 // estaba procesada y esperando al taller, queda hecha en ese momento.
 //
+// Más observaciones (Brenda, 2026-12-18):
+//   · de una ficha CERRADA (el radio volvió en una devolución) se puede pedir
+//     la desconexión: antes había que reabrirla o mandar el correo. Solo la
+//     desconexión, y nunca si otra ficha viva ya usa ese Unit ID (`reusaElId`);
+//   · las notas guardan los renglones y admiten **negrita**, viñetas ("- ")
+//     y numeración ("1. "): `textoLargo` al guardar, `notaHtml` al mostrar.
+//     Antes `texto` lo juntaba todo en un párrafo y así le llegaba a
+//     plataforma. Los avisos separan lo que se pidió de lo que respondió
+//     plataforma (`aviso(..).notas`);
+//   · un radio con una solicitud pendiente admite OTRA distinta (renombrarlo
+//     y además meterlo en un grupo): solo se frena lo repetido —crear el
+//     mismo ID dos veces, o la misma consola—, y la nueva lleva dicho en su
+//     nota qué otra sigue sin atender (`pendientes`). La orden muestra todas
+//     las que siguen abiertas (`hojaDeOrden`);
+//   · el SIM que se asigna DESPUÉS de pedir sale en las etiquetas y en
+//     "Programación": se toma de la Base PoC al abrirlas (`alDia`);
+//   · los avisos van con copia a quien siga las gestiones
+//     (empresa/config.plataforma_avisos_copia, `copiasAvisos`);
+//   · AGREGAR RADIOS A UNA CONSOLA que ya existe (sus IDs y sus grupos): un
+//     "cambio en consola" que lleva los radios en `agregar`. Lo atiende quien
+//     crea las consolas, no plataforma; antes no había opción y se pedía por
+//     correo, o llegaba a plataforma como "cambio en un radio".
+//
 // El navegador no escribe solicitudes_plataforma: cada paso entra por la
 // callable solicitudesPlataforma, que usa ESTAS funciones (copia idéntica en
 // functions/src/domain/; un test exige que no diverjan).
@@ -142,6 +165,56 @@
   // Para comparar nombres de grupo: sin mayúsculas, sin acentos, sin espacios dobles.
   const clave = (s) => texto(s, 120).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
+  // ── notas con renglones ─────────────────────────────────────────────────
+  // Una nota guarda sus renglones (Brenda, 2026-12-18: escribía por párrafos
+  // y a plataforma le llegaba un solo bloque). Dentro de cada renglón, los
+  // espacios de más se juntan; más de una línea en blanco seguida queda en una.
+  const MAX_NOTA = 1500;
+  function textoLargo(s, max) {
+    return String(s == null ? "" : s).replace(/\r\n?/g, "\n")
+      .split("\n").map((l) => l.replace(/[^\S\n]+/g, " ").trim()).join("\n")
+      .replace(/\n{3,}/g, "\n\n").trim().slice(0, max || MAX_NOTA).trim();
+  }
+  // La nota como HTML: párrafos (línea en blanco), saltos de renglón,
+  // **negrita**, viñetas ("- ", "• ", "* ") y numeración ("1. ", "2) ").
+  // Escapa todo lo demás. `email`: con estilos en línea (el correo no lee CSS).
+  const escHtml = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const VINETA = /^[-•*]\s+/;
+  const NUMERO = /^(\d{1,3})[.)]\s+/;
+  function notaHtml(t, { email = false } = {}) {
+    const s = textoLargo(t, 5000);
+    if (!s) return "";
+    const st = email
+      ? { p: ' style="margin:0 0 6px;"', l: ' style="margin:0 0 6px;padding-left:22px;"', li: ' style="margin:0 0 2px;"' }
+      : { p: "", l: "", li: "" };
+    const linea = (x) => escHtml(x).replace(/\*\*(?=\S)(.+?)\*\*/g, "<b>$1</b>");
+    const out = [];
+    for (const parrafo of s.split(/\n{2,}/)) {
+      let grupo = null;
+      const cerrar = () => {
+        if (!grupo) return;
+        if (grupo.k === "p") out.push(`<p${st.p}>${grupo.items.map(linea).join("<br>")}</p>`);
+        else {
+          const tag = grupo.k === "ol" ? "ol" : "ul";
+          const ini = grupo.k === "ol" && grupo.desde !== 1 ? ` start="${grupo.desde}"` : "";
+          out.push(`<${tag}${ini}${st.l}>${grupo.items.map((x) => `<li${st.li}>${linea(x)}</li>`).join("")}</${tag}>`);
+        }
+        grupo = null;
+      };
+      for (const l of parrafo.split("\n")) {
+        const n = NUMERO.exec(l);
+        const k = VINETA.test(l) ? "ul" : n ? "ol" : "p";
+        if (!grupo || grupo.k !== k) { cerrar(); grupo = { k, items: [], desde: n ? Number(n[1]) : 1 }; }
+        grupo.items.push(k === "ul" ? l.replace(VINETA, "") : k === "ol" ? l.replace(NUMERO, "") : l);
+      }
+      cerrar();
+    }
+    return out.join("");
+  }
+  // La misma nota para la versión de texto del correo: sin los asteriscos.
+  const notaPlano = (t) => textoLargo(t, 5000).replace(/\*\*(?=\S)(.+?)\*\*/g, "$1");
+
   function lista(v, max, largo) {
     const arr = Array.isArray(v) ? v : (typeof v === "string" ? v.split(/[,;\n]/) : []);
     const vistos = new Set();
@@ -207,6 +280,14 @@
     const l = config && Array.isArray(config.plataforma_sims) ? config.plataforma_sims : [];
     return [...new Set(l.map(correo).filter((e) => EMAIL_RE.test(e)))];
   }
+  // Quién recibe copia de TODOS los avisos de las solicitudes (lo pedido y lo
+  // que responde plataforma), para seguir las gestiones sin que nadie se los
+  // reenvíe (Brenda, 2026-12-18). empresa/config.plataforma_avisos_copia;
+  // vacío = nadie.
+  function copiasAvisos(config) {
+    const l = config && Array.isArray(config.plataforma_avisos_copia) ? config.plataforma_avisos_copia : [];
+    return [...new Set(l.map(correo).filter((e) => EMAIL_RE.test(e)))];
+  }
   // ¿Puede esta persona atender (procesar, responder "no procede") ESTA solicitud?
   const atiende = (s, yo, config) => (paraConsolas(s)
     ? !!yo && (yo.rol === "administrador" || esDeConsolas(yo, config))
@@ -265,6 +346,33 @@
     };
   }
 
+  // La foto, al día con la ficha de la Base PoC: el SIM, la telefónica y el
+  // teléfono que se asignaron DESPUÉS de pedir (Brenda, 2026-12-18: se pide
+  // la programación antes de tener el SIM para no frenar al taller, y la
+  // etiqueta salía sin él). Manda la ficha viva; de una cerrada solo se toma
+  // lo que a la foto le falte. No cambia la solicitud: es para mostrar.
+  //   → la foto, con `sim_al_dia: true` si el SIM salió de la ficha.
+  function alDia(e, ficha) {
+    if (!e || !ficha) return e;
+    const f = equipo(ficha);
+    const viva = ficha.deleted !== true;
+    const toma = (k) => (viva && f[k] ? f[k] : (e[k] || f[k] || ""));
+    const r = { ...e, sim: toma("sim"), operador: toma("operador"), telefono: toma("telefono"), notas: e.notas || f.notas || "" };
+    if (r.sim && r.sim !== (e.sim || "")) r.sim_al_dia = true;
+    return r;
+  }
+
+  // ¿Otra ficha VIVA usa el Unit ID de esta ficha cerrada, en el mismo
+  // servidor? (El técnico le puso al radio nuevo el ID del que volvió.)
+  // Desconectarlo dejaría a ese radio sin servicio. → esa ficha, o null.
+  function reusaElId(cerrada, fichas) {
+    const u = texto(cerrada && cerrada.unit_id, 24);
+    if (!u) return null;
+    const ip = texto(cerrada.ip, 80).toLowerCase();
+    return (fichas || []).find((f) => f && f.id !== cerrada.id && f.deleted !== true && texto(f.unit_id, 24) === u
+      && (!ip || !texto(f.ip, 80) || texto(f.ip, 80).toLowerCase() === ip)) || null;
+  }
+
   // Arma la solicitud a partir de los registros de la Base PoC.
   //   datos    { tipo, nota }   (+ sistema, gestion_id, origen: solo el servidor)
   //   devices  [{ id, cliente_id, cliente_nombre, serial, unit_id, … }]
@@ -277,9 +385,12 @@
     const vivos = (Array.isArray(devices) ? devices : []).filter(Boolean);
     if (!vivos.length) errores.push("Marca al menos un radio de la Base PoC.");
     if (vivos.length > MAX_EQUIPOS) errores.push(`Una solicitud lleva hasta ${MAX_EQUIPOS} radios: divídela en dos.`);
-    // El app sí pide desconectar el radio de una ficha ya cerrada (el que
-    // salió en un reemplazo y ya volvió); una persona, no.
-    if (!d.sistema && vivos.some((x) => x.deleted === true)) errores.push("Uno de los radios marcados tiene la ficha cerrada en la Base PoC.");
+    // De una ficha cerrada (el radio volvió) solo se pide la desconexión: el
+    // app solo, al entregarse un reemplazo, y Recepción después de una
+    // devolución (Brenda, 2026-12-18). Crear, cambiar o reconectar, no.
+    if (!d.sistema && tipo !== "desconectar" && vivos.some((x) => x.deleted === true)) {
+      errores.push("Uno de los radios marcados tiene la ficha cerrada en la Base PoC: de una ficha cerrada solo se pide la desconexión.");
+    }
 
     const cid = (x) => texto(x.cliente_id, 64) || `nombre:${clave(x.cliente_nombre || x.cliente)}`;
     const clientes = new Set(vivos.map(cid));
@@ -292,14 +403,23 @@
       const sinId = equipos.filter((e) => !e.unit_id);
       if (sinId.length) errores.push(`${plural(sinId.length, "radio no tiene", "radios no tienen")} Unit ID en la Base PoC (${sinId.slice(0, 3).map((e) => e.serial || "sin serial").join(", ")}${sinId.length > 3 ? "…" : ""}): ponlo antes de pedir.`);
     }
-    const nota = texto(d.nota, 600);
+    const nota = textoLargo(d.nota);
     if (tipo === "cambio" && !nota) errores.push("Escribe qué hay que cambiar en plataforma.");
     // Las consolas no son radios: van aparte, una por solicitud, a quien las crea.
     const consolas = vivos.filter(esConsola).length;
+    // Radios que se le agregan a una consola que ya existe (sus IDs y grupos).
+    const agregarDe = (Array.isArray(d.agregar) ? d.agregar : []).filter(Boolean);
+    if (agregarDe.length) {
+      if (tipo !== "consola_cambio") errores.push("Agregarle radios a una consola es un cambio en la consola.");
+      if (agregarDe.some(esConsola)) errores.push("A una consola se le agregan radios, no otra consola.");
+      if (agregarDe.some((x) => x.deleted === true)) errores.push("Uno de los radios que se agregan tiene la ficha cerrada en la Base PoC.");
+      if (agregarDe.length > MAX_EQUIPOS) errores.push(`Se agregan hasta ${MAX_EQUIPOS} radios por solicitud.`);
+      if (vivos.length && agregarDe.some((x) => cid(x) !== cid(vivos[0]))) errores.push("La consola y los radios que se le agregan tienen que ser del mismo cliente.");
+    }
     if (TIPOS[tipo] && TIPOS[tipo].consola) {
       if (consolas !== vivos.length) errores.push("Eso no es una consola: los radios se piden con \"Crear IDs\".");
       else if (vivos.length > 1) errores.push("Cada consola va en su propia solicitud.");
-      if (tipo === "consola_cambio" && !nota) errores.push("Escribe qué hay que cambiar en la consola.");
+      if (tipo === "consola_cambio" && !nota && !agregarDe.length) errores.push("Escribe qué hay que cambiar en la consola.");
     } else if ((tipo === "crear" || tipo === "cambio") && consolas) {
       errores.push("Las consolas se piden aparte: márcalas solas y elige \"Crear consola\".");
     } else if (OPUESTO[tipo] && consolas && consolas !== vivos.length) {
@@ -329,6 +449,10 @@
       // "CONSOLA" no es un serial: no sirve para encontrar la solicitud desde una orden.
       seriales_norm: [...new Set(equipos.map((e) => serialNorm(e.serial)).filter((n) => n && n !== SERIAL_CONSOLA))],
     };
+    if (agregarDe.length) {
+      doc.agregar = agregarDe.slice(0, MAX_EQUIPOS).map(equipo);
+      doc.n_agregar = doc.agregar.length;
+    }
     // De dónde salió, cuando la pidió el app (la entrega de un reemplazo).
     if (o) doc.origen = { tipo: texto(o.tipo, 30), gestion_id: texto(o.gestion_id, 64), orden_id: texto(o.orden_id, 64) };
     return { errores, doc };
@@ -337,6 +461,13 @@
   // ── lectura de una solicitud ────────────────────────────────────────────
   const numero = (n) => `PL-${String(Math.max(0, Number(n) || 0)).padStart(4, "0")}`;
   const nEquipos = (s) => (s && Array.isArray(s.equipos) ? s.equipos.length : 0);
+  // Radios que se le agregan a la consola (solo "cambio en consola").
+  const nAgregar = (s) => (s && Array.isArray(s.agregar) ? s.agregar.length : 0);
+  // Los grupos de esos radios que la consola todavía no tiene.
+  function gruposNuevosConsola(s) {
+    const tiene = new Set(gruposDe({ equipos: (s && s.equipos) || [] }).map(clave));
+    return gruposDe({ equipos: (s && s.agregar) || [] }).filter((g) => !tiene.has(clave(g)));
+  }
 
   // "Crear 9 IDs" · "Cambio en 3 radios" · "Desconectar 16 radios"
   function titulo(s) {
@@ -346,7 +477,7 @@
     if (s && s.tipo === "desconectar") return `Desconectar ${cosa}`;
     if (s && s.tipo === "reconectar") return `Reconectar ${cosa}`;
     if (s && s.tipo === "consola") return "Crear consola";
-    if (s && s.tipo === "consola_cambio") return "Cambio en consola";
+    if (s && s.tipo === "consola_cambio") return nAgregar(s) ? `Agregar ${plural(nAgregar(s), "radio", "radios")} a la consola` : "Cambio en consola";
     return `Crear ${plural(n, "ID", "IDs")}`;
   }
 
@@ -378,7 +509,8 @@
     // Una consola: su nombre, cuántos grupos ve y en qué servidor.
     if (esDeConsola(s)) {
       const c = ((s && s.equipos) || [])[0] || {};
-      return [c.radio_name || c.unit_id, g ? plural(g, "grupo", "grupos") : "sin grupos", servidores(s).join(" y ")].filter(Boolean).join(" · ");
+      return [c.radio_name || c.unit_id, g ? plural(g, "grupo", "grupos") : "sin grupos", servidores(s).join(" y "),
+        nAgregar(s) ? `${plural(nAgregar(s), "radio", "radios")} por agregar` : ""].filter(Boolean).join(" · ");
     }
     // Desconectar o reconectar consolas: cuáles son.
     if (paraConsolas(s)) {
@@ -465,7 +597,7 @@
   //   { nota, renombres: [{ de, a }] }  →  limpio, o null si viene vacío.
   function correccion(c) {
     const x = c || {};
-    const nota = texto(x.nota, 600);
+    const nota = textoLargo(x.nota);
     const vistos = new Set();
     const renombres = [];
     for (const r of Array.isArray(x.renombres) ? x.renombres : []) {
@@ -505,7 +637,7 @@
       seriales: seriales.length === deLaSol.size ? [] : seriales,
       faltan: grupos(x.faltan),
       sobran: grupos(x.sobran),
-      nota: texto(x.nota, 600),
+      nota: textoLargo(x.nota),
     };
     const errores = [];
     if (!dif.faltan.length && !dif.sobran.length && !dif.nota) errores.push("Di qué no coincide: los grupos que faltan, los que sobran, o escríbelo.");
@@ -552,7 +684,7 @@
       if (!cred && s.tipo === "consola" && !s.credencial) {
         throw new Error("Deja el usuario y la clave de la consola: quedan en la bóveda y quien la pidió los ve desde la solicitud.");
       }
-      const nota = texto(d.correccion && d.correccion.nota, 600);
+      const nota = textoLargo(d.correccion && d.correccion.nota);
       // El historial dice QUE se guardaron, nunca cuáles son.
       const dicho = [cred ? (s.credencial ? "usuario y clave nuevos, en la bóveda" : "usuario y clave en la bóveda") : "", nota].filter(Boolean).join(" · ");
       return { estado: "procesada", firmar: "procesada", historial: { accion: "procesada", nota: dicho },
@@ -562,7 +694,7 @@
       // Los radios están con el cliente. Si plataforma ya la había procesado,
       // no queda nada por hacer: hecha. Si no, sigue esperando a plataforma y
       // al procesarla quedará hecha.
-      const nota = texto(d.nota, 400);
+      const nota = textoLargo(d.nota);
       const ya = s.estado === "procesada";
       return { estado: ya ? "hecha" : s.estado, firmar: "remota",
         historial: { accion: ya ? "hecha: cambio remoto, sin verificación de Taller" : "cambio remoto: los radios están con el cliente", nota },
@@ -570,13 +702,13 @@
     }
     if (accion === "procesar" && esRemoto(s)) {
       // Un cambio remoto: no hay taller que verifique. Queda hecho.
-      const nota = texto(d.correccion && d.correccion.nota, 600);
+      const nota = textoLargo(d.correccion && d.correccion.nota);
       return { estado: "hecha", firmar: "procesada", historial: { accion: "cambio hecho en plataforma", nota },
         campos: { correccion: nota ? { nota, renombres: [] } : null } };
     }
     if (accion === "procesar" && !vaATaller(s)) {
       // Desconectar o reconectar: no hay taller que verifique. Queda hecha.
-      const nota = texto(d.correccion && d.correccion.nota, 600);
+      const nota = textoLargo(d.correccion && d.correccion.nota);
       return { estado: "hecha", firmar: "procesada",
         historial: { accion: `${s.tipo === "reconectar" ? "reconectad" : "desconectad"}${paraConsolas(s) ? "a" : "o"}s en plataforma`, nota },
         campos: { correccion: nota ? { nota, renombres: [] } : null } };
@@ -590,12 +722,12 @@
       return r;
     }
     if (accion === "no_procede") {
-      const motivo = texto(d.motivo, 400);
+      const motivo = textoLargo(d.motivo);
       if (!motivo) throw new Error("Escribe por qué no procede: es lo que lee quien la pidió.");
       return { estado: "no_procede", firmar: "cerrada", historial: { accion: "no procede", nota: motivo }, campos: { no_procede_motivo: motivo } };
     }
     if (accion === "verificar") {
-      const nota = texto(d.nota, 400);
+      const nota = textoLargo(d.nota);
       return { estado: "verificada", firmar: "verificada", historial: { accion: "verificada", nota }, campos: {} };
     }
     if (accion === "devolver") {
@@ -605,7 +737,7 @@
         campos: { diferencias: dif, vueltas: (Number(s.vueltas) || 0) + 1 } };
     }
     if (accion === "cancelar") {
-      const motivo = texto(d.motivo, 400);
+      const motivo = textoLargo(d.motivo);
       return { estado: "cancelada", firmar: "cerrada", historial: { accion: "cancelada", nota: motivo }, campos: { cancelada_motivo: motivo } };
     }
     throw new Error("Acción desconocida.");
@@ -654,13 +786,44 @@
       : "Se dieron de baja en la Base PoC antes de que se atendiera esta reconexión. Si ya los habías reconectado en plataforma, desconéctalos.";
   }
 
+  // ── crear, cambiar: lo que ya estaba pedido ─────────────────────────────
+  // Un radio con una solicitud que plataforma no ha atendido admite OTRA
+  // distinta (Brenda, 2026-12-18: pidió renombrar un radio y después no pudo
+  // meterlo en un grupo con los demás; tuvo que sacarlo y decirlo en la
+  // nota). Solo se frena lo repetido: crear el mismo ID dos veces, o pedir
+  // la misma consola. Lo demás pasa, y la nueva dice en su nota qué otra
+  // sigue sin atender, para que plataforma las haga en orden.
+  // (Desconectar y reconectar se cruzan aparte: `cruzar`.)
+  //   → { choca: { sol, equipo } | null, otras: [{ numero, titulo, n, serial }] }
+  function pendientes(tipo, deviceIds, abiertas) {
+    const ids = new Set(deviceIds || []);
+    const deConsola = esDeConsola({ tipo });
+    let choca = null;
+    const otras = [];
+    for (const s of abiertas || []) {
+      if (!s || !DE_PLATAFORMA.includes(s.estado)) continue;
+      // Cada familia contra la suya: una consola pendiente no frena un radio.
+      if (deConsola ? !esDeConsola(s) : !deProgramacion(s)) continue;
+      const comunes = (s.equipos || []).filter((e) => ids.has(e.device_id));
+      if (!comunes.length) continue;
+      if (deConsola || (tipo === "crear" && s.tipo === "crear")) {
+        if (!choca) choca = { sol: s, equipo: comunes[0] };
+        continue;
+      }
+      otras.push({ numero: s.numero || "", titulo: titulo(s), n: comunes.length, serial: comunes[0].serial || comunes[0].unit_id || "" });
+    }
+    return { choca, otras };
+  }
+  // "Ojo: el radio 24522A0601 también está en PL-0021 (Cambio en 1 radio), sin atender."
+  const textoPendientes = (otras) => (otras || []).map((o) => `Ojo: ${o.n === 1 ? `el radio ${o.serial} también está` : `${o.n} de estos radios también están`} en ${o.numero} (${o.titulo}), sin atender.`);
+
   // ── la hoja de programación de una orden ────────────────────────────────
+  const msDe = (t) => (t && typeof t.toMillis === "function" ? t.toMillis() : (t instanceof Date ? t.getTime() : Number(t) || 0));
   // De varias solicitudes, la que manda para cada serial: la más reciente que
   // no esté cancelada. Devuelve Map(serial_norm → { sol, equipo }).
   function hojaPorSerial(sols) {
-    const ms = (t) => (t && typeof t.toMillis === "function" ? t.toMillis() : (t instanceof Date ? t.getTime() : Number(t) || 0));
     const orden = [...(sols || [])].filter((s) => s && s.estado !== "cancelada" && vaATaller(s))
-      .sort((a, b) => ms(b.created_at) - ms(a.created_at));
+      .sort((a, b) => msDe(b.created_at) - msDe(a.created_at));
     const mapa = new Map();
     for (const s of orden) {
       for (const e of s.equipos || []) {
@@ -669,6 +832,35 @@
       }
     }
     return mapa;
+  }
+
+  // Lo que la orden enseña de sus seriales: TODAS las solicitudes que siguen
+  // abiertas (un radio puede tener dos: el nombre y un grupo) y, para el
+  // serial que no tiene ninguna abierta, la última que se le hizo. De la más
+  // vieja a la más nueva. → [{ sol, seriales: [serial como en la foto], norms: Set }]
+  function hojaDeOrden(sols, seriales) {
+    const de = new Set((seriales || []).map(serialNorm).filter(Boolean));
+    const porSol = new Map();
+    const poner = (s, e) => {
+      const n = serialNorm(e.serial);
+      if (!porSol.has(s.id)) porSol.set(s.id, { sol: s, seriales: [], norms: new Set() });
+      const g = porSol.get(s.id);
+      if (!g.norms.has(n)) { g.norms.add(n); g.seriales.push(e.serial); }
+    };
+    const conAbierta = new Set();
+    for (const s of (sols || []).filter((x) => x && vaATaller(x) && ABIERTAS.includes(x.estado))) {
+      for (const e of s.equipos || []) {
+        const n = serialNorm(e.serial);
+        if (n && de.has(n)) { poner(s, e); conAbierta.add(n); }
+      }
+    }
+    const ultima = hojaPorSerial(sols);
+    for (const n of de) {
+      if (conAbierta.has(n)) continue;
+      const h = ultima.get(n);
+      if (h) poner(h.sol, h.equipo);
+    }
+    return [...porSol.values()].sort((a, b) => msDe(a.sol.created_at) - msDe(b.sol.created_at));
   }
 
   // ── las etiquetas de entrega ────────────────────────────────────────────
@@ -704,36 +896,46 @@
     const cta = { label: "Abrir la solicitud", path: `/POC/plataforma.html?s=${encodeURIComponent(s.id || "")}` };
     const lineas = [resumen(s)];
     if (ref) lineas.push(ref);
-    // Después del primer aviso: quién la pidió y qué dijo, para que cada
-    // correo se lea solo.
-    if (paso !== "pedida") {
-      if (s.pedida && s.pedida.por_nombre) lineas.push(`Pidió: ${s.pedida.por_nombre}`);
-      if (s.nota) lineas.push(`${s.tipo === "desconectar" ? "Motivo de la desconexión" : "Nota de quien la pidió"}: ${s.nota}`);
+    // Después del primer aviso: quién la pidió, para que cada correo se lea solo.
+    if (paso !== "pedida" && s.pedida && s.pedida.por_nombre) lineas.push(`Pidió: ${s.pedida.por_nombre}`);
+    // Las notas van aparte de las líneas, cada una en su recuadro y con sus
+    // renglones (Brenda, 2026-12-18): lo que se pidió por un lado y lo que
+    // respondió plataforma por otro.   { de: "pidio" | "plataforma", rotulo, texto }
+    const notas = [];
+    if (s.nota) {
+      notas.push({ de: "pidio", texto: s.nota, rotulo: s.tipo === "desconectar" ? "Motivo de la desconexión"
+        : s.tipo === "cambio" ? "Qué hay que cambiar" : s.tipo === "consola_cambio" ? "Qué cambiar en la consola" : "Nota de quien la pidió" });
     }
+    const responde = (rotulo, t) => { if (t) notas.push({ de: "plataforma", rotulo, texto: t }); };
     // A quién le toca atenderla.
     const A = paraConsolas(s) ? "consolas" : "plataforma";
 
     if (esDeConsola(s) && (paso === "pedida" || paso === "procesada" || paso === "devuelta")) {
       const cambio = s.tipo === "consola_cambio";
       if (paso === "pedida") {
-        if (s.nota) lineas.push(`${cambio ? "Qué cambiar" : "Nota"}: ${s.nota}`);
-        return { para: [A], cc: [], asunto: `${base}: ${cambio ? "cambio en la consola" : "crear consola"}`,
-          intro: cambio
+        const na = nAgregar(s);
+        if (na) {
+          const nuevos = gruposNuevosConsola(s);
+          lineas.push(`Radios por agregar: ${na} · ${nuevos.length ? `grupos que la consola todavía no tiene: ${nuevos.join(", ")}` : "la consola ya tiene sus grupos"}`);
+        }
+        return { para: [A], cc: [], asunto: `${base}: ${na ? `agregar ${plural(na, "radio", "radios")} a la consola` : cambio ? "cambio en la consola" : "crear consola"}`,
+          intro: na
+            ? `${por} pide agregar ${plural(na, "radio", "radios")} de ${cliente} a la consola ${((s.equipos || [])[0] || {}).radio_name || ""}: sus IDs y sus grupos. Cuando esté, márcala como procesada en el app: eso le avisa a quien la pidió, que entra a la consola y lo confirma.`
+            : cambio
             ? `${por} pide un cambio en la consola de ${cliente}. Cuando esté, márcala como procesada en el app: eso le avisa a quien la pidió, que entra a la consola y lo confirma.`
             : `${por} pide crear una consola para ${cliente}. Cuando esté, márcala como procesada en el app y deja ahí el usuario y la clave: quedan guardados en la bóveda y no viajan por correo.`,
-          lineas, tabla: true, cta };
+          lineas, notas, tabla: true, cta };
       }
       if (paso === "procesada") {
-        const nota = s.correccion && s.correccion.nota;
-        if (nota) lineas.push(`Nota: ${nota}`);
+        responde("Nota de quien creó la consola", s.correccion && s.correccion.nota);
         return { para: ["pidio"], cc: [], asunto: `${base}: ${cambio ? "cambio hecho en la consola" : "consola creada"}, falta verificar`,
           intro: `${por} ya ${cambio ? "hizo el cambio en la consola" : "creó la consola"} en plataforma. El usuario y la clave no van en este correo: están en la solicitud, botón "Ver usuario y clave". Entra a la consola y confirma en el app que ve los grupos.`,
-          lineas, tabla: true, cta };
+          lineas, notas, tabla: true, cta };
       }
       lineas.push(textoDiferencias(s.diferencias));
       return { para: [A], cc: ["pidio"], asunto: `${base}: la consola no coincide`,
         intro: `${por} entró a la consola y no coincide con lo pedido. Corrige en plataforma y vuelve a marcarla como procesada.`,
-        lineas, tabla: true, cta };
+        lineas, notas, tabla: true, cta };
     }
 
     if (esRemoto(s) && (paso === "pedida" || paso === "hecha" || paso === "remota")) {
@@ -741,22 +943,20 @@
       const cuales = n === 1 ? "el radio" : `los ${n} radios`;
       const donde = n === 1 ? "El radio está con el cliente" : "Los radios están con el cliente";
       if (paso === "pedida") {
-        if (s.nota) lineas.push(`Qué cambiar: ${s.nota}`);
         return { para: ["plataforma"], cc: [], asunto: `${base}: cambio remoto en ${plural(n, "radio", "radios")}`,
           intro: `${por} pide un cambio en plataforma para ${cliente}. ${donde}: el cambio es remoto y no pasa por Taller. Cuando esté, márcala como hecha en el app: eso le avisa a quien la pidió.`,
-          lineas, tabla: true, cta };
+          lineas, notas, tabla: true, cta };
       }
       if (paso === "remota") {
         // Ya estaba procesada y el taller tenía el aviso de verificarla.
         return { para: ["taller"], cc: [], asunto: `${base}: cambio remoto, ya no hay que verificarla`,
           intro: `${por} indicó que ${n === 1 ? "el radio está" : "los radios están"} con el cliente: el cambio se hizo remoto y Taller no tiene nada que verificar. La solicitud queda hecha.`,
-          lineas, tabla: true, cta };
+          lineas, notas, tabla: true, cta };
       }
-      const nota = s.correccion && s.correccion.nota;
-      if (nota) lineas.push(`Nota de plataforma: ${nota}`);
+      responde("Respuesta de plataforma", s.correccion && s.correccion.nota);
       return { para: ["pidio"], cc: [], asunto: `${base}: cambio hecho en plataforma`,
         intro: `${por} ya hizo en plataforma el cambio en ${cuales} de ${cliente}. ${donde}: no pasa por Taller.`,
-        lineas, tabla: true, cta };
+        lineas, notas, tabla: true, cta };
     }
     if (!vaATaller(s) && (paso === "pedida" || paso === "hecha")) {
       const n = nEquipos(s);
@@ -764,21 +964,18 @@
       const con = paraConsolas(s);
       const cuantos = con ? (n === 1 ? "una consola" : `${n} consolas`) : (n === 1 ? "un radio" : `${n} radios`);
       if (paso === "pedida") {
-        if (s.nota) lineas.push(`${re ? "Nota" : "Motivo"}: ${s.nota}`);
         return { para: [A], cc: [], asunto: `${base}: ${re ? "reconectar" : "desconectar"} ${con ? plural(n, "consola", "consolas") : plural(n, "radio", "radios")}`,
           intro: `${por} pide ${re ? "reconectar" : "desconectar"} ${cuantos} de ${cliente} en plataforma. Cuando esté, márcala como hecha en el app: eso le avisa a quien la pidió.`,
-          lineas, tabla: true, cta };
+          lineas, notas, tabla: true, cta };
       }
-      const nota = s.correccion && s.correccion.nota;
-      if (nota) lineas.push(`Nota de plataforma: ${nota}`);
+      responde("Respuesta de plataforma", s.correccion && s.correccion.nota);
       const hecho = `${re ? "reconectad" : "desconectad"}${con ? "a" : "o"}${n === 1 ? "" : "s"}`;
       const cuales = con ? (n === 1 ? "la consola" : `las ${n} consolas`) : (n === 1 ? "el radio" : `los ${n} radios`);
       return { para: ["pidio"], cc: [], asunto: `${base}: ${hecho} en plataforma`,
         intro: `${por} ya ${re ? "reconectó" : "desconectó"} en plataforma ${cuales} de ${cliente}.`,
-        lineas, tabla: true, cta };
+        lineas, notas, tabla: true, cta };
     }
     if (paso === "pedida") {
-      if (s.nota) lineas.push(`Nota: ${s.nota}`);
       const t = titulo(s);
       // Radios nuevos que ya traen SIM: quien prepara los SIM Cards recibe
       // copia, con la tabla que dice cuál va en cada radio.
@@ -786,30 +983,29 @@
       if (conSim) lineas.push("SIM Cards: la tabla dice cuál lleva cada radio.");
       return { para: ["plataforma"], cc: conSim ? ["sims"] : [], asunto: `${base}: ${t.charAt(0).toLowerCase()}${t.slice(1)}`,
         intro: `${por} pide ${s.tipo === "cambio" ? "un cambio en plataforma" : `crear ${plural(nEquipos(s), "ID", "IDs")}`} para ${cliente}. Cuando esté, márcala como procesada en el app: eso le avisa a Taller y a Recepción.`,
-        lineas, tabla: true, cta };
+        lineas, notas, tabla: true, cta };
     }
     if (paso === "procesada") {
-      const c = textoCorreccion(s.correccion);
-      if (c) lineas.push(`Corrección de plataforma: ${c}`);
+      responde("Corrección de plataforma", textoCorreccion(s.correccion));
       return { para: ["taller", "pidio"], cc: [], asunto: `${base}: procesada, ya se puede programar`,
         intro: `${por} ya procesó la solicitud en plataforma. Taller: la hoja de programación está en la orden; con el radio en mano, confirma que coincide.`,
-        lineas, tabla: true, cta };
+        lineas, notas, tabla: true, cta };
     }
     if (paso === "devuelta") {
       lineas.push(textoDiferencias(s.diferencias));
       return { para: ["plataforma"], cc: ["pidio"], asunto: `${base}: no coincide con el radio`,
         intro: `${por} revisó con el radio en mano y no coincide con lo pedido. Corrige en plataforma y vuelve a marcarla como procesada.`,
-        lineas, tabla: true, cta };
+        lineas, notas, tabla: true, cta };
     }
     if (paso === "no_procede") {
-      if (s.no_procede_motivo) lineas.push(`Motivo: ${s.no_procede_motivo}`);
+      responde("Por qué no procede", s.no_procede_motivo);
       return { para: ["pidio"], cc: [], asunto: `${base}: ${esDeConsola(s) ? "la consola no procede" : "plataforma dice que no procede"}`,
-        intro: `${por} respondió que la solicitud no procede.`, lineas, tabla: true, cta };
+        intro: `${por} respondió que la solicitud no procede.`, lineas, notas, tabla: true, cta };
     }
     if (paso === "cancelada") {
-      if (s.cancelada_motivo) lineas.push(`Motivo: ${s.cancelada_motivo}`);
+      if (s.cancelada_motivo) notas.push({ de: "pidio", rotulo: "Por qué se canceló", texto: s.cancelada_motivo });
       return { para: [A], cc: [], asunto: `${base}: cancelada, ya no hay que hacerla`,
-        intro: `${por} canceló la solicitud. No hay que hacer nada en plataforma.`, lineas, tabla: true, cta };
+        intro: `${por} canceló la solicitud. No hay que hacer nada en plataforma.`, lineas, notas, tabla: true, cta };
     }
     return null;
   }
@@ -825,6 +1021,9 @@
     equipo, armar, numero, titulo, resumen, gruposDe, gruposIguales, servidores, modelos, esperaA, paraTaller,
     acciones, meToca, correccion, renombrar, diferencias, textoDiferencias, textoCorreccion, mover,
     hojaPorSerial, aviso,
+    // Brenda, 2026-12-18
+    MAX_NOTA, textoLargo, notaHtml, notaPlano, copiasAvisos, alDia, reusaElId, pendientes, textoPendientes, hojaDeOrden,
+    nAgregar, gruposNuevosConsola,
   };
   if (typeof window !== "undefined") window.SolicitudPlataforma = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;

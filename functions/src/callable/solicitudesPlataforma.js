@@ -138,7 +138,7 @@ function tablaEquipos(s) {
       <td style="${td}">${escapeHtml(e.ip)}</td>
     </tr>`).join("")}
     </table>
-    <p style="margin:8px 0;font:13px/1.5 Arial,sans-serif;"><b>${grupos.length ? `Grupos que debe ver (${grupos.length}):` : "Sin grupos en la Base PoC."}</b>${grupos.length ? `<br>${escapeHtml(grupos.join(", "))}` : ""}</p>`;
+    <p style="margin:8px 0;font:13px/1.5 Arial,sans-serif;"><b>${grupos.length ? `Grupos que debe ver (${grupos.length}):` : "Sin grupos en la Base PoC."}</b>${grupos.length ? `<br>${escapeHtml(grupos.join(", "))}` : ""}</p>${tablaAgregar(s, td, th)}`;
   }
   // Desconectar o reconectar consolas: Unit ID, nombre y servidor.
   if (P.paraConsolas(s)) {
@@ -196,6 +196,26 @@ function tablaEquipos(s) {
     ${mismos && grupos.length ? `<p style="margin:8px 0;font:13px/1.5 Arial,sans-serif;"><b>Grupos (${grupos.length}), los mismos en todos los radios:</b><br>${escapeHtml(grupos.join(", "))}</p>` : ""}`;
 }
 
+// Los radios que se le agregan a una consola: su Unit ID, nombre y grupos, y
+// los grupos que la consola todavía no tiene.
+function tablaAgregar(s, td, th) {
+  const ag = (s.agregar || []).slice(0, MAX_FILAS_CORREO);
+  if (!ag.length) return "";
+  const nuevos = P.gruposNuevosConsola(s);
+  return `
+    <p style="margin:12px 0 4px;font:bold 13px Arial,sans-serif;">Radios que se le agregan (${ag.length})</p>
+    <table role="presentation" style="border-collapse:collapse;font:13px Arial,sans-serif;margin:0 0 4px;">
+      <tr><th style="${th}">Unit ID</th><th style="${th}">Nombre</th><th style="${th}">Serial</th><th style="${th}">Grupos</th></tr>
+      ${ag.map((e) => `<tr>
+      <td style="${td}white-space:nowrap;"><b>${escapeHtml(e.unit_id) || "—"}</b></td>
+      <td style="${td}">${escapeHtml(e.radio_name)}</td>
+      <td style="${td}white-space:nowrap;">${escapeHtml(e.serial)}</td>
+      <td style="${td}">${escapeHtml((e.grupos || []).join(", "))}</td>
+    </tr>`).join("")}
+    </table>
+    ${nuevos.length ? `<p style="margin:8px 0;font:13px/1.5 Arial,sans-serif;"><b>Grupos que la consola todavía no tiene (${nuevos.length}):</b><br>${escapeHtml(nuevos.join(", "))}</p>` : ""}`;
+}
+
 // La misma tabla para la versión de texto del correo (una línea por equipo).
 function tablaTexto(s) {
   const eq = (s.equipos || []).slice(0, MAX_FILAS_CORREO);
@@ -209,12 +229,32 @@ function tablaTexto(s) {
       : [e.unit_id || "—", e.radio_name, e.serial, e.modelo, e.sim ? `SIM ${e.sim}` : ""]
   ).filter(Boolean).join(" · "));
   const grupos = taller || P.esDeConsola(s) ? P.gruposDe(s) : [];
+  const ag = (s.agregar || []).slice(0, MAX_FILAS_CORREO);
+  const nuevos = ag.length ? P.gruposNuevosConsola(s) : [];
+  const agregar = ag.length ? ["", `Radios que se le agregan (${ag.length}): Unit ID · Nombre · Serial · Grupos`,
+    ...ag.map((e) => [e.unit_id || "—", e.radio_name, e.serial, (e.grupos || []).join(", ")].join(" · ")),
+    ...(nuevos.length ? [`Grupos que la consola todavía no tiene: ${nuevos.join(", ")}`] : [])] : [];
   return [
     consolas ? "Unit ID · Nombre de la consola · Servidor" : taller ? "Serial · Unit ID · Nombre · Modelo · GPS · SIM Card · Telefónica" : "Unit ID · Nombre · Serial · Modelo · SIM",
     ...filas,
     ...(grupos.length ? ["", `Grupos (${grupos.length}): ${grupos.join(", ")}`] : []),
+    ...agregar,
   ];
 }
+
+// Las notas del aviso, cada una en su recuadro y con sus renglones, viñetas y
+// negritas: lo que se pidió en gris, lo que respondió plataforma en azul
+// (Brenda, 2026-12-18: llegaba todo en un párrafo y no se distinguía).
+function notasHtml(notas) {
+  return (notas || []).filter((n) => n && n.texto).map((n) => {
+    const pl = n.de === "plataforma";
+    return `<div style="margin:10px 0;padding:8px 12px;border-left:3px solid ${pl ? "#2563eb" : "#9ca3af"};background:${pl ? "#eff6ff" : "#f9fafb"};">
+      <div style="margin:0 0 4px;font:bold 12px Arial,sans-serif;color:${pl ? "#1e3a8a" : "#4b5563"};">${escapeHtml(n.rotulo)}</div>
+      <div style="font:14px/1.5 Arial,sans-serif;color:#111827;">${P.notaHtml(n.texto, { email: true })}</div>
+    </div>`;
+  }).join("");
+}
+const notasTexto = (notas) => (notas || []).filter((n) => n && n.texto).flatMap((n) => ["", `${n.rotulo}:`, P.notaPlano(n.texto)]);
 
 // UN correo por paso, con la tabla de lo pedido. Que falle no deshace el paso.
 async function avisar(paso, s, actor, cfg) {
@@ -228,7 +268,8 @@ async function avisar(paso, s, actor, cfg) {
       return [...new Set(todos)].filter((e) => e && e !== yo);
     };
     const to = await junta(av.para);
-    const cc = (await junta(av.cc)).filter((e) => !to.includes(e));
+    // Más la copia de todos los avisos a quien siga las gestiones (empresa/config.plataforma_avisos_copia).
+    const cc = [...new Set([...(await junta(av.cc)), ...P.copiasAvisos(cfg).filter((e) => e !== yo)])].filter((e) => !to.includes(e));
     if (!to.length && cc.length) to.push(...cc.splice(0));
     if (!to.length) {
       logger.warn("[solicitudesPlataforma] aviso sin destinatarios", { paso, id: s.id });
@@ -239,6 +280,7 @@ async function avisar(paso, s, actor, cfg) {
     const bodyContent = `
       <p style="margin:0 0 12px;font:14px/1.5 Arial,sans-serif;">${escapeHtml(av.intro)}</p>
       ${lineas.map((l) => `<p style="margin:0 0 6px;font:14px/1.5 Arial,sans-serif;">${escapeHtml(l)}</p>`).join("")}
+      ${notasHtml(av.notas)}
       ${av.tabla ? tablaEquipos(s) : ""}`;
     await db.collection("mail_queue").add({
       to: to.join(","),
@@ -248,7 +290,7 @@ async function avisar(paso, s, actor, cfg) {
       bodyContent,
       ctaUrl: url,
       ctaLabel: av.cta.label,
-      text: [av.intro, "", ...lineas, ...(av.tabla ? ["", ...tablaTexto(s)] : []), "", `${av.cta.label}: ${url}`].join("\n"),
+      text: [av.intro, "", ...lineas, ...notasTexto(av.notas), ...(av.tabla ? ["", ...tablaTexto(s)] : []), "", `${av.cta.label}: ${url}`].join("\n"),
       meta: { created_at: FieldValue.serverTimestamp(), source: "solicitudes_plataforma", aviso: paso, id: s.id },
       status: "queued",
     });
@@ -275,6 +317,13 @@ async function pedir(actor, d, { sistema = false } = {}) {
     const snaps = await tx.getAll(...ids.map((id) => db.collection("poc_devices").doc(id)));
     if (snaps.some((s) => !s.exists)) throw new HttpsError("not-found", "Uno de los radios ya no está en la Base PoC. Recarga la lista.");
     let devices = snaps.map((s) => ({ id: s.id, ...s.data() }));
+    // Radios que se le agregan a una consola que ya existe (Brenda, 2026-12-18):
+    // también se leen aquí, no se confía en lo que mande el navegador.
+    const agrIds = tipo === "consola_cambio" && Array.isArray(d.agregar_ids) ? [...new Set(d.agregar_ids.filter(idOk))] : [];
+    if (agrIds.length > P.MAX_EQUIPOS) throw new HttpsError("invalid-argument", `Se agregan hasta ${P.MAX_EQUIPOS} radios por solicitud.`);
+    const agrSnaps = agrIds.length ? await tx.getAll(...agrIds.map((id) => db.collection("poc_devices").doc(id))) : [];
+    if (agrSnaps.some((x) => !x.exists)) throw new HttpsError("not-found", "Uno de los radios ya no está en la Base PoC. Recarga la lista.");
+    const agregar = agrSnaps.map((x) => ({ id: x.id, ...x.data() }));
     // Pedir una desconexión (o una reconexión) cambia también el estado en la
     // Base PoC: cuentan TODOS los radios marcados, también los que ya
     // estaban pedidos. Lo que pide el app solo (fichas ya cerradas) no.
@@ -288,6 +337,7 @@ async function pedir(actor, d, { sistema = false } = {}) {
     const abSnap = await tx.get(col().where("estado", "in", P.DE_PLATAFORMA));
     const abiertas = abSnap.docs.map((a) => ({ id: a.id, ...a.data() }));
     let cruce = { saltar: [], cancelar: [], ya: [], parciales: [] };
+    let otras = [];
     if (deCruce) {
       // Desconectar / reconectar: lo ya pedido se salta; lo contrario, si
       // este pedido lo cubre entero, se cancela (los radios quedan como
@@ -296,16 +346,30 @@ async function pedir(actor, d, { sistema = false } = {}) {
       const fuera = new Set(cruce.saltar);
       devices = devices.filter((x) => !fuera.has(x.id));
     } else {
-      const pedidos = new Set(ids);
-      for (const s of abiertas) {
-        if (!P.DE_PLATAFORMA.includes(s.estado)) continue;
-        // Cada familia contra la suya: una consola pendiente no frena un radio.
-        if (deConsola ? !P.esDeConsola(s) : !P.deProgramacion(s)) continue;
-        const choca = (s.equipos || []).find((e) => pedidos.has(e.device_id));
-        if (choca) {
-          throw new HttpsError("already-exists", deConsola
-            ? `La consola ${choca.radio_name || choca.unit_id} ya está pedida en ${s.numero}, que todavía no se ha atendido. Si cambió algo, cancela esa y vuelve a pedir.`
-            : `El radio ${choca.serial || choca.unit_id} ya está pedido en ${s.numero}, que plataforma todavía no ha procesado. Si cambió algo, cancela esa y vuelve a pedir.`);
+      // Crear el mismo ID dos veces, o la misma consola, no. Otra gestión
+      // sobre un radio que ya tiene una pendiente sí (Brenda, 2026-12-18): la
+      // nota de la nueva dice cuál sigue sin atender.
+      const pend = P.pendientes(tipo, ids, abiertas);
+      if (pend.choca) {
+        const { sol: s, equipo: choca } = pend.choca;
+        throw new HttpsError("already-exists", deConsola
+          ? `La consola ${choca.radio_name || choca.unit_id} ya está pedida en ${s.numero}, que todavía no se ha atendido. Si cambió algo, cancela esa y vuelve a pedir.`
+          : `El radio ${choca.serial || choca.unit_id} ya está pedido en ${s.numero}, que plataforma todavía no ha procesado. Si cambió algo, cancela esa y vuelve a pedir.`);
+      }
+      otras = pend.otras;
+    }
+
+    // De una ficha cerrada se pide la desconexión (Brenda, 2026-12-18), salvo
+    // que otra ficha viva ya use su Unit ID: el radio nuevo heredó el ID y
+    // desconectarlo lo dejaría sin servicio. (Lo que pide el app ya lo mira
+    // lib/plataformaAuto.js.)
+    if (tipo === "desconectar" && !sistema) {
+      for (const x of devices.filter((v) => v.deleted === true && P.texto(v.unit_id, 24))) {
+        const mismos = await tx.get(db.collection("poc_devices").where("unit_id", "==", String(x.unit_id)));
+        const otra = P.reusaElId(x, mismos.docs.map((m) => ({ id: m.id, ...m.data() })));
+        if (otra) {
+          throw new HttpsError("failed-precondition",
+            `El Unit ID ${x.unit_id} de la ficha cerrada ${x.serial || ""} ahora lo usa el radio ${otra.serial || otra.id}, que sigue activo: desconectarlo lo dejaría sin servicio. Quítalo de la selección.`);
         }
       }
     }
@@ -351,15 +415,19 @@ async function pedir(actor, d, { sistema = false } = {}) {
     if (deCruce && !devices.length) {
       cancelar();
       cambiarEstado();
-      return { nueva: null, canceladas, ya: cruce.ya, estado };
+      return { nueva: null, canceladas, ya: cruce.ya, estado, otras: [] };
     }
 
     const cosas = devices.length && devices.every(P.esConsola) ? ["una consola sigue", "consolas siguen"] : ["un radio sigue", "radios siguen"];
-    const ojo = cruce.parciales.map((p) => `Ojo: ${p.n === 1 ? cosas[0] : `${p.n} ${cosas[1]}`} en ${p.numero}, sin atender.`);
+    const ojo = [...cruce.parciales.map((p) => `Ojo: ${p.n === 1 ? cosas[0] : `${p.n} ${cosas[1]}`} en ${p.numero}, sin atender.`),
+      ...P.textoPendientes(otras)];
+    // El "Ojo" va en su propio renglón, debajo de lo que escribió quien pide.
+    const escrita = P.textoLargo(d.nota, P.MAX_NOTA - 300);
     const { errores, doc } = P.armar({
-      tipo, nota: [P.texto(d.nota, 600), ...ojo].filter(Boolean).join(" · "),
+      tipo, nota: [escrita, ...ojo].filter(Boolean).join(escrita ? "\n\n" : "\n"),
       // Un cambio en radios que están con el cliente: no pasa por el taller.
       remoto: d.remoto === true,
+      ...(agregar.length ? { agregar } : {}),
       ...(sistema ? { sistema: true, gestion_id: d.gestion_id, origen: d.origen } : {}),
     }, devices);
     if (errores.length) throw new HttpsError("invalid-argument", errores[0]);
@@ -390,7 +458,7 @@ async function pedir(actor, d, { sistema = false } = {}) {
     cambiarEstado();
     tx.set(cRef, { ultimo: n, updated_at: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(ref, nuevo);
-    return { nueva: { ...nuevo, id: ref.id }, canceladas, ya: cruce.ya, estado };
+    return { nueva: { ...nuevo, id: ref.id }, canceladas, ya: cruce.ya, estado, otras: otras.map((o) => o.numero) };
   });
 }
 
@@ -519,7 +587,7 @@ async function ejecutar({ actor, accion, datos, secreto }) {
     if (s) await avisar("pedida", s, yo, cfg);
     for (const c of r.canceladas) await avisar("cancelada", c, yo, cfg);
     logger.info("[solicitudesPlataforma]", { accion, tipo: d.tipo, id: s && s.id, numero: s && s.numero, n: s && s.n_equipos, canceladas: r.canceladas.length, estado_cambiado: r.estado.length, por: yo.uid });
-    return { id: s ? s.id : null, numero: s ? s.numero : null, canceladas: r.canceladas.map((c) => c.numero), ya: r.ya, estado_cambiado: r.estado };
+    return { id: s ? s.id : null, numero: s ? s.numero : null, canceladas: r.canceladas.map((c) => c.numero), ya: r.ya, estado_cambiado: r.estado, otras: r.otras };
   }
   if (accion === "ver_consola") {
     const r = await verConsola(yo, d, cfg, C.llaveDesde(secreto));

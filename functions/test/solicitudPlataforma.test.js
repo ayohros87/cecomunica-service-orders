@@ -49,6 +49,9 @@ const dev = (n, o = {}) => ({ id: `d${n}`, cliente_id: "cli-1", cliente_nombre: 
   unit_id: String(275900 + n), radio_name: `BRAVO*${n}`, modelo: "HYT-P50", modelo_label: "HYTERA P50", ip: "main.cecomunica.net",
   gps: true, grupos: ["GENERAL", "SEGURIDAD"], gestion_id: "GA20261202-01", contrato_id: "SERV20261118-02", contrato_doc_id: "c1", ...o });
 
+// Las notas del aviso como "Rótulo: texto" (2026-12-18: van aparte de las líneas).
+const notas = (av) => ((av && av.notas) || []).map((n) => `${n.rotulo}: ${n.texto}`);
+
 const sol = (o = {}) => {
   const { doc } = P.armar({ tipo: "crear" }, [dev(1), dev(2), dev(3)]);
   return { id: "s1", numero: "PL-0001", estado: "pendiente", abierta: true, vueltas: 0,
@@ -230,13 +233,15 @@ test("P7 — los avisos", () => {
   assert.match(ped.intro, /^Brenda Martinez pide crear 3 IDs para SHEBANDOWAN/);
   assert.equal(ped.tabla, true, "plataforma recibe la tabla, como en el correo de antes");
   assert.ok(ped.lineas.includes("gestión GA20261202-01 · contrato SERV20261118-02"));
-  assert.ok(ped.lineas.includes("Nota: Entrega el miércoles"));
+  assert.ok(notas(ped).includes("Nota de quien la pidió: Entrega el miércoles"));
+  assert.equal(ped.notas[0].de, "pidio");
   assert.equal(ped.cta.path, "/POC/plataforma.html?s=s1");
 
   const proc = P.aviso("procesada", sol({ estado: "procesada", correccion: { nota: "", renombres: [{ de: "GENERAL", a: "GENERAL PD" }] } }), "Victor Mariche");
   assert.deepEqual(proc.para, ["taller", "pidio"]);
   assert.match(proc.asunto, /procesada, ya se puede programar/);
-  assert.ok(proc.lineas.some((l) => /Corrección de plataforma: El grupo "GENERAL" se llama "GENERAL PD"/.test(l)));
+  assert.ok(notas(proc).some((l) => /Corrección de plataforma: El grupo "GENERAL" se llama "GENERAL PD"/.test(l)));
+  assert.equal(proc.notas.find((n) => /Corrección/.test(n.rotulo)).de, "plataforma");
 
   const dv = P.aviso("devuelta", sol({ estado: "devuelta", diferencias: { seriales: [], faltan: ["COCINA"], sobran: [], nota: "" } }), "Marcos Pérez");
   assert.deepEqual(dv.para, ["plataforma"]);
@@ -304,13 +309,13 @@ test("P9 — desconectar y reconectar: sin taller, quedan hechas", () => {
   assert.deepEqual(ped.para, ["plataforma"]);
   assert.equal(ped.asunto, "PL-0009 · SHEBANDOWAN: desconectar 2 radios");
   assert.match(ped.intro, /^Brenda Martinez pide desconectar 2 radios de SHEBANDOWAN en plataforma\. Cuando esté, márcala como hecha/);
-  assert.ok(ped.lineas.includes("Motivo: Falta de pago — factura 11234"));
+  assert.ok(notas(ped).includes("Motivo de la desconexión: Falta de pago — factura 11234"));
   assert.equal(ped.tabla, true);
   const hecha = P.aviso("hecha", desc({ estado: "hecha", correccion: { nota: "Listo", renombres: [] } }), "Victor Mariche");
   assert.deepEqual(hecha.para, ["pidio"], "se entera quien la pidió; el taller no");
   assert.equal(hecha.asunto, "PL-0009 · SHEBANDOWAN: desconectados en plataforma");
   assert.match(hecha.intro, /Victor Mariche ya desconectó en plataforma los 2 radios/);
-  assert.ok(hecha.lineas.includes("Nota de plataforma: Listo"));
+  assert.ok(notas(hecha).includes("Respuesta de plataforma: Listo"));
   const re1 = P.aviso("hecha", desc({ tipo: "reconectar", estado: "hecha", equipos: [s.equipos[0]] }), "Victor");
   assert.equal(re1.asunto, "PL-0009 · SHEBANDOWAN: reconectado en plataforma");
   assert.match(re1.intro, /ya reconectó en plataforma el radio/);
@@ -348,13 +353,16 @@ test("P10 — lo que ya estaba pedido", () => {
   // Cancelar deja el motivo, y el aviso lo lleva.
   const m = P.mover(baja, "cancelar", { motivo: "Se pidió por error" }, brenda, cfg);
   assert.equal(m.campos.cancelada_motivo, "Se pidió por error");
-  assert.ok(P.aviso("cancelada", desc({ cancelada_motivo: P.motivoCruce("reconectar") }), "Brenda").lineas.some((l) => /^Motivo: Se reconectaron en la Base PoC/.test(l)));
+  assert.ok(notas(P.aviso("cancelada", desc({ cancelada_motivo: P.motivoCruce("reconectar") }), "Brenda")).some((l) => /^Por qué se canceló: Se reconectaron en la Base PoC/.test(l)));
 });
 
 test("P11 — lo que pide el app: el radio que sale en un reemplazo", () => {
   const cerrada = dev(1, { deleted: true, activo: false, sim_number: "", cierre: { sim_number: "8950799" } });
-  // Una persona no pide sobre una ficha cerrada; el app sí.
-  assert.match(P.armar({ tipo: "desconectar" }, [cerrada]).errores.join(" "), /ficha cerrada/);
+  // De una ficha cerrada, una persona solo pide la desconexión (Brenda,
+  // 2026-12-18: tras una devolución, sin reabrir la ficha); el app también.
+  assert.deepEqual(P.armar({ tipo: "desconectar" }, [cerrada]).errores, []);
+  for (const t of ["crear", "reconectar"]) assert.match(P.armar({ tipo: t }, [cerrada]).errores.join(" "), /solo se pide la desconexión/);
+  assert.match(P.armar({ tipo: "cambio", nota: "x" }, [cerrada]).errores.join(" "), /ficha cerrada/);
   const { errores, doc } = P.armar({ tipo: "desconectar", sistema: true, gestion_id: "GR20261126-02",
     origen: { tipo: "reemplazo", gestion_id: "GR20261126-02", orden_id: "2026112604" }, nota: "Sale por el reemplazo" }, [cerrada]);
   assert.deepEqual(errores, []);
@@ -507,7 +515,7 @@ test("P15 — desconectar o reconectar una consola: a quien crea las consolas", 
   assert.deepEqual(a.para, ["consolas"]);
   assert.equal(a.asunto, "PL-0030 · MEDICINA LEGAL: desconectar 2 consolas");
   assert.match(a.intro, /pide desconectar 2 consolas de MEDICINA LEGAL/);
-  assert.ok(a.lineas.includes("Motivo: Falta de pago"));
+  assert.ok(notas(a).includes("Motivo de la desconexión: Falta de pago"));
   a = P.aviso("hecha", { ...d, estado: "hecha" }, "Alberto");
   assert.deepEqual(a.para, ["pidio"]);
   assert.equal(a.asunto, "PL-0030 · MEDICINA LEGAL: desconectadas en plataforma");
@@ -626,10 +634,11 @@ test("P18 — la foto guarda la telefónica, el teléfono del SIM y las notas", 
   // Una ficha cerrada ya soltó el SIM: queda lo que tenía al cerrarse.
   const c = P.equipo({ id: "d2", serial: "X", deleted: true, operador: "", sim_number: "", cierre: { operador: "+MOVIL", sim_number: "8950701", sim_phone: "60001111" } });
   assert.deepEqual([c.operador, c.sim, c.telefono], ["+MOVIL", "8950701", "60001111"]);
-  // Las solicitudes viejas se completan con la Base PoC, sin tocar la solicitud.
+  // La foto se completa con la Base PoC al mostrarla, sin tocar la solicitud
+  // (las viejas no guardaban la telefónica; el SIM puede llegar después).
   const svc = lee("js", "services", "plataformaService.js");
-  assert.match(svc, /e\.operador === undefined/);
-  assert.match(svc, /completar, llamar/);
+  assert.match(svc, /P\(\)\.alDia\(e, fichas\.get\(e\.device_id\)\)/);
+  assert.match(svc, /completar, consolasDe, llamar/);
 });
 
 test("P19 — las etiquetas de entrega salen de la solicitud", () => {
@@ -677,8 +686,8 @@ test("P20 — todos los avisos llevan la tabla y lo que se pidió", () => {
   }
   // El caso del correo: "ya desconectó el radio de SEPROSA" no decía cuál ni por qué.
   const hecha = P.aviso("hecha", { ...d, estado: "hecha" }, "Victor Mariche");
-  assert.ok(hecha.lineas.includes("Motivo de la desconexión: Falta de pago — factura 11234"));
-  assert.ok(P.aviso("procesada", sol({ estado: "procesada", nota: "Entrega el miércoles" }), "Victor").lineas.includes("Nota de quien la pidió: Entrega el miércoles"));
+  assert.ok(notas(hecha).includes("Motivo de la desconexión: Falta de pago — factura 11234"));
+  assert.ok(notas(P.aviso("procesada", sol({ estado: "procesada", nota: "Entrega el miércoles" }), "Victor")).includes("Nota de quien la pidió: Entrega el miércoles"));
   // El primer aviso no repite a quien la pidió (ya lo dice la entrada).
   assert.ok(!P.aviso("pedida", s, "Brenda Martinez").lineas.some((l) => /^Pidió:/.test(l)));
 
@@ -771,13 +780,13 @@ test("P22 — un cambio remoto no pasa por el taller: al procesarlo queda hecho"
   assert.deepEqual([p.para, p.cc], [["plataforma"], []]);
   assert.equal(p.asunto, "PL-0009 · SHEBANDOWAN: cambio remoto en 2 radios");
   assert.match(p.intro, /Los radios están con el cliente: el cambio es remoto y no pasa por Taller\. Cuando esté, márcala como hecha/);
-  assert.ok(p.lineas.includes("Qué cambiar: Quitar todos los grupos"));
+  assert.ok(notas(p).includes("Qué hay que cambiar: Quitar todos los grupos"));
   assert.equal(p.tabla, true);
   const h = P.aviso("hecha", hecha, "Victor Mariche");
   assert.deepEqual([h.para, h.cc], [["pidio"], []]);
   assert.equal(h.asunto, "PL-0009 · SHEBANDOWAN: cambio hecho en plataforma");
   assert.match(h.intro, /^Victor Mariche ya hizo en plataforma el cambio en los 2 radios de SHEBANDOWAN\./);
-  assert.ok(h.lineas.includes("Nota de plataforma: Listo, que apaguen y enciendan"));
+  assert.ok(notas(h).includes("Respuesta de plataforma: Listo, que apaguen y enciendan"));
   assert.ok(h.lineas.includes("Pidió: Brenda Martinez"));
   // El de taller sigue como estaba.
   assert.match(P.aviso("pedida", t, "Brenda Martinez").intro, /eso le avisa a Taller y a Recepción/);
@@ -787,7 +796,10 @@ test("P22 — un cambio remoto no pasa por el taller: al procesarlo queda hecho"
   const srv = fs.readFileSync(path.join(__dirname, "..", "src", "callable", "solicitudesPlataforma.js"), "utf8");
   assert.match(srv, /remoto: d\.remoto === true,/);
   assert.match(srv, /if \(!P\.deProgramacion\(s\)\) \{/);
-  assert.match(srv, /if \(deConsola \? !P\.esDeConsola\(s\) : !P\.deProgramacion\(s\)\) continue;/, "un cambio remoto sin atender también frena pedir el mismo radio otra vez");
+  // Un cambio remoto sin atender cuenta como pendiente del radio: la nueva lo dice.
+  const remotoPend = { ...sol({ tipo: "cambio", remoto: true, nota: "x" }), numero: "PL-0030" };
+  assert.deepEqual(P.pendientes("cambio", ["d1"], [remotoPend]).otras.map((o) => o.numero), ["PL-0030"], "un cambio remoto sin atender también cuenta");
+  assert.match(srv, /P\.pendientes\(tipo, ids, abiertas\)/);
   // La pantalla: al pedir un cambio se dice dónde están los radios.
   const ui = lee("js", "ui", "plataforma-ui.js");
   assert.match(ui, /name="plDonde" value="taller"/);
@@ -848,4 +860,171 @@ test("P23 — \"los radios están con el cliente\": se dice después y deja de e
   assert.match(ui, /S\(\)\.llamar\('remoto', \{ id: s\.id \}\)/);
   // En la orden solo siguen "Coincide" y "No coincide".
   assert.match(lee("js", "pages", "ordenes-plataforma.js"), /solo: \['verificar', 'devolver'\]/);
+});
+
+// ── Observaciones de Brenda, 2026-12-18 ─────────────────────────────────────
+//   P24 — Las notas guardan sus renglones, viñetas, numeración y negrita, y el
+//         aviso separa lo que se pidió de lo que respondió plataforma.
+//   P25 — De una ficha cerrada se pide la desconexión, salvo que otra ficha
+//         viva ya use su Unit ID.
+//   P26 — Un radio con una solicitud pendiente admite otra distinta; solo se
+//         frena lo repetido.
+//   P27 — La orden muestra todas las solicitudes abiertas de sus radios.
+//   P28 — El SIM asignado después de pedir sale en las etiquetas y en
+//         "Programación"; la copia de los avisos se configura.
+test("P24 — notas con renglones, viñetas, numeración y negrita", () => {
+  const t = "Agregar al grupo **SEGURIDAD**:\r\n- 24522A0601\n-   24522A0602   \n\n\n\n1. Primero el nombre\n2. Después el grupo\n\nGracias <b>";
+  const g = P.textoLargo(t);
+  assert.equal(g, "Agregar al grupo **SEGURIDAD**:\n- 24522A0601\n- 24522A0602\n\n1. Primero el nombre\n2. Después el grupo\n\nGracias <b>");
+  assert.equal(P.texto(t), "Agregar al grupo **SEGURIDAD**: - 24522A0601 - 24522A0602 1. Primero el nombre 2. Después el grupo Gracias <b>", "texto() sigue juntándolo (campos de una línea)");
+  const h = P.notaHtml(g);
+  assert.equal(h, '<p>Agregar al grupo <b>SEGURIDAD</b>:</p><ul><li>24522A0601</li><li>24522A0602</li></ul><ol><li>Primero el nombre</li><li>Después el grupo</li></ol><p>Gracias &lt;b&gt;</p>');
+  assert.match(P.notaHtml("3. tres\n4. cuatro"), /^<ol start="3">/);
+  assert.equal(P.notaHtml("uno\ndos"), "<p>uno<br>dos</p>");
+  assert.match(P.notaHtml("- a", { email: true }), /<ul style="[^"]+"><li style="[^"]+">a<\/li><\/ul>/, "el correo lleva estilos en línea");
+  assert.equal(P.notaHtml(""), "");
+  assert.equal(P.notaPlano("**ojo** con esto\n- uno"), "ojo con esto\n- uno");
+  assert.equal(P.notaHtml("2 * 3 = 6 y ** suelto"), "<p>2 * 3 = 6 y ** suelto</p>", "un asterisco suelto no es negrita");
+  // Se guarda con renglones al pedir, procesar, devolver, no procede.
+  assert.equal(P.armar({ tipo: "cambio", nota: "Renombrar:\n- BRAVO*1 → GARITA" }, [dev(1)]).doc.nota, "Renombrar:\n- BRAVO*1 → GARITA");
+  const s = sol({ estado: "pendiente" });
+  assert.equal(P.mover(s, "procesar", { correccion: { nota: "Listo.\n\nEl GPS mañana." } }, victor, cfg).campos.correccion.nota, "Listo.\n\nEl GPS mañana.");
+  assert.equal(P.mover(s, "no_procede", { motivo: "No:\n- ya existe" }, victor, cfg).campos.no_procede_motivo, "No:\n- ya existe");
+  assert.equal(P.MAX_NOTA, 1500);
+  assert.equal(P.textoLargo("x".repeat(2000)).length, 1500);
+  // El aviso: lo pedido (gris) y lo respondido (azul), cada uno en su recuadro.
+  const hecha = P.aviso("hecha", { ...sol({ tipo: "cambio", remoto: true, nota: "Cambiar nombre:\n- A\n- B" }), estado: "hecha", correccion: { nota: "Hecho.\nApaguen y enciendan.", renombres: [] } }, "Victor");
+  assert.deepEqual(hecha.notas.map((n) => [n.de, n.rotulo]), [["pidio", "Qué hay que cambiar"], ["plataforma", "Respuesta de plataforma"]]);
+  assert.ok(!hecha.lineas.some((l) => /Cambiar nombre|Hecho/.test(l)), "las notas ya no van mezcladas con las líneas");
+  const srv = fs.readFileSync(path.join(__dirname, "..", "src", "callable", "solicitudesPlataforma.js"), "utf8");
+  assert.match(srv, /P\.notaHtml\(n\.texto, \{ email: true \}\)/);
+  assert.match(srv, /\.\.\.notasTexto\(av\.notas\)/, "y la versión de texto");
+  const ui = lee("js", "ui", "plataforma-ui.js");
+  assert.match(ui, /function barraFormato\(ta\)/);
+  assert.match(ui, /textarea\[data-pl-nota\]/);
+  for (const id of ["plPedNota", "plProcNota", "plHechaNota", "plDevNota"]) assert.match(ui, new RegExp(`id="${id}" data-pl-nota`), `la nota ${id} lleva la barra de formato`);
+  assert.doesNotMatch(ui, /<p class="pl-nota[^"]*"><b>[^<]*:<\/b> \$\{esc\(/, "las notas ya no se pintan con esc() en un <p>");
+});
+
+test("P25 — ficha cerrada: se pide la desconexión, salvo que su Unit ID siga en uso", () => {
+  const cerrada = dev(1, { deleted: true, activo: false, sim_number: "", cierre: { sim_number: "8950799", operador: "TIGO" } });
+  const { errores, doc } = P.armar({ tipo: "desconectar", nota: "Devolución" }, [cerrada, dev(2)]);
+  assert.deepEqual(errores, []);
+  assert.equal(doc.equipos[0].sim, "8950799", "la tabla lleva el SIM que tenía al cerrarse");
+  assert.deepEqual(P.cambianDeEstado("desconectar", [cerrada, dev(2)]).map((d) => d.id), ["d2"], "la ficha cerrada no se toca");
+  // Otra ficha viva con el mismo Unit ID en el mismo servidor: el radio nuevo lo heredó.
+  const viva = dev(5, { id: "d5", unit_id: cerrada.unit_id });
+  assert.equal(P.reusaElId(cerrada, [cerrada, viva]).id, "d5");
+  assert.equal(P.reusaElId(cerrada, [cerrada, { ...viva, deleted: true }]), null, "otra cerrada no cuenta");
+  assert.equal(P.reusaElId(cerrada, [cerrada, { ...viva, ip: "gob.cecomunica.net" }]), null, "en otro servidor es otro ID");
+  assert.equal(P.reusaElId({ ...cerrada, unit_id: "" }, [viva]), null);
+  const srv = fs.readFileSync(path.join(__dirname, "..", "src", "callable", "solicitudesPlataforma.js"), "utf8");
+  assert.match(srv, /if \(tipo === "desconectar" && !sistema\) \{/);
+  assert.match(srv, /P\.reusaElId\(x, /);
+  // La Base PoC ya no deja fuera las fichas cerradas; el diálogo solo ofrece desconectar.
+  const base = lee("js", "pages", "poc-plataforma.js");
+  assert.doesNotMatch(base, /quedaron fuera de la solicitud/);
+  const ui = lee("js", "ui", "plataforma-ui.js");
+  assert.match(ui, /if \(cerradas\) tipo = 'desconectar';/);
+  assert.match(ui, /value="crear"\$\{tipo === 'crear' \? ' checked' : ''\}\$\{cerradas \? ' disabled' : ''\}/);
+  assert.match(ui, /data-pl-cerradas/);
+});
+
+test("P26 — otra gestión sobre un radio con una pendiente: pasa, y la nota lo dice", () => {
+  const renombrar = { ...sol({ tipo: "cambio", nota: "Renombrar BRAVO*1" }), numero: "PL-0021" };
+  // Agregar varios a un grupo, uno de ellos ya con el cambio de nombre pendiente.
+  let r = P.pendientes("cambio", ["d1", "d4", "d5"], [renombrar]);
+  assert.equal(r.choca, null);
+  assert.deepEqual(r.otras, [{ numero: "PL-0021", titulo: "Cambio en 3 radios", n: 1, serial: "24522A0601" }]);
+  assert.deepEqual(P.textoPendientes(r.otras), ["Ojo: el radio 24522A0601 también está en PL-0021 (Cambio en 3 radios), sin atender."]);
+  r = P.pendientes("cambio", ["d1", "d2"], [renombrar]);
+  assert.match(P.textoPendientes(r.otras)[0], /^Ojo: 2 de estos radios también están en PL-0021/);
+  // Crear el mismo ID dos veces, no.
+  const crear = { ...sol(), numero: "PL-0022" };
+  assert.equal(P.pendientes("crear", ["d2"], [crear]).choca.sol.numero, "PL-0022");
+  assert.equal(P.pendientes("cambio", ["d2"], [crear]).choca, null, "un cambio sobre un ID por crear pasa, con su Ojo");
+  assert.equal(P.pendientes("cambio", ["d2"], [crear]).otras[0].numero, "PL-0022");
+  // Lo ya atendido, otras familias y otros radios no cuentan.
+  assert.deepEqual(P.pendientes("cambio", ["d1"], [{ ...renombrar, estado: "procesada" }]).otras, []);
+  const baja = { ...P.armar({ tipo: "desconectar" }, [dev(1)]).doc, id: "b", numero: "PL-0023", estado: "pendiente" };
+  assert.deepEqual(P.pendientes("cambio", ["d1"], [baja]).otras, [], "desconectar se cruza aparte (cruzar)");
+  assert.deepEqual(P.pendientes("cambio", ["d9"], [renombrar]).otras, []);
+  // La misma consola dos veces, no.
+  const con = { ...P.armar({ tipo: "consola" }, [dev(9, { serial: "CONSOLA" })]).doc, id: "c", numero: "PL-0024", estado: "pendiente" };
+  assert.ok(P.pendientes("consola_cambio", ["d9"], [con]).choca);
+  assert.equal(P.pendientes("crear", ["d9"], [con]).choca, null, "una consola pendiente no frena un radio");
+  // El servidor: el Ojo va en su propio renglón y la respuesta dice cuáles siguen.
+  const srv = fs.readFileSync(path.join(__dirname, "..", "src", "callable", "solicitudesPlataforma.js"), "utf8");
+  assert.match(srv, /\.\.\.P\.textoPendientes\(otras\)/);
+  assert.match(srv, /otras: otras\.map\(\(o\) => o\.numero\)/);
+  assert.match(lee("js", "ui", "plataforma-ui.js"), /quedó dicho en la nota/);
+});
+
+test("P27 — la orden enseña todas las solicitudes abiertas de sus radios", () => {
+  const at = (n) => ({ toMillis: () => n });
+  const crear = { ...sol({ estado: "verificada" }), id: "a", numero: "PL-0001", created_at: at(1) };
+  const nombre = { ...sol({ tipo: "cambio", nota: "x", estado: "procesada" }), id: "b", numero: "PL-0002", created_at: at(2),
+    equipos: [crear.equipos[0]] };
+  const grupo = { ...sol({ tipo: "cambio", nota: "y", estado: "pendiente" }), id: "c", numero: "PL-0003", created_at: at(3),
+    equipos: [crear.equipos[0], crear.equipos[1]] };
+  const g = P.hojaDeOrden([crear, nombre, grupo], ["24522A0601", "24522a06-02", "24522A0603"]);
+  assert.deepEqual(g.map((x) => [x.sol.numero, x.seriales]), [
+    ["PL-0001", ["24522A0603"]],
+    ["PL-0002", ["24522A0601"]],
+    ["PL-0003", ["24522A0601", "24522A0602"]],
+  ], "las dos abiertas del 0601; el 0603, sin abiertas, con la última que tuvo");
+  assert.ok(g[2].norms.has("24522A0602"));
+  // Lo que no va al taller (remoto, desconectar) y lo cancelado no salen.
+  const remoto = { ...grupo, id: "d", numero: "PL-0004", remoto: true, created_at: at(4) };
+  const cancelada = { ...grupo, id: "e", numero: "PL-0005", estado: "cancelada", created_at: at(5) };
+  assert.deepEqual(P.hojaDeOrden([remoto, cancelada], ["24522A0601"]), []);
+  assert.deepEqual(P.hojaDeOrden([], ["X"]), []);
+  assert.match(lee("js", "pages", "ordenes-plataforma.js"), /P\(\)\.hojaDeOrden\(sols, /);
+});
+
+test("P28 — el SIM que llega después; la copia de los avisos", () => {
+  const foto = P.equipo(dev(1));   // se pidió sin SIM
+  assert.equal(foto.sim, "");
+  const ficha = dev(1, { sim_number: "8950702902419318338", operador: "TIGO", sim_phone: "68203368" });
+  const a = P.alDia(foto, ficha);
+  assert.deepEqual([a.sim, a.operador, a.telefono, a.sim_al_dia], ["8950702902419318338", "TIGO", "68203368", true]);
+  // La ficha viva manda: si cambió el SIM, sale el nuevo.
+  assert.equal(P.alDia({ ...foto, sim: "111" }, ficha).sim, "8950702902419318338");
+  // Ya traía el mismo: no se marca.
+  assert.equal(P.alDia({ ...foto, sim: "8950702902419318338" }, ficha).sim_al_dia, undefined);
+  // Una ficha cerrada solo llena lo que falte.
+  const cerrada = dev(1, { deleted: true, sim_number: "", cierre: { sim_number: "8950799", operador: "+MOVIL" } });
+  assert.equal(P.alDia({ ...foto, sim: "8950700" }, cerrada).sim, "8950700");
+  assert.equal(P.alDia(foto, cerrada).sim, "8950799");
+  assert.equal(P.alDia(foto, null), foto, "sin ficha, la foto");
+  // Las etiquetas salen de la foto al día.
+  const s = { ...sol(), equipos: sol().equipos.map((e) => P.alDia(e, e.device_id === "d1" ? ficha : null)) };
+  assert.equal(P.etiquetas(s)[0].sim, "8950702902419318338");
+  assert.match(lee("js", "ui", "plataforma-ui.js"), /e\.sim_al_dia/);
+  // La copia: lista de configuración; mal guardada no copia a nadie.
+  assert.deepEqual(P.copiasAvisos({ plataforma_avisos_copia: [" Zuleika@Empresa.com ", "taller@empresa.com", "x"] }), ["zuleika@empresa.com", "taller@empresa.com"]);
+  assert.deepEqual(P.copiasAvisos({ plataforma_avisos_copia: "zuleika@empresa.com" }), []);
+  assert.deepEqual(P.copiasAvisos({}), []);
+  const srv = fs.readFileSync(path.join(__dirname, "..", "src", "callable", "solicitudesPlataforma.js"), "utf8");
+  assert.match(srv, /P\.copiasAvisos\(cfg\)\.filter\(\(e\) => e !== yo\)/);
+  assert.match(lee("js", "pages", "admin-config.js"), /key: 'plataforma_avisos_copia'/);
+});
+
+test("P29 — agregar radios a una consola que ya existe", () => {
+  const r1 = dev(1, { grupos: ["ML-SEGURIDAD", "ML-NUEVO"] });
+  const { errores, doc } = P.armar({ tipo: "consola_cambio", agregar: [r1] }, [consola()]);
+  assert.deepEqual(errores, [], "sin nota también: los radios dicen qué hay que hacer");
+  assert.equal(doc.n_agregar, 1);
+  assert.equal(P.titulo(doc), "Agregar 1 radio a la consola");
+  assert.deepEqual(P.gruposNuevosConsola(doc), ["ML-NUEVO"]);
+  const av = P.aviso("pedida", { ...solCon(), ...doc }, "Brenda Martinez");
+  assert.deepEqual(av.para, ["consolas"], "a quien crea las consolas");
+  assert.match(av.asunto, /agregar 1 radio a la consola$/);
+  assert.ok(av.lineas.some((l) => /grupos que la consola todavía no tiene: ML-NUEVO/.test(l)));
+  // Solo en un cambio de consola, de radios vivos del mismo cliente.
+  assert.match(P.armar({ tipo: "cambio", nota: "x", agregar: [r1] }, [dev(2)]).errores.join(), /cambio en la consola/);
+  assert.match(P.armar({ tipo: "consola_cambio", agregar: [dev(1, { cliente_id: "otro" })] }, [consola()]).errores.join(), /mismo cliente/);
+  assert.match(P.armar({ tipo: "consola_cambio", agregar: [dev(1, { deleted: true })] }, [consola()]).errores.join(), /ficha cerrada/);
+  assert.match(P.armar({ tipo: "consola_cambio", agregar: [consola({ id: "c2" })] }, [consola()]).errores.join(), /no otra consola/);
+  assert.match(lee("js", "ui", "plataforma-ui.js"), /value="consola_agregar"/);
 });
