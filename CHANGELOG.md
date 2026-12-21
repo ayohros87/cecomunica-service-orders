@@ -73,10 +73,15 @@
 > - **Copia de los avisos.** `empresa/config.plataforma_avisos_copia` (en
 >   Configuración → Operación). Quien esté en esa lista recibe copia de todo:
 >   lo que se pide y lo que responde plataforma.
-> - **Agregar radios a una consola que ya existe.** Es una quinta opción en
->   «Pedir a plataforma». Si se marca la consola junto con los radios, sale ya
->   elegida. Le llega a quien crea las consolas, no a plataforma, con la tabla
->   de radios y los grupos que la consola todavía no tiene.
+> - **Agregar grupos a una consola que ya existe.** A una consola se le
+>   agregan grupos, no IDs: meter un ID en un grupo sigue siendo un cambio de
+>   radio que atiende plataforma. Hay una quinta opción en «Pedir a
+>   plataforma», «Agregar grupos a una consola». Si se marca la consola junto
+>   con los radios, la consola sale elegida y los grupos de esos radios que la
+>   consola no tiene salen marcados. Con la consola sola, «Agregarle grupos o
+>   cambiar algo» trae las mismas casillas. Le llega a quien crea las
+>   consolas, no a plataforma. Al marcarla procesada, los grupos quedan en la
+>   ficha de la consola en la Base PoC.
 >
 > Pruebas: unitarias, suite del emulador (35 bloques) y recorrido en el
 > navegador contra el emulador.

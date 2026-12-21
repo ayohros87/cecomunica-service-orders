@@ -82,13 +82,21 @@ window.PlataformaService = (() => {
     return { ...s, equipos: eq.map(e => P().alDia(e, fichas.get(e.device_id))) };
   }
 
-  // Las consolas de despacho (vivas) de un cliente en la Base PoC: para
-  // "Agregarlos a una consola que ya existe".
-  async function consolasDe(clienteId) {
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(clienteId || '')) return [];
-    const sn = await db().collection('poc_devices').where('cliente_id', '==', clienteId).get();
-    return deSnap(sn).filter(d => d.deleted !== true && P().esConsola(d))
-      .sort((a, b) => String(a.radio_name || '').localeCompare(String(b.radio_name || ''), 'es'));
+  // Las consolas de despacho (vivas) de un cliente en la Base PoC, sus radios
+  // vivos y su catálogo de grupos: para "Agregar grupos a una consola".
+  async function consolasYGrupos(clienteId) {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(clienteId || '')) return { consolas: [], radios: [], catalogo: [] };
+    const [sn, cl] = await Promise.all([
+      db().collection('poc_devices').where('cliente_id', '==', clienteId).get(),
+      db().collection('clientes').doc(clienteId).get().catch(() => null),
+    ]);
+    const vivos = deSnap(sn).filter(d => d.deleted !== true);
+    const catalogo = cl && cl.exists && Array.isArray(cl.data().poc_grupos) ? cl.data().poc_grupos : [];
+    return {
+      consolas: vivos.filter(d => P().esConsola(d)).sort((a, b) => String(a.radio_name || '').localeCompare(String(b.radio_name || ''), 'es')),
+      radios: vivos.filter(d => !P().esConsola(d)),
+      catalogo,
+    };
   }
 
   // ── El servidor ─────────────────────────────────────────────────────────
@@ -98,5 +106,5 @@ window.PlataformaService = (() => {
     return r.data;
   }
 
-  return { config, get, lista, abiertas, porSeriales, completar, consolasDe, llamar, ms };
+  return { config, get, lista, abiertas, porSeriales, completar, consolasYGrupos, llamar, ms };
 })();

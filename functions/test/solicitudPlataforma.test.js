@@ -406,7 +406,7 @@ test("P12 — pedir una consola: aparte de los radios, una por solicitud", () =>
 
   assert.match(P.armar({ tipo: "consola" }, [consola(), consola({ id: "con2", unit_id: "MEDLEGAL2" })]).errores.join(" "), /Cada consola va en su propia solicitud/);
   assert.match(P.armar({ tipo: "consola" }, [dev(1)]).errores.join(" "), /no es una consola/);
-  assert.match(P.armar({ tipo: "consola_cambio" }, [consola()]).errores.join(" "), /qué hay que cambiar en la consola/);
+  assert.match(P.armar({ tipo: "consola_cambio" }, [consola()]).errores.join(" "), /qué hay que cambiar/);
   assert.deepEqual(P.armar({ tipo: "consola_cambio", nota: "agregar el grupo ML-MORGUE" }, [consola()]).errores, []);
   // Una consola no se cuela en un pedido de radios (iría a plataforma y al taller).
   assert.match(P.armar({ tipo: "crear" }, [dev(1), consola()]).errores.join(" "), /Las consolas se piden aparte/);
@@ -638,7 +638,7 @@ test("P18 — la foto guarda la telefónica, el teléfono del SIM y las notas", 
   // (las viejas no guardaban la telefónica; el SIM puede llegar después).
   const svc = lee("js", "services", "plataformaService.js");
   assert.match(svc, /P\(\)\.alDia\(e, fichas\.get\(e\.device_id\)\)/);
-  assert.match(svc, /completar, consolasDe, llamar/);
+  assert.match(svc, /completar, consolasYGrupos, llamar/);
 });
 
 test("P19 — las etiquetas de entrega salen de la solicitud", () => {
@@ -1010,21 +1010,30 @@ test("P28 — el SIM que llega después; la copia de los avisos", () => {
   assert.match(lee("js", "pages", "admin-config.js"), /key: 'plataforma_avisos_copia'/);
 });
 
-test("P29 — agregar radios a una consola que ya existe", () => {
-  const r1 = dev(1, { grupos: ["ML-SEGURIDAD", "ML-NUEVO"] });
-  const { errores, doc } = P.armar({ tipo: "consola_cambio", agregar: [r1] }, [consola()]);
-  assert.deepEqual(errores, [], "sin nota también: los radios dicen qué hay que hacer");
-  assert.equal(doc.n_agregar, 1);
-  assert.equal(P.titulo(doc), "Agregar 1 radio a la consola");
-  assert.deepEqual(P.gruposNuevosConsola(doc), ["ML-NUEVO"]);
+test("P29 — a una consola se le agregan grupos, no IDs", () => {
+  // La consola ya ve ML-SEGURIDAD; se le piden HTC (dos veces, distinto) y ML-SEGURIDAD.
+  const { errores, doc } = P.armar({ tipo: "consola_cambio", grupos_agregar: ["HTC", "htc ", "ML-SEGURIDAD", ""] }, [consola()]);
+  assert.deepEqual(errores, [], "sin nota también: los grupos dicen qué hay que hacer");
+  assert.deepEqual(doc.grupos_agregar, ["HTC"], "solo lo que la consola no tiene, sin repetir");
+  assert.equal(doc.agregar, undefined, "ningún radio viaja en la solicitud");
+  assert.equal(P.titulo(doc), "Agregar 1 grupo a la consola");
   const av = P.aviso("pedida", { ...solCon(), ...doc }, "Brenda Martinez");
-  assert.deepEqual(av.para, ["consolas"], "a quien crea las consolas");
-  assert.match(av.asunto, /agregar 1 radio a la consola$/);
-  assert.ok(av.lineas.some((l) => /grupos que la consola todavía no tiene: ML-NUEVO/.test(l)));
-  // Solo en un cambio de consola, de radios vivos del mismo cliente.
-  assert.match(P.armar({ tipo: "cambio", nota: "x", agregar: [r1] }, [dev(2)]).errores.join(), /cambio en la consola/);
-  assert.match(P.armar({ tipo: "consola_cambio", agregar: [dev(1, { cliente_id: "otro" })] }, [consola()]).errores.join(), /mismo cliente/);
-  assert.match(P.armar({ tipo: "consola_cambio", agregar: [dev(1, { deleted: true })] }, [consola()]).errores.join(), /ficha cerrada/);
-  assert.match(P.armar({ tipo: "consola_cambio", agregar: [consola({ id: "c2" })] }, [consola()]).errores.join(), /no otra consola/);
-  assert.match(lee("js", "ui", "plataforma-ui.js"), /value="consola_agregar"/);
+  assert.deepEqual(av.para, ["consolas"], "a quien crea las consolas, no a plataforma");
+  assert.match(av.asunto, /agregar 1 grupo a la consola$/);
+  assert.ok(av.lineas.includes("Grupos que se le agregan a la consola: HTC"));
+  // Al procesarla, la ficha de la consola queda con sus grupos y los nuevos.
+  assert.deepEqual(P.gruposConsolaTras(consola(), doc), [...consola().grupos, "HTC"]);
+  assert.equal(P.gruposConsolaTras(consola({ grupos: ["htc"] }), doc), null, "si ya lo tiene, no hay nada que escribir");
+  // Lo que se ofrece: los grupos del cliente (catálogo y radios vivos) que la consola no tiene.
+  assert.deepEqual(P.gruposParaConsola(consola(), [dev(1, { grupos: ["HTC", "ML-SEGURIDAD"] }), dev(2, { grupos: ["VIEJO"], deleted: true })], ["ML-ESCOLTA", "NUEVO"]), ["HTC", "NUEVO"]);
+  // Errores: ya los tiene todos; o no es un cambio en la consola.
+  assert.match(P.armar({ tipo: "consola_cambio", grupos_agregar: ["ml-seguridad"] }, [consola()]).errores.join(), /ya tiene esos grupos/);
+  assert.match(P.armar({ tipo: "consola_cambio" }, [consola()]).errores.join(), /Marca los grupos .* o escribe qué hay que cambiar/);
+  assert.match(P.armar({ tipo: "cambio", nota: "x", grupos_agregar: ["HTC"] }, [dev(2)]).errores.join(), /cambio en la consola/);
+  const ui = lee("js", "ui", "plataforma-ui.js");
+  assert.match(ui, /value="consola_grupos"/);
+  assert.match(ui, /grupos_agregar/);
+  assert.doesNotMatch(ui, /agregar_ids/);
+  const srv = fs.readFileSync(path.join(__dirname, "..", "src", "callable", "solicitudesPlataforma.js"), "utf8");
+  assert.match(srv, /P\.gruposConsolaTras\(cv\.data\(\), s\)/, "procesar escribe los grupos en la ficha de la consola");
 });

@@ -138,7 +138,7 @@ function tablaEquipos(s) {
       <td style="${td}">${escapeHtml(e.ip)}</td>
     </tr>`).join("")}
     </table>
-    <p style="margin:8px 0;font:13px/1.5 Arial,sans-serif;"><b>${grupos.length ? `Grupos que debe ver (${grupos.length}):` : "Sin grupos en la Base PoC."}</b>${grupos.length ? `<br>${escapeHtml(grupos.join(", "))}` : ""}</p>${tablaAgregar(s, td, th)}`;
+    <p style="margin:8px 0;font:13px/1.5 Arial,sans-serif;"><b>${grupos.length ? `Grupos que debe ver (${grupos.length}):` : "Sin grupos en la Base PoC."}</b>${grupos.length ? `<br>${escapeHtml(grupos.join(", "))}` : ""}</p>${gruposAgregarHtml(s)}`;
   }
   // Desconectar o reconectar consolas: Unit ID, nombre y servidor.
   if (P.paraConsolas(s)) {
@@ -196,24 +196,12 @@ function tablaEquipos(s) {
     ${mismos && grupos.length ? `<p style="margin:8px 0;font:13px/1.5 Arial,sans-serif;"><b>Grupos (${grupos.length}), los mismos en todos los radios:</b><br>${escapeHtml(grupos.join(", "))}</p>` : ""}`;
 }
 
-// Los radios que se le agregan a una consola: su Unit ID, nombre y grupos, y
-// los grupos que la consola todavía no tiene.
-function tablaAgregar(s, td, th) {
-  const ag = (s.agregar || []).slice(0, MAX_FILAS_CORREO);
-  if (!ag.length) return "";
-  const nuevos = P.gruposNuevosConsola(s);
+// Los grupos que se le agregan a una consola que ya existe.
+function gruposAgregarHtml(s) {
+  const g = P.gruposAgregarDe(s);
+  if (!g.length) return "";
   return `
-    <p style="margin:12px 0 4px;font:bold 13px Arial,sans-serif;">Radios que se le agregan (${ag.length})</p>
-    <table role="presentation" style="border-collapse:collapse;font:13px Arial,sans-serif;margin:0 0 4px;">
-      <tr><th style="${th}">Unit ID</th><th style="${th}">Nombre</th><th style="${th}">Serial</th><th style="${th}">Grupos</th></tr>
-      ${ag.map((e) => `<tr>
-      <td style="${td}white-space:nowrap;"><b>${escapeHtml(e.unit_id) || "—"}</b></td>
-      <td style="${td}">${escapeHtml(e.radio_name)}</td>
-      <td style="${td}white-space:nowrap;">${escapeHtml(e.serial)}</td>
-      <td style="${td}">${escapeHtml((e.grupos || []).join(", "))}</td>
-    </tr>`).join("")}
-    </table>
-    ${nuevos.length ? `<p style="margin:8px 0;font:13px/1.5 Arial,sans-serif;"><b>Grupos que la consola todavía no tiene (${nuevos.length}):</b><br>${escapeHtml(nuevos.join(", "))}</p>` : ""}`;
+    <p style="margin:8px 0;padding:8px 12px;border-left:3px solid #2563eb;background:#eff6ff;font:13px/1.5 Arial,sans-serif;"><b>Grupos que se le agregan a la consola (${g.length}):</b><br>${escapeHtml(g.join(", "))}</p>`;
 }
 
 // La misma tabla para la versión de texto del correo (una línea por equipo).
@@ -229,11 +217,8 @@ function tablaTexto(s) {
       : [e.unit_id || "—", e.radio_name, e.serial, e.modelo, e.sim ? `SIM ${e.sim}` : ""]
   ).filter(Boolean).join(" · "));
   const grupos = taller || P.esDeConsola(s) ? P.gruposDe(s) : [];
-  const ag = (s.agregar || []).slice(0, MAX_FILAS_CORREO);
-  const nuevos = ag.length ? P.gruposNuevosConsola(s) : [];
-  const agregar = ag.length ? ["", `Radios que se le agregan (${ag.length}): Unit ID · Nombre · Serial · Grupos`,
-    ...ag.map((e) => [e.unit_id || "—", e.radio_name, e.serial, (e.grupos || []).join(", ")].join(" · ")),
-    ...(nuevos.length ? [`Grupos que la consola todavía no tiene: ${nuevos.join(", ")}`] : [])] : [];
+  const ga = P.gruposAgregarDe(s);
+  const agregar = ga.length ? ["", `Grupos que se le agregan a la consola (${ga.length}): ${ga.join(", ")}`] : [];
   return [
     consolas ? "Unit ID · Nombre de la consola · Servidor" : taller ? "Serial · Unit ID · Nombre · Modelo · GPS · SIM Card · Telefónica" : "Unit ID · Nombre · Serial · Modelo · SIM",
     ...filas,
@@ -317,13 +302,6 @@ async function pedir(actor, d, { sistema = false } = {}) {
     const snaps = await tx.getAll(...ids.map((id) => db.collection("poc_devices").doc(id)));
     if (snaps.some((s) => !s.exists)) throw new HttpsError("not-found", "Uno de los radios ya no está en la Base PoC. Recarga la lista.");
     let devices = snaps.map((s) => ({ id: s.id, ...s.data() }));
-    // Radios que se le agregan a una consola que ya existe (Brenda, 2026-12-18):
-    // también se leen aquí, no se confía en lo que mande el navegador.
-    const agrIds = tipo === "consola_cambio" && Array.isArray(d.agregar_ids) ? [...new Set(d.agregar_ids.filter(idOk))] : [];
-    if (agrIds.length > P.MAX_EQUIPOS) throw new HttpsError("invalid-argument", `Se agregan hasta ${P.MAX_EQUIPOS} radios por solicitud.`);
-    const agrSnaps = agrIds.length ? await tx.getAll(...agrIds.map((id) => db.collection("poc_devices").doc(id))) : [];
-    if (agrSnaps.some((x) => !x.exists)) throw new HttpsError("not-found", "Uno de los radios ya no está en la Base PoC. Recarga la lista.");
-    const agregar = agrSnaps.map((x) => ({ id: x.id, ...x.data() }));
     // Pedir una desconexión (o una reconexión) cambia también el estado en la
     // Base PoC: cuentan TODOS los radios marcados, también los que ya
     // estaban pedidos. Lo que pide el app solo (fichas ya cerradas) no.
@@ -427,7 +405,8 @@ async function pedir(actor, d, { sistema = false } = {}) {
       tipo, nota: [escrita, ...ojo].filter(Boolean).join(escrita ? "\n\n" : "\n"),
       // Un cambio en radios que están con el cliente: no pasa por el taller.
       remoto: d.remoto === true,
-      ...(agregar.length ? { agregar } : {}),
+      // Grupos que se le agregan a una consola que ya existe (Brenda, 2026-12-18).
+      ...(Array.isArray(d.grupos_agregar) ? { grupos_agregar: d.grupos_agregar.slice(0, 100).map((g) => String(g ?? "")) } : {}),
       ...(sistema ? { sistema: true, gestion_id: d.gestion_id, origen: d.origen } : {}),
     }, devices);
     if (errores.length) throw new HttpsError("invalid-argument", errores[0]);
@@ -527,6 +506,18 @@ async function mover(actor, accion, d, cfg, llave) {
             escrituras.push([cl.ref, { poc_grupos: orden, updated_at: FieldValue.serverTimestamp(), updated_by: actor.uid }]);
           }
         }
+      }
+    }
+
+    // Los grupos que se le agregan a una consola entran a su ficha en la Base
+    // PoC al marcarla procesada (Alberto, 2026-12-21). Unión: si vuelve por
+    // "no coincide" y se procesa otra vez, no se repiten.
+    if (accion === "procesar" && s.tipo === "consola_cambio" && P.nAgregar(s)) {
+      const consolaId = ((s.equipos || [])[0] || {}).device_id;
+      if (idOk(consolaId)) {
+        const cv = await tx.get(db.collection("poc_devices").doc(consolaId));
+        const g = cv.exists && cv.data().deleted !== true ? P.gruposConsolaTras(cv.data(), s) : null;
+        if (g) escrituras.push([cv.ref, { grupos: g, updated_at: FieldValue.serverTimestamp(), updated_by: actor.uid }]);
       }
     }
 

@@ -684,7 +684,7 @@ ok(/Espera a quien crea las consolas/.test(txt) && !/Ver usuario y clave/.test(t
 await p.evaluate((dv) => { PlataformaUI.pedir([dv]); }, { id: cdev.id, ...JSON.parse(JSON.stringify(cdev.data())) });
 await p.waitForSelector('.modal-backdrop.open input[name="plTipo"][value="consola"]', { timeout: 8000 });
 txt = (await hoja(p)).replace(/\s+/g, ' ');
-ok(/Crear la consola/.test(txt) && /Cambiar algo en una consola que ya existe/.test(txt) && !/Crear el ID/.test(txt), '"Pedir a plataforma" sobre una consola ofrece crearla o cambiarla, no crear IDs');
+ok(/Crear la consola/.test(txt) && /Agregarle grupos o cambiar algo en la consola/.test(txt) && !/Crear el ID/.test(txt), '"Pedir a plataforma" sobre una consola ofrece crearla o agregarle grupos, no crear IDs');
 await pulsar(p, 'ok');
 ok(await esperarToast(p, 'ya está pedida en PL-'), 'pedir la misma consola otra vez se rechaza');
 await pulsar(p, 'no');
@@ -968,7 +968,7 @@ await apuntar(s);
 await pedirEn(elegidos.map(e => e.id));
 await p.waitForSelector('.modal-backdrop.open #plPedNota', { timeout: 10000 });
 txt = await hoja(p);
-ok(/Agregarlos a una consola que ya existe/.test(txt), 'el diálogo ofrece una quinta opción: agregarlos a una consola que ya existe');
+ok(/Agregar grupos a una consola/.test(txt) && /Meter un radio en un grupo es "Cambiar algo"/.test(txt), 'el diálogo ofrece una quinta opción: agregar grupos a una consola (y dice que meter un radio en un grupo es un cambio)');
 const barra = await p.evaluate(() => [...document.querySelectorAll('.modal-backdrop.open .pl-fmt-btn')].map(b => b.textContent.trim()));
 ok(barra.join('|') === 'N|• Viñetas|1. Numeración', `la nota trae negrita, viñetas y numeración (${barra.join(' · ')})`);
 await p.evaluate(() => { document.querySelector('input[name="plTipo"][value="cambio"]').click(); document.querySelector('input[name="plDonde"][value="taller"]').click(); });
@@ -1010,7 +1010,7 @@ await pedirEn([CERRADA]);
 await p.waitForSelector('.modal-backdrop.open #plPedNota', { timeout: 10000 });
 txt = await hoja(p);
 const tipos9 = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('input[name="plTipo"]')].map(i => [i.value, { c: i.checked, d: i.disabled }])));
-ok(tipos9.desconectar.c && !tipos9.desconectar.d && tipos9.crear.d && tipos9.cambio.d && tipos9.reconectar.d && tipos9.consola_agregar.d && /ficha está cerrada/.test(txt) && /no hace falta reabrirla/.test(txt),
+ok(tipos9.desconectar.c && !tipos9.desconectar.d && tipos9.crear.d && tipos9.cambio.d && tipos9.reconectar.d && tipos9.consola_grupos.d && /ficha está cerrada/.test(txt) && /no hace falta reabrirla/.test(txt),
   'con una ficha cerrada el diálogo solo deja pedir la desconexión, y lo explica');
 ok(await p.evaluate(() => document.getElementById('plPedMotivo').value) === 'devolucion', 'el motivo propuesto es "devolución"');
 await foto(s, '22-desconectar-ficha-cerrada');
@@ -1020,24 +1020,41 @@ await s.quieto(800);
 const DC = (await todas()).filter(x => x.tipo === 'desconectar' && x.device_ids?.includes(CERRADA)).pop() || {};
 const fichaC = (await db.collection('poc_devices').doc(CERRADA).get()).data();
 ok(DC.estado === 'pendiente' && fichaC.deleted === true && DC.equipos?.[0]?.sim === '8950799000000000777', `${DC.numero}: la ficha sigue cerrada y la solicitud lleva el SIM que tenía al cerrarse`);
-// (d) Agregar radios a una consola que ya existe: marcada junto a los radios.
+// (d) Agregar grupos a una consola que ya existe (a una consola se le
+//     agregan grupos, no IDs). Marcada junto a los radios: vienen marcados
+//     los grupos de esos radios que la consola no tiene.
 await pedirEn([CONSOLA2, ...elegidos.map(e => e.id)]);
 await p.waitForSelector('.modal-backdrop.open #plPedConsola', { timeout: 10000 });
-await p.waitForFunction(() => !document.getElementById('plPedConsola').disabled, { timeout: 10000 }).catch(() => {});
+await p.waitForFunction(() => document.querySelector('[data-pl-grupos-lista] input[name="plGrupoAg"]'), { timeout: 15000 }).catch(() => {});
 const c9 = await p.evaluate(() => ({ marcado: document.querySelector('input[name="plTipo"]:checked')?.value, sel: document.getElementById('plPedConsola').value,
   visible: !document.querySelector('[data-pl-consola]').hidden, ops: [...document.querySelectorAll('#plPedConsola option')].map(o => o.textContent),
-  rotulo: document.querySelector('[data-pl-nota-label]').textContent }));
-ok(c9.marcado === 'consola_agregar' && c9.sel === CONSOLA2 && c9.visible && c9.ops.some(o => /CONSOLA ZZ EMU/.test(o)) && /quien crea las consolas/.test(c9.rotulo),
-  `con la consola marcada junto a los radios, el diálogo ya trae "agregarlos a la consola" y la consola elegida (${c9.ops.join(' / ')})`);
-await foto(s, '23-agregar-a-consola');
+  rotulo: document.querySelector('[data-pl-nota-label]').textContent, tablaOculta: [...document.querySelectorAll('[data-pl-solo-radios]')].every(x => x.hidden),
+  casillas: [...document.querySelectorAll('input[name="plGrupoAg"]')].map(i => ({ g: i.value, m: i.checked })) }));
+const deRadios9 = [...new Set(elegidos.flatMap(e => e.grupos || []))];
+const marcados9 = c9.casillas.filter(x => x.m).map(x => x.g);
+ok(c9.marcado === 'consola_grupos' && c9.sel === CONSOLA2 && c9.visible && c9.ops.some(o => /CONSOLA ZZ EMU/.test(o)) && /quien crea las consolas/.test(c9.rotulo) && c9.tablaOculta,
+  `con la consola marcada junto a los radios, el diálogo ya trae "Agregar grupos a una consola" con la consola elegida, sin la tabla de radios (${c9.ops.join(' / ')})`);
+ok(marcados9.length > 0 && !c9.casillas.some(x => x.g === GRUPO_BIEN) && marcados9.every(g => !/ZZ-EMU BIEN/.test(g)),
+  `ofrece los grupos del cliente que la consola no tiene, con los de los radios ya marcados (${marcados9.join(', ')} de ${c9.casillas.length})`);
+await foto(s, '23-agregar-grupos-a-consola');
 await pulsar(p, 'ok');
 ok(await esperarToast(p, 'Pedido a quien crea las consolas: PL-\\d+'), 'se pide a quien crea las consolas');
 await s.quieto(800);
-const AG = (await todas()).filter(x => x.tipo === 'consola_cambio' && x.n_agregar).pop() || {};
+const AG = (await todas()).filter(x => x.tipo === 'consola_cambio' && (x.grupos_agregar || []).length).pop() || {};
 m = await correos(AG.id);
-ok(AG.device_ids?.join() === CONSOLA2 && AG.n_agregar === 2 && elegidos.every(e => AG.agregar.some(a => a.unit_id === e.unit_id)), `${AG.numero}: la consola y los 2 radios que se le agregan`);
-ok(m.length === 1 && m[0].to !== VICTOR && /agregar 2 radios a la consola$/.test(m[0].subject) && /Radios que se le agregan \(2\)/.test(m[0].bodyContent) && elegidos.every(e => m[0].bodyContent.includes(e.unit_id)),
+ok(AG.device_ids?.join() === CONSOLA2 && AG.grupos_agregar.join() === marcados9.join() && AG.agregar === undefined, `${AG.numero}: la consola y los grupos marcados, sin radios (${AG.grupos_agregar?.join(', ')})`);
+ok(m.length === 1 && m[0].to !== VICTOR && /agregar \d+ grupos? a la consola$/.test(m[0].subject) && /Grupos que se le agregan a la consola/.test(m[0].bodyContent),
   `el aviso va a quien crea las consolas, no a plataforma (${m[0]?.to} · ${m[0]?.subject})`);
+// La consola sola: "Agregarle grupos o cambiar algo" trae las mismas casillas.
+await pedirEn([CONSOLA2]);
+await p.waitForSelector('.modal-backdrop.open input[name="plTipo"][value="consola_cambio"]', { timeout: 10000 });
+await p.evaluate(() => { document.querySelector('input[name="plTipo"][value="consola_cambio"]').click(); });
+await p.waitForFunction(() => document.querySelector('[data-pl-grupos-ag]:not([hidden]) [data-pl-grupos-lista] input, [data-pl-grupos-ag]:not([hidden]) [data-pl-grupos-lista] p:not(:first-child)'), { timeout: 15000 }).catch(() => {});
+const sola9 = await p.evaluate(() => ({ visible: !document.querySelector('[data-pl-grupos-ag]').hidden, n: document.querySelectorAll('[data-pl-grupos-ag] input[name="plGrupoAg"]').length,
+  txt: document.querySelector('.modal-backdrop.open .modal').innerText }));
+ok(sola9.visible && sola9.n > 0 && /Agregarle grupos o cambiar algo en la consola/.test(sola9.txt) && /no IDs/.test(sola9.txt), `con la consola sola también se marcan los grupos (${sola9.n} por agregar)`);
+await foto(s, '23b-consola-sola-grupos');
+await pulsar(p, 'no');
 sinErrores(s, 'Base PoC (observaciones del 2026-12-18)');
 await s.cerrar();
 
@@ -1049,6 +1066,15 @@ const fmt = await p.evaluate(() => { const n = document.querySelector('.pl-card.
 ok(!!fmt && fmt.b === 'ZZ-EMU NUEVO' && fmt.li.join() === 'el primero,el segundo', 'en la bandeja la nota se ve con su negrita y sus viñetas');
 await foto(s, '24-nota-en-la-bandeja');
 await s.cerrar();
+
+// Al procesarla, los grupos quedan en la ficha de la consola.
+{
+  const cfgC = (await db.collection('empresa').doc('config').get()).data() || {};
+  const quien = (cfgC.plataforma_consolas || [])[0] || USUARIOS.admin;
+  await ejecutar({ actor: await actorDe(quien), accion: 'procesar', datos: { id: AG.id }, secreto: SECRETO });
+  const g9 = (await db.collection('poc_devices').doc(CONSOLA2).get()).data().grupos || [];
+  ok(g9.includes(GRUPO_BIEN) && marcados9.every(x => g9.includes(x)), `al procesarla, los grupos quedan en la ficha de la consola (${g9.join(', ')})`);
+}
 
 // (e) El SIM que llega después: la hoja y las etiquetas lo traen al día.
 const SIM_NUEVO = '8950799000000000992';

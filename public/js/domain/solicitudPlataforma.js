@@ -83,10 +83,14 @@
 //     "Programación": se toma de la Base PoC al abrirlas (`alDia`);
 //   · los avisos van con copia a quien siga las gestiones
 //     (empresa/config.plataforma_avisos_copia, `copiasAvisos`);
-//   · AGREGAR RADIOS A UNA CONSOLA que ya existe (sus IDs y sus grupos): un
-//     "cambio en consola" que lleva los radios en `agregar`. Lo atiende quien
-//     crea las consolas, no plataforma; antes no había opción y se pedía por
-//     correo, o llegaba a plataforma como "cambio en un radio".
+//   · AGREGAR GRUPOS A UNA CONSOLA que ya existe: un "cambio en consola" que
+//     lleva los grupos en `grupos_agregar`. A una consola se le agregan
+//     GRUPOS, no IDs: los IDs van en los grupos, y meter un ID en un grupo es
+//     un cambio de radio que atiende plataforma (Alberto, 2026-12-21). Lo
+//     atiende quien crea las consolas; al marcarla procesada, los grupos
+//     entran a la ficha de la consola en la Base PoC (`gruposConsolaTras`).
+//     Antes no había opción a la vista y se pedía por correo, o llegaba a
+//     plataforma como "cambio en un radio".
 //
 // El navegador no escribe solicitudes_plataforma: cada paso entra por la
 // callable solicitudesPlataforma, que usa ESTAS funciones (copia idéntica en
@@ -377,6 +381,20 @@
   //   datos    { tipo, nota }   (+ sistema, gestion_id, origen: solo el servidor)
   //   devices  [{ id, cliente_id, cliente_nombre, serial, unit_id, … }]
   // Devuelve { errores: [..], doc } — doc solo sirve si no hay errores.
+  // Los grupos pedidos para una consola que todavía no tiene: sin vacíos ni
+  // repetidos (sin importar mayúsculas ni tildes), hasta MAX_GRUPOS_AGREGAR.
+  const MAX_GRUPOS_AGREGAR = 60;
+  function gruposPorAgregar(pedidos, consola) {
+    const tiene = new Set(((consola && consola.grupos) || []).map(clave));
+    const vistos = new Set();
+    return (Array.isArray(pedidos) ? pedidos : []).map((g) => texto(g, 80)).filter((g) => {
+      const k = clave(g);
+      if (!g || tiene.has(k) || vistos.has(k)) return false;
+      vistos.add(k);
+      return true;
+    }).slice(0, MAX_GRUPOS_AGREGAR);
+  }
+
   function armar(datos, devices) {
     const d = datos || {};
     const errores = [];
@@ -407,19 +425,18 @@
     if (tipo === "cambio" && !nota) errores.push("Escribe qué hay que cambiar en plataforma.");
     // Las consolas no son radios: van aparte, una por solicitud, a quien las crea.
     const consolas = vivos.filter(esConsola).length;
-    // Radios que se le agregan a una consola que ya existe (sus IDs y grupos).
-    const agregarDe = (Array.isArray(d.agregar) ? d.agregar : []).filter(Boolean);
-    if (agregarDe.length) {
-      if (tipo !== "consola_cambio") errores.push("Agregarle radios a una consola es un cambio en la consola.");
-      if (agregarDe.some(esConsola)) errores.push("A una consola se le agregan radios, no otra consola.");
-      if (agregarDe.some((x) => x.deleted === true)) errores.push("Uno de los radios que se agregan tiene la ficha cerrada en la Base PoC.");
-      if (agregarDe.length > MAX_EQUIPOS) errores.push(`Se agregan hasta ${MAX_EQUIPOS} radios por solicitud.`);
-      if (vivos.length && agregarDe.some((x) => cid(x) !== cid(vivos[0]))) errores.push("La consola y los radios que se le agregan tienen que ser del mismo cliente.");
+    // Grupos que se le agregan a una consola que ya existe: solo los que
+    // todavía no tiene. A una consola se le agregan grupos, no IDs.
+    const pideGrupos = Array.isArray(d.grupos_agregar) && d.grupos_agregar.some((g) => texto(g, 80));
+    const gruposAgregar = pideGrupos ? gruposPorAgregar(d.grupos_agregar, vivos[0]) : [];
+    if (pideGrupos) {
+      if (tipo !== "consola_cambio") errores.push("Agregarle grupos a una consola es un cambio en la consola.");
+      else if (!gruposAgregar.length) errores.push("La consola ya tiene esos grupos en la Base PoC.");
     }
     if (TIPOS[tipo] && TIPOS[tipo].consola) {
       if (consolas !== vivos.length) errores.push("Eso no es una consola: los radios se piden con \"Crear IDs\".");
       else if (vivos.length > 1) errores.push("Cada consola va en su propia solicitud.");
-      if (tipo === "consola_cambio" && !nota && !agregarDe.length) errores.push("Escribe qué hay que cambiar en la consola.");
+      if (tipo === "consola_cambio" && !nota && !pideGrupos) errores.push("Marca los grupos que se le agregan a la consola, o escribe qué hay que cambiar.");
     } else if ((tipo === "crear" || tipo === "cambio") && consolas) {
       errores.push("Las consolas se piden aparte: márcalas solas y elige \"Crear consola\".");
     } else if (OPUESTO[tipo] && consolas && consolas !== vivos.length) {
@@ -449,10 +466,7 @@
       // "CONSOLA" no es un serial: no sirve para encontrar la solicitud desde una orden.
       seriales_norm: [...new Set(equipos.map((e) => serialNorm(e.serial)).filter((n) => n && n !== SERIAL_CONSOLA))],
     };
-    if (agregarDe.length) {
-      doc.agregar = agregarDe.slice(0, MAX_EQUIPOS).map(equipo);
-      doc.n_agregar = doc.agregar.length;
-    }
+    if (gruposAgregar.length && tipo === "consola_cambio") doc.grupos_agregar = gruposAgregar;
     // De dónde salió, cuando la pidió el app (la entrega de un reemplazo).
     if (o) doc.origen = { tipo: texto(o.tipo, 30), gestion_id: texto(o.gestion_id, 64), orden_id: texto(o.orden_id, 64) };
     return { errores, doc };
@@ -461,12 +475,27 @@
   // ── lectura de una solicitud ────────────────────────────────────────────
   const numero = (n) => `PL-${String(Math.max(0, Number(n) || 0)).padStart(4, "0")}`;
   const nEquipos = (s) => (s && Array.isArray(s.equipos) ? s.equipos.length : 0);
-  // Radios que se le agregan a la consola (solo "cambio en consola").
-  const nAgregar = (s) => (s && Array.isArray(s.agregar) ? s.agregar.length : 0);
-  // Los grupos de esos radios que la consola todavía no tiene.
-  function gruposNuevosConsola(s) {
-    const tiene = new Set(gruposDe({ equipos: (s && s.equipos) || [] }).map(clave));
-    return gruposDe({ equipos: (s && s.agregar) || [] }).filter((g) => !tiene.has(clave(g)));
+  // Grupos que se le agregan a la consola (solo "cambio en consola").
+  const gruposAgregarDe = (s) => (s && Array.isArray(s.grupos_agregar) ? s.grupos_agregar : []);
+  const nAgregar = (s) => gruposAgregarDe(s).length;
+  // Los grupos de la consola después de agregarle los pedidos, o null si ya
+  // los tenía todos (no hay nada que escribir en su ficha).
+  function gruposConsolaTras(consola, s) {
+    const actuales = ((consola && consola.grupos) || []).filter((g) => texto(g, 80));
+    const tiene = new Set(actuales.map(clave));
+    const nuevos = gruposAgregarDe(s).filter((g) => texto(g, 80) && !tiene.has(clave(g)));
+    if (!nuevos.length) return null;
+    return [...actuales, ...nuevos];
+  }
+  // Los grupos del cliente que se le pueden agregar a la consola: los del
+  // catálogo y los que usan sus radios vivos, menos los que ya tiene.
+  function gruposParaConsola(consola, devices, catalogo) {
+    const tiene = new Set(((consola && consola.grupos) || []).map(clave));
+    const vistos = new Map();
+    const sumar = (g) => { const t = texto(g, 80); if (t && !tiene.has(clave(t)) && !vistos.has(clave(t))) vistos.set(clave(t), t); };
+    (catalogo || []).forEach(sumar);
+    (devices || []).forEach((x) => { if (x && x.deleted !== true && !esConsola(x)) (x.grupos || []).forEach(sumar); });
+    return [...vistos.values()].sort((a, b) => a.localeCompare(b, "es"));
   }
 
   // "Crear 9 IDs" · "Cambio en 3 radios" · "Desconectar 16 radios"
@@ -477,7 +506,7 @@
     if (s && s.tipo === "desconectar") return `Desconectar ${cosa}`;
     if (s && s.tipo === "reconectar") return `Reconectar ${cosa}`;
     if (s && s.tipo === "consola") return "Crear consola";
-    if (s && s.tipo === "consola_cambio") return nAgregar(s) ? `Agregar ${plural(nAgregar(s), "radio", "radios")} a la consola` : "Cambio en consola";
+    if (s && s.tipo === "consola_cambio") return nAgregar(s) ? `Agregar ${plural(nAgregar(s), "grupo", "grupos")} a la consola` : "Cambio en consola";
     return `Crear ${plural(n, "ID", "IDs")}`;
   }
 
@@ -510,7 +539,7 @@
     if (esDeConsola(s)) {
       const c = ((s && s.equipos) || [])[0] || {};
       return [c.radio_name || c.unit_id, g ? plural(g, "grupo", "grupos") : "sin grupos", servidores(s).join(" y "),
-        nAgregar(s) ? `${plural(nAgregar(s), "radio", "radios")} por agregar` : ""].filter(Boolean).join(" · ");
+        nAgregar(s) ? `${plural(nAgregar(s), "grupo", "grupos")} por agregar` : ""].filter(Boolean).join(" · ");
     }
     // Desconectar o reconectar consolas: cuáles son.
     if (paraConsolas(s)) {
@@ -914,19 +943,17 @@
       const cambio = s.tipo === "consola_cambio";
       if (paso === "pedida") {
         const na = nAgregar(s);
-        if (na) {
-          const nuevos = gruposNuevosConsola(s);
-          lineas.push(`Radios por agregar: ${na} · ${nuevos.length ? `grupos que la consola todavía no tiene: ${nuevos.join(", ")}` : "la consola ya tiene sus grupos"}`);
-        }
-        return { para: [A], cc: [], asunto: `${base}: ${na ? `agregar ${plural(na, "radio", "radios")} a la consola` : cambio ? "cambio en la consola" : "crear consola"}`,
+        if (na) lineas.push(`Grupos que se le agregan a la consola: ${gruposAgregarDe(s).join(", ")}`);
+        return { para: [A], cc: [], asunto: `${base}: ${na ? `agregar ${plural(na, "grupo", "grupos")} a la consola` : cambio ? "cambio en la consola" : "crear consola"}`,
           intro: na
-            ? `${por} pide agregar ${plural(na, "radio", "radios")} de ${cliente} a la consola ${((s.equipos || [])[0] || {}).radio_name || ""}: sus IDs y sus grupos. Cuando esté, márcala como procesada en el app: eso le avisa a quien la pidió, que entra a la consola y lo confirma.`
+            ? `${por} pide agregar ${plural(na, "grupo", "grupos")} a la consola ${((s.equipos || [])[0] || {}).radio_name || ""} de ${cliente}. Cuando esté, márcala como procesada en el app: los grupos quedan en la ficha de la consola en la Base PoC y le llega el aviso a quien la pidió, que entra a la consola y lo confirma.`
             : cambio
             ? `${por} pide un cambio en la consola de ${cliente}. Cuando esté, márcala como procesada en el app: eso le avisa a quien la pidió, que entra a la consola y lo confirma.`
             : `${por} pide crear una consola para ${cliente}. Cuando esté, márcala como procesada en el app y deja ahí el usuario y la clave: quedan guardados en la bóveda y no viajan por correo.`,
           lineas, notas, tabla: true, cta };
       }
       if (paso === "procesada") {
+        if (nAgregar(s)) lineas.push(`Grupos que se le agregaron a la consola: ${gruposAgregarDe(s).join(", ")}`);
         responde("Nota de quien creó la consola", s.correccion && s.correccion.nota);
         return { para: ["pidio"], cc: [], asunto: `${base}: ${cambio ? "cambio hecho en la consola" : "consola creada"}, falta verificar`,
           intro: `${por} ya ${cambio ? "hizo el cambio en la consola" : "creó la consola"} en plataforma. El usuario y la clave no van en este correo: están en la solicitud, botón "Ver usuario y clave". Entra a la consola y confirma en el app que ve los grupos.`,
@@ -1023,7 +1050,7 @@
     hojaPorSerial, aviso,
     // Brenda, 2026-12-18
     MAX_NOTA, textoLargo, notaHtml, notaPlano, copiasAvisos, alDia, reusaElId, pendientes, textoPendientes, hojaDeOrden,
-    nAgregar, gruposNuevosConsola,
+    nAgregar, gruposAgregarDe, gruposPorAgregar, gruposConsolaTras, gruposParaConsola,
   };
   if (typeof window !== "undefined") window.SolicitudPlataforma = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;

@@ -257,19 +257,26 @@ window.PlataformaUI = (() => {
     uso('ver-consola');
   }
 
-  // Los radios que se le agregan a una consola (Brenda, 2026-12-18): su tabla
-  // y los grupos que la consola todavía no tiene.
+  // Los grupos que se le agregan a una consola que ya existe. A una consola
+  // se le agregan grupos, no IDs (Alberto, 2026-12-21).
   function agregarHtml(s) {
-    const ag = s.agregar || [];
-    if (!ag.length) return '';
-    const nuevos = P().gruposNuevosConsola(s);
+    const g = P().gruposAgregarDe(s);
+    if (!g.length) return '';
     return `<div class="pl-bloque" data-pl-agregar>
-      <div class="pl-bloque-t"><span>Radios que se le agregan (${ag.length})</span>
+      <div class="pl-bloque-t"><span>Grupos que se le agregan a la consola (${g.length})</span>
         <button type="button" class="pl-link" data-pl-copiar="agregar" data-pl-id="${esc(s.id)}"><i data-lucide="copy"></i> Copiar</button></div>
-      ${equiposHtml({ equipos: ag }, { sim: false })}
-      ${nuevos.length ? `<p class="pl-ayuda"><b>Grupos que la consola todavía no tiene (${nuevos.length}):</b></p>${gruposHtml(nuevos)}` : '<p class="pl-ayuda">La consola ya tiene los grupos de estos radios.</p>'}
+      ${gruposHtml(g)}
     </div>`;
   }
+
+  // Casillas con los grupos del cliente que la consola todavía no tiene.
+  function casillasGrupos(cands, marcados = []) {
+    if (!cands.length) return '<p class="pl-ayuda">La consola ya tiene todos los grupos del cliente que hay en la Base PoC. Si falta uno, primero hay que crearlo en plataforma con un cambio de radio.</p>';
+    const m = new Set(marcados.map(g => P().clave(g)));
+    return `<div class="pl-cuales" role="group" aria-label="Grupos que se le agregan">${cands.map(g =>
+      `<label class="pl-check"><input type="checkbox" name="plGrupoAg" value="${esc(g)}"${m.has(P().clave(g)) ? ' checked' : ''}> ${esc(g)}</label>`).join('')}</div>`;
+  }
+  const gruposMarcados = (root) => [...root.querySelectorAll('input[name="plGrupoAg"]:checked')].map(i => i.value);
 
   // La solicitud completa (bandeja).
   function detalleHtml(s, yo, cfg) {
@@ -308,9 +315,7 @@ window.PlataformaUI = (() => {
   async function copiar(que, s) {
     let txt = '';
     if (que === 'grupos') txt = P().gruposDe(s).join('\n');
-    else if (que === 'agregar') {
-      txt = ['Unit ID\tNombre\tSerial\tGrupos', ...(s.agregar || []).map(e => [e.unit_id, e.radio_name, e.serial, (e.grupos || []).join(', ')].join('\t'))].join('\n');
-    }
+    else if (que === 'agregar') txt = P().gruposAgregarDe(s).join('\n');
     else if (P().paraConsolas(s)) {
       txt = ['Unit ID\tNombre\tServidor\tGrupos',
         ...(s.equipos || []).map(e => [e.unit_id, e.radio_name, e.ip, (e.grupos || []).join(', ')].join('\t'))].join('\n');
@@ -810,7 +815,7 @@ window.PlataformaUI = (() => {
           <label class="pl-tipo"><input type="radio" name="plTipo" value="consola"${tipo === 'consola' ? ' checked' : ''}>
             <span><b>Crear ${n === 1 ? 'la consola' : `las ${n} consolas`}</b><small>Consola nueva: Unit ID, nombre y grupos como están en la Base PoC.</small></span></label>
           <label class="pl-tipo"><input type="radio" name="plTipo" value="consola_cambio"${tipo === 'consola_cambio' ? ' checked' : ''}>
-            <span><b>Cambiar algo en ${n === 1 ? 'una consola que ya existe' : 'consolas que ya existen'}</b><small>Agregarle grupos, el nombre, la clave. Primero deja la Base PoC como debe quedar.</small></span></label>
+            <span><b>${n === 1 ? 'Agregarle grupos o cambiar algo en la consola' : 'Cambiar algo en consolas que ya existen'}</b><small>${n === 1 ? 'Marca abajo los grupos que debe ver. A una consola se le agregan grupos, no IDs: meter un radio en un grupo se le pide a plataforma.' : 'El nombre, la clave. Para agregarle grupos, marca una consola a la vez.'}</small></span></label>
           <label class="pl-tipo"><input type="radio" name="plTipo" value="desconectar"${tipo === 'desconectar' ? ' checked' : ''}>
             <span><b>Desconectar ${n === 1 ? 'la consola' : `las ${n} consolas`}</b><small>Quitarle el servicio en plataforma.</small></span></label>
           <label class="pl-tipo"><input type="radio" name="plTipo" value="reconectar"${tipo === 'reconectar' ? ' checked' : ''}>
@@ -819,6 +824,10 @@ window.PlataformaUI = (() => {
         ${P().gruposIguales(s) && grupos.length ? `<div class="pl-bloque"><div class="pl-bloque-t"><span>Grupos que debe ver (${grupos.length})</span></div>${gruposHtml(grupos)}</div>`
           : (!grupos.length ? '<p class="pl-nota pl-nota--aviso">La consola no tiene grupos en la Base PoC: no va a escuchar a nadie. Si debe verlos, ponlos antes de pedirla.</p>' : '')}
         ${equiposHtml(s, { max: 8, sim: false })}
+        ${n === 1 ? `<div data-pl-grupos-ag hidden>
+          <label class="form-label">Grupos que se le agregan a la consola</label>
+          <div data-pl-grupos-lista><p class="pl-ayuda">Buscando los grupos del cliente…</p></div>
+        </div>` : ''}
         <label class="form-label" for="plPedNota">Nota <span class="optional" data-pl-nota-op>opcional</span></label>
         <textarea class="form-textarea" id="plPedNota" data-pl-nota rows="3" maxlength="1500" placeholder="Ej.: se instala el lunes en la PC de garita"></textarea>
         <p class="pl-ayuda" data-pl-ayuda></p></div>`,
@@ -827,20 +836,29 @@ window.PlataformaUI = (() => {
         conFormato(root);
         const pinta = () => {
           const t = root.querySelector('input[name="plTipo"]:checked')?.value || 'consola';
-          root.querySelector('[data-pl-nota-op]').textContent = t === 'consola_cambio' ? 'di qué hay que cambiar' : t === 'desconectar' ? 'el motivo' : 'opcional';
+          root.querySelector('[data-pl-nota-op]').textContent = t === 'consola_cambio' ? (n === 1 ? 'si no es agregar grupos, di qué hay que cambiar' : 'di qué hay que cambiar') : t === 'desconectar' ? 'el motivo' : 'opcional';
           root.querySelector('[data-pl-ayuda]').textContent = AYUDA[t];
+          const ga = root.querySelector('[data-pl-grupos-ag]');
+          if (ga) ga.hidden = t !== 'consola_cambio';
         };
         root.addEventListener('change', (e) => { if (e.target.name === 'plTipo') pinta(); });
         pinta();
+        // Los grupos del cliente que la consola todavía no tiene.
+        const caja = root.querySelector('[data-pl-grupos-lista]');
+        if (caja) S().consolasYGrupos(s.cliente_id).then(({ radios, catalogo }) => {
+          if (caja.isConnected) caja.innerHTML = casillasGrupos(P().gruposParaConsola(lista[0], radios, catalogo));
+        }).catch((e) => { console.warn('[plataforma] grupos del cliente', e); if (caja.isConnected) caja.innerHTML = '<p class="pl-ayuda">No se pudieron leer los grupos del cliente. Cierra y vuelve a intentar.</p>'; });
       },
       onAction: async (action, root) => {
         if (action !== 'ok') return null;
         const t = root.querySelector('input[name="plTipo"]:checked')?.value || 'consola';
         const nota = root.querySelector('#plPedNota').value;
+        const grupos_agregar = t === 'consola_cambio' && n === 1 ? gruposMarcados(root) : [];
+        const extra = grupos_agregar.length ? { grupos_agregar } : {};
         // Las consolas van una por solicitud; desconectar o reconectar, todas en una.
         const tandas = P().esDeConsola({ tipo: t }) ? lista.map(d => [d]) : [lista];
         for (const tanda of tandas) {
-          const { errores } = P().armar({ tipo: t, nota }, tanda);
+          const { errores } = P().armar({ tipo: t, nota, ...extra }, tanda);
           if (errores.length) { aviso(errores[0], 'warn'); return false; }
         }
         ocupado(root, true);
@@ -848,7 +866,7 @@ window.PlataformaUI = (() => {
         let ultima = null;
         try {
           for (const tanda of tandas) {
-            ultima = await S().llamar('pedir', { tipo: t, device_ids: tanda.map(d => d.id), nota });
+            ultima = await S().llamar('pedir', { tipo: t, device_ids: tanda.map(d => d.id), nota, ...extra });
             if (ultima.numero) numeros.push(ultima.numero);
           }
         } catch (e) {
@@ -860,24 +878,26 @@ window.PlataformaUI = (() => {
           : (ultima?.canceladas || []).length ? `No se había atendido lo contrario (${ultima.canceladas.join(', ')}): se canceló y no hay nada que hacer allá.`
           : 'Eso ya estaba pedido a plataforma.') + textoEstado(t, ultima, ['consola', 'consolas']), numeros.length ? 'ok' : 'warn');
         uso(`${origen}.pedir-${t}:${numeros.length ? 'ok' : 'ya'}`);
+        if (grupos_agregar.length && numeros.length) uso(`${origen}.pedir-consola-grupos:ok`);
         return { ...(ultima || {}), numeros, tipo: t };
       },
     });
   }
 
-  // `consola`: la consola a la que se le agregan estos radios (marcada junto a ellos).
+  // `consola`: la consola marcada junto a los radios: se le agregan sus grupos.
   async function pedir(devices, { tipo = 'crear', origen = 'base', consola = null } = {}) {
     const lista = (devices || []).filter(Boolean);
     // Las consolas no son radios: van aparte, a quien las crea.
     const consolas = lista.filter(d => P().esConsola(d)).length;
-    // Una consola marcada junto con radios: es agregarle esos radios
-    // (Brenda, 2026-12-18). Con dos consolas no se sabe a cuál.
+    // Una consola marcada junto con radios: es agregarle a la consola los
+    // grupos de esos radios (Brenda, 2026-12-18; a una consola se le agregan
+    // grupos, no IDs). Con dos consolas no se sabe a cuál.
     let consolaMarcada = null;
     if (consolas === 1 && lista.length > 1) {
       consolaMarcada = lista.find(d => P().esConsola(d));
-      tipo = 'consola_agregar';
+      tipo = 'consola_grupos';
     } else if (consolas && consolas < lista.length) {
-      aviso('Marcaste radios y varias consolas a la vez. Para agregarle radios a una consola, márcala sola junto con los radios.', 'warn');
+      aviso('Marcaste radios y varias consolas a la vez. Para agregarle grupos a una consola, márcala sola junto con los radios.', 'warn');
       return null;
     }
     if (consolas && !consolaMarcada) return pedirConsolas(lista, P().esDeConsola({ tipo }) || P().OPUESTO[tipo] ? { tipo, origen } : { origen });
@@ -899,8 +919,8 @@ window.PlataformaUI = (() => {
     const nAlta = P().cambianDeEstado('reconectar', lista).length;
     const AYUDA = {
       desconectar: `Plataforma recibe el aviso con los radios. ${nBaja ? `${nBaja === 1 ? (n === 1 ? 'El radio pasa' : 'El que sigue activo pasa') : (nBaja === n ? `Los ${n} pasan` : `Los ${nBaja} que siguen activos pasan`)} a inactivo en la Base PoC, con la fecha y el motivo.` : cerradas ? `La ficha${cerradas === 1 ? '' : 's'} cerrada${cerradas === 1 ? '' : 's'} no se reabre${cerradas === 1 ? '' : 'n'}.` : 'En la Base PoC ya están inactivos.'} Cuando la marque hecha, te llega el aviso a ti.`,
-      // Agregar radios a una consola que ya existe: a quien crea las consolas (Brenda, 2026-12-18).
-      consola_agregar: `No va a plataforma: le llega a quien crea las consolas, con ${n === 1 ? 'el radio' : `los ${n} radios`} (Unit ID, nombre y grupos) y los grupos que la consola todavía no tiene. Cuando la marque procesada, entras a la consola y confirmas que ${n === 1 ? 'lo ve' : 'los ve'}.`,
+      // Agregar grupos a una consola que ya existe: a quien crea las consolas (Brenda, 2026-12-18).
+      consola_grupos: 'No va a plataforma: le llega a quien crea las consolas, con los grupos marcados. Cuando la marque procesada, los grupos quedan en la ficha de la consola en la Base PoC; tú entras a la consola y confirmas que los ve.',
       reconectar: `Plataforma recibe el aviso con los radios. ${nAlta ? `${nAlta === 1 ? (n === 1 ? 'El radio vuelve' : 'El que está inactivo vuelve') : (nAlta === n ? `Los ${n} vuelven` : `Los ${nAlta} inactivos vuelven`)} a activo en la Base PoC.` : 'En la Base PoC ya están activos.'} Cuando la marque hecha, te llega el aviso a ti.`,
     };
     uso(`${origen}.pedir`);
@@ -916,17 +936,21 @@ window.PlataformaUI = (() => {
             <span><b>Desconectar ${n === 1 ? 'el radio' : `los ${n} radios`}</b><small>Quitarle el servicio en plataforma. En la Base PoC ${n === 1 ? 'queda inactivo' : 'quedan inactivos'}, igual que con "Dar de baja".</small></span></label>
           <label class="pl-tipo"><input type="radio" name="plTipo" value="reconectar"${tipo === 'reconectar' ? ' checked' : ''}${cerradas ? ' disabled' : ''}>
             <span><b>Reconectar ${n === 1 ? 'el radio' : `los ${n} radios`}</b><small>Devolverle el servicio. En la Base PoC ${n === 1 ? 'vuelve' : 'vuelven'} a activo.</small></span></label>
-          <label class="pl-tipo"><input type="radio" name="plTipo" value="consola_agregar"${tipo === 'consola_agregar' ? ' checked' : ''}${cerradas ? ' disabled' : ''}>
-            <span><b>Agregar${n === 1 ? 'lo' : 'los'} a una consola que ya existe</b><small>Sus IDs y sus grupos, en una consola de despacho del cliente. Le llega a quien crea las consolas, no a plataforma.</small></span></label>
+          <label class="pl-tipo"><input type="radio" name="plTipo" value="consola_grupos"${tipo === 'consola_grupos' ? ' checked' : ''}${cerradas ? ' disabled' : ''}>
+            <span><b>Agregar grupos a una consola</b><small>Que la consola de despacho del cliente vea ${n === 1 ? 'el grupo de este radio' : 'los grupos de estos radios'}. Le llega a quien crea las consolas, no a plataforma. Meter un radio en un grupo es "Cambiar algo".</small></span></label>
         </div>
         <div data-pl-consola hidden>
           <label class="form-label" for="plPedConsola">¿A qué consola?</label>
           <select class="form-select" id="plPedConsola" disabled><option value="">Buscando las consolas del cliente…</option></select>
           <p class="pl-ayuda" data-pl-consola-nota hidden></p>
+          <label class="form-label">Grupos que se le agregan</label>
+          <div data-pl-grupos-lista><p class="pl-ayuda">Elige la consola.</p></div>
         </div>
         ${cerradas ? `<p class="pl-nota pl-nota--aviso" data-pl-cerradas>${cerradas === n ? (n === 1 ? 'La ficha está cerrada' : `Las ${n} fichas están cerradas`) : `${cerradas} de los ${n} radios tienen la ficha cerrada`} en la Base PoC (el radio volvió): de una ficha cerrada solo se pide la desconexión, y no hace falta reabrirla.</p>` : ''}
+        <div data-pl-solo-radios>
         ${P().gruposIguales(s) && P().gruposDe(s).length ? `<div class="pl-bloque"><div class="pl-bloque-t"><span>Grupos (${P().gruposDe(s).length})</span></div>${gruposHtml(P().gruposDe(s))}</div>` : ''}
         ${equiposHtml(s, { max: 8, sim: false })}
+        </div>
         <div data-pl-donde hidden>
           <label class="form-label">¿Dónde ${n === 1 ? 'está el radio' : 'están los radios'}?</label>
           <div class="pl-cuales" role="radiogroup" aria-label="Dónde están los radios">
@@ -953,8 +977,10 @@ window.PlataformaUI = (() => {
           // Un cambio puede ser de radios que ya están con el cliente: se
           // hace remoto y no espera la verificación del taller.
           root.querySelector('[data-pl-donde]').hidden = t !== 'cambio';
-          root.querySelector('[data-pl-consola]').hidden = t !== 'consola_agregar';
-          root.querySelector('[data-pl-nota-label]').textContent = t === 'consola_agregar' ? 'Nota para quien crea las consolas' : 'Nota para plataforma';
+          root.querySelector('[data-pl-consola]').hidden = t !== 'consola_grupos';
+          root.querySelector('[data-pl-nota-label]').textContent = t === 'consola_grupos' ? 'Nota para quien crea las consolas' : 'Nota para plataforma';
+          // La tabla de radios no viaja en esta solicitud: solo los grupos.
+          root.querySelectorAll('[data-pl-solo-radios]').forEach(x => { x.hidden = t === 'consola_grupos'; });
           const remoto = t === 'cambio' && root.querySelector('input[name="plDonde"]:checked')?.value === 'cliente';
           const ay = root.querySelector('[data-pl-ayuda]');
           if (ay) ay.textContent = AYUDA[t]
@@ -965,12 +991,22 @@ window.PlataformaUI = (() => {
         };
         root.addEventListener('change', (e) => { if (e.target.name === 'plTipo' || e.target.name === 'plDonde') pinta(); });
         pinta();
-        // Las consolas del cliente, para "Agregarlos a una consola que ya existe".
+        // Las consolas del cliente y sus grupos, para "Agregar grupos a una consola".
         const sel = root.querySelector('#plPedConsola');
         const notaC = root.querySelector('[data-pl-consola-nota]');
-        S().consolasDe(s.cliente_id).then((lst) => {
+        const caja = root.querySelector('[data-pl-grupos-lista]');
+        // De entrada, marcados los grupos de los radios que la consola no tiene.
+        const deLosRadios = P().gruposDe(s);
+        let datos = null;
+        const pintaGrupos = () => {
+          const c = datos && datos.todas.find(x => x.id === sel.value);
+          caja.innerHTML = c ? casillasGrupos(P().gruposParaConsola(c, datos.radios, datos.catalogo), deLosRadios) : '<p class="pl-ayuda">Elige la consola.</p>';
+        };
+        sel.addEventListener('change', pintaGrupos);
+        S().consolasYGrupos(s.cliente_id).then(({ consolas: lst, radios, catalogo }) => {
           if (!sel.isConnected) return;
           const todas = consola && !lst.some(c => c.id === consola.id) ? [consola, ...lst] : lst;
+          datos = { todas, radios, catalogo };
           if (!todas.length) {
             sel.innerHTML = '<option value="">Este cliente no tiene consola en la Base PoC</option>';
             notaC.hidden = false;
@@ -980,6 +1016,7 @@ window.PlataformaUI = (() => {
           sel.innerHTML = (todas.length > 1 && !consola ? '<option value="">Elige la consola…</option>' : '')
             + todas.map(c => `<option value="${esc(c.id)}"${consola && c.id === consola.id ? ' selected' : ''}>${esc(c.radio_name || c.unit_id || 'Consola')}${c.unit_id ? ` · ${esc(c.unit_id)}` : ''}${c.ip ? ` · ${esc(c.ip)}` : ''}</option>`).join('');
           sel.disabled = false;
+          pintaGrupos();
         }).catch((e) => {
           console.warn('[plataforma] consolas del cliente', e);
           if (sel.isConnected) sel.innerHTML = '<option value="">No se pudieron leer las consolas. Cierra y vuelve a intentar.</option>';
@@ -989,14 +1026,16 @@ window.PlataformaUI = (() => {
         if (action !== 'ok') return null;
         const t = root.querySelector('input[name="plTipo"]:checked')?.value || 'crear';
         const escrito = root.querySelector('#plPedNota').value;
-        if (t === 'consola_agregar') {
+        if (t === 'consola_grupos') {
           const cid = root.querySelector('#plPedConsola').value;
-          if (!cid) { aviso('Elige a qué consola se agregan.', 'warn'); return false; }
+          if (!cid) { aviso('Elige a qué consola se le agregan los grupos.', 'warn'); return false; }
+          const grupos_agregar = gruposMarcados(root);
+          if (!grupos_agregar.length) { aviso('Marca los grupos que se le agregan a la consola.', 'warn'); return false; }
           ocupado(root, true);
           try {
-            const r = await S().llamar('pedir', { tipo: 'consola_cambio', device_ids: [cid], agregar_ids: lista.map(d => d.id), nota: escrito });
+            const r = await S().llamar('pedir', { tipo: 'consola_cambio', device_ids: [cid], grupos_agregar, nota: escrito });
             aviso(`Pedido a quien crea las consolas: ${r.numero}.`);
-            uso(`${origen}.pedir-consola-agregar:ok`);
+            uso(`${origen}.pedir-consola-grupos:ok`);
             return { ...r, tipo: 'consola_cambio' };
           } catch (e) { fallo(e); ocupado(root, false); return false; }
         }

@@ -616,7 +616,7 @@ async function reglas() {
   // Con lista: las consolas le llegan a quien las crea, y tienen su propio recordatorio.
   await db.collection("empresa").doc("config").set({ plataforma_responsables: ["Victor@Empresa.com"], plataforma_consolas: ["Taller@Empresa.com"] });
   await vaciarCorreos();
-  await rechaza(llamarC(BRENDA, "pedir", { tipo: "consola_cambio", device_ids: ["con-1"] }), "invalid-argument", /qué hay que cambiar en la consola/);
+  await rechaza(llamarC(BRENDA, "pedir", { tipo: "consola_cambio", device_ids: ["con-1"] }), "invalid-argument", /qué hay que cambiar/);
   const conCambio = await llamarC(BRENDA, "pedir", { tipo: "consola_cambio", device_ids: ["con-1"], nota: "agregar el grupo ADMIN" });
   q = await correos();
   assert.equal(q[0].to, "taller@empresa.com");
@@ -922,32 +922,36 @@ async function reglas() {
   await db.collection("empresa").doc("config").update({ plataforma_avisos_copia: admin.firestore.FieldValue.delete() });
   ok("con plataforma_avisos_copia, lo pedido y lo que responde plataforma llegan con copia");
 
-  // 7) Agregar radios a una consola que ya existe: le llega a quien crea las
-  //    consolas, con los radios y los grupos que la consola todavía no tiene.
+  // 7) Agregar grupos a una consola que ya existe: le llega a quien crea las
+  //    consolas, y al procesarla los grupos entran a la ficha de la consola.
+  //    A una consola se le agregan grupos, no IDs.
   await db.collection("poc_devices").doc("con-2").set(dev(80, { serial: "CONSOLA", unit_id: "IPD2", unit_id_num: null, radio_name: "CONSOLA IPD 2",
-    grupos: ["GENERAL (Pan-Deportes)", "LOGISTICA", "GENERAL PD"] }));
-  await db.collection("poc_devices").doc("d-f74").set(dev(74, { serial: "25219E1074", unit_id: "292074", grupos: ["GENERAL PD", "SEGURIDAD"] }));
-  await db.collection("poc_devices").doc("d-otro").set(dev(75, { serial: "25219E1075", unit_id: "292075", cliente_id: "cli-otro", cliente_nombre: "OTRO" }));
+    grupos: ["GENERAL (Pan-Deportes)", "LOGISTICA"] }));
   await db.collection("empresa").doc("config").set({ plataforma_consolas: ["Taller@Empresa.com"] }, { merge: true });
   await vaciarCorreos();
-  await rechaza(llamarC(BRENDA, "pedir", { tipo: "consola_cambio", device_ids: ["con-2"], agregar_ids: ["d-otro"] }), "invalid-argument", /mismo cliente/);
-  await rechaza(llamarC(BRENDA, "pedir", { tipo: "consola_cambio", device_ids: ["con-2"], agregar_ids: ["d-c1"] }), "invalid-argument", /ficha cerrada/);
-  await rechaza(llamarC(BRENDA, "pedir", { tipo: "consola_cambio", device_ids: ["con-2"], agregar_ids: ["no-existe"] }), "not-found");
-  const ag = await llamarC(BRENDA, "pedir", { tipo: "consola_cambio", device_ids: ["con-2"], agregar_ids: ["d-f74", "d-f71"] });
+  await rechaza(llamarC(BRENDA, "pedir", { tipo: "consola_cambio", device_ids: ["con-2"], grupos_agregar: ["logistica"] }), "invalid-argument", /ya tiene esos grupos/);
+  await rechaza(llamarC(BRENDA, "pedir", { tipo: "cambio", device_ids: ["d-f71"], nota: "x", grupos_agregar: ["SEGURIDAD"] }), "invalid-argument", /cambio en la consola/);
+  const ag = await llamarC(BRENDA, "pedir", { tipo: "consola_cambio", device_ids: ["con-2"], grupos_agregar: ["SEGURIDAD", "seguridad", "LOGISTICA", "HTC"] });
   s = await sol(ag.id);
-  assert.equal(s.n_agregar, 2);
-  assert.deepEqual(s.agregar.map((e) => e.unit_id).sort(), ["292071", "292074"]);
-  assert.deepEqual(s.device_ids, ["con-2"], "la solicitud es de la consola");
+  assert.deepEqual(s.grupos_agregar, ["SEGURIDAD", "HTC"]);
+  assert.deepEqual(s.device_ids, ["con-2"], "la solicitud es de la consola; ningún radio viaja");
+  assert.equal(s.agregar, undefined);
   q = await correos();
   assert.equal(q.length, 1);
   assert.equal(q[0].to, "taller@empresa.com", "a quien crea las consolas, no a plataforma");
-  assert.match(q[0].subject, /agregar 2 radios a la consola$/);
-  assert.match(q[0].bodyContent, /Radios que se le agregan \(2\)[\s\S]*292074[\s\S]*Grupos que la consola todavía no tiene \(1\):<\/b><br>SEGURIDAD/);
-  assert.match(q[0].text, /292074 · 25219E1074 · 25219E1074 · GENERAL PD, SEGURIDAD|292074 · .* · GENERAL PD, SEGURIDAD/);
+  assert.match(q[0].subject, /agregar 2 grupos a la consola$/);
+  assert.match(q[0].bodyContent, /Grupos que se le agregan a la consola \(2\):<\/b><br>SEGURIDAD, HTC/);
+  assert.match(q[0].text, /Grupos que se le agregan a la consola \(2\): SEGURIDAD, HTC/);
   await llamarC(SOLANGEL, "procesar", { id: ag.id });
+  assert.deepEqual((await db.collection("poc_devices").doc("con-2").get()).data().grupos, ["GENERAL (Pan-Deportes)", "LOGISTICA", "SEGURIDAD", "HTC"],
+    "al procesarla, los grupos quedan en la ficha de la consola");
+  // "No coincide" y otra vuelta: no se repiten.
+  await llamarC(BRENDA, "devolver", { id: ag.id, diferencias: { nota: "No veo HTC" } });
+  await llamarC(SOLANGEL, "procesar", { id: ag.id });
+  assert.deepEqual((await db.collection("poc_devices").doc("con-2").get()).data().grupos, ["GENERAL (Pan-Deportes)", "LOGISTICA", "SEGURIDAD", "HTC"]);
   await llamarC(BRENDA, "verificar", { id: ag.id });
   assert.equal((await sol(ag.id)).estado, "verificada");
-  ok("agregar radios a una consola que ya existe: va a quien crea las consolas, con sus IDs y los grupos que le faltan");
+  ok("a una consola se le agregan grupos: va a quien crea las consolas y, al procesarla, quedan en su ficha de la Base PoC");
 
   // ── Las reglas ──
   await reglas();
