@@ -51,7 +51,9 @@ window.MODULOS = (() => {
     // Recepción (pide y da seguimiento), el taller (verifica) y quien atiende
     // la plataforma, que hoy tiene rol recepción y se identifica por correo
     // (empresa/config.plataforma_responsables).
-    administrador: ["ordenes", "poc", "plataforma", "almacen", "inventario", "equipos", "pendientes", "facturacion", "caja", "pagos", "compras", "vendedores", "centro", "contratos", "cotizaciones", "piezas", "firma"],
+    // "kpi" (informe a la junta, 2026-12-21): clasificación de ingresos,
+    // activaciones del mes e informe mensual. Solo administración.
+    administrador: ["ordenes", "poc", "plataforma", "almacen", "inventario", "equipos", "pendientes", "facturacion", "caja", "pagos", "compras", "vendedores", "centro", "contratos", "cotizaciones", "piezas", "firma", "kpi"],
     gerente:       ["ordenes", "poc", "plataforma", "almacen", "inventario", "equipos", "centro", "contratos", "cotizaciones", "caja", "firma"],
     // inventario perdió "centro" el 2026-09-03: bodega asigna los seriales de
     // las gestiones desde Almacén · Asignar, ya no desde la ficha del cliente.
@@ -142,6 +144,11 @@ window.MODULOS = (() => {
       { id: 'compras', label: 'Compras', icon: 'shopping-cart', href: '/compras/index.html',
         subtitulo: 'Órdenes de compra a proveedores', beta: 'compras',
         keywords: 'compras orden de compra proveedor proveedores oc pedido importacion epcom hytera sepura recibir mercancia abono saldo' },
+    ]},
+    { grupo: 'Gerencia', items: [
+      { id: 'kpi', label: 'Informe a la junta', icon: 'presentation', href: '/admin/kpi-reportes.html',
+        subtitulo: 'Ingresos de QuickBooks, activaciones e informe mensual',
+        keywords: 'kpi informe junta directiva reporte ejecutivo ingresos clasificacion quickbooks activaciones churn suscriptores mensual' },
     ]},
   ];
 

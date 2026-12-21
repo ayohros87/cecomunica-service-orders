@@ -127,6 +127,12 @@ try {
   ok(jun === 'Informe mensual · junio 2026' && !(await s.page.$eval('#watermark', (w) => !w.hidden)), `D cambiar de mes; junio publicado sin marca (${jun})`);
   ok(s.errores.filter(e => !/favicon|DevTools/.test(e)).length === 0, 'A–D sin errores de consola: ' + s.errores.slice(0, 3).join(' | '));
 
+  // Acceso directo en el inicio, solo para administración.
+  await s.ir('/index.html', { esperar: 2500 });
+  await s.page.waitForSelector('.mcard[data-mod="kpi"][data-visible="true"]', { timeout: 15000 }).catch(() => {});
+  const tarjeta = await s.page.$eval('.mcard[data-mod="kpi"]', (a) => ({ visible: a.dataset.visible, href: a.getAttribute('href'), t: a.querySelector('.mcard__t').textContent }));
+  ok(tarjeta.visible === 'true' && tarjeta.href === 'admin/kpi-reportes.html' && tarjeta.t === 'Informe a la junta', `D el inicio tiene el acceso al informe para admin (${JSON.stringify(tarjeta)})`);
+
   // Editor del archivo: campos nuevos.
   await s.ir('/admin/kpi-reportes.html', { esperar: 2500 });
   await s.page.waitForSelector('[data-act="edit"]', { timeout: 15000 });
@@ -138,6 +144,10 @@ try {
 {
   const c = await abrir({ email: GENTE.conta1.email, carpeta: 'kpi-reporte' });
   try {
+    await c.ir('/index.html', { esperar: 2500 });
+    await espera(1500);
+    const vis = await c.page.$eval('.mcard[data-mod="kpi"]', (a) => a.dataset.visible).catch(() => 'sin tarjeta');
+    ok(vis === 'false', `D contabilidad no ve el acceso al informe en el inicio (${vis})`);
     await c.ir(`/admin/kpi-reporte-print.html?mes=${MES}`, { esperar: 2500 });
     await espera(1500);
     const url = await c.page.evaluate(() => location.pathname);

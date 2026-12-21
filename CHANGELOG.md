@@ -1,5 +1,13 @@
 # Changelog
 
+## [Acceso al informe a la junta desde el inicio] — 2026-12-21
+
+> - El inicio tiene una tarjeta «Informe a la junta», en el grupo Gerencia, que
+>   lleva al archivo de KPIs (`admin/kpi-reportes.html`). Desde ahí se llega a
+>   la clasificación de ingresos, a las activaciones del mes y al informe.
+> - Solo la ve administración: módulo `kpi` en `js/core/modulos.js`. Por eso
+>   también sale en el menú lateral y en el buscador de los administradores.
+
 ## [Mora reconectada en el mes no cuenta como baja] — 2026-12-21
 
 > Criterio de gerencia: una baja por mora que se reconecta dentro del mismo mes
