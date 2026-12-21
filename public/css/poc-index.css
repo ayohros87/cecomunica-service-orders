@@ -301,22 +301,20 @@ table.app-table[aria-label="Base PoC"] thead th:nth-child(10) { width: auto; }
 /* ── Casilla por grupo (2026-12-15) ───────────────────────────────────── */
 .poc-grp__chk { width: 18px; height: 18px; margin: 0 6px 0 0; flex: none; cursor: pointer; accent-color: var(--accent); }
 
-/* ── Barra de filtros en una fila (2026-12-15) ────────────────────────────
-   Ver el comentario de POC/index.html. Plegada, de .poc-filtros-extra solo
-   se ve lo que está PRENDIDO; «Más filtros» la abre y el estado se recuerda. */
-.poc-filtros-extra { display: contents; }
-#pocFiltros .filter-search { max-width: 560px; }
-#pocFiltros #pocDupWrap { margin-left: auto; }
-#pocMasFiltrosBtn[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent-text); }
-#pocMasFiltrosBtn[aria-expanded="true"] .menu-caret { transform: rotate(180deg); }
+/* ── Barra de filtros en una fila (2026-12-21) ────────────────────────────
+   Ver el comentario de POC/index.html. Las tres píldoras de poco uso solo se
+   ven PRENDIDAS; se prenden desde el menú «Más filtros». */
+#pocFiltros .filter-search { max-width: 620px; }
+/* Con "Todo" el selector mide lo que su palabra, no lo que «Nombre del Radio»:
+   a 1366 px le dejaba 70 px al texto que se escribe. */
+#pocFiltros #filtroCampo:has(option[value="todo"]:checked) { min-width: 0 !important; width: 82px; }
+#pocFiltros #pocMasFiltrosWrap { margin-left: auto; }
+/* Hasta 1400 px el botón queda en su icono: esos 75 px son del buscador. */
+@media (max-width: 1400px) { #pocMasFiltrosBtn .poc-mf-txt { display: none; } }
+#pocFiltros .poc-pill-menu:not(:has(input:checked)) { display: none; }
 .toggle-pill:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
-@media (max-width: 1699px) {
-  #pocFiltros:not(.filtros-abiertos) .poc-filtros-extra > .toggle-pill:not(:has(input:checked)),
-  #pocFiltros:not(.filtros-abiertos) .poc-filtros-extra > #pocDupWrap { display: none; }
-  /* Abierta: los filtros bajan a su propia fila y el buscador no se encoge. */
-  #pocFiltros.filtros-abiertos .poc-filtros-extra { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: 8px; }
-}
-@media (min-width: 1700px) { #pocMasFiltrosBtn { display: none; } }
+#pocMasFiltrosDrop [aria-checked="true"] { color: var(--accent-text); font-weight: 600; }
+#pocMasFiltrosDrop [aria-checked="true"]::after { content: "✓"; margin-left: auto; padding-left: 12px; }
 
 #pocContratosDrop .poc-mono { font-family: var(--font-mono, monospace); }
 

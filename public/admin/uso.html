@@ -24,6 +24,7 @@
 
   <style>
     .uso-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+    .uso-card > p.ts { margin: 0 0 8px; }
     @media (max-width: 900px) { .uso-grid { grid-template-columns: 1fr; } }
     .uso-card { background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 12px; padding: var(--sp-4); }
     .uso-card h3 { margin: 0 0 var(--sp-3); font-size: var(--fs-body); }
@@ -130,6 +131,11 @@
         <h3>Desde el teléfono</h3>
         <p class="ts" style="margin:0 0 8px;">Pantallas abiertas con 768 px de ancho o menos.</p>
         <div id="usoMovil"><div class="uso-vacio">Cargando…</div></div>
+      </div>
+      <div class="uso-card">
+        <h3>Ancho de pantalla y escala</h3>
+        <p class="ts">Vistas por ancho útil de la ventana y escala (la de Windows por el zoom del navegador). «Usuarios» dice cuántas personas trabajan así.</p>
+        <div id="usoPantalla"><div class="uso-vacio">Cargando…</div></div>
       </div>
     </div>
 

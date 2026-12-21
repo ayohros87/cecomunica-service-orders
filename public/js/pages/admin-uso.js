@@ -96,7 +96,7 @@ window.AdminUso = (() => {
     // caché (delta-ok) tapaban lo que la gente pulsa.
     const clase = (slug) => (window.UsoAuto ? UsoAuto.clase(slug) : 'accion');
     const partir = (slug) => (window.UsoAuto ? UsoAuto.partir(slug) : { pagina: '', nombre: slug });
-    const grupos = { accion: [], clic: [], error: [], movil: [], hora: [], salud: [] };
+    const grupos = { accion: [], clic: [], error: [], movil: [], hora: [], salud: [], pantalla: [] };
     porAccion.forEach((a, slug) => (grupos[clase(slug)] || grupos.accion).push([slug, a]));
     Object.values(grupos).forEach((g) => g.sort((a, b) => b[1].veces - a[1].veces));
     const tabla = (filas, cabecera, vacio, celda) => {
@@ -133,6 +133,12 @@ window.AdminUso = (() => {
     $('usoMovil').innerHTML = tabla(grupos.movil, '<th>Pantalla</th>',
       'Nadie entró desde el teléfono en este rango (se cuenta por pantalla desde el 9 de diciembre de 2026).',
       (slug) => `<td>${esc(slug.slice('movil.'.length))}</td>`);
+
+    // Ancho útil y escala (desde 2026-12-21): "pantalla.1366.z125".
+    const elPantalla = $('usoPantalla');
+    if (elPantalla) elPantalla.innerHTML = tabla(grupos.pantalla, '<th>Ancho útil desde</th><th>Escala</th>',
+      'Sin datos en este rango. Se cuenta desde el 21 de diciembre de 2026.',
+      (slug) => { const [, ancho, z] = slug.split('.'); return `<td>${ancho === '0' ? 'hasta 768 px' : esc(ancho) + ' px'}</td><td>${esc(String(z || '').replace(/^z/, ''))} %</td>`; });
 
     // Carga de datos: delta, caché y pool completo.
     $('usoSalud').innerHTML = tabla(grupos.salud, '<th>Aviso</th>',

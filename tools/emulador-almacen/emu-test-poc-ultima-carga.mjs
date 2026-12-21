@@ -1,6 +1,9 @@
-// Base PoC (2026-12-15): casilla por grupo, "Contratos recientes" abre la
-// ÚLTIMA CARGA del contrato (no todo lo que acumula), Nombre ceñido / Grupos
-// con el ancho libre, y la barra de filtros en una fila con «Más filtros».
+// Base PoC (2026-12-15 y 2026-12-21): casilla por grupo, "Contratos recientes"
+// abre la ÚLTIMA CARGA del contrato (no todo lo que acumula), Nombre ceñido /
+// Grupos con el ancho libre, la barra de filtros en una fila con el menú «Más
+// filtros», el buscador que mira todos los campos ("Todo"), las fichas
+// cerradas que salen solas cuando no hay equipos vivos, Mayús + clic para un
+// tramo y los contadores de todo eso (incluido el ancho de pantalla).
 //   node tools/emulador-almacen/emu-test-poc-ultima-carga.mjs
 // Escribe SOLO en el emulador (FIRESTORE_EMULATOR_HOST): tres fichas viejas
 // en el contrato más reciente, que borra al terminar. Con `npm run build` hecho.
@@ -31,6 +34,15 @@ await Promise.all(IDS.map((id, i) => db.collection('poc_devices').doc(id).set({
 const delContrato = (await db.collection('poc_devices').where(base.contrato_doc_id ? 'contrato_doc_id' : 'contrato_id', '==', base.contrato_doc_id || base.contrato_id).get())
   .docs.map(d => d.data()).filter(d => d.deleted !== true);
 const TOTAL = delContrato.length, TANDA = TOTAL - 3;
+// Una ficha cerrada cuyo serial no esté en ninguna viva (para D2).
+const cerradasSnap = await db.collection('poc_devices').where('deleted', '==', true).limit(60).get();
+let CERRADA = null;
+for (const d of cerradasSnap.docs) {
+  const ser = String(d.data().serial || d.data().cierre?.serial || '');
+  if (ser.length < 6) continue;
+  const vivas = (await db.collection('poc_devices').where('serial', '==', ser).get()).docs.filter(x => x.data().deleted !== true);
+  if (!vivas.length) { CERRADA = { serial: ser }; break; }
+}
 console.log(`       contrato de prueba: ${TOTAL} fichas, ${TANDA} de la última carga`);
 
 const s = await abrir({ email: USUARIOS.recepcion, viewport: { width: 1366, height: 768 }, carpeta: 'poc-ultima-carga' });
@@ -71,38 +83,64 @@ try {
   a = await anchos();
   ok(a.nombre <= 160 && a.grupos >= 400 && a.corre <= 0, `B 1920: Nombre ${a.nombre} px, Grupos ${a.grupos} px, sin scroll de lado (${a.corre})`);
 
-  // ── C · filtros: a 1920 todos a la vista; a 1366 plegados tras «Más filtros»
-  const visibles = () => p.evaluate(() => Object.fromEntries(['soloRecientes', 'incluirCerradas', 'soloIncompletos', 'soloSinContrato', 'pocDupBtn', 'pocMasFiltrosBtn', 'pocContratosBtn', 'filtroValor']
+  // ── C · filtros: una fila en toda pantalla; «Baja reciente» siempre a la
+  //        vista y el resto en el menú «Más filtros» (2026-12-21)
+  const visibles = () => p.evaluate(() => Object.fromEntries(['soloRecientes', 'incluirCerradas', 'soloIncompletos', 'soloSinContrato', 'pocMasFiltrosBtn', 'pocContratosBtn', 'filtroValor']
     .map(id => [id, !!document.getElementById(id).getClientRects().length])));
-  let v = await visibles();
-  ok(v.soloRecientes && v.incluirCerradas && v.soloIncompletos && v.soloSinContrato && v.pocDupBtn && !v.pocMasFiltrosBtn, 'C 1920: los cuatro filtros y Duplicados a la vista, sin «Más filtros»');
+  const barra = () => p.evaluate(() => ({ alto: Math.round(document.getElementById('pocFiltros').getBoundingClientRect().height), buscador: Math.round(document.getElementById('filtroValor').getBoundingClientRect().width) }));
+  let v = await visibles(), b = await barra();
+  ok(v.soloRecientes && v.pocContratosBtn && v.pocMasFiltrosBtn && !v.incluirCerradas && !v.soloIncompletos && !v.soloSinContrato, 'C 1920: Baja reciente, Contratos recientes y «Más filtros» a la vista; las otras tres, en el menú');
+  ok(b.alto < 70, `C 1920: una fila (${b.alto} px)`);
   await p.setViewport({ width: 1366, height: 768 }); await espera(400);
-  v = await visibles();
-  ok(!v.soloRecientes && !v.incluirCerradas && !v.soloIncompletos && !v.soloSinContrato && !v.pocDupBtn && v.pocMasFiltrosBtn && v.pocContratosBtn, 'C 1366: plegados; quedan buscador, estado, Contratos recientes y «Más filtros»');
-  const barra = await p.evaluate(() => ({ alto: Math.round(document.getElementById('pocFiltros').getBoundingClientRect().height), buscador: Math.round(document.querySelector('#pocFiltros .filter-search').getBoundingClientRect().width) }));
-  ok(barra.alto < 70 && barra.buscador >= 380, `C 1366: la barra cabe en una fila (${barra.alto} px) y el buscador mide ${barra.buscador} px`);
+  v = await visibles(); b = await barra();
+  ok(v.soloRecientes && v.pocContratosBtn && v.pocMasFiltrosBtn && b.alto < 70 && b.buscador >= 140, `C 1366: lo mismo, en una fila (${b.alto} px) y quedan ${b.buscador} px para escribir`);
+  ok(!(await p.$('#pocDupBtn')), 'C el botón «Duplicados» ya no está en la barra');
   await p.click('#pocMasFiltrosBtn'); await espera(300);
+  const menu = await p.evaluate(() => [...document.querySelectorAll('#pocMasFiltrosDrop .overflow-menu-item')].filter(e => e.getClientRects().length).map(e => e.textContent.trim()));
+  ok(menu.length === 7 && menu[0] === 'Incluir cerradas' && menu.includes('Seriales duplicados') && menu.includes('Grupos inválidos'), `C el menú trae los tres filtros y las cuatro herramientas (${menu.length})`);
+  await p.click('#pocMasFiltrosDrop [data-filtro="soloSinContrato"]'); await s.quieto(1500, 12000);
   v = await visibles();
-  ok(v.soloRecientes && v.incluirCerradas && v.soloIncompletos && v.soloSinContrato && v.pocDupBtn, 'C «Más filtros» los abre');
-  await p.click('#soloSinContrato'); await s.quieto(1500, 12000);
+  ok(v.soloSinContrato && await p.$eval('#soloSinContrato', e => e.checked), 'C elegir «Sin contrato» lo prende y sale como píldora en la barra');
   await p.click('#pocMasFiltrosBtn'); await espera(300);
-  v = await visibles();
-  ok(v.soloSinContrato && !v.soloRecientes && !v.pocDupBtn, 'C plegada, el filtro PRENDIDO sigue a la vista');
+  ok(await p.$eval('#pocMasFiltrosDrop [data-filtro="soloSinContrato"]', e => e.getAttribute('aria-checked')) === 'true', 'C el menú lo marca como prendido');
+  await p.click('#pocMasFiltrosBtn'); await espera(200);
   await p.click('#soloSinContrato'); await s.quieto(1500, 12000);
-  await p.click('#pocMasFiltrosBtn'); await espera(200);
-  await p.reload({ waitUntil: 'domcontentloaded' }); await s.quieto(2500, 15000);
-  ok((await visibles()).soloRecientes, 'C el estado abierto se recuerda al recargar');
-  await p.click('#pocMasFiltrosBtn'); await espera(200);
+  ok(!(await visibles()).soloSinContrato && await filas() === 50, 'C apagarlo desde la píldora la quita y vuelve la lista');
+  await p.click('#soloRecientes'); await s.quieto(1500, 12000);
+  ok(await p.$eval('#soloRecientes', e => e.checked), 'C «Baja reciente» se prende de un clic, sin abrir nada');
+  await p.click('#soloRecientes'); await s.quieto(1500, 12000);
 
-  // ── D · el campo de búsqueda se queda al limpiar y al recargar
-  await p.select('#filtroCampo', 'serial'); await espera(200);
-  await p.type('#filtroValor', 'ZZVIEJO', { delay: 15 }); await s.quieto(1500, 12000);
-  ok(await filas() === 3, `D por serial encuentra las tres fichas viejas (${await filas()})`);
+  // ── D · el buscador mira todos los campos a la vez
+  ok(await p.$eval('#filtroCampo', e => e.value) === 'todo', 'D el campo arranca en "Todo"');
+  const muestra = await p.evaluate(() => { const r = document.querySelector('#devicesTable tr[data-id]'); const d = PocList._docsPorId.get(r.dataset.id); return { serial: d.serial, unit: String(d.unit_id), cliente: (PocState.nombreClienteDe(d) || '').slice(0, 8).toLowerCase() }; });
+  const buscar = async (txt) => { await p.click('.filter-search button'); await s.quieto(1200, 12000); await p.type('#filtroValor', txt, { delay: 15 }); await s.quieto(1500, 12000); await espera(900); return filas(); };
+  ok(await buscar(muestra.serial) >= 1, 'D "Todo" encuentra por serial');
+  ok(await buscar(muestra.unit) >= 1, 'D "Todo" encuentra por Unit ID');
+  ok(await buscar(muestra.cliente) >= 1, 'D "Todo" encuentra por cliente');
+  ok(await buscar('VIEJO*2') === 1, 'D "Todo" encuentra por nombre del radio');
+  await p.select('#filtroCampo', 'serial'); await s.quieto(1500, 12000); await espera(900);
+  ok(await filas() === 0, 'D acotado a "Serial", el nombre del radio ya no aparece');
   await p.click('.filter-search button'); await s.quieto(1500, 12000);
-  ok(await p.$eval('#filtroCampo', e => e.value) === 'serial' && await filas() === 50, 'D "Limpiar" vacía el texto y deja el campo en Serial');
-  await p.reload({ waitUntil: 'domcontentloaded' }); await s.quieto(2500, 15000);
-  ok(await p.$eval('#filtroCampo', e => e.value) === 'serial', 'D el campo se recuerda al recargar');
-  await p.select('#filtroCampo', 'cliente'); await espera(200);
+  ok(await p.$eval('#filtroCampo', e => e.value) === 'todo' && await filas() === 50, 'D "Limpiar" vacía el texto y vuelve a "Todo"');
+
+  // ── D2 · sin equipos vivos, las fichas cerradas salen solas
+  ok(await buscar(CERRADA.serial) >= 1, `D2 un serial que solo está en una ficha cerrada aparece sin pulsar nada (${await filas()})`);
+  const hist = await p.evaluate(() => ({ aviso: document.getElementById('pocAvisoContrato').textContent.replace(/\s+/g, ' ').trim(), visto: !document.getElementById('pocAvisoContrato').hidden, cerradas: document.querySelectorAll('#devicesTable tr[data-cerrada]').length, chk: document.getElementById('incluirCerradas').checked }));
+  ok(hist.visto && /Sin equipos activos/.test(hist.aviso) && hist.cerradas >= 1, `D2 el aviso dice que son fichas cerradas («${hist.aviso.slice(0, 60)}…»)`);
+  ok(!hist.chk, 'D2 «Incluir cerradas» no queda prendido');
+  ok(await buscar(muestra.serial) >= 1 && await p.$eval('#pocAvisoContrato', e => e.hidden), 'D2 la búsqueda siguiente vuelve a equipos vivos y quita el aviso');
+  await p.click('.filter-search button'); await s.quieto(1500, 12000);
+
+  // ── D3 · Mayús + clic marca un tramo
+  await p.evaluate(() => PocList.seleccionarTodo(false)); await espera(200);
+  const cbs = await p.$$('#devicesTable .seleccion-sim');
+  await cbs[1].click(); await espera(150);
+  await p.keyboard.down('Shift'); await cbs[6].click(); await p.keyboard.up('Shift'); await espera(300);
+  ok(await marcadas() === 6, `D3 marcar la 2.ª y, con Mayús, la 7.ª deja seis marcadas (${await marcadas()})`);
+  await p.keyboard.down('Shift'); await cbs[3].click(); await p.keyboard.up('Shift'); await espera(300);
+  ok(await marcadas() === 2, `D3 con Mayús sobre una marcada, desmarca el tramo (${await marcadas()})`);
+  await p.click('#btnCopiarSeriales'); await espera(500);
+  await p.evaluate(() => PocList.seleccionarTodo(false)); await espera(200);
 
   // ── E · Contratos recientes abre la última carga
   await p.click('#pocContratosBtn'); await s.quieto(1500, 12000);
@@ -127,7 +165,7 @@ try {
   ok(await filas() === 50 && await p.$eval('#pocAvisoContrato', e => e.hidden), 'E "Limpiar" vuelve a la lista y quita el aviso');
 
   // ── F · edición en masa sigue leyendo los grupos enteros
-  await p.select('#filtroCampo', 'serial'); await p.type('#filtroValor', 'ZZVIEJO0000', { delay: 15 }); await s.quieto(1500, 12000);
+  await p.type('#filtroValor', 'ZZVIEJO0000', { delay: 15 }); await s.quieto(1500, 12000);
   await espera(1200);   // la búsqueda es en memoria y con espera: que termine de repintar antes de marcar
   await p.click('#devicesTable tr[data-id] .seleccion-sim'); await espera(200);
   await p.click('#btnEditarMasivo'); await espera(700);
@@ -144,7 +182,10 @@ try {
 
 const acc = await acciones();
 const C = 'clic.POC/index.';
-for (const n of [C + 'grupo-marcar', C + 'pocMasFiltrosBtn', C + 'contrato-reciente', C + 'contrato-ver-todo', C + 'contrato-solo-ultima', C + 'chk:soloSinContrato', 'poc.contrato.ultima-carga', 'poc.contrato.todo']) {
+const pant = Object.keys(acc).filter(k => /^pantalla\.(1366|1920)\.z\d+$/.test(k));
+ok(pant.length >= 1, `H la vista deja contado el ancho y la escala (${pant.join(', ') || 'nada'})`);
+for (const n of [C + 'grupo-marcar', C + 'pocMasFiltrosBtn', C + 'filtro-menu-sin-contrato', C + 'contrato-reciente', C + 'contrato-ver-todo', C + 'contrato-solo-ultima', C + 'chk:soloSinContrato', C + 'chk:soloRecientes',
+  'poc.contrato.ultima-carga', 'poc.contrato.todo', 'poc.historico-auto', 'poc.seleccion-rango', 'poc.sel.rango-fila.2-5', 'poc.buscar-por.serial']) {
   ok((acc[n] || 0) >= 1, `G contado ${n} = ${acc[n] || 0}`);
 }
 console.log(fallos.length ? `\n${fallos.length} FALLA(S):\n - ${fallos.join('\n - ')}` : '\nTODO OK');

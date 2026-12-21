@@ -1,5 +1,36 @@
 # Changelog
 
+## [Base PoC: un buscador para todo, cerradas solas, selección con Mayús] — 2026-12-21
+
+> Sale de releer el uso de la pantalla antes (10–15 dic) y después (16–19 dic)
+> del cambio del 15 de diciembre. Dos cosas de aquel cambio salieron mal y se
+> deshacen: **recordar el campo del buscador** (subieron las búsquedas sin
+> resultado por quedar en el campo equivocado) y **plegar los filtros** tras
+> «Más filtros» en pantallas angostas (nadie de recepción lo abrió y «Baja
+> reciente» dejó de usarse).
+>
+> - **Buscador «Todo».** El buscador ya no pide elegir el campo: escribe un
+>   cliente, un serial, un Unit ID, un nombre de radio, un SIM o un teléfono y
+>   busca en todos a la vez. El selector sigue ahí para afinar (Serial, Unit
+>   ID, Cliente…), y «Limpiar» lo devuelve a «Todo».
+> - **Cerradas solas.** Si la búsqueda no encuentra radios vivos pero sí fichas
+>   cerradas, las enseña de una vez con un aviso («Sin equipos activos. Se
+>   muestran N fichas cerradas…»), sin el paso de pulsar «Ver el histórico» y
+>   sin dejar prendido «Incluir cerradas».
+> - **«Baja reciente» siempre a la vista**, a un clic, en cualquier ancho.
+> - **Menú «Más filtros».** «Incluir cerradas», «Solo incompletos», «Sin
+>   contrato» y las cuatro herramientas de duplicados (antes el botón
+>   «Duplicados») pasan a un solo menú al final de la barra. El filtro que esté
+>   prendido aparece como etiqueta en la barra para verlo y apagarlo. La barra
+>   cabe en una fila a 1366 px.
+> - **Mayús + clic** marca el tramo de radios entre la última casilla y la que
+>   se pulsa.
+> - **Medición nueva** (`uso_diario`): con qué se arma la selección al usar una
+>   acción (`poc.sel.<fila|grupo|contrato|todo|activos|rango-fila|mixta>.<1|2-5|6-20|21mas>`),
+>   `poc.seleccion-rango`, `poc.historico-auto`, los filtros del menú
+>   (`filtro-menu-*`) y, en todas las pantallas, el ancho útil y la escala con
+>   que trabaja cada quien (`pantalla.<ancho>.z<escala>`), con su tabla en
+>   `admin/uso.html`. El ancho empieza a acumularse desde hoy.
 ## [Acceso al informe a la junta desde el inicio] — 2026-12-21
 
 > - El inicio tiene una tarjeta «Informe a la junta», en el grupo Gerencia, que

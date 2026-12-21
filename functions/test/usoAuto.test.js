@@ -88,6 +88,7 @@ test("A4 — clase y partir separan lo que hay en uso_diario.acciones", () => {
   assert.equal(U.clase("error.ordenes/index.permission-denied"), "error");
   assert.equal(U.clase("movil.almacen/index#existencias"), "movil");
   assert.equal(U.clase("hora.09"), "hora");
+  assert.equal(U.clase("pantalla.1366.z125"), "pantalla");
   for (const s of ["clientes.lista.delta-ok", "clientes.lista.conteo-no-cuadra", "poc.vivas.delta-ok", "poc.cerradas.sin-cache",
     "almacen.pool-completo.tab-todos", "almacen.resumen-vacio.reintento-ok"]) assert.equal(U.clase(s), "salud", s);
   for (const s of ["ordenes.imprimir-orden-doc", "centro.mas", "menu.nueva-cotizacion:off", "home.modulo.poc", "poc.clave", "poc.imprimir-lote",

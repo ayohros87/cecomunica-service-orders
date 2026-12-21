@@ -174,6 +174,7 @@
   // tools/uso/leer-uso-diario.js los separan con esto):
   //   clic    sonda automática            error   error de JavaScript
   //   movil   vista desde el teléfono     hora    vistas por hora del día
+  //   pantalla  ancho útil y escala con que se abrió una pantalla (2026-12-21)
   //   salud   cómo se cargaron los datos (delta, caché, pool completo): no es
   //           algo que alguien pulsó, y sumado con los clics los tapaba
   //   accion  sonda puesta a mano
@@ -183,6 +184,7 @@
     if (s.indexOf('error.') === 0) return 'error';
     if (s.indexOf('movil.') === 0) return 'movil';
     if (s.indexOf('hora.') === 0) return 'hora';
+    if (s.indexOf('pantalla.') === 0) return 'pantalla';
     if (/^clientes\.lista\.|^poc\.(vivas|cerradas)\.|^almacen\.(pool-completo|resumen-vacio)\./.test(s)) return 'salud';
     return 'accion';
   }

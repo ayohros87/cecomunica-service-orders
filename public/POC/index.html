@@ -112,17 +112,21 @@
     <!-- Card containing filter bar + table + footer (kit data-table pattern) -->
     <div class="ds-card">
 
-      <!-- Filter bar. Orden por uso real (uso_diario, 10–15 dic 2026): el
-           buscador (60 búsquedas), el estado (34) y "Contratos recientes" (9)
-           van siempre a la vista; los cuatro filtros de 2–5 usos y
-           "Duplicados" (0) se pliegan tras "Más filtros" en pantallas de menos
-           de 1700 px, donde partían la barra en dos filas y dejaban el
-           buscador en 300 px. Un filtro PRENDIDO se queda a la vista aunque
-           la barra esté plegada. Los id y los manejadores no cambian. -->
+      <!-- Filter bar (2026-12-21, segunda lectura de uso_diario, 10–19 dic).
+           Siempre a la vista: el buscador —que con "Todo" mira cliente, serial,
+           Unit ID, nombre, SIM y teléfono a la vez—, el estado, «Baja
+           reciente» (el filtro de recepción: se usaba casi a diario y dejó de
+           usarse al plegarlo el 15 de diciembre) y «Contratos recientes».
+           «Incluir cerradas», «Solo incompletos», «Sin contrato» y las
+           herramientas de duplicados (sin uso del personal en ocho días
+           hábiles) van en el menú «Más filtros»; uno PRENDIDO sale como
+           píldora en la barra. Igual en toda pantalla, sin cortes por ancho.
+           Los id y los manejadores no cambian. -->
       <div class="filter-bar" id="pocFiltros">
         <div class="filter-search">
           <span class="search-icon"><i data-lucide="search"></i></span>
           <select id="filtroCampo" aria-label="Campo a filtrar" style="min-width:130px; border:none; background:transparent; padding-right:var(--sp-1); font-size:var(--fs-body-s); font-weight:500; color:var(--fg-2); cursor:pointer;">
+            <option value="todo">Todo</option>
             <option value="cliente">Cliente</option>
             <option value="operador">Operador</option>
             <option value="serial">Serial</option>
@@ -134,7 +138,7 @@
             <option value="grupos">Grupo</option>
             <option value="notas">Notas</option>
           </select>
-          <input type="search" id="filtroValor" placeholder="Escribe para filtrar…" aria-label="Buscar equipos" oninput="PocList.filtrarDebounced()" style="border:none; flex:1;">
+          <input type="search" id="filtroValor" placeholder="Cliente, serial, Unit ID, SIM…" title="Busca a la vez en cliente, serial, Unit ID, nombre del radio, SIM y teléfono. El selector de la izquierda lo acota a un solo campo." aria-label="Buscar equipos" oninput="PocList.filtrarDebounced()" style="border:none; flex:1;">
           <button class="btn btn-ghost btn-icon btn-sm" onclick="PocList.limpiarFiltro()" aria-label="Limpiar filtro"><i data-lucide="rotate-ccw"></i></button>
         </div>
 
@@ -148,6 +152,21 @@
         <input type="checkbox" id="soloActivos" hidden aria-hidden="true">
         <input type="checkbox" id="soloInactivos" hidden aria-hidden="true">
 
+        <!-- Baja reciente (Brenda, 2026-10-16): los radios que pasaron a inactivo
+             en los últimos 60 días (sello PocBaja), del más nuevo al más viejo,
+             separados de los que ya estaban inactivos. Con o sin texto en el
+             buscador; combina con el filtro por cliente. -->
+        <label class="toggle-pill" title="Radios dados de baja en los últimos 60 días, del más reciente al más viejo: los que acaban de pasar a inactivo, separados de los que ya lo estaban"><input type="checkbox" id="soloRecientes" onchange="PocList.manejarCambioRecientes()"> <i data-lucide="clock" style="width:14px;height:14px;"></i> Baja reciente</label>
+
+        <!-- Solo se ven prendidos; se prenden desde «Más filtros». -->
+        <!-- Histórico: una devolución CIERRA la ficha de POC (el radio ya no está
+             con el cliente). Con esto la búsqueda también trae esas fichas, con el
+             SIM que tenían — es como recepción pide la desconexión del airtime
+             después de cerrar la devolución. -->
+        <label class="toggle-pill poc-pill-menu" title="Trae también las fichas cerradas: equipos que el cliente ya devolvió, con el SIM que tenían"><input type="checkbox" id="incluirCerradas" onchange="PocList.manejarCambioCerradas()"> <i data-lucide="archive" style="width:14px;height:14px;"></i> Incluir cerradas</label>
+        <label class="toggle-pill poc-pill-menu" title="Fichas sin cliente, sin serial o sin Unit ID (las que faltan de SIM se cuentan aparte en la cabecera)"><input type="checkbox" id="soloIncompletos" onchange="PocList.manejarCambioIncompletos()"> <i data-lucide="alert-triangle" style="width:14px;height:14px;"></i> Solo incompletos</label>
+        <label class="toggle-pill poc-pill-menu" title="Equipos sin contrato vinculado"><input type="checkbox" id="soloSinContrato" onchange="PocList.manejarCambioSinContrato()"> <i data-lucide="file-x" style="width:14px;height:14px;"></i> Sin contrato</label>
+
         <!-- Selección rápida por contrato: los últimos contratos con equipos POC.
              Elegir uno filtra la tabla a la ÚLTIMA CARGA de ese contrato y la deja
              seleccionada, lista para Imprimir / Copiar seriales / Exportar; si
@@ -160,36 +179,20 @@
           <div class="overflow-menu-dropdown" id="pocContratosDrop" style="min-width:260px;"></div>
         </div>
 
-        <button type="button" class="btn btn-ghost btn-sm" id="pocMasFiltrosBtn" aria-expanded="false" aria-controls="pocFiltrosExtra" title="Baja reciente, Incluir cerradas, Solo incompletos, Sin contrato y Duplicados">
-          <i data-lucide="sliders-horizontal"></i> Más filtros <i data-lucide="chevron-down" class="menu-caret"></i>
-        </button>
-
-        <div class="poc-filtros-extra" id="pocFiltrosExtra">
-        <!-- Baja reciente (Brenda, 2026-10-16): los radios que pasaron a inactivo
-             en los últimos 60 días (sello PocBaja), del más nuevo al más viejo,
-             separados de los que ya estaban inactivos. Con o sin texto en el
-             buscador; combina con el filtro por cliente. -->
-        <label class="toggle-pill" title="Radios dados de baja en los últimos 60 días, del más reciente al más viejo: los que acaban de pasar a inactivo, separados de los que ya lo estaban"><input type="checkbox" id="soloRecientes" onchange="PocList.manejarCambioRecientes()"> <i data-lucide="clock" style="width:14px;height:14px;"></i> Baja reciente</label>
-        <!-- Histórico: una devolución CIERRA la ficha de POC (el radio ya no está
-             con el cliente). Con esto la búsqueda también trae esas fichas, con el
-             SIM que tenían — es como recepción pide la desconexión del airtime
-             después de cerrar la devolución. -->
-        <label class="toggle-pill" title="Trae también las fichas cerradas: equipos que el cliente ya devolvió, con el SIM que tenían"><input type="checkbox" id="incluirCerradas" onchange="PocList.manejarCambioCerradas()"> <i data-lucide="archive" style="width:14px;height:14px;"></i> Incluir cerradas</label>
-        <label class="toggle-pill" title="Fichas sin cliente, sin serial o sin Unit ID (las que faltan de SIM se cuentan aparte en la cabecera)"><input type="checkbox" id="soloIncompletos" onchange="PocList.manejarCambioIncompletos()"> <i data-lucide="alert-triangle" style="width:14px;height:14px;"></i> Solo incompletos</label>
-        <label class="toggle-pill" title="Equipos sin contrato vinculado"><input type="checkbox" id="soloSinContrato" onchange="PocList.manejarCambioSinContrato()"> <i data-lucide="file-x" style="width:14px;height:14px;"></i> Sin contrato</label>
-
-        <!-- Herramientas de duplicados / datos (menú desplegable) -->
-        <div class="overflow-menu" id="pocDupWrap">
-          <button class="btn btn-ghost btn-sm" id="pocDupBtn" data-stop-propagation="true" aria-haspopup="true" aria-expanded="false" title="Herramientas para encontrar y corregir datos duplicados o inválidos">
-            <i data-lucide="copy"></i> Duplicados <i data-lucide="chevron-down" class="menu-caret"></i>
+        <div class="overflow-menu" id="pocMasFiltrosWrap">
+          <button type="button" class="btn btn-ghost btn-sm" id="pocMasFiltrosBtn" data-stop-propagation="true" aria-haspopup="true" aria-expanded="false" aria-label="Más filtros" title="Más filtros: Incluir cerradas, Solo incompletos, Sin contrato y las herramientas de duplicados">
+            <i data-lucide="sliders-horizontal"></i> <span class="poc-mf-txt">Más filtros</span> <i data-lucide="chevron-down" class="menu-caret"></i>
           </button>
-          <div class="overflow-menu-dropdown" id="pocDupDrop">
+          <div class="overflow-menu-dropdown" id="pocMasFiltrosDrop">
+            <button class="overflow-menu-item" role="menuitemcheckbox" aria-checked="false" data-filtro="incluirCerradas" data-sonda="filtro-menu-cerradas" title="Trae también las fichas cerradas: equipos que el cliente ya devolvió, con el SIM que tenían"><i data-lucide="archive"></i> Incluir cerradas</button>
+            <button class="overflow-menu-item" role="menuitemcheckbox" aria-checked="false" data-filtro="soloIncompletos" data-sonda="filtro-menu-incompletos" title="Fichas sin cliente, sin serial o sin Unit ID"><i data-lucide="alert-triangle"></i> Solo incompletos</button>
+            <button class="overflow-menu-item" role="menuitemcheckbox" aria-checked="false" data-filtro="soloSinContrato" data-sonda="filtro-menu-sin-contrato" title="Equipos sin contrato vinculado"><i data-lucide="file-x"></i> Sin contrato</button>
+            <div class="overflow-menu-divider"></div>
             <button class="overflow-menu-item" onclick="PocList.filtrarDuplicados('serial')"><i data-lucide="copy"></i> Seriales duplicados</button>
             <button class="overflow-menu-item" onclick="PocList.filtrarDuplicados('sim')"><i data-lucide="smartphone"></i> SIMs duplicados</button>
             <button class="overflow-menu-item" onclick="PocList.filtrarDuplicados('unit_id')" title="Unit ID repetidos dentro de un mismo cliente"><i data-lucide="hash"></i> Unit IDs duplicados</button>
             <button class="overflow-menu-item" onclick="PocList.buscarGruposInvalidos()" title="Busca equipos cuyo campo grupos contiene '...' o '🔍'"><i data-lucide="alert-triangle"></i> Grupos inválidos</button>
           </div>
-        </div>
         </div>
       </div>
 
@@ -202,7 +205,7 @@
         <table class="app-table" aria-label="Base PoC">
           <thead>
             <tr id="encabezadoTabla">
-              <th style="width:36px;"><input type="checkbox" onclick="PocList.toggleSeleccionMasiva(this)" class="check-all" aria-label="Seleccionar todos" title="Seleccionar todos los radios de la lista"></th>
+              <th style="width:36px;"><input type="checkbox" onclick="PocList.toggleSeleccionMasiva(this)" class="check-all" aria-label="Seleccionar todos" title="Seleccionar todos los radios de la lista. Para un tramo: marca una casilla y, con Mayús, la última"></th>
               <th class="sortable" onclick="PocList.ordenarPor('cliente')">Cliente</th>
               <th>Operador</th>
               <!-- Casilla junto a "Activo" (Brenda, 2026-10-17): marca SOLO los
@@ -470,7 +473,7 @@
     // of window — reference it directly, not via window.Layout.
     if (typeof Layout !== 'undefined' && Layout.wireMenuToggle) {
       Layout.wireMenuToggle('pocMasBtn', 'pocMasDrop');
-      Layout.wireMenuToggle('pocDupBtn', 'pocDupDrop');
+      Layout.wireMenuToggle('pocMasFiltrosBtn', 'pocMasFiltrosDrop');
       Layout.wireMenuToggle('pocContratosBtn', 'pocContratosDrop');
     }
     // "Contratos recientes" se llena al abrirlo (lazy) y se refresca en cada
@@ -481,7 +484,17 @@
       if (drop?.classList.contains('open')) PocList.cargarMenuContratosRecientes();
     });
     // Close the dropdown after choosing an option
-    ['pocMasDrop', 'pocDupDrop'].forEach(id => {
+    // «Más filtros»: cada ítem prende o apaga su casilla (la que lee poc-list,
+    // con su onchange); al abrir, el menú marca los que están prendidos.
+    document.getElementById('pocMasFiltrosBtn')?.addEventListener('click', () => {
+      document.querySelectorAll('#pocMasFiltrosDrop [data-filtro]').forEach(it => {
+        it.setAttribute('aria-checked', document.getElementById(it.dataset.filtro)?.checked ? 'true' : 'false');
+      });
+    });
+    document.querySelectorAll('#pocMasFiltrosDrop [data-filtro]').forEach(it => {
+      it.addEventListener('click', () => document.getElementById(it.dataset.filtro)?.click());
+    });
+    ['pocMasDrop', 'pocMasFiltrosDrop'].forEach(id => {
       const drop = document.getElementById(id);
       if (!drop) return;
       drop.querySelectorAll('.overflow-menu-item').forEach(item => {

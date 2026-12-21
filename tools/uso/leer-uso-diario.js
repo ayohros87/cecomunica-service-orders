@@ -43,6 +43,7 @@ const DIAS = Number(process.argv[2] || 14);
   console.log('\n-- errores de JavaScript: error.<pantalla>.<tipo> (desde 2026-12-09)'); for (const [a, n] of top(de('error'), 60)) console.log(`  ${String(n).padStart(5)}  ${a.slice(6)}`);
   console.log('\n-- desde el teléfono, por pantalla (desde 2026-12-09)'); for (const [a, n] of top(de('movil'), 40)) console.log(`  ${String(n).padStart(5)}  ${a.slice(6)}`);
   console.log('\n-- vistas por hora de Panamá (desde 2026-12-09)'); console.log('  ' + Object.entries(de('hora')).sort().map(([a, n]) => `${a.slice(5)}h:${n}`).join('  '));
+  console.log('\n-- ancho útil y escala: pantalla.<ancho desde>.z<escala %> (desde 2026-12-21)'); for (const [a, n] of top(de('pantalla'), 40)) { const us = Object.values(porUsuarioAcc).filter((acc) => acc[a]).length; console.log(`  ${String(n).padStart(5)}  ${String(us).padStart(2)}u  ${a.slice(9)}`); }
   console.log('\n-- carga de datos (delta, caché, pool completo): no son clics'); for (const [a, n] of top(de('salud'), 40)) console.log(`  ${String(n).padStart(5)}  ${a}`);
   console.log('\n-- dispositivos', JSON.stringify(dispositivos));
   console.log('\n-- orígenes (desde>hasta)'); for (const [o, n] of top(origenes, 40)) console.log(`  ${String(n).padStart(5)}  ${o}`);

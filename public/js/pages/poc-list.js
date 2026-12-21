@@ -891,7 +891,22 @@ window.PocList = {
   },
 
   // ── Filtered search ──────────────────────────────────────────────
-  filtrar() {
+  // "Todo" (2026-12-21): un solo buscador que mira cliente, serial, Unit ID,
+  // nombre, SIM y teléfono a la vez. El selector de campo era el segundo
+  // control más pulsado de la pantalla (62 cambios por 49 búsquedas en cuatro
+  // días): Brenda alterna entre Cliente y Serial, y recordar el campo solo
+  // movió el clic de sitio y dobló las búsquedas sin resultado por tener el
+  // campo equivocado. El selector queda para acotar. Los campos van separados
+  // para que un texto no case a caballo entre dos.
+  _CAMPOS_TODO: ['serial', 'unit_id', 'radio_name', 'sim_number', 'sim_phone'],
+  _textoTodo(d, nombreCliente) {
+    return [nombreCliente, ...this._CAMPOS_TODO.map(c => this._campoVisible(d, c))]
+      .map(v => String(v ?? '')).join('\u0001').toLowerCase();
+  },
+
+  // `cerradasAuto`: la búsqueda viva quedó en cero y el histórico sí lo tiene
+  // (_ofrecerCerradas): se repinta con las cerradas SIN prender el filtro.
+  filtrar({ cerradasAuto = false } = {}) {
     this._dupVista = null;   // buscar sale de la vista de duplicados
     const ejecucionID   = ++this._filtroID;
     const campo         = document.getElementById('filtroCampo').value;
@@ -907,7 +922,7 @@ window.PocList = {
     const soloInactivos   = document.getElementById('soloInactivos')?.checked;
     const soloIncompletos = document.getElementById('soloIncompletos')?.checked;
     const soloSinContrato = document.getElementById('soloSinContrato')?.checked;
-    const incluirCerradas = document.getElementById('incluirCerradas')?.checked;
+    const incluirCerradas = !!document.getElementById('incluirCerradas')?.checked || cerradasAuto === true;
     const soloRecientes   = this._recientes();
     const ahora           = Date.now();
 
@@ -936,12 +951,13 @@ window.PocList = {
             incompletos++;
           }
 
-          const valorCampo = this._campoVisible(d, campo);
+          const valorCampo = campo === 'todo' ? null : this._campoVisible(d, campo);
           // Sin texto (solo pasa con "Baja reciente") no se descarta por campo vacío.
-          if (valor && campo !== 'cliente' && (valorCampo == null || (typeof valorCampo === 'string' && valorCampo.trim() === ''))) return;
+          if (valor && campo !== 'cliente' && campo !== 'todo' && (valorCampo == null || (typeof valorCampo === 'string' && valorCampo.trim() === ''))) return;
 
           let contenido;
-          if (campo === 'cliente')          contenido = nombreCliente.toLowerCase();
+          if (campo === 'todo')             contenido = this._textoTodo(d, nombreCliente);
+          else if (campo === 'cliente')     contenido = nombreCliente.toLowerCase();
           else if (Array.isArray(valorCampo)) contenido = valorCampo.join(' ').toLowerCase();
           else                              contenido = String(valorCampo ?? '').toLowerCase();
 
@@ -974,6 +990,7 @@ window.PocList = {
         // "No se encontraron resultados" se leía como "este equipo nunca estuvo
         // en POC", y muchas veces es al revés: la devolución CERRÓ la ficha
         // (Brenda, 2026-09-16). Si el histórico lo tiene, se dice aquí mismo.
+        if (cerradasAuto === true && total) this._pintarAvisoHistorico(total);
         if (!total && !incluirCerradas && valor) this._ofrecerCerradas(ejecucionID, campo, valor);
         if (!total) this._contarBusquedaVacia(campo, valor);
         this.actualizarFlechitas();
@@ -1026,50 +1043,48 @@ window.PocList = {
     }
   },
 
-  // Busca lo mismo en las fichas cerradas y, si aparece, lo ofrece en el
-  // resumen con un botón que prende el toggle. Solo corre cuando la búsqueda
-  // viva quedó en cero, así que el barrido del histórico casi nunca se paga.
+  // Busca lo mismo en las fichas cerradas y, si aparece, las MUESTRA de una
+  // vez (2026-12-21). Antes ofrecía un botón «Ver el histórico»: Brenda lo
+  // pulsaba tras la mitad de sus búsquedas de serial sin resultado (10 de 18
+  // en cuatro días), y las cerradas ya estaban bajadas para poder contarlas.
+  // Solo corre cuando la búsqueda viva quedó en cero, así que el barrido del
+  // histórico casi nunca se paga. No prende «Incluir cerradas»: la búsqueda
+  // siguiente vuelve a ser de equipos vivos.
   _ofrecerCerradas(ejecucionID, campo, valor) {
     this._getCerradasMemo().then(docs => {
       if (ejecucionID !== this._filtroID) return;
-      const hits = docs.filter(d => {
-        const v = campo === 'cliente' ? PocState.nombreClienteDe(d) : this._campoVisible(d, campo);
+      const hay = docs.some(d => {
+        const nombre = PocState.nombreClienteDe(d);
+        if (campo === 'todo') return this._textoTodo(d, nombre).includes(valor);
+        const v = campo === 'cliente' ? nombre : this._campoVisible(d, campo);
         const contenido = Array.isArray(v) ? v.join(' ') : String(v ?? '');
         return contenido.toLowerCase().includes(valor);
-      }).length;
-      if (!hits) return;
-
-      const pintar = (el) => {
-        if (!el) return;
-        el.textContent = '';
-        const txt = document.createElement('span');
-        txt.textContent = hits === 1
-          ? 'Sin equipos activos — hay 1 ficha cerrada (equipo devuelto). '
-          : `Sin equipos activos — hay ${hits} fichas cerradas (equipos devueltos). `;
-        const btn = document.createElement('button');
-        btn.className = 'btn btn-secondary btn-sm';
-        btn.innerHTML = '<i data-lucide="archive"></i> Ver el histórico';
-        btn.dataset.sonda = 'ver-historico';
-        btn.onclick = () => {
-          const chk = document.getElementById('incluirCerradas');
-          if (chk) chk.checked = true;
-          this.filtrar();
-        };
-        el.appendChild(txt);
-        el.appendChild(btn);
-        if (window.Icons) Icons.pintar(el);
-        else if (typeof lucide !== 'undefined') lucide.createIcons();
-      };
-      pintar(document.getElementById('resumenEquipos'));
-      pintar(document.getElementById('resumenEquiposTop'));
+      });
+      if (!hay) return;
+      if (window.Uso) Uso.accion('poc.historico-auto');
+      this.filtrar({ cerradasAuto: true });
     }).catch(() => { /* el histórico es un extra: si falla, la búsqueda ya respondió */ });
+  },
+
+  // Aviso sobre la tabla: lo que se ve son fichas cerradas, no equipos vivos.
+  // Lo quita PocState.actualizarResumen con la siguiente vista.
+  _pintarAvisoHistorico(n) {
+    const el = document.getElementById('pocAvisoContrato');
+    if (!el) return;
+    this._contratoVista = null;
+    el.innerHTML = `<i data-lucide="archive"></i><span><strong>Sin equipos activos.</strong> ${n === 1
+      ? 'Se muestra 1 ficha cerrada: un equipo que el cliente ya devolvió, con el SIM que tenía.'
+      : `Se muestran ${n} fichas cerradas: equipos que el cliente ya devolvió, con el SIM que tenían.`}</span>`;
+    el.hidden = false;
+    if (window.Icons) Icons.pintar(el); else if (typeof lucide !== 'undefined') lucide.createIcons();
   },
 
   limpiarFiltro() {
     document.getElementById('filtroValor').value = '';
-    // El campo elegido se QUEDA (2026-12-15): limpiar lo devolvía a "Cliente" y
-    // quien busca por serial lo cambiaba otra vez en cada búsqueda — 67 cambios
-    // del selector por 60 búsquedas en cuatro días, 30 de ellos a "Serial".
+    // Vuelve a "Todo" (2026-12-21): el buscador ya no necesita campo. Si la
+    // página en caché aún no trae esa opción, a "Cliente", como antes.
+    const campo = document.getElementById('filtroCampo');
+    if (campo) campo.value = [...(campo.options || [])].some(o => o.value === 'todo') ? 'todo' : 'cliente';
     const cerradas = document.getElementById('incluirCerradas');
     if (cerradas) cerradas.checked = false;
     const recientes = document.getElementById('soloRecientes');
@@ -1734,6 +1749,22 @@ window.PocList = {
     Toast.show(`${seriales.length} ${seriales.length === 1 ? 'serial copiado' : 'seriales copiados'} al portapapeles.`, 'ok');
   },
 
+  // Cómo se armó la selección en curso (2026-12-21): 'fila' (radio por
+  // radio), 'rango' (Mayús + clic), 'grupo', 'todo', 'activos', 'contrato'.
+  // Marcar radio por radio subió tras el cambio del 15 de diciembre y no se
+  // sabía qué se estaba eligiendo: al usar un botón que exige selección se
+  // cuenta "poc.sel.<vía>.<cuántos>" (init). Se vacía con la selección.
+  _selVia: new Set(),
+  _marcaVia(via) { this._selVia.add(via); },
+  _viaTexto() {
+    const v = [...this._selVia];
+    if (!v.length) return 'otra';
+    if (v.length === 1) return v[0];
+    const resto = v.filter(x => x !== 'fila');
+    return (resto.length === 1 && v.length === 2) ? `${resto[0]}-fila` : 'mixta';
+  },
+  _tramoN(n) { return n === 1 ? '1' : n <= 5 ? '2-5' : n <= 20 ? '6-20' : '21mas'; },
+
   toggleSeleccionMasiva(master) {
     this.seleccionarTodo(!!master.checked);
   },
@@ -1741,6 +1772,7 @@ window.PocList = {
   // Marca (o desmarca) todas las filas de la lista. Lo usan la casilla del
   // encabezado y el botón "Seleccionar los N" de la barra de arriba.
   seleccionarTodo(marcar = true) {
+    if (marcar) this._marcaVia('todo');
     document.querySelectorAll('#devicesTable .seleccion-sim').forEach(cb => { cb.checked = marcar; });
     this.actualizarSeleccion();
   },
@@ -1750,6 +1782,7 @@ window.PocList = {
   // 2026-10-17) y el botón "solo los N activos" de la barra. Así, con el
   // cliente en "Todos", se seleccionan de un clic los que hay que desconectar.
   seleccionarActivos(marcar = true) {
+    if (marcar) this._marcaVia('activos');
     const COL = PocState.COL;
     document.querySelectorAll('#devicesTable tr[data-id]').forEach(r => {
       if (r.cells[COL.activo]?.dataset.activo !== 'true') return;
@@ -1768,6 +1801,7 @@ window.PocList = {
     if (!el) return;
     const todas = document.querySelectorAll('#devicesTable .seleccion-sim');
     const n = [...todas].filter(cb => cb.checked).length;
+    if (!n) this._selVia.clear();
     // "16 de 48 seleccionados": el total de la lista al lado para que se vea
     // de una vez si falta alguno (Brenda, 2026-10-16). Sin nada marcado, un
     // botón "Seleccionar los 48" a la vista: la casilla del encabezado es
@@ -1933,6 +1967,7 @@ window.PocList = {
 
       // Marca todos los equipos del contrato.
       tbody.querySelectorAll('.seleccion-sim').forEach(cb => { cb.checked = true; });
+      this._selVia = new Set(['contrato']);
 
       const COL = PocState.COL;
       let activos = 0, incompletos = 0, sinSim = 0;
@@ -2036,7 +2071,27 @@ window.PocList = {
     // Delegated listener: any row checkbox toggling updates the live tally.
     const tbody = document.getElementById('devicesTable');
     if (tbody) tbody.addEventListener('change', (e) => {
-      if (e.target?.classList?.contains('seleccion-sim')) self.actualizarSeleccion();
+      if (!e.target?.classList?.contains('seleccion-sim')) return;
+      if (self._rangoRecien) self._rangoRecien = false; else self._marcaVia('fila');
+      self.actualizarSeleccion();
+    });
+    // Mayús + clic (2026-12-21): marca —o desmarca— todas las casillas entre la
+    // última que se tocó y esta, como en cualquier lista. Las cabeceras de
+    // grupo no cuentan: el tramo es de radios.
+    if (tbody) tbody.addEventListener('click', (e) => {
+      const cb = e.target?.closest?.('.seleccion-sim');
+      if (!cb) return;
+      const todas = [...tbody.querySelectorAll('.seleccion-sim')];
+      const i = todas.indexOf(cb);
+      const j = self._ultimaCasilla ? todas.indexOf(self._ultimaCasilla) : -1;
+      if (e.shiftKey && i >= 0 && j >= 0 && i !== j) {
+        for (let k = Math.min(i, j); k <= Math.max(i, j); k++) todas[k].checked = cb.checked;
+        self._rangoRecien = true;
+        self._marcaVia('rango');
+        if (window.Uso) Uso.accion('poc.seleccion-rango');
+        self.actualizarSeleccion();
+      }
+      self._ultimaCasilla = cb;
     });
 
     // Cambiar el campo con texto ya escrito no volvía a buscar: había que
@@ -2044,41 +2099,23 @@ window.PocList = {
     // Sonda: por cuál campo se busca ("poc.buscar-por.serial"); el automático
     // "sel:filtroCampo" solo dice que el selector cambió, no a qué.
     const campo = document.getElementById('filtroCampo');
-    // El campo se recuerda en este navegador (mismo motivo que en limpiarFiltro).
-    try {
-      const guardado = localStorage.getItem('poc.filtroCampo');
-      if (campo && guardado && [...campo.options].some(o => o.value === guardado)) campo.value = guardado;
-    } catch (_) { /* sin almacenamiento: queda "Cliente" */ }
     if (campo) campo.addEventListener('change', () => {
-      try { localStorage.setItem('poc.filtroCampo', campo.value); } catch (_) { /* nada */ }
       if (window.Uso) Uso.accion(`poc.buscar-por.${campo.value}`);
       if (document.getElementById('filtroValor')?.value.trim()) self.filtrar();
     });
-
-    // «Más filtros»: abre o pliega los filtros de poco uso; se recuerda.
-    const barraFiltros = document.getElementById('pocFiltros');
-    const btnFiltros   = document.getElementById('pocMasFiltrosBtn');
-    if (barraFiltros && btnFiltros) {
-      const poner = (abierta) => {
-        barraFiltros.classList.toggle('filtros-abiertos', abierta);
-        btnFiltros.setAttribute('aria-expanded', abierta ? 'true' : 'false');
-      };
-      let abierta = false;
-      try { abierta = localStorage.getItem('poc.filtrosAbiertos') === '1'; } catch (_) { /* queda plegada */ }
-      poner(abierta);
-      btnFiltros.addEventListener('click', () => {
-        const v = !barraFiltros.classList.contains('filtros-abiertos');
-        poner(v);
-        try { localStorage.setItem('poc.filtrosAbiertos', v ? '1' : '0'); } catch (_) { /* nada */ }
-      });
-    }
+    // Lo que guardaban el campo recordado y la barra plegable (15–21 dic).
+    try { localStorage.removeItem('poc.filtroCampo'); localStorage.removeItem('poc.filtrosAbiertos'); } catch (_) { /* nada */ }
 
     // Sonda: clic en un botón que exige selección sin nada marcado (el aviso
     // "Selecciona al menos un equipo"), por botón: "poc.sin-seleccion.btnImprimir".
     const barra = document.querySelector('.poc-sticky-controls');
     if (barra) barra.addEventListener('click', (e) => {
       const b = e.target?.closest?.('.necesita-sel');
-      if (b && b.id && !self.obtenerSeleccionados().length && window.Uso) Uso.accion(`poc.sin-seleccion.${b.id}`);
+      if (!b || !window.Uso) return;
+      const n = self.obtenerSeleccionados().length;
+      if (!n) { if (b.id) Uso.accion(`poc.sin-seleccion.${b.id}`); return; }
+      // Con qué se llega a la acción: "poc.sel.fila.2-5", "poc.sel.grupo.6-20"…
+      Uso.accion(`poc.sel.${self._viaTexto()}.${self._tramoN(n)}`);
     }, true);
   }
 };

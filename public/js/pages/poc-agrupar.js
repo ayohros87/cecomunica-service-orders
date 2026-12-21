@@ -150,6 +150,7 @@
       if (!chk) return;
       const cab = chk.closest('tr.poc-grp');
       casillasDe(cab).forEach((cb) => { cb.checked = chk.checked; });
+      if (chk.checked) window.PocList?._marcaVia?.('grupo');
       if (window.PocList?.actualizarSeleccion) window.PocList.actualizarSeleccion();
       else sincronizar();
     });

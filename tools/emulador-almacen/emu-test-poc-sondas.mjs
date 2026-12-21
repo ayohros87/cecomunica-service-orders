@@ -65,7 +65,7 @@ try {
   // ── A · nada a la vista sin sonda
   let faltan = await sinSonda(p);
   ok(faltan.length === 0, `A página: controles sin sonda → ${faltan.length ? faltan.join(' · ') : 'ninguno'}`);
-  for (const [btn, nombre] of [['#pocMasBtn', 'menú Más'], ['#pocDupBtn', 'menú Duplicados'], ['#pocContratosBtn', 'menú Contratos recientes']]) {
+  for (const [btn, nombre] of [['#pocMasBtn', 'menú Más'], ['#pocMasFiltrosBtn', 'menú Más filtros'], ['#pocContratosBtn', 'menú Contratos recientes']]) {
     await p.click(btn); await s.quieto(900, 8000);
     faltan = await sinSonda(p, '.poc-sticky-controls, .ds-card');
     const faltanCard = await sinSonda(p, '.ds-card');
@@ -150,8 +150,12 @@ try {
   }
 
   // ── D · cambiar el campo con texto escrito vuelve a buscar
+  // El buscador arranca en "Todo" (2026-12-21) y ahí un serial sí aparece.
   const serial = await p.evaluate(() => document.querySelector('#devicesTable tr[data-id]').cells[4].textContent.trim());
-  await p.type('#filtroValor', serial, { delay: 15 }); await s.quieto(1500, 12000);
+  ok(await p.$eval('#filtroCampo', e => e.value) === 'todo', 'D el buscador arranca en "Todo"');
+  await p.type('#filtroValor', serial, { delay: 15 }); await s.quieto(1500, 12000); await espera(900);
+  ok(await nFilas() >= 1, `D con "Todo" el serial aparece sin tocar el selector (${await nFilas()})`);
+  await p.select('#filtroCampo', 'cliente'); await s.quieto(1500, 12000); await espera(900);
   const conCliente = await nFilas();
   await p.select('#filtroCampo', 'serial'); await s.quieto(1500, 12000);
   const conSerial = await nFilas();
@@ -177,7 +181,7 @@ const acc = await acciones();
 const de = (n) => acc[n] || 0;
 const C = 'clic.POC/index.';
 for (const [n, min] of [[C + 'fila-marcar', 1], [C + 'check-activos', 1], [C + 'PocList.toggleSeleccionMasiva', 2], [C + 'chk:pocEstadoActivos', 1], [C + 'chk:pocEstadoTodos', 1],
-  [C + 'fila-editar', 1], [C + 'sim-editar', 1], [C + 'sim:cancelar', 1], [C + 'PocList.copiarSerialesSeleccionados', 1], [C + 'pocMasBtn', 1], [C + 'pocDupBtn', 1], [C + 'pocContratosBtn', 1],
+  [C + 'fila-editar', 1], [C + 'sim-editar', 1], [C + 'sim:cancelar', 1], [C + 'PocList.copiarSerialesSeleccionados', 1], [C + 'pocMasBtn', 1], [C + 'pocMasFiltrosBtn', 1], [C + 'pocContratosBtn', 1],
   ['poc.sin-seleccion.btnCopiarSeriales', 1], ['poc.buscar-por.serial', 1], ['poc.busca-cero.cliente', 1]]) {
   ok(de(n) >= min, `B contado ${n} = ${de(n)}`);
 }

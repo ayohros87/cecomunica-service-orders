@@ -180,10 +180,25 @@ window.Uso = {
       //   cuánto se entra desde el teléfono, pero no quién ni a qué pantalla.
       const hh = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Panama", hour: "2-digit", hourCycle: "h23" }).format(new Date());
       doc.acciones = /^[0-9]{2}$/.test(hh) ? { [`hora.${hh}`]: inc } : {};
+      const mias = {};
       if (movil) {
         doc.acciones[`movil.${slug}`] = inc;
-        doc.usuarios_acciones = { [u.uid]: { [`movil.${slug}`]: inc } };
+        mias[`movil.${slug}`] = inc;
       }
+      // 2026-12-21 — acciones["pantalla.<ancho>.z<escala>"] (+ por usuario):
+      // con qué ancho útil y a qué escala se ve el app. Tres decisiones de
+      // diseño se tomaron a ciegas por no saberlo (subir la letra, plegar los
+      // filtros de la Base PoC bajo 1700 px, el ancho de las tablas). <ancho>
+      // es el tramo de window.innerWidth (px CSS) desde el que cuenta; z es
+      // devicePixelRatio ×100: la escala de Windows por el zoom del navegador.
+      // Ni el modelo del equipo ni la resolución exacta.
+      const tramo = [1920, 1700, 1600, 1440, 1366, 1280, 1025, 769].find((t) => window.innerWidth >= t) || 0;
+      const dpr = Number(window.devicePixelRatio) || 1;
+      const escala = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300]
+        .reduce((a, b) => (Math.abs(b - dpr * 100) < Math.abs(a - dpr * 100) ? b : a));
+      doc.acciones[`pantalla.${tramo}.z${escala}`] = inc;
+      mias[`pantalla.${tramo}.z${escala}`] = inc;
+      doc.usuarios_acciones = { [u.uid]: mias };
       // Origen: solo pantallas propias (mismo origin) y distintas de la actual.
       // document.referrer no se altera dentro del app (referrer-policy por defecto).
       let ref = null;
