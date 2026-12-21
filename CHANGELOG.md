@@ -1,5 +1,17 @@
 # Changelog
 
+## [Mora reconectada en el mes no cuenta como baja] — 2026-12-21
+
+> Criterio de gerencia: una baja por mora que se reconecta dentro del mismo mes
+> no cuenta como baja.
+>
+> - En el informe de activaciones (`public/js/domain/informeActivaciones.js`),
+>   esas filas de mora salen en gris y no suman.
+> - Si solo una parte del grupo se reconecta, cuentan los radios que siguen
+>   desconectados al cierre.
+> - La sección muestra cuántos se reconectaron en el mes.
+> - «Operación del mes» del informe a la junta usa el mismo criterio.
+
 ## [Plataforma PoC: observaciones de Recepción] — 2026-12-21
 
 > - **Fichas cerradas.** De un radio devuelto (ficha cerrada en la Base PoC) se

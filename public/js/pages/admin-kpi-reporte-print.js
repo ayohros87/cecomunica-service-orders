@@ -135,7 +135,7 @@ import { leerActivaciones } from '/js/services/activacionesLectura.js';
     return {
       movimientos,
       sinListo: (sec.activaciones?.pendientes || 0) + (sec.temporales?.pendientes || 0),
-      mora: sec.mora ? { siguen: sec.mora.siguen || 0, total: sec.mora.total || 0 } : null,
+      mora: sec.mora ? { total: sec.mora.total || 0, reconectados: sec.mora.reconectados || 0 } : null,
       enOficina, gob,
     };
   }
@@ -147,7 +147,7 @@ import { leerActivaciones } from '/js/services/activacionesLectura.js';
     const s = (n, uno, varios) => `${fm(n)} ${n === 1 ? uno : varios}`;
     const items = [
       `<div><b>${s(o.sinListo, 'radio', 'radios')}</b>${o.sinListo === 1 ? 'pedido que no quedó listo' : 'pedidos que no quedaron listos'} al cierre</div>`,
-      o.mora && o.mora.total ? `<div><b>${fm(o.mora.siguen)} de ${fm(o.mora.total)}</b>radios cortados por mora seguían desconectados al cierre</div>` : '',
+      o.mora && (o.mora.total || o.mora.reconectados) ? `<div><b>${s(o.mora.total, 'radio', 'radios')}</b>${o.mora.total === 1 ? 'cortado' : 'cortados'} por mora sin reconexión al cierre${o.mora.reconectados ? `; ${fm(o.mora.reconectados)} más se reconectaron en el mes y no cuentan` : ''}</div>` : '',
       o.gob ? `<div><b>B/. ${fm(o.gob.monto, 2)}</b>de servicio a gobierno sin facturar (${s(o.gob.n, 'entidad', 'entidades')})</div>` : '',
       `<div><b>${s(o.enOficina, 'equipo', 'equipos')}</b>${o.enOficina === 1 ? 'listo' : 'listos'} en oficina sin entrega registrada</div>`,
     ];

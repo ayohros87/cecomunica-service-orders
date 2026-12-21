@@ -151,7 +151,7 @@ test("demos y reemplazos; reemplazo cerrado sin orden ENTREGADO toma la fecha de
   assert.match(r.nota, /cobro B\/\. 180\.00/);
 });
 
-test("mora: cada radio una vez, reconexión antes y después del cierre", () => {
+test("mora: cada radio una vez; la reconexión dentro del mes no cuenta como baja", () => {
   const baja = (eq, cli, dia, motivo = "Falta de pago") => ({ equipo_id: eq, accion: "baja", motivo, origen: "poc-lista", fecha: TS(dia),
     cambios: { antes: { cliente_nombre: cli, modelo_label: "PNC360S-R" } } });
   const rec = (eq, dia) => ({ equipo_id: eq, accion: "reconexion", fecha: TS(dia) });
@@ -169,10 +169,13 @@ test("mora: cada radio una vez, reconexión antes y después del cierre", () => 
     ],
   });
   const m = sec(inf, "mora");
-  assert.equal(m.total, 4);
+  assert.equal(m.total, 2);
   assert.equal(m.siguen, 2);
+  assert.equal(m.reconectados, 2);
+  assert.equal(m.pendientes, 0);
   const a = m.filas.find((f) => f.cliente === "CLIENTE A");
   assert.equal(a.cant, 2);
+  assert.equal(a.cuenta, false);
   assert.equal(a.estado, "Reconectado 18/11");
   assert.equal(a.entrega.texto, "Baja 17/11, 18/11");
   const b = m.filas.find((f) => f.cliente === "CLIENTE B");
@@ -203,4 +206,20 @@ test("Excel: encabezado, una fila por renglón y el total por sección", () => {
   assert.equal(fila[5], 3);
   const iAct = aoa.findIndex((r) => r[0] === "ACTIVACIONES");
   assert.deepEqual(aoa[iAct + 2].slice(4, 6), ["TOTAL", 3]);
+});
+
+test("mora: si se reconecta parte del grupo en el mes, cuentan solo los que siguen", () => {
+  const baja = (eq, dia) => ({ equipo_id: eq, accion: "baja", motivo: "Falta de pago", origen: "poc-lista", fecha: TS(dia),
+    cambios: { antes: { cliente_nombre: "CLIENTE F", modelo_label: "PNC360S-R" } } });
+  const inf = IA.armar({
+    mes: MES,
+    logs: [baja("f1", "2026-11-05"), baja("f2", "2026-11-05"), baja("f3", "2026-11-05"),
+      { equipo_id: "f1", accion: "reconexion", fecha: TS("2026-11-20") }],
+  });
+  const m = sec(inf, "mora");
+  assert.equal(m.total, 2);
+  assert.equal(m.reconectados, 1);
+  assert.equal(m.filas[0].cant, 2);
+  assert.equal(m.filas[0].cuenta, true);
+  assert.equal(m.filas[0].estado, "1 de 3 reconectados");
 });

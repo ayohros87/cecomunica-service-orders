@@ -108,9 +108,9 @@ try {
     excel: !document.getElementById('btnExcel').disabled,
   }));
   ok(JSON.stringify(Object.fromEntries(a.tiles)) === JSON.stringify(tot), `A totales por sección = dominio (${JSON.stringify(Object.fromEntries(a.tiles))})`);
-  ok(tot.activaciones === 10 && tot.temporales === 4 && tot.mora === 5 && tot.otras_bajas === 1 && tot.demos === 2 && tot.reemplazos === 1 && tot.renovaciones === 3 && tot.devoluciones === 1,
-    'A las reglas: listo en el mes suma, cambio de equipo no, cada radio una vez');
-  ok(a.fuera.length === 1 && a.fuera[0] === 'SERV20261130-01', `A el pedido de fin de mes listo en diciembre va en gris (${a.fuera})`);
+  ok(tot.activaciones === 10 && tot.temporales === 4 && tot.mora === 3 && tot.otras_bajas === 1 && tot.demos === 2 && tot.reemplazos === 1 && tot.renovaciones === 3 && tot.devoluciones === 1,
+    'A las reglas: listo en el mes suma, cambio de equipo no, cada radio una vez, mora reconectada en el mes no suma');
+  ok(a.fuera.length === 2 && a.fuera[0] === 'SERV20261130-01', `A en gris: el pedido de fin de mes listo en diciembre y la mora reconectada en el mes (${a.fuera})`);
   ok(a.avisos.length === 2 && a.avisos.some(x => x.includes('SERV20261113-01')) && a.avisos.some(x => x.includes('GA20261123-01')), `A avisos de listo en oficina (${a.avisos.length})`);
   ok(a.mora.some(t => t.includes('CLIENTE MORA UNO') && t.includes('Reconectado 18/11')) && a.mora.some(t => t.includes('CLIENTE MORA DOS') && t.includes('Desconectado al cierre')),
     'A mora con reconexión y desconectados al cierre');

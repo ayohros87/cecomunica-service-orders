@@ -44,7 +44,7 @@ const InformeActivaciones = {
     ['activaciones', 'Activaciones', 'Contratos nuevos, adiciones y aumentos (GA).'],
     ['temporales', 'Temporales', 'Contratos TEMP.'],
     ['cancelaciones', 'Cancelaciones', 'Gestiones de baja de equipos (GB).'],
-    ['mora', 'Desconexiones por mora', 'Bajas por falta de pago en la Base PoC. Solo radios PoC: las de Kenwood y DMR no se registran en la app.'],
+    ['mora', 'Desconexiones por mora', 'Bajas por falta de pago en la Base PoC. Un radio reconectado dentro del mismo mes no cuenta como baja. Solo radios PoC: las de Kenwood y DMR no se registran en la app.'],
     ['otras_bajas', 'Otras desconexiones', 'Bajas de la Base PoC por otros motivos (robo, cierre del servicio, otro).'],
     ['demos', 'Demos', 'Gestiones GD.'],
     ['reemplazos', 'Reemplazos', 'Gestiones GR.'],
@@ -216,7 +216,8 @@ const InformeActivaciones = {
   antes(l) { return (l.cambios && l.cambios.antes) || {}; },
 
   // Agrupa bajas por cliente y día; la reconexión posterior de esos equipos
-  // dice si siguen desconectados.
+  // dice si siguen desconectados. Gerencia (dic-2026): una baja por mora que se
+  // reconecta dentro del mismo mes no cuenta como baja.
   bajasPoc(logs, mes) {
     const [y, mm] = mes.split('-').map(Number);
     const finMes = new Date(Date.UTC(y, mm, 1, 5));
@@ -259,10 +260,13 @@ const InformeActivaciones = {
         ].filter(Boolean).join(' · ');
       const dias = [...new Set(g.eq.flatMap((e) => [...e.dias]))].sort((a, b) => a.slice(3).localeCompare(b.slice(3)) || a.localeCompare(b));
       const f0 = g.eq.map((e) => e.primera).sort((a, b) => a - b)[0];
+      // Mora: solo cuentan los radios que siguen desconectados al cierre.
+      const cuenta = !g.mora || siguen > 0;
       filas[g.mora ? 'mora' : 'otras_bajas'].push({
-        origen: 'poc', numero: '', cliente: g.cli, modalidad: '', cant: n,
+        origen: 'poc', numero: '', cliente: g.cli, modalidad: '', cant: g.mora && siguen > 0 ? siguen : n,
+        reconectados: recCierre.length,
         modelo: this.modelos(g.eq.filter((e) => e.modelo).map((e) => ({ modelo: e.modelo, cantidad: 1 }))) || '—',
-        mens: null, total: null, vendedor: '', anterior: false, cuenta: true, siguen,
+        mens: null, total: null, vendedor: '', anterior: false, cuenta, siguen,
         entrega: { estado: 'baja', fecha: f0, texto: `Baja ${dias.join(', ')}`, os: '' },
         estado, nota: g.mora ? '' : g.motivo, fecha: this.dia(f0),
       });
@@ -324,13 +328,14 @@ const InformeActivaciones = {
       const total = filas.filter((f) => f.cuenta).reduce((s, f) => s + (f.cant || 0), 0);
       const pendientes = filas.filter((f) => !f.cuenta).reduce((s, f) => s + (f.cant || 0), 0);
       const siguen = (clave === 'mora' || clave === 'otras_bajas') ? filas.reduce((s, f) => s + (f.siguen || 0), 0) : null;
+      const reconectados = clave === 'mora' ? filas.reduce((s, f) => s + (f.reconectados || 0), 0) : null;
       for (const f of filas) {
         if (f.entrega.estado === 'oficina') avisos.push(`${f.numero || f.cliente} (${f.cliente}): ${f.entrega.texto.toLowerCase()}; la entrega al cliente no está registrada.`);
         if (f.origen === 'gestion' && f.tipo === 'aumento' && f.entrega.estado === 'entregado' && /firma|aprobar/i.test(f.estado)) {
           avisos.push(`${f.numero}: entregado pero la gestión sigue «${f.estado.toLowerCase()}».`);
         }
       }
-      return { clave, titulo, nota, filas, total, pendientes, siguen };
+      return { clave, titulo, nota, filas, total, pendientes: clave === 'mora' ? 0 : pendientes, siguen, reconectados };
     });
     return { mes, secciones, avisos };
   },
@@ -345,7 +350,8 @@ const InformeActivaciones = {
         aoa.push([s.titulo, f.numero, f.entrega.texto, f.cliente, f.modalidad, f.cant, f.modelo, fmtMens(f.mens),
           f.total == null ? '' : f.total, f.vendedor, f.estado, [f.cuenta ? '' : 'No suma: ', f.nota].join('').trim()]);
       }
-      aoa.push(['', '', '', '', 'TOTAL', s.total, s.pendientes ? `+ ${s.pendientes} pendientes` : s.siguen != null ? `${s.siguen} siguen al cierre` : '']);
+      aoa.push(['', '', '', '', 'TOTAL', s.total, s.pendientes ? `+ ${s.pendientes} pendientes`
+        : s.reconectados ? `${s.reconectados} reconectados en el mes, no cuentan` : s.siguen != null ? `${s.siguen} siguen al cierre` : '']);
       aoa.push([]);
     }
     return aoa;

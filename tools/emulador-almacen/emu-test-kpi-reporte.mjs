@@ -96,7 +96,7 @@ try {
   await s.page.waitForFunction(() => document.querySelector('#ops .ops'), { timeout: 15000 });
   const ops = await s.page.$$eval('#ops .ops div', (d) => d.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
   ok(ops.some((t) => t.startsWith('3 radios') && t.includes('no quedaron listos')), `B pedidos sin listo (${ops[0]})`);
-  ok(ops.some((t) => t.startsWith('2 de 2') && t.includes('mora')), `B mora (${ops[1]})`);
+  ok(ops.some((t) => /^2 radios\s*cortados por mora sin reconexión/.test(t)), `B mora (${ops[1]})`);
   ok(ops.some((t) => t.startsWith('B/. 200.00') && t.includes('2 entidades')), `B gobierno sin facturar (${ops[2]})`);
   ok(ops.some((t) => /^1 equipo\s*listo en oficina/.test(t)), `B listo en oficina (${ops[3]})`);
   await s.captura('01-informe', { full: true });

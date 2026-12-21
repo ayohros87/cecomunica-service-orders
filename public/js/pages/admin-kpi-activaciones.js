@@ -85,7 +85,8 @@ import { leerActivaciones as leer } from '/js/services/activacionesLectura.js';
   function pintar() {
     const inf = S.inf;
     $('resumen').innerHTML = inf.secciones.map((s) => {
-      const extra = s.siguen != null ? `${s.siguen} siguen desconectados al cierre`
+      const extra = s.clave === 'mora' ? `${s.reconectados} reconectados en el mes, no cuentan`
+        : s.siguen != null ? `${s.siguen} siguen desconectados al cierre`
         : s.pendientes ? `+ ${s.pendientes} pedidos, no listos al cierre` : plural(s.filas.length, 'renglón', 'renglones');
       return `<a class="ka-tile" href="#sec-${s.clave}"><div class="n">${s.total}</div><div class="t">${esc(s.titulo)}</div><div class="s">${esc(extra)}</div></a>`;
     }).join('');
@@ -96,7 +97,8 @@ import { leerActivaciones as leer } from '/js/services/activacionesLectura.js';
     $('secciones').innerHTML = inf.secciones.map((s) => {
       const cols = COLS.filter(([k]) => s.filas.some((f) => { const v = valor(f, k); return v != null && v !== '' && v !== '—'; }));
       const nSuma = s.filas.filter((f) => f.cuenta).length, nFuera = s.filas.length - nSuma;
-      const sub = plural(nSuma, 'renglón', 'renglones') + (s.siguen != null ? ` · ${s.siguen} siguen desconectados al cierre`
+      const sub = plural(nSuma, 'renglón', 'renglones') + (s.clave === 'mora' ? (s.reconectados ? ` · ${s.reconectados} radios reconectados en el mes: no cuentan como baja` : '')
+        : s.siguen != null ? ` · ${s.siguen} siguen desconectados al cierre`
         : nFuera ? ` · ${plural(nFuera, 'pedido', 'pedidos')} (${s.pendientes} radios) sin listo al cierre: no suma${nFuera === 1 ? '' : 'n'}` : '');
       const tabla = !s.filas.length ? `<p class="ka-vacio">Nada en ${esc(nombreMes(S.mes))}.</p>` : `
         <div class="app-table-wrap"><table class="app-table ka-tabla">
