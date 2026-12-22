@@ -19,17 +19,23 @@
   // Checklists por tipo — espejo del proceso validado con la jefa de
   // taller (correo QC jul-2026). Las keys son estables: alimentan
   // qc.checklist y las métricas; no renombrar sin migrar.
+  // `sim_ok` (jefatura de taller, 2026-12-22) va en los dos: un radio PoC
+  // puede salir de programación o de reparación con la SIM desconectada o sin
+  // datos. Un radio sin SIM lo marca N/A. Agregar un punto obliga a subir el
+  // mínimo de qcAprobadoTraeChecklist en firestore.rules (lo exige un test).
   const QC_CHECKLISTS = {
     programacion: [
       { key: 'programacion_verificada', label: 'Programación cargada y verificada en el equipo', corto: 'Programación' },
       { key: 'grupos_ok',               label: 'Grupos correctamente configurados',              corto: 'Grupos' },
       { key: 'gps_ok',                  label: 'GPS funcionando correctamente',                  corto: 'GPS' },
+      { key: 'sim_ok',                  label: 'SIM card funciona correctamente',                corto: 'SIM card' },
       { key: 'estado_fisico',           label: 'Estado físico del equipo revisado',              corto: 'Estado físico' },
       { key: 'limpieza',                label: 'Limpieza y presentación (pantalla y exterior)',  corto: 'Limpieza' },
     ],
     reparacion: [
       { key: 'enciende_opera',  label: 'El equipo enciende y opera correctamente',        corto: 'Operación' },
       { key: 'falla_resuelta',  label: 'La falla reportada quedó resuelta',               corto: 'Falla reportada' },
+      { key: 'sim_ok',          label: 'SIM card funciona correctamente',                 corto: 'SIM card' },
       { key: 'componentes_ok',  label: 'Componentes físicos completos y en buen estado', corto: 'Componentes' },
       { key: 'limpieza',        label: 'Limpieza del equipo',                             corto: 'Limpieza' },
     ],
@@ -58,6 +64,10 @@
       { key: 'no_fija',    label: 'No fija posición' },
       { key: 'incorrecta', label: 'Posición incorrecta' },
       { key: 'no_reporta', label: 'No reporta a la plataforma' },
+    ],
+    sim_ok: [
+      { key: 'desconectada', label: 'Desconectada' },
+      { key: 'sin_datos',    label: 'Sin datos' },
     ],
     estado_fisico: [
       { key: 'carcasa',  label: 'Carcasa rota o rajada' },

@@ -79,7 +79,7 @@ const LEGITIMAS = [
     seed: () => ({ estado_reparacion: "ASIGNADO" }), update: { estado_reparacion: COMPLETADO, qc_requerido: true } },
   { nombre: "aprobar QC", rol: "jefe_taller",
     seed: () => ({ estado_reparacion: COMPLETADO, qc_requerido: true }),
-    update: (n) => ({ qc: { resultado: "aprobado", tipo: "programacion", equipos_n: n, checklist: { a: 1, b: 1, c: 1, d: 1, e: 1 } },
+    update: (n) => ({ qc: { resultado: "aprobado", tipo: "programacion", equipos_n: n, checklist: { a: 1, b: 1, c: 1, d: 1, e: 1, f: 1 } },
       qc_historial: [{ resultado: "aprobado" }] }) },
   { nombre: "rechazar QC (vuelve al técnico)", rol: "jefe_taller",
     seed: () => ({ estado_reparacion: COMPLETADO, qc_requerido: true }),

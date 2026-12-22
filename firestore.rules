@@ -651,8 +651,9 @@ service cloud.firestore {
       // eso vivía SOLO en el botón: un write directo podía estampar
       // qc.resultado='aprobado' con checklist vacío y la nota de entrega
       // igual imprimía la leyenda ante el cliente.
-      // ⚠️ Los mínimos espejan QC_CHECKLISTS en ordenes-qc.js (programación 5
-      // ítems, reparación 4). Si agregas ítems allá, súbelos aquí.
+      // ⚠️ Los mínimos espejan QC_CHECKLISTS en ordenes-qc.js (programación 6
+      // ítems, reparación 5, con la SIM desde 2026-12-22). Si agregas ítems
+      // allá, súbelos aquí.
       // Solo se evalúa en el write que TOCA `qc`: un `set(…,{merge:true})`
       // reenvía el campo intacto en cada edición posterior de la orden, así
       // que sin este corte la validación se aplicaría también a la entrega y
@@ -662,7 +663,7 @@ service cloud.firestore {
         let n = qc.get("checklist", {}).keys().size();
         return !request.resource.data.diff(resource.data).affectedKeys().hasAny(["qc"])
           || qc.get("resultado", "") != "aprobado"
-          || (qc.get("tipo", "") == "programacion" ? n >= 5 : n >= 4);
+          || (qc.get("tipo", "") == "programacion" ? n >= 6 : n >= 5);
       }
       // qc_requerido es la marca que enciende el candado. Queda FUERA del guard
       // de campos de QC porque la estampa completeOrder, que corren también

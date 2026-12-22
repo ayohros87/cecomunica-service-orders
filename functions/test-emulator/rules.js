@@ -195,7 +195,7 @@ async function main() {
   // …y con la marca puesta, la entrega pasa por el QC del jefe de taller.
   await assertFails(as("tecnico").doc("ordenes_de_servicio/oFlow").set({ estado_reparacion: "ENTREGADO AL CLIENTE" }, { merge: true }));
   await assertSucceeds(as("jefe_taller").doc("ordenes_de_servicio/oFlow").set({
-    qc: { resultado: "aprobado", tipo: "reparacion", checklist: { a: "ok", b: "ok", c: "ok", d: "ok" } },
+    qc: { resultado: "aprobado", tipo: "reparacion", checklist: { a: "ok", b: "ok", c: "ok", d: "ok", e: "ok" } },
   }, { merge: true }));
   await assertSucceeds(as("tecnico").doc("ordenes_de_servicio/oFlow").set({ estado_reparacion: "ENTREGADO AL CLIENTE" }, { merge: true }));
   ok("ordenes: cadena recibir→asignar→completar→QC→entregar pasa");
@@ -852,12 +852,16 @@ async function main() {
   ok("qc: aprobar con checklist vacío se rechaza");
   await assertFails(as("jefe_taller").doc("ordenes_de_servicio/qcA2")
     .set({ qc: { resultado: "aprobado", tipo: "programacion",
-      checklist: { a: "ok", b: "ok", c: "ok", d: "ok" } } }, { merge: true }));
-  ok("qc: programación exige sus 5 ítems (4 no alcanzan)");
-  await assertSucceeds(as("jefe_taller").doc("ordenes_de_servicio/qcA2")
+      checklist: { a: "ok", b: "ok", c: "ok", d: "ok", e: "ok" } } }, { merge: true }));
+  ok("qc: programación exige sus 6 ítems (5 no alcanzan: falta la SIM)");
+  await assertFails(as("jefe_taller").doc("ordenes_de_servicio/qcA2")
     .set({ qc: { resultado: "aprobado", tipo: "reparacion",
       checklist: { a: "ok", b: "ok", c: "na", d: "ok" } } }, { merge: true }));
-  ok("qc: reparación con sus 4 ítems se aprueba");
+  ok("qc: reparación con los 4 ítems de antes ya no alcanza (falta la SIM)");
+  await assertSucceeds(as("jefe_taller").doc("ordenes_de_servicio/qcA2")
+    .set({ qc: { resultado: "aprobado", tipo: "reparacion",
+      checklist: { a: "ok", b: "ok", c: "na", d: "ok", e: "na" } } }, { merge: true }));
+  ok("qc: reparación con sus 5 ítems se aprueba");
 
   // A3 — la reversa exigía qc.resultado='rechazado' en request.resource, pero
   // un `merge` arrastra el rechazo VIEJO: cualquier rol devolvía la orden al

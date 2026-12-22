@@ -121,6 +121,24 @@ test("F7 · la falla se guarda con su etiqueta armada ('GPS: no fija posición')
   assert.equal(fs_[0].motivo, "no_fija");
 });
 
+test("F8 · la SIM card es un punto de los dos checklists: desconectada o sin datos, N/A si no lleva", () => {
+  const QC = cargarQc();
+  for (const tipo of ["programacion", "reparacion"]) {
+    const items = QC.QC_CHECKLISTS[tipo];
+    assert.ok(items.some((it) => it.key === "sim_ok"), `${tipo} sin el punto de la SIM`);
+    // Sin marcar la SIM no se aprueba; un radio sin SIM la marca N/A.
+    const sinSim = { ...todo(items, "ok") };
+    delete sinSim.sim_ok;
+    assert.match(QC.faltaEquipo(estado({ resultado: "aprobado", checklist: sinSim }), items), /Marca todos/);
+    assert.equal(QC.faltaEquipo(estado({ resultado: "aprobado", checklist: { ...sinSim, sim_ok: "na" } }), items), "");
+  }
+  const items = QC.QC_CHECKLISTS.reparacion;
+  assert.deepEqual(Array.from(QC.MOTIVOS_FALLA.sim_ok, (m) => m.key), ["desconectada", "sin_datos"]);
+  const etiquetas = ["desconectada", "sin_datos"].map((motivo) =>
+    QC.fallasDeEstado(estado({ checklist: { sim_ok: "falla" }, fallas: { sim_ok: { motivo } } }), items)[0].label);
+  assert.deepEqual(etiquetas, ["SIM card: desconectada", "SIM card: sin datos"]);
+});
+
 // ── H ──────────────────────────────────────────────────────────────────────
 const dia = (n) => new Date(Date.UTC(2026, 11, 1) + n * 864e5);
 const orden = (id, tipo, creada, entregada, extra = {}) => ({

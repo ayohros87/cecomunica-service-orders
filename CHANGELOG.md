@@ -1,5 +1,19 @@
 # Changelog
 
+## [Control de calidad: punto «SIM card»] — 2026-12-22
+
+> Pedido de la jefatura de taller: verificar la SIM antes de entregar.
+>
+> - **Punto nuevo en los dos checklists** (programación y reparación): «SIM
+>   card funciona correctamente». Como los demás, se marca OK, Falla o N/A; un
+>   radio sin SIM lo marca N/A. «Todo OK» lo incluye.
+> - **Motivos de falla:** «Desconectada» y «Sin datos» (más «Otro»). La falla
+>   queda como «SIM card: desconectada» / «SIM card: sin datos» en el serial, en
+>   el historial del equipo y en la alerta de falla repetida.
+> - **Reglas:** el mínimo de puntos para aprobar sube a 6 en programación y 5
+>   en reparación. Una pantalla de QC abierta desde antes del cambio tiene que
+>   recargarse para poder aprobar.
+
 ## [Base PoC: un buscador para todo, cerradas solas, selección con Mayús] — 2026-12-21
 
 > Sale de releer el uso de la pantalla antes (10–15 dic) y después (16–19 dic)

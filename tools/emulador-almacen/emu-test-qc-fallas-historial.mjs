@@ -100,6 +100,19 @@ await sol.page.select(`${card('z')} .qc-item-row[data-key="enciende_opera"] .qc-
 await espera(200);
 const resuelta = await sol.page.evaluate((c) => document.querySelector(`${c} .qc-eq-falta`).hidden, card('z'));
 ok(resuelta, 'con la falla y su motivo, la tarjeta queda resuelta (nota opcional)');
+// SIM card (jefatura de taller, 2026-12-22): un punto más, con sus dos motivos.
+await sol.page.click(`${card('z')} .qc-item-row[data-key="sim_ok"] .qc-chip[data-valor="falla"]`);
+await espera(200);
+const sim = await sol.page.evaluate((c) => {
+  const row = document.querySelector(`${c} .qc-item-row[data-key="sim_ok"]`);
+  return row ? { txt: row.textContent.replace(/\s+/g, ' ').trim(), ops: [...row.querySelectorAll('.qc-falla-motivo option')].map(o => o.textContent.trim()) } : null;
+}, card('z'));
+ok(sim && /SIM card funciona correctamente/.test(sim.txt) && sim.ops.includes('Desconectada') && sim.ops.includes('Sin datos'),
+  `la SIM card es un punto del checklist con sus motivos: ${JSON.stringify(sim && sim.ops)}`);
+await sol.page.select(`${card('z')} .qc-item-row[data-key="sim_ok"] .qc-falla-motivo`, 'sin_datos');
+await espera(200);
+const resuelta2 = await sol.page.evaluate((c) => document.querySelector(`${c} .qc-eq-falta`).hidden, card('z'));
+ok(resuelta2, 'con la SIM sin datos marcada, la tarjeta sigue resuelta');
 await sol.captura('01-denegar-con-falla');
 await sol.page.evaluate(() => document.querySelector('[data-close]').click());
 await espera(500);
@@ -153,6 +166,8 @@ await espera(3000);
 const o = (await db.doc(`ordenes_de_servicio/${ACT}`).get()).data();
 const pa = o.qc?.por_equipo?.a, pb = o.qc?.por_equipo?.b;
 ok(o.qc?.resultado === 'aprobado', 'QC aprobado');
+ok(o.qc?.checklist?.sim_ok === 'ok' && Object.keys(o.qc?.checklist || {}).length === 5,
+  `el checklist firmado trae la SIM (5 puntos en reparación): ${JSON.stringify(o.qc?.checklist)}`);
 ok(o.qc?.autoverificado === true && o.qc?.autoverificado_por === 'tecnico', `qc.autoverificado: ${o.qc?.autoverificado}/${o.qc?.autoverificado_por}`);
 ok(pa?.checklist?.enciende_opera === 'falla' && pa?.fallas?.[0]?.label === 'Operación: no transmite' && pa?.condicion,
   `por_equipo.a guarda la falla y la condición: ${JSON.stringify({ c: pa?.checklist?.enciende_opera, f: pa?.fallas, cond: pa?.condicion })}`);
