@@ -27,6 +27,9 @@
 >   ámbar de los avisos es un tono más oscuro (mejor contraste) y los bordes y
 >   fondos de los dos recuadros de aviso toman los tonos de estado del sistema.
 > - **La base del guarda baja** a 4,300 estilos en línea y 2,179 hex.
+> - **El paso del emulador en el CI usa Java 25.** Detrás del rojo de estilos
+>   había otro: la última versión de firebase-tools ya no acepta Java 21 y las
+>   pruebas de reglas ni arrancaban. Corridas a mano pasan.
 
 ## [Recordatorio de las 8:00: también contratos, gestiones y cotizaciones] — 2026-12-23
 
