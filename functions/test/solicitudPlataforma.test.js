@@ -722,7 +722,7 @@ test("P21 — la orden trae un renglón con \"Programación\"; el detalle se abr
   assert.doesNotMatch(orden, /U\(\)\.gruposHtml\(/, "ni los grupos");
   assert.match(orden, /solo: \['verificar', 'devolver'\]/, "\"Coincide\" y \"No coincide\" siguen a la mano");
   const ui = lee("js", "ui", "plataforma-ui.js");
-  assert.match(ui, /async function programacion\(s0, \{ seriales = \[\], origen = 'orden' \} = \{\}\)/);
+  assert.match(ui, /async function programacion\(s0, \{ seriales = \[\], origen = 'orden', ordenId = null \} = \{\}\)/);
   assert.match(ui, /equiposHtml\(deAqui, \{ completa: true \}\)/, "la hoja completa: SIM, telefónica, teléfono y notas");
   assert.match(ui, /e\.target\.closest\('\[data-pl-programacion\], \[data-pl-etiquetas\]'\)/);
   assert.match(ui, /data-pl-filtro/, "con muchos radios, un filtro");

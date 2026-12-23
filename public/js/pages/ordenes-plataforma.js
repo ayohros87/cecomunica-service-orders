@@ -103,6 +103,7 @@ window.OrdenPlataforma = (() => {
     caja._plArgs = { ordenId, equipos, raiz };   // el listado se repinta: siempre los últimos
     U().cablear(caja, {
       origen: 'orden',
+      ordenId,                                       // la consulta de la clave PoC deja dicho desde qué orden
       buscar: (id) => (_cache.get(ordenId)?.sols || []).find(s => s.id === id) || null,
       seriales: (b) => String(b.closest('[data-pl-seriales]')?.dataset.plSeriales || '').split(',').filter(Boolean),
       alCambiar: () => { const a = caja._plArgs; return pintar(a.ordenId, a.equipos, a.raiz, { fresco: true }); },

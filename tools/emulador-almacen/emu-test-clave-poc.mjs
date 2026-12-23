@@ -146,6 +146,9 @@ ok(await p.$('[data-clave-accion="generar"]') != null, 'cliente sin clave: lo di
 await s.captura('01-sin-clave');
 
 await accion(s, 'generar');
+// Este cliente ya tiene radios: una sola clave por cliente, así que avisa antes (2026-12-22).
+const confirmar = await p.evaluate(() => { const b = [...document.querySelectorAll('[data-action="confirm"]')].pop(); const m = b?.closest('.modal'); const t = m?.innerText || ''; b?.click(); return t; });
+ok(/en servicio con la clave de siempre/.test(confirmar) && /reprogramar todos sus radios/.test(confirmar), 'cliente con radios: antes de generar avisa que hay que cambiarlos todos');
 await esperarCajon(p, /Versión\s+1/);
 ok(/^•+$/.test(await enmascarada(p)), 'recién generada la clave NO se muestra: sigue enmascarada');
 ok((await copiado(p)) === '', 'generar no copia ni devuelve la clave');
@@ -246,6 +249,12 @@ const ordenes = await p.evaluate(() => (window.APP?.state?.orders || []).length)
 console.log(`       ${TEC}: ${ordenes} órdenes en la bandeja, ${it.hay} con el ítem pintado`);
 const visibles = await p.evaluate(() => [...document.querySelectorAll('.solo-clave-poc')].filter(e => getComputedStyle(e).display !== 'none').length);
 ok(!it.clase && visibles === 0, 'técnico fuera de la lista: ninguna llave a la vista');
+if (it.ordenId) {
+  // La ficha lateral rehace los botones del ⋯: perdía la marca que la esconde (2026-12-22).
+  await s.ir(`/ordenes/index.html?ficha=${it.ordenId}`, { esperar: 2500 });
+  const enFicha = await p.evaluate(() => { const b = document.querySelector('.of-drawer [data-action="clave-poc"]'); return { ficha: !!document.querySelector('.of-drawer'), hay: !!b, ve: !!b && getComputedStyle(b).display !== 'none' }; });
+  ok(enFicha.ficha && enFicha.hay && !enFicha.ve, 'ni en la ficha lateral de la orden');
+}
 
 await lectores([TEC.toUpperCase()]);          // la lista se compara en minúsculas
 // La configuración va con memo de sesión (30 min, se refresca en segundo
@@ -269,7 +278,7 @@ if (!it.hay) {
   await p.waitForSelector('[data-clave-cuerpo]', { timeout: 5000 });
   await s.quieto(700, 15000);
   if (CLI2 !== CLI) {
-    ok(/todavía no tiene clave propia/.test(await cajon(p)) && /Solo administración puede generarla/.test(await cajon(p)) && await p.$('[data-clave-accion="generar"]') == null,
+    ok(/todavía no tiene clave propia/.test(await cajon(p)) && await p.$('[data-clave-accion="generar"]') == null,
       'cliente sin clave: el técnico lo ve y NO puede generarla');
     const adminUid = (await admin.auth().getUserByEmail(USUARIOS.admin)).uid;
     await ejecutar({ actor: { uid: adminUid, email: USUARIOS.admin, rol: 'administrador', nombre: 'Prueba', activo: true }, accion: 'generar', datos: { clienteId: CLI2 }, secreto: SECRETO });

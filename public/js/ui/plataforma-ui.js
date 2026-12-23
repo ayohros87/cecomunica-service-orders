@@ -306,10 +306,17 @@ window.PlataformaUI = (() => {
           <button type="button" class="pl-link" data-pl-copiar="tabla" data-pl-id="${esc(s.id)}"><i data-lucide="copy"></i> Copiar la tabla</button></div>
         ${equiposHtml(s)}
       </div>
-      <div class="pl-acciones">${botonesHtml(s, yo, cfg)}${taller ? `<button type="button" class="btn btn-sm btn-ghost" data-pl-etiquetas data-pl-id="${esc(s.id)}" title="Las etiquetas de entrega de estos radios, listas para imprimir"><i data-lucide="tags"></i> Etiquetas</button>` : ''}</div>
+      <div class="pl-acciones">${claveHtml(s)}${botonesHtml(s, yo, cfg)}${taller ? `<button type="button" class="btn btn-sm btn-ghost" data-pl-etiquetas data-pl-id="${esc(s.id)}" title="Las etiquetas de entrega de estos radios, listas para imprimir"><i data-lucide="tags"></i> Etiquetas</button>` : ''}</div>
       <details class="pl-hist"><summary>Historial (${(s.historial || []).length})</summary>${historialHtml(s)}</details>
     </div>`;
   }
+
+  // La clave PoC del cliente, donde se trabaja (2026-12-22): quien crea los
+  // IDs la copia desde la solicitud y el técnico desde "Programación". Abre el
+  // mismo cajón de Base PoC (js/ui/clave-poc.js); `solo-clave-poc` la esconde a
+  // quien no está en la lista, y las páginas sin el cajón no la pintan.
+  const claveHtml = (s) => (window.ClavePoc && s.cliente_id && P().deProgramacion(s)
+    ? `<button type="button" class="btn btn-sm btn-secondary solo-clave-poc" data-pl-clave data-pl-id="${esc(s.id)}" title="La clave con la que los radios de este cliente entran a WalkieFleet"><i data-lucide="key"></i> Clave PoC</button>` : '');
 
   // ── copiar (para pegar en la plataforma) ────────────────────────────────
   async function copiar(que, s) {
@@ -355,7 +362,7 @@ window.PlataformaUI = (() => {
   // nombre, modelo, SIM Card, telefónica y teléfono, los grupos y las notas.
   // `seriales`: los de la orden desde la que se abrió (vacío = todos).
   // Con muchos radios la tabla se recorre con su propio scroll y un filtro.
-  async function programacion(s0, { seriales = [], origen = 'orden' } = {}) {
+  async function programacion(s0, { seriales = [], origen = 'orden', ordenId = null } = {}) {
     let s = s0;
     // Las solicitudes anteriores no guardaban telefónica, teléfono ni notas:
     // salen de la Base PoC.
@@ -380,7 +387,7 @@ window.PlataformaUI = (() => {
       html: `<div class="pl-dlg pl-prog" data-pl-prog="${esc(s.id)}">
         <div class="pl-prog-cab">
           <div class="pl-prog-quien"><span class="pl-prog-k">Cliente</span><b>${esc(s.cliente_nombre || 'Cliente sin nombre')}</b></div>
-          ${tipoHtml(deAqui)} ${chip(s)}
+          ${tipoHtml(deAqui)} ${chip(s)} ${claveHtml(s)}
         </div>
         <p class="pl-ref">${ref}</p>
         ${notasHtml(s)}
@@ -403,7 +410,7 @@ window.PlataformaUI = (() => {
         // Hoja ancha: caben el SIM, la telefónica y las notas sin recortar.
         const caja = root.querySelector('.modal');
         if (caja) caja.style.maxWidth = 'min(1180px, 96vw)';
-        cablear(root, { origen, buscar: () => deAqui });
+        cablear(root, { origen, ordenId, buscar: () => deAqui });
         root.addEventListener('input', (e) => {
           if (!e.target.matches('[data-pl-filtro]')) return;
           const t = e.target.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -1071,12 +1078,18 @@ window.PlataformaUI = (() => {
   //   alCambiar(r, s) → se llamó al servidor con éxito
   //   seriales(btn)   → radios desde los que se abrió "No coincide" (opcional)
   //   origen          → 'bandeja' | 'orden': desde dónde se pulsa (sondas de uso)
-  function cablear(root, { buscar, alCambiar, seriales, origen = 'bandeja' } = {}) {
+  function cablear(root, { buscar, alCambiar, seriales, ordenId = null, origen = 'bandeja' } = {}) {
     if (!root || root.dataset.plCableado) return;
     root.dataset.plCableado = '1';
     root.addEventListener('click', async (e) => {
       const cv = e.target.closest('[data-pl-cred-ver]');
       if (cv && root.contains(cv) && !cv.disabled) { verCredencial(cv); return; }
+      const ck = e.target.closest('[data-pl-clave]');
+      if (ck && root.contains(ck)) {
+        const s = await buscar(ck.dataset.plId);
+        if (s) { uso(`${origen}.clave`); ClavePoc.abrir({ clienteId: s.cliente_id, clienteNombre: s.cliente_nombre || '', ordenId }); }
+        return;
+      }
       const cp = e.target.closest('[data-pl-copiar]');
       if (cp && root.contains(cp)) {
         const s = await buscar(cp.dataset.plId);
@@ -1087,7 +1100,7 @@ window.PlataformaUI = (() => {
       if (pg && root.contains(pg)) {
         const s = await buscar(pg.dataset.plId);
         if (!s) { aviso('Esa solicitud ya no está. Recarga la lista.', 'warn'); return; }
-        const de = { seriales: seriales ? seriales(pg) : [], origen };
+        const de = { seriales: seriales ? seriales(pg) : [], origen, ordenId };
         if (pg.hasAttribute('data-pl-etiquetas')) etiquetas(s, de);
         else programacion(s, de);
         return;

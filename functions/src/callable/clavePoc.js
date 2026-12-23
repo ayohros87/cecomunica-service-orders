@@ -4,9 +4,10 @@
 // navegador NO lee ni escribe `poc_credenciales` (firestore.rules lo niega a
 // todos, administración incluida): todo entra por aquí.
 //
-//   { accion: "estado",   clienteId }                  → { existe, version, versiones[], puede, configurada }
+//   { accion: "estado",   clienteId }                  → { existe, version, versiones[], puede, puede_generar, en_servicio, configurada }
 //   { accion: "ver",      clienteId, version?, ordenId? } → { clave, version, vigente }
-//   { accion: "generar",  clienteId }                  solo administración; la primera clave
+//   { accion: "generar",  clienteId }                  la primera clave: administración, o quien atiende
+//                                                      la plataforma si el cliente es nuevo
 //   { accion: "rotar",    clienteId, motivo }          solo administración; clave nueva, la vieja queda
 //   { accion: "revertir", clienteId, version, motivo } solo administración; vuelve a una anterior
 //
@@ -118,10 +119,22 @@ async function credencial(clienteId, actor, ctx) {
   return s.data();
 }
 
-async function estado({ actor, perm, clienteId, ctx, llave }) {
+// Cuántos radios del cliente ya funcionan con otra clave.
+async function enServicio(clienteId) {
+  const [fichas, sols] = await Promise.all([
+    db.collection("poc_devices").where("cliente_id", "==", clienteId).select("serial", "deleted").get(),
+    db.collection("solicitudes_plataforma").where("cliente_id", "==", clienteId).get(),
+  ]);
+  return C.radiosEnServicio(fichas.docs.map((d) => ({ id: d.id, ...d.data() })), sols.docs.map((d) => d.data()));
+}
+
+async function estado({ actor, perm, config, clienteId, ctx, llave }) {
   const base = { configurada: !!llave, puede: perm, limite_por_hora: C.LIMITE_POR_HORA };
   const c = await credencial(clienteId, actor, ctx);
-  if (!c) return { ...base, existe: false, version: null, versiones: [] };
+  if (!c) {
+    const n = await enServicio(clienteId);
+    return { ...base, existe: false, version: null, versiones: [], en_servicio: n, puede_generar: C.puedeGenerar(perm, actor, config, n) };
+  }
   const snap = await cred(clienteId).collection("versiones").orderBy("version", "desc").limit(perm.administrar ? 60 : 2).get();
   const versiones = snap.docs.map((d) => d.data())
     .filter((v) => C.puedeVerVersion(perm, v.version, c.version))
@@ -231,7 +244,8 @@ async function ejecutar({ actor, accion, datos = {}, secreto }) {
     db.collection("empresa").doc("config").get(),
     db.collection("clientes").doc(clienteId).get(),
   ]);
-  const perm = C.permisos(actor, C.lectoresDe(cfgSnap.exists ? cfgSnap.data() : null));
+  const config = cfgSnap.exists ? cfgSnap.data() : null;
+  const perm = C.permisos(actor, C.lectoresDe(config));
   const cliente = cliSnap.exists ? cliSnap.data() : null;
   const ctx = { cliente_id: clienteId, cliente_nombre: (cliente && cliente.nombre) || "", orden_id: null };
 
@@ -240,12 +254,16 @@ async function ejecutar({ actor, accion, datos = {}, secreto }) {
   }
   if (C.SOLO_ADMIN.includes(accion) && !perm.administrar) {
     await denegar(actor, ctx, `${accion}: solo administración`, "permission-denied",
-      "Generar, rotar o volver a una clave anterior lo hace administración.");
+      "Rotar o volver a una clave anterior lo hace administración.");
+  }
+  if (accion === "generar" && !perm.administrar && !C.puedeGenerar(perm, actor, config, 0)) {
+    await denegar(actor, ctx, "generar: no atiende la plataforma", "permission-denied",
+      "La clave la genera administración o quien atiende la plataforma.");
   }
   ctx.orden_id = await ordenDe(datos.ordenId, clienteId);
 
   const llave = C.llaveDesde(secreto);
-  if (accion === "estado") return estado({ actor, perm, clienteId, ctx, llave });
+  if (accion === "estado") return estado({ actor, perm, config, clienteId, ctx, llave });
   if (!llave) {
     logger.error("[clavePoc] POC_CLAVES_KEY falta o no mide 32 bytes: la bóveda se niega");
     throw new HttpsError("failed-precondition", "La bóveda de claves PoC todavía no está configurada. Avísale a administración.");
@@ -260,6 +278,13 @@ async function ejecutar({ actor, accion, datos = {}, secreto }) {
     if (!cliente) throw new HttpsError("not-found", "Ese cliente no existe.");
     if (cliente.deleted === true || cliente.merged_into || cliente.trasladado_a) {
       throw new HttpsError("failed-precondition", "Esa ficha está fusionada o trasladada: la clave va en la ficha vigente del cliente.");
+    }
+  }
+  if (accion === "generar" && !perm.administrar) {
+    const n = await enServicio(clienteId);
+    if (!C.puedeGenerar(perm, actor, config, n)) {
+      await denegar(actor, ctx, `generar: el cliente ya tiene radios en servicio (${n})`, "failed-precondition",
+        `Este cliente ya tiene ${n} ${n === 1 ? "radio" : "radios"} en servicio con la clave de siempre. Usa esa; pasarlo a una clave propia lo decide administración.`);
     }
   }
   await credencial(clienteId, actor, ctx);            // si hereda, "generar" se niega solo

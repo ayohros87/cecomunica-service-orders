@@ -51,6 +51,7 @@ const admin = require('firebase-admin');
 admin.initializeApp({ projectId: PROYECTO });
 const db = admin.firestore();
 const { ejecutar } = require('./src/callable/solicitudesPlataforma.js');
+const claveNucleo = require('./src/callable/clavePoc.js').ejecutar;
 
 const fallos = [];
 const ok = (cond, msg) => { console.log((cond ? 'OK     ' : 'FALLA  ') + msg); if (!cond) fallos.push(msg); };
@@ -75,7 +76,7 @@ const srv = http.createServer(async (req, res) => {
     const uid = t.user_id || t.sub;
     const u = uid ? ((await db.collection('usuarios').doc(uid).get()).data() || {}) : {};
     const { accion, ...datos } = JSON.parse(cuerpo || '{}').data || {};
-    const result = await ejecutar({ actor: { uid, email: t.email || '', rol: u.rol || '', nombre: u.nombre || '' }, accion, datos, secreto: SECRETO });
+    const result = await (/\/clavePoc$/.test(req.url) ? claveNucleo : ejecutar)({ actor: { uid, email: t.email || '', rol: u.rol || '', nombre: u.nombre || '' }, accion, datos, secreto: SECRETO });
     res.writeHead(200, { ...CORS, 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ result }));
   } catch (e) {
@@ -110,7 +111,7 @@ await db.collection('contadores').doc('solicitudes_plataforma').delete();
 const HOY = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Panama' });
 await db.collection('uso_diario').doc(HOY).delete();
 await db.collection('ordenes_de_servicio').doc(ORDEN).delete();
-await db.collection('empresa').doc('config').set({ plataforma_responsables: [VICTOR.toUpperCase()] }, { merge: true });
+await db.collection('empresa').doc('config').set({ plataforma_responsables: [VICTOR.toUpperCase()], poc_claves_lectores: [VICTOR, USUARIOS.tecnico] }, { merge: true });
 
 // ── 1. Recepción, Base PoC ────────────────────────────────────────────────
 let s = await abrir({ email: USUARIOS.recepcion, carpeta: 'plataforma' });
@@ -222,6 +223,33 @@ ok(!!tt && /pl-tt--crear/.test(tt.cls) && tt.txt === 'Crear 2 IDs' && tt.bg === 
 ok(new RegExp('SIM Card', 'i').test(txt) && txt.includes(SIM_EMU) && /TIGO/.test(txt), 'la tabla de la solicitud trae el SIM Card y la telefónica de cada radio');
 ok(await p.evaluate(() => !!document.querySelector('.pl-card.is-open [data-pl-etiquetas]')), 'y el botón "Etiquetas"');
 await foto(s, '02-bandeja-plataforma');
+// La clave PoC, desde la solicitud (2026-12-22). Este cliente ya tiene radios
+// en servicio: quien atiende la plataforma lo lee y no puede generarla.
+const CLI_CLAVE = elegidos[0].cliente_id;
+await db.recursiveDelete(db.collection('poc_credenciales').doc(CLI_CLAVE));
+const cajonClave = () => p.evaluate(() => document.querySelector('[data-clave-cuerpo]')?.innerText || '');
+const verBoton = (raiz) => p.evaluate((r) => { const b = document.querySelector(`${r} [data-pl-clave]`); return !!b && getComputedStyle(b).display !== 'none'; }, raiz);
+ok(await verBoton('.pl-card.is-open'), 'la solicitud trae el botón "Clave PoC" para quien está en la lista');
+await p.click('.pl-card.is-open [data-pl-clave]');
+await p.waitForFunction(() => /clave propia/.test(document.querySelector('[data-clave-cuerpo]')?.innerText || ''), { timeout: 15000 });
+ok(/en servicio: todos, también los nuevos, usan la clave de siempre/.test(await cajonClave()) && await p.$('[data-clave-accion="generar"]') == null,
+  'cliente con radios en servicio: dice que use la clave de siempre y no deja generar otra');
+await foto(s, '02b-clave-en-servicio');
+await p.click('.modal-backdrop.is-drawer .modal-close');
+await s.quieto(500);
+// El mismo cliente como si fuera nuevo: sin más radios que los de la solicitud.
+const otras = (await db.collection('poc_devices').where('cliente_id', '==', CLI_CLAVE).get()).docs.filter(x => !elegidos.some(e => e.id === x.id) && x.data().deleted !== true);
+for (const x of otras) await x.ref.update({ deleted: true });
+await p.click('.pl-card.is-open [data-pl-clave]');
+await p.waitForSelector('[data-clave-accion="generar"]', { timeout: 15000 });
+ok(/cliente nuevo/.test(await cajonClave()), 'cliente nuevo: quien atiende la plataforma puede generar la primera');
+await p.click('[data-clave-accion="generar"]');
+await p.waitForFunction(() => /Copiar clave/.test(document.querySelector('[data-clave-cuerpo]')?.innerText || ''), { timeout: 15000 });
+ok(await p.$('[data-clave-accion="rotar"]') == null, 'la genera, y rotarla no se le ofrece');
+await foto(s, '02c-clave-generada');
+await p.click('.modal-backdrop.is-drawer .modal-close');
+await s.quieto(500);
+for (const x of otras) await x.ref.update({ deleted: x.data().deleted ?? false });
 
 await p.click('.pl-card.is-open [data-pl-accion="procesar"]');
 await p.waitForSelector('.modal-backdrop.open .pl-corr', { timeout: 10000 });
@@ -289,6 +317,17 @@ const medidas = await p.evaluate(() => {
 });
 ok(medidas.ancho >= 1000 && medidas.dentro && medidas.desborda <= 1, `la hoja es ancha y la tabla cabe sin recortarse (${Math.round(medidas.ancho)} px, sobran ${medidas.desborda})`);
 await foto(s, '04b-programacion');
+ok(await verBoton('.modal-backdrop.open .pl-prog'), 'y el botón "Clave PoC" para el técnico de la lista');
+await p.click('.modal-backdrop.open .pl-prog [data-pl-clave]');
+await p.waitForSelector('[data-clave-accion="copiar"]:not([disabled])', { timeout: 15000 });
+await p.click('[data-clave-accion="copiar"]');
+await p.waitForFunction(() => /Copiar de nuevo/.test(document.querySelector('[data-clave-cuerpo]')?.innerText || ''), { timeout: 15000 });
+await foto(s, '04c-clave-tecnico');
+const rastroClave = (await db.collection('poc_claves_audit').where('cliente_id', '==', CLI_CLAVE).get()).docs.map(x => x.data()).filter(x => x.accion === 'CLAVE_POC_VER' && x.actor_uid === tec.uid);
+ok(rastroClave.length >= 1 && rastroClave.every(x => x.orden_id === ORDEN), 'la copia desde «Programación» y el rastro dice desde qué orden');
+await p.click('.modal-backdrop.is-drawer .modal-close');
+await s.quieto(500);
+ok(await p.$('.modal-backdrop.open .pl-prog') != null, 'al cerrar la clave, «Programación» sigue abierta');
 // "Etiquetas" abre las de ESTA orden en otra pestaña (aquí se atrapa la dirección).
 await p.evaluate(() => { window.__abierto = []; window.open = (u) => { window.__abierto.push(String(u)); return null; }; });
 await pulsar(p, 'etiquetas');

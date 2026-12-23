@@ -213,6 +213,8 @@ test("R4 — los botones de la ficha llevan los data-* del ítem del menú", () 
     ' data-cliente-id="c&quot;1"', "Clave PoC del cliente; el id va escapado");
   assert.equal(ctx._datosDe(item({ "data-action": "imprimir-orden-doc", "data-orden-id": "x" })), "");
   assert.match(src, /data-orden-id="\$\{esc\(ordenId\)\}"\$\{_datosDe\(b\)\} data-stop-propagation="true"/);
+  // La clave PoC sigue escondida para quien no la ve (2026-12-22).
+  assert.match(src, /b\.classList\.contains\('solo-clave-poc'\) \? ' solo-clave-poc' : ''/);
   // Los dos manejadores que se quedaban sin su dato.
   const ev = leer("js", "pages", "ordenes-events.js");
   assert.match(ev, /const cotId = el\.dataset\.cotizacionId;\s+if \(!cotId\) return;/);

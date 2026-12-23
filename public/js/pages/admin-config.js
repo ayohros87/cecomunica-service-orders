@@ -119,7 +119,7 @@
 
     { key: 'poc_claves_lectores', section: 'operacion', label: 'Ver claves PoC (además de administradores)',
       type: 'user-picker', emptyHint: 'solo administradores',
-      hint: 'Usuarios que pueden COPIAR la clave PoC de un cliente (la contraseña con la que sus radios entran a WalkieFleet) aunque no sean administradores: quien crea los usuarios en el servidor y los técnicos que programan los radios. La abren con la llave en Base PoC o desde el menú de la orden. No pueden generarla ni rotarla, ven solo la vigente y la inmediata anterior, y cada consulta queda en Auditoría (máximo 30 por hora). Vacío = solo administradores.' },
+      hint: 'Usuarios que pueden COPIAR la clave PoC de un cliente (la contraseña con la que sus radios entran a WalkieFleet) aunque no sean administradores: quien crea los usuarios en el servidor y los técnicos que programan los radios. La abren con la llave en Base PoC o desde el menú de la orden. No pueden rotarla, y generarla solo quien además atiende la plataforma, para clientes nuevos. Ven solo la vigente y la inmediata anterior, y cada consulta queda en Auditoría (máximo 30 por hora). Vacío = solo administradores.' },
 
     { key: 'plataforma_responsables', section: 'operacion', label: 'Atiende la plataforma PoC (crea los IDs y los grupos)',
       type: 'user-picker', emptyHint: 'administración',

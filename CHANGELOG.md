@@ -1,5 +1,22 @@
 # Changelog
 
+## [Claves PoC: listas para empezar con clientes nuevos] — 2026-12-22
+
+> Una sola clave por cliente, empezando por los clientes nuevos.
+>
+> - **La clave, donde se trabaja.** Botón «Clave PoC» en la solicitud de
+>   Plataforma PoC y en la hoja «Programación» de la orden. Solo lo ve quien
+>   está en «Ver claves PoC» (Configuración); la consulta del técnico anota la
+>   orden.
+> - **Quien atiende la plataforma genera la primera clave de un cliente
+>   nuevo** (sin radios en servicio), si además está en esa lista. Rotar y
+>   volver atrás sigue siendo de administración.
+> - **Cliente con radios en servicio:** la pantalla dice que todos, también los
+>   nuevos, usan la clave de siempre. Administración puede generarle una
+>   propia, con aviso de cuántos radios hay que cambiar.
+> - **Arreglo:** la ficha lateral de la orden ofrecía «Clave PoC del cliente» a
+>   quien no podía verla (el servidor la negaba).
+
 ## [Control de calidad: punto «SIM card»] — 2026-12-22
 
 > Pedido de la jefatura de taller: verificar la SIM antes de entregar.

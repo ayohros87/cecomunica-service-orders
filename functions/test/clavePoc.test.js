@@ -72,6 +72,33 @@ test("permisos: administración todo; la lista solo ve; el resto nada", () => {
   assert.deepEqual(C.lectoresDe({ poc_claves_lectores: "victor@empresa.com" }), [], "una lista mal guardada no abre nada");
 });
 
+test("la primera clave: administración siempre; quien atiende la plataforma, solo de un cliente nuevo", () => {
+  const cfg = { plataforma_responsables: [" Victor@Empresa.com "] };
+  const lector = { ver: true, administrar: false };
+  const victor = { email: "victor@empresa.com" };
+  assert.equal(C.puedeGenerar({ ver: true, administrar: true }, { email: "a@x" }, cfg, 58), true);
+  assert.equal(C.puedeGenerar(lector, victor, cfg, 0), true);
+  assert.equal(C.puedeGenerar(lector, victor, cfg, 1), false, "con radios en servicio, no");
+  assert.equal(C.puedeGenerar(lector, victor, cfg, undefined), false, "sin saber cuántos, no");
+  assert.equal(C.puedeGenerar(lector, { email: "tec@empresa.com" }, cfg, 0), false, "un técnico, no");
+  assert.equal(C.puedeGenerar({ ver: false, administrar: false }, victor, cfg, 0), false, "fuera de la lista de lectores, no");
+  assert.equal(C.puedeGenerar(lector, { email: "" }, { plataforma_responsables: [""] }, 0), false);
+  assert.equal(C.puedeGenerar(lector, victor, { plataforma_responsables: "victor@empresa.com" }, 0), false);
+  assert.ok(C.SOLO_ADMIN.includes("rotar") && C.SOLO_ADMIN.includes("revertir"));
+});
+
+test("radios en servicio: los que se están creando, las consolas y las fichas cerradas no cuentan", () => {
+  const f = (id, x = {}) => ({ id, serial: `S${id}`, deleted: false, ...x });
+  const crear = (estado, ...ids) => ({ tipo: "crear", estado, equipos: ids.map((device_id) => ({ device_id })) });
+  assert.equal(C.radiosEnServicio([f("1"), f("2")], [crear("pendiente", "1", "2")]), 0);
+  assert.equal(C.radiosEnServicio([f("1"), f("2")], [crear("devuelta", "1")]), 1);
+  assert.equal(C.radiosEnServicio([f("1")], [crear("procesada", "1")]), 1, "ya creado, con la clave de siempre");
+  assert.equal(C.radiosEnServicio([f("1")], [{ ...crear("pendiente", "1"), tipo: "cambio" }]), 1);
+  assert.equal(C.radiosEnServicio([f("1", { deleted: true }), f("2", { serial: " consola " })], []), 0);
+  assert.equal(C.radiosEnServicio([f("1", { activo: false })], []), 1, "suspendido: al reconectarlo entra con la de siempre");
+  assert.equal(C.radiosEnServicio(null, null), 0);
+});
+
 test("un lector ve la vigente y la inmediata anterior; administración, todas", () => {
   const lector = { ver: true, administrar: false };
   const admin = { ver: true, administrar: true };

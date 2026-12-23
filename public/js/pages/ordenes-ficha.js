@@ -49,7 +49,7 @@ window.OrdenesFicha = (() => {
     try { tmp2.innerHTML = botonesGestion(ordenId, estado); } catch { tmp2.innerHTML = ''; }
     const items = [...tmp2.querySelectorAll('.overflow-menu-item[data-action]')]
       .filter(b => !b.disabled && b.dataset.action && b.dataset.action !== 'eliminar-orden')
-      .map(b => `<button type="button" class="btn btn-ghost btn-sm" data-action="${esc(b.dataset.action)}" data-orden-id="${esc(ordenId)}"${_datosDe(b)} data-stop-propagation="true">${b.innerHTML}</button>`);
+      .map(b => `<button type="button" class="btn btn-ghost btn-sm${b.classList.contains('solo-clave-poc') ? ' solo-clave-poc' : ''}" data-action="${esc(b.dataset.action)}" data-orden-id="${esc(ordenId)}"${_datosDe(b)} data-stop-propagation="true">${b.innerHTML}</button>`);
     const eliminar = tmp2.querySelector('.overflow-menu-item[data-action="eliminar-orden"]');
     return { flujo, items: items.join(''), eliminar: eliminar
       ? `<button type="button" class="btn btn-ghost btn-sm of-eliminar" data-action="eliminar-orden" data-orden-id="${esc(ordenId)}" data-stop-propagation="true">${eliminar.innerHTML}</button>` : '' };

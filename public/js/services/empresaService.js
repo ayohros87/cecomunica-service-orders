@@ -26,7 +26,7 @@ const EMPRESA_CONFIG_DEFAULTS = Object.freeze({
   devolucion_sla_dias: 15,         // días que una orden de DEVOLUCIÓN puede estar abierta antes de escalar en el digest diario
   seriales_editores_extra:   [],   // emails habilitados a EDITAR seriales ya "asignados" (además de admin). [] = solo administradores
   comisiones_pagos_extra:    [],   // emails habilitados a REGISTRAR el primer pago de una comisión (Cobros), sin cerrar períodos. [] = solo admin/contabilidad
-  poc_claves_lectores:       [],   // emails habilitados a VER (copiar) la clave PoC de un cliente, además de administración: quien crea los usuarios en WalkieFleet y los técnicos que programan. [] = solo administradores. Generar y rotar es siempre de administración
+  poc_claves_lectores:       [],   // emails habilitados a VER (copiar) la clave PoC de un cliente, además de administración: quien crea los usuarios en WalkieFleet y los técnicos que programan. [] = solo administradores. Rotar es siempre de administración; la primera clave de un cliente nuevo también la genera quien atiende la plataforma
   plataforma_responsables:   [],   // emails de quien ATIENDE la plataforma PoC (crea los IDs y los grupos en el servidor): reciben las solicitudes a plataforma y las marcan procesadas. [] = administración
   plataforma_consolas:       [],   // emails de quien CREA las consolas de despacho PoC: recibe las solicitudes de consola y deja el usuario y la clave en la bóveda. [] = administración
   plataforma_sims:           [],   // emails de quien PREPARA los SIM Cards de una programación: recibe copia del pedido de crear IDs, con el SIM de cada radio. [] = quien tenga el rol de inventario

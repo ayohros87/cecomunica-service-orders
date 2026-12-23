@@ -140,10 +140,13 @@
       } else if (e && !e.existe) {
         html = `${nombre}
           <div style="margin-top:12px;border:1px dashed var(--border-default,#C2CCD6);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px;">
-            <p style="margin:0;font-size:var(--fs-body-s);"><strong>Este cliente todavía no tiene clave propia.</strong> Sus radios siguen entrando con la clave que ya tenían.</p>
+            <p style="margin:0;font-size:var(--fs-body-s);"><strong>Este cliente todavía no tiene clave propia.</strong> ${e.en_servicio
+              ? `Tiene ${e.en_servicio} ${e.en_servicio === 1 ? 'radio' : 'radios'} en servicio: todos, también los nuevos, usan la clave de siempre.`
+              : 'Es un cliente nuevo: todos sus radios van a usar la misma clave.'}</p>
             ${!e.configurada ? '<p style="margin:0;font-size:var(--fs-body-s);color:#7A1F1F;">La bóveda todavía no está configurada: falta la llave maestra en el servidor.</p>'
-              : perm.administrar ? '<button type="button" class="btn btn-primary" data-clave-accion="generar"><i data-lucide="key"></i> Generar clave</button>'
-              : '<p style="margin:0;font-size:var(--fs-body-s);color:var(--fg-3,#4A5560);">Solo administración puede generarla. Pídesela antes de programar.</p>'}
+              : e.puede_generar ? '<button type="button" class="btn btn-primary" data-clave-accion="generar"><i data-lucide="key"></i> Generar clave</button>'
+              : e.en_servicio ? ''
+              : '<p style="margin:0;font-size:var(--fs-body-s);color:var(--fg-3,#4A5560);">La genera quien atiende la plataforma al crear los IDs. Espera a que la solicitud esté procesada antes de programar.</p>'}
           </div>`;
       } else if (e) {
         const vigente = retenida && retenida.vigente ? retenida : null;
@@ -264,6 +267,10 @@
         pintar();
       },
       async generar() {
+        // Una sola clave por cliente: con radios en servicio, generarla obliga
+        // a cambiarlos todos (Alberto, 2026-12-22).
+        const n = st.estado?.en_servicio || 0;
+        if (n && !await Modal.confirm({ message: `Este cliente ya tiene <b>${n}</b> ${n === 1 ? 'radio' : 'radios'} en servicio con la clave de siempre. Si generas una propia, hay que cambiarla en WalkieFleet y reprogramar <b>todos</b> sus radios. ¿Generarla?` })) return;
         await cambiar('generar', {}, 'Clave generada. Falta crearla en el servidor WalkieFleet y ponerla en los radios.');
       },
       async rotar() {

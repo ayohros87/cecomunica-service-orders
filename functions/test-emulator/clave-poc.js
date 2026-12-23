@@ -38,7 +38,7 @@ async function borrarColeccion(ref) {
   }
 }
 async function limpiar() {
-  for (const c of ["poc_credenciales", "poc_claves_audit", "poc_claves_limite", "clientes", "empresa", "ordenes_de_servicio"]) await borrarColeccion(db.collection(c));
+  for (const c of ["poc_credenciales", "poc_claves_audit", "poc_claves_limite", "clientes", "empresa", "ordenes_de_servicio", "poc_devices", "solicitudes_plataforma"]) await borrarColeccion(db.collection(c));
 }
 // El secreto va por `resto` y no con valor por defecto: un `undefined`
 // explícito tiene que llegar como undefined (es justo uno de los casos).
@@ -67,6 +67,9 @@ async function volcado() {
 async function sembrar() {
   await limpiar();
   await db.collection("empresa").doc("config").set({ poc_claves_lectores: ["Victor@empresa.com", "tec@empresa.com"] });
+  await db.collection("clientes").doc("cli-nuevo").set({ nombre: "CLIENTE NUEVO", activo: true });
+  await db.collection("poc_devices").doc("dev-1").set({ cliente_id: "cli-nuevo", serial: "24A1", deleted: false, activo: true });
+  await db.collection("solicitudes_plataforma").doc("pl-1").set({ cliente_id: "cli-nuevo", tipo: "crear", estado: "pendiente", equipos: [{ device_id: "dev-1" }] });
   await db.collection("clientes").doc("cli-a").set({ nombre: "TRANSPORTES DEL ISTMO", activo: true });
   await db.collection("clientes").doc("cli-b").set({ nombre: "NAVIERA PUNTA CHAME", activo: true });
   await db.collection("ordenes_de_servicio").doc("2026120701").set({ cliente_id: "cli-a", cliente: "TRANSPORTES DEL ISTMO" });
@@ -120,6 +123,25 @@ const ok = (m) => { n++; console.log("  PASS", m); };
   assert.doesNotMatch(v1.clave, /[0O1lI]/);
   assert.equal(v1.consultas_restantes, C.LIMITE_POR_HORA - 1);
   ok("administración genera la primera clave; no se puede generar dos veces");
+
+  // ── Quien atiende la plataforma genera la primera clave de un cliente nuevo ──
+  const CFG = db.collection("empresa").doc("config");
+  await CFG.set({ plataforma_responsables: ["Victor@empresa.com"] }, { merge: true });
+  await rechaza(llamar(TECNICO, "generar", { clienteId: "cli-nuevo" }), "permission-denied", /quien atiende la plataforma/);
+  assert.equal((await llamar(TECNICO, "estado", { clienteId: "cli-nuevo" })).puede_generar, false);
+  await db.collection("poc_devices").doc("dev-2").set({ cliente_id: "cli-nuevo", serial: "24A2", deleted: false, activo: true });
+  const conRadio = await llamar(LECTOR, "estado", { clienteId: "cli-nuevo" });
+  assert.deepEqual([conRadio.en_servicio, conRadio.puede_generar], [1, false]);
+  await rechaza(llamar(LECTOR, "generar", { clienteId: "cli-nuevo" }), "failed-precondition", /1 radio en servicio/);
+  assert.equal((await llamar(ADMIN, "estado", { clienteId: "cli-nuevo" })).puede_generar, true, "administración decide");
+  await db.collection("poc_devices").doc("dev-2").delete();
+  const nuevo = await llamar(LECTOR, "estado", { clienteId: "cli-nuevo" });
+  assert.deepEqual([nuevo.en_servicio, nuevo.puede_generar], [0, true]);
+  assert.equal((await llamar(LECTOR, "generar", { clienteId: "cli-nuevo" })).version, 1);
+  await rechaza(llamar(LECTOR, "rotar", { clienteId: "cli-nuevo", motivo: "porque sí" }), "permission-denied");
+  assert.equal((await audit("CLAVE_POC_GENERAR")).filter((a) => a.actor_uid === "u-victor").length, 1);
+  await borrarColeccion(db.collection("poc_claves_limite"));
+  ok("quien atiende la plataforma genera la primera clave solo si el cliente no tiene radios en servicio; no la rota");
 
   // ── Lector: la ve, con su rastro y su orden ──
   const lv = await llamar(LECTOR, "ver", { clienteId: "cli-a", ordenId: "2026120701" });

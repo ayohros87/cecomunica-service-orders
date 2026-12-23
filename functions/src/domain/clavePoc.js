@@ -27,7 +27,9 @@ const MOTIVO_MIN = 3;
 const MOTIVO_MAX = 300;
 
 const ACCIONES = Object.freeze(["estado", "ver", "generar", "rotar", "revertir"]);
-const SOLO_ADMIN = Object.freeze(["generar", "rotar", "revertir"]);
+// Generar no está aquí: la primera clave de un cliente NUEVO también la genera
+// quien atiende la plataforma (`puedeGenerar`).
+const SOLO_ADMIN = Object.freeze(["rotar", "revertir"]);
 
 function generarClave(largo = LARGO, azar = crypto.randomInt) {
   let s = "";
@@ -92,6 +94,35 @@ function permisos(actor, lectores) {
   return { ver, administrar };
 }
 
+// Quién genera la PRIMERA clave de un cliente (Alberto, 2026-12-22):
+// administración siempre; y quien atiende la plataforma
+// (empresa/config.plataforma_responsables) si además está en la lista de
+// lectores y el cliente es nuevo, o sea, sin radios que ya estén en servicio.
+// Una sola clave por cliente: generarla para uno que ya tiene radios obliga a
+// cambiarlos todos, y eso lo decide administración.
+function puedeGenerar(perm, actor, config, enServicio) {
+  if (!perm || !perm.ver) return false;
+  if (perm.administrar) return true;
+  const l = config && Array.isArray(config.plataforma_responsables) ? config.plataforma_responsables.map(correo) : [];
+  const email = correo(actor && actor.email);
+  return !!email && l.includes(email) && enServicio === 0;
+}
+
+// Los radios del cliente que ya funcionan con otra clave: toda ficha abierta
+// (activa o suspendida) que no sea consola ni esté en una solicitud de "crear
+// IDs" que plataforma todavía no atiende.
+//   fichas       [{ id, serial, deleted }]
+//   solicitudes  [{ tipo, estado, equipos: [{ device_id }] }]
+function radiosEnServicio(fichas, solicitudes) {
+  const porCrear = new Set();
+  for (const s of solicitudes || []) {
+    if (!s || s.tipo !== "crear" || !["pendiente", "devuelta"].includes(s.estado)) continue;
+    for (const e of s.equipos || []) if (e && e.device_id) porCrear.add(e.device_id);
+  }
+  return (fichas || []).filter((f) => f && f.deleted !== true
+    && String(f.serial == null ? "" : f.serial).trim().toUpperCase() !== "CONSOLA" && !porCrear.has(f.id)).length;
+}
+
 // Un lector ve la vigente y la inmediata anterior (la que todavía tienen los
 // radios sin reprogramar); administración ve todo el historial.
 function puedeVerVersion(perm, version, actual) {
@@ -123,5 +154,5 @@ const idVersion = (n) => `v${n}`;
 
 module.exports = {
   ALFABETO, LARGO, CLAVE_ID, LIMITE_POR_HORA, VENTANA_MS, MOTIVO_MIN, MOTIVO_MAX, ACCIONES, SOLO_ADMIN,
-  generarClave, llaveDesde, cifrar, descifrar, lectoresDe, permisos, puedeVerVersion, ventana, motivoLimpio, idOk, idVersion, correo,
+  generarClave, llaveDesde, cifrar, descifrar, lectoresDe, permisos, puedeGenerar, radiosEnServicio, puedeVerVersion, ventana, motivoLimpio, idOk, idVersion, correo,
 };
