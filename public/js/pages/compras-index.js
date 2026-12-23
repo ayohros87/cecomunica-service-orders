@@ -238,7 +238,7 @@
       cajas.push(`<div class="cm-caja cm-caja--mal"><b>Devuelta por ${esc(o.devolucion.por_nombre || '')}</b><br>${esc(o.devolucion.motivo || '')}</div>`);
     }
     if (o.estado === 'aprobada') {
-      cajas.push(`<div class="cm-caja">Ya está aprobada. <b>Imprímela</b> (o guárdala en PDF) y mándasela al proveedor; después anota <b>"Enviada al proveedor"</b> para que bodega la espere.</div>`);
+      cajas.push(`<div class="cm-caja">Ya está aprobada. <b>Imprímela</b> (o guárdala en PDF) ${o.formato === 'hytera' ? ', fírmala ' : ' '}y mándasela al proveedor; después anota <b>"Enviada al proveedor"</b> para que bodega la espere.</div>`);
     }
     if (o.estado === 'anulada' && o.anulacion) {
       cajas.push(`<div class="cm-caja cm-caja--mal"><b>Anulada por ${esc(o.anulacion.por_nombre || '')}</b>${o.anulacion.motivo ? `<br>${esc(o.anulacion.motivo)}` : ''}</div>`);
@@ -290,6 +290,8 @@
         ${dato('N.º del proveedor', esc(o.numero_proveedor))}
         ${dato('Condiciones', esc([o.pago && `pago ${o.pago}`, o.precios && `precios ${o.precios}`, o.flete && `flete ${o.flete}`, o.tipo === 'internacional' ? (o.parciales ? 'admite entregas parciales' : 'sin entregas parciales') : ''].filter(Boolean).join(' · ')))}
         ${dato('Enviar a', esc(o.enviar_a).replace(/\n/g, '<br>'))}
+        ${dato('Viaja', esc([C().TRANSPORTES[o.transporte], o.agente_carga].filter(Boolean).join(' · ')))}
+        ${dato('Banco del proveedor', esc(o.banco).replace(/\n/g, '<br>'))}
         ${dato('Entrega estimada', esc(C().dmy(o.entrega_estimada)))}
         ${dato('Notas internas', esc(o.notas))}
         ${dato('Preparó', firmaTxt(o.preparado))}
@@ -572,17 +574,21 @@
       proveedor_id: previo.proveedor_id || '', proveedor: { ...(previo.proveedor || {}) }, tipo: previo.tipo, moneda: previo.moneda,
       cotizacion: previo.cotizacion || '', pago: previo.pago || '', precios: previo.precios || '', flete: previo.flete || '', parciales: previo.parciales === true,
       enviar_a: previo.enviar_a || '', entrega_estimada: previo.entrega_estimada || '', instrucciones: previo.instrucciones || '', notas: previo.notas || '',
-      numero_proveedor: previo.numero_proveedor || '',
+      numero_proveedor: previo.numero_proveedor || '', transporte: previo.transporte || '', agente_carga: previo.agente_carga || '',
+      formato: previo.formato || '',
       lineas: (previo.lineas || []).map(l => ({ ...l })), cargos: (previo.cargos || []).map(c => ({ ...c })),
       descuento: previo.descuento || '', itbms_pct: previo.itbms_pct || 0, adjuntos: [...(previo.adjuntos || [])],
     } : {
       proveedor_id: '', proveedor: {}, tipo: soloLocal ? 'local' : 'internacional', moneda: 'USD', cotizacion: '', pago: '', precios: '', flete: '', parciales: false,
-      enviar_a: '', entrega_estimada: '', instrucciones: '', notas: '', numero_proveedor: '', lineas: [{}], cargos: [], descuento: '', itbms_pct: 0, adjuntos: [],
+      enviar_a: '', entrega_estimada: '', instrucciones: '', notas: '', numero_proveedor: '', transporte: '', agente_carga: '', formato: '', lineas: [{}], cargos: [], descuento: '', itbms_pct: 0, adjuntos: [],
     };
     // Los proveedores que esta persona puede usar; el de la orden que se
     // corrige sale aunque ya esté desactivado.
     const elegibles = provs.filter(p => (p.activo !== false || p.id === f.proveedor_id) && C().puedePreparar(yo.rol, p.tipo));
     let catalogo = null;
+    // Una orden que se corrige toma los datos fijos de hoy, como el servidor.
+    const suProv = provs.find(p => p.id === f.proveedor_id);
+    if (suProv) Object.assign(f, C().fijosDe(suProv));
 
     const filaLinea = (l = {}) => `<div class="oc-lin" data-ref="${esc(l.ref_id || '')}">
         <select class="form-input" data-lin="tipo" aria-label="Tipo">${Object.entries(C().LINEA_TIPOS).map(([k, v]) => `<option value="${k}"${(l.tipo || 'equipo') === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>
@@ -614,11 +620,13 @@
       <p class="cm-aviso cm-aviso--info" id="ocProvNota" hidden></p>
       <div class="oc-cond">
         <label class="cm-campo"><span>Cotización del proveedor</span><input type="text" id="ocCot" class="form-input" maxlength="60" value="${esc(f.cotizacion)}"></label>
-        <label class="cm-campo"><span>Forma de pago</span><input type="text" id="ocPago" class="form-input" maxlength="80" placeholder="W/T, 30 días…" value="${esc(f.pago)}"></label>
-        <label class="cm-campo"><span>Precios</span><input type="text" id="ocPrecios" class="form-input" maxlength="60" placeholder="FOB Miami…" value="${esc(f.precios)}"></label>
-        <label class="cm-campo"><span>Flete</span><input type="text" id="ocFlete" class="form-input" maxlength="60" placeholder="Incluido, por cobrar…" value="${esc(f.flete)}"></label>
+        <label class="cm-campo"><span>Forma de pago</span><input type="text" id="ocPago" class="form-input" maxlength="160" placeholder="W/T, 30 días…" value="${esc(f.pago)}"></label>
+        <label class="cm-campo"><span>Precios <em>(términos)</em></span><input type="text" id="ocPrecios" class="form-input" maxlength="60" placeholder="FOB Miami…" value="${esc(f.precios)}"></label>
+        <label class="cm-campo" data-oc-sin-hytera><span>Flete</span><input type="text" id="ocFlete" class="form-input" maxlength="60" placeholder="Incluido, por cobrar…" value="${esc(f.flete)}"></label>
         <label class="cm-campo"><span>Entrega estimada</span><input type="date" id="ocEntrega" class="form-input" value="${esc(f.entrega_estimada)}"></label>
-        <label class="oc-check"><input type="checkbox" id="ocParciales"${f.parciales ? ' checked' : ''}> <span>Admite entregas parciales</span></label>
+        <label class="cm-campo" data-oc-hytera><span>Cómo viaja</span><select id="ocTransporte" class="form-input"><option value="">Elige…</option>${Object.entries(C().TRANSPORTES).map(([k, v]) => `<option value="${k}"${f.transporte === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+        <label class="cm-campo" data-oc-hytera><span>Agente de carga <em>(si lo ponemos nosotros)</em></span><input type="text" id="ocAgente" class="form-input" maxlength="80" value="${esc(f.agente_carga)}"></label>
+        <label class="oc-check" data-oc-sin-hytera><input type="checkbox" id="ocParciales"${f.parciales ? ' checked' : ''}> <span>Admite entregas parciales</span></label>
       </div>
       <div class="cm-campo"><span>Renglones <em>(equipos, piezas y accesorios)</em></span>
         <div class="oc-lin oc-lin-h"><span>Tipo</span><span>N.º de parte</span><span>Descripción</span><span class="num">Cant.</span><span class="num">Precio unit.</span><span class="num">Total</span><span></span></div>
@@ -656,6 +664,7 @@
       ...f,
       moneda: v(root, 'ocMoneda'), cotizacion: v(root, 'ocCot'), pago: v(root, 'ocPago'), precios: v(root, 'ocPrecios'), flete: v(root, 'ocFlete'),
       entrega_estimada: v(root, 'ocEntrega'), parciales: root.querySelector('#ocParciales').checked, enviar_a: v(root, 'ocEnviarA'),
+      transporte: v(root, 'ocTransporte'), agente_carga: v(root, 'ocAgente'),
       instrucciones: v(root, 'ocInst'), notas: v(root, 'ocNotas'), descuento: v(root, 'ocDesc'), itbms_pct: v(root, 'ocItbms'),
       lineas: [...root.querySelectorAll('#ocLineas .oc-lin')].map(r => ({
         tipo: r.querySelector('[data-lin="tipo"]').value, ref_id: r.dataset.ref || '', parte: r.querySelector('[data-lin="parte"]').value,
@@ -695,6 +704,14 @@
           const p = provs.find(x => x.id === f.proveedor_id);
           const el = root.querySelector('#ocProvNota');
           const partes = [];
+          const hytera = f.formato === 'hytera';
+          root.querySelectorAll('[data-oc-hytera]').forEach(x => { x.hidden = !hytera; });
+          root.querySelectorAll('[data-oc-sin-hytera]').forEach(x => { x.hidden = hytera; });
+          if (hytera) {
+            const falta = C().faltaEnFormulario(p);
+            partes.push(falta.length ? `Falta para llenar el formulario de Hytera: <b>${esc(falta.join(', '))}</b>. Complétalo en Más · Proveedores.`
+              : 'Sale en el <b>formulario de Hytera</b>, ya lleno: aquí solo van los renglones y cómo viaja. Los datos del proveedor y del banco salen del maestro.');
+          }
           if (p?.formato_propio) partes.push('Este proveedor usa <b>su propio formulario</b> de orden: registra aquí los renglones para llevar la aprobación, la recepción y el pago, y adjunta su formulario lleno.');
           if (p?.notas) partes.push(esc(p.notas));
           el.hidden = !partes.length;
@@ -706,17 +723,20 @@
           root.querySelectorAll('[data-oc-tipo]').forEach(b => b.classList.toggle('is-on', b.dataset.ocTipo === tipo));
           // Las instrucciones de fábrica cambian con el tipo, si nadie las tocó.
           const inst = root.querySelector('#ocInst');
+          if (f.formato) return;
           if (!inst.value.trim() || inst.value.trim() === (C().INSTRUCCIONES[antes] || '').trim()) inst.value = C().INSTRUCCIONES[tipo] || '';
         };
         // Al elegir el proveedor, la orden nace con sus condiciones.
         const ponerProveedor = (p) => {
           const s = C().semillaDe(p);
+          Object.assign(f, C().fijosDe(p));
           f.proveedor_id = p.id; f.proveedor = s.proveedor;
+          root.querySelector('#ocTransporte').value = s.transporte;
           root.querySelector('#ocMoneda').value = s.moneda;
           root.querySelector('#ocPago').value = s.pago; root.querySelector('#ocPrecios').value = s.precios; root.querySelector('#ocFlete').value = s.flete;
           root.querySelector('#ocParciales').checked = s.parciales; root.querySelector('#ocEnviarA').value = s.enviar_a;
           root.querySelector('#ocItbms').value = s.itbms_pct || '';
-          root.querySelector('#ocInst').value = '';
+          root.querySelector('#ocInst').value = f.formato ? s.instrucciones : '';
           ponerTipo(s.tipo);
           notaProv(); totales();
         };
@@ -745,7 +765,7 @@
               return;
             }
             const p = provs.find(x => x.id === e.target.value);
-            if (p) ponerProveedor(p); else { f.proveedor_id = ''; f.proveedor = {}; notaProv(); }
+            if (p) ponerProveedor(p); else { Object.assign(f, C().fijosDe(null)); f.proveedor_id = ''; f.proveedor = {}; notaProv(); }
             return;
           }
           // El número de parte que coincide con el catálogo trae su descripción.
@@ -866,7 +886,7 @@
         </div>
         <p class="form-hint" style="margin:4px 0 -6px;">Condiciones con que nace cada orden (se pueden cambiar en la orden):</p>
         <div class="cm-dos" style="margin-top:0;">
-          ${campo('pvPago', 'Forma de pago', p.pago, 'maxlength="80" placeholder="W/T, 30 días, 100% antes de embarcar…"')}
+          ${campo('pvPago', 'Forma de pago', p.pago, 'maxlength="160" placeholder="W/T, 30 días, 100% antes de embarcar…"')}
           ${campo('pvPrecios', 'Precios', p.precios, 'maxlength="60" placeholder="FOB Miami…"')}
         </div>
         <div class="cm-dos" style="margin-top:0;">
@@ -875,7 +895,23 @@
         </div>
         <label class="cm-campo"><span>Enviar a <em>(si la mercancía no viene directo: el agente de carga)</em></span><textarea id="pvEnviarA" class="form-input" rows="2" maxlength="500">${esc(p.enviar_a)}</textarea></label>
         <label class="oc-check"><input type="checkbox" id="pvParciales"${p.parciales ? ' checked' : ''}> <span>Admite entregas parciales</span></label>
-        <label class="oc-check"><input type="checkbox" id="pvPropio"${p.formato_propio ? ' checked' : ''}> <span>Usa su propio formulario de orden <small>La orden se registra aquí igual y se adjunta el formulario del proveedor.</small></span></label>
+        <label class="cm-campo"><span>En qué papel sale la orden</span>
+          <select id="pvFormato" class="form-input">${Object.entries(C().FORMATOS).map(([k, v]) => `<option value="${k}"${p.formato === k && !p.formato_propio ? ' selected' : ''}>${esc(v.label)}</option>`).join('')}
+            <option value="__propio"${p.formato_propio ? ' selected' : ''}>Otro formulario del proveedor (se adjunta lleno)</option></select></label>
+        <div class="cm-form" id="pvHytera"${p.formato === 'hytera' ? '' : ' hidden'}>
+          <p class="cm-aviso cm-aviso--info">Con esto se llena el formulario de Hytera en cada orden. Un proveedor por cada empresa de Hytera (China, México): cada una tiene su razón social y su banco.</p>
+          <label class="cm-campo"><span>Datos bancarios <em>(confírmalos por teléfono antes de escribirlos o cambiarlos)</em></span><textarea id="pvBanco" class="form-input" rows="4" maxlength="600">${esc(p.banco)}</textarea></label>
+          <div class="cm-dos">
+            ${campo('pvLugar', 'Lugar de firma', p.lugar_firma, 'maxlength="60" placeholder="Shenzhen, China…"')}
+            ${campo('pvFirmante', 'Quién firma por ellos <em>(vacío: el proveedor)</em>', p.firmante, 'maxlength="120"')}
+          </div>
+          <div class="cm-dos">
+            ${campo('pvComprador', 'Nuestro contacto', p.comprador, 'maxlength="80"')}
+            ${campo('pvCompradorTel', 'Su teléfono', p.comprador_tel, 'maxlength="40"')}
+          </div>
+          <label class="cm-campo"><span>Cómo viaja</span><select id="pvTransporte" class="form-input"><option value="">Se elige en cada orden</option>${Object.entries(C().TRANSPORTES).map(([k, v]) => `<option value="${k}"${p.transporte === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+          <label class="cm-campo"><span>Observación <em>(Remark)</em></span><textarea id="pvObservacion" class="form-input" rows="2" maxlength="500">${esc(p.observacion)}</textarea></label>
+        </div>
         ${campo('pvNotas', 'Notas <em>(salen al preparar una orden)</em>', p.notas, 'maxlength="500"')}
         ${previo ? `<label class="oc-check"><input type="checkbox" id="pvActivo"${p.activo ? ' checked' : ''}> <span>Activo <small>Desactivado, ya no sale al preparar órdenes nuevas.</small></span></label>` : ''}
       </div>`,
@@ -889,13 +925,16 @@
           const it = root.querySelector('#pvItbms');
           if (tipo === 'local' && !it.value.trim()) it.value = '7';
         });
+        root.querySelector('#pvFormato').addEventListener('change', (e) => { root.querySelector('#pvHytera').hidden = e.target.value !== 'hytera'; });
       },
       async onAction(action, root) {
         if (action !== 'ok') return null;
         const v = (id) => root.querySelector('#' + id).value;
         const datos = { nombre: v('pvNombre'), tipo, moneda: v('pvMoneda'), direccion: v('pvDireccion'), atencion: v('pvAtencion'), email: v('pvEmail'),
           telefono: v('pvTelefono'), cuenta: v('pvCuenta'), pago: v('pvPago'), precios: v('pvPrecios'), flete: v('pvFlete'), itbms_pct: C().num(v('pvItbms')) || 0,
-          enviar_a: v('pvEnviarA'), parciales: root.querySelector('#pvParciales').checked, formato_propio: root.querySelector('#pvPropio').checked,
+          enviar_a: v('pvEnviarA'), parciales: root.querySelector('#pvParciales').checked, formato: v('pvFormato') === '__propio' ? '' : v('pvFormato'), formato_propio: v('pvFormato') === '__propio',
+          banco: v('pvBanco'), lugar_firma: v('pvLugar'), firmante: v('pvFirmante'), comprador: v('pvComprador'), comprador_tel: v('pvCompradorTel'),
+          transporte: v('pvTransporte'), observacion: v('pvObservacion'),
           notas: v('pvNotas'), activo: previo ? root.querySelector('#pvActivo').checked : true };
         const errores = C().validarProveedor(datos);
         if (errores.length) { Toast.show(errores[0], 'warn'); return false; }
@@ -916,7 +955,7 @@
       const r = await Modal.sheet({
         title: 'Proveedores', icon: 'building-2', size: 'md',
         html: provs.length ? `<div class="oc-provs">${provs.map(p => `<button type="button" class="oc-prov${p.activo === false ? ' is-off' : ''}" data-pv="${esc(p.id)}">
-            <span><b>${esc(p.nombre)}</b><small>${esc([p.tipo === 'local' ? 'Local' : 'Internacional', C().MONEDAS[p.moneda]?.papel, p.pago && `pago ${p.pago}`, p.precios, p.formato_propio && 'formulario propio', p.activo === false && 'inactivo'].filter(Boolean).join(' · '))}</small></span>
+            <span><b>${esc(p.nombre)}</b><small>${esc([p.tipo === 'local' ? 'Local' : 'Internacional', C().MONEDAS[p.moneda]?.papel, p.pago && `pago ${p.pago}`, p.precios, p.formato && C().FORMATOS[p.formato]?.label.toLowerCase(), p.formato_propio && 'formulario propio', p.activo === false && 'inactivo'].filter(Boolean).join(' · '))}</small></span>
             <i data-lucide="pencil"></i></button>`).join('')}</div>`
           : '<p class="cm-sin-recibo">Todavía no hay proveedores. Registra el primero.</p>',
         buttons: [{ action: 'cerrar', label: 'Cerrar' }, { action: 'nuevo', label: 'Nuevo proveedor', primary: true, icon: 'plus' }],

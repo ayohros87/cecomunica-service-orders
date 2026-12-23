@@ -113,6 +113,13 @@ async function main() {
   ok("el proveedor lleva nombre, tipo y moneda válidos, firma de quien lo cambió, y no se borra: se desactiva");
 
   // ── quién aprueba ────────────────────────────────────────────────────
+  // El proveedor con el formulario de Hytera y sus datos fijos (2026-12-23).
+  const hytera = { formato: "hytera", banco: "ACCOUNT: PRUEBA", lugar_firma: "X", firmante: "", comprador: "X", comprador_tel: "0", transporte: "air", observacion: "" };
+  await assertSucceeds(addDoc(collection(as("admin"), "proveedores"), proveedor("admin", hytera)));
+  await assertFails(addDoc(collection(as("admin"), "proveedores"), proveedor("admin", { ...hytera, formato: "otro" })));
+  await assertFails(addDoc(collection(as("bodega"), "proveedores"), proveedor("bodega", hytera)));
+  ok("el proveedor admite el formulario de Hytera, y ningún otro formato");
+
   await assertFails(setDoc(doc(as("conta"), "empresa/compras"), { aprobador_uid: "conta" }));
   await assertFails(setDoc(doc(as("bodega"), "empresa/compras"), { aprobador_uid: "bodega" }));
   await assertSucceeds(setDoc(doc(as("admin2"), "empresa/compras"), { aprobador_uid: "admin2", aprobador_menor_uid: "admin", tope_menor: 500, menor_aprueba_propias: false }));

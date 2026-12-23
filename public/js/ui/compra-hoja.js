@@ -10,7 +10,8 @@
 //       Lo aprobado en el sistema sale sellado con nombre y fecha, y queda la
 //       raya por si el proveedor la quiere firmada a mano. Sin aprobar sale
 //       cruzada como BORRADOR.
-//       `hoja` = lo que devuelve Compras.hoja().
+//       `hoja` = lo que devuelve Compras.hoja(). Con formato "hytera" sale el
+//       formulario de Hytera (ui/compra-hoja-hytera.js).
 //
 //   CompraHoja.abrirRecepcion(espejo, recepcion|null, { por })
 //       SIN PRECIOS (lo imprime bodega). Con `recepcion` null es la hoja para
@@ -109,6 +110,7 @@ window.CompraHoja = (() => {
 
   // ── La orden para el proveedor ──────────────────────────────────────────
   function html(d, { por = '' } = {}) {
+    if (d.formato === 'hytera') return CompraHojaHytera.html(d);
     const t = TXT[d.tipo] || TXT.internacional;
     const p = d.proveedor || {};
     const e = d.empresa || {};

@@ -1,5 +1,27 @@
 # Changelog
 
+## [Compras: el formulario de Hytera lo llena el sistema] — 2026-12-23
+
+> Hytera solo acepta su propio formulario, y hasta hoy se llenaba en Excel y se
+> adjuntaba. A mano quedaban datos de una orden en otra: el total en letras de
+> otra compra, la razón social cortada, los ítems mal numerados.
+>
+> - **Sale lleno, listo para firmar.** La orden se prepara y se aprueba como
+>   todas; al imprimirla sale el «PURCHASE ORDER» de Hytera, con su logo. El
+>   número de cada ítem, los importes, el total y el total en letras se
+>   calculan. Sin aprobar sale cruzada como borrador.
+> - **Los datos fijos van en el proveedor** (Más · Proveedores · «En qué papel
+>   sale la orden»): banco, lugar de firma, quién firma, nuestro contacto,
+>   cómo viaja y la observación. Uno por cada empresa de Hytera. El servidor
+>   los copia del proveedor al guardar: no se escriben en cada orden, y si
+>   falta alguno la orden no se guarda y dice cuál.
+> - **Número con su prefijo:** `AMPACE` + fecha + consecutivo del día, el mismo
+>   en la lista, el pago y la bodega.
+> - **Bodega** sigue sin ver precios ni datos del banco.
+> - **Forma de pago** admite 160 caracteres (antes 80).
+> - Los proveedores con otro formulario propio siguen igual: se adjunta lleno.
+> - Pruebas: C14, las reglas de `proveedores` y `emu-test-compras-hytera.mjs`.
+
 ## [Un push que mueve `main` ya no pasa en rojo] — 2026-12-23
 
 > `CLAUDE.md` dice que no se empuja con `npm run verificar` en rojo, pero una

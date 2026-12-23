@@ -18,6 +18,7 @@
 //   C11 — La hoja para el proveedor, el informe de diferencias y los correos.
 //   C12 — El servidor usa la misma lógica que la pantalla.
 //   C13 — La solicitud de pago que nace de una o varias órdenes.
+//   C14 — El formulario de Hytera: lo que en Excel salía mal.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -341,4 +342,50 @@ test("C13 — la solicitud de pago de una o varias órdenes", () => {
   assert.equal(S.origenTxt({ tipo: "caja_gasto", numero: "CM-0007" }), "Caja menuda · CM-0007");
   assert.equal(S.origenTxt(null), "");
   assert.equal(S.MEDIANTE.transferencia, "TRANSFERENCIA");
+});
+
+const PROV_HYTERA = {
+  nombre: "HYTERA PRUEBA, S.A. DE C.V.", tipo: "internacional", moneda: "USD", formato: "hytera", direccion: "Calle Uno 1\nCiudad", atencion: "Contacto Prueba",
+  telefono: "+00 1", pago: "100% in advance", precios: "FOB", banco: "BENEFICIARY: HYTERA PRUEBA\nACCOUNT: 000-PRUEBA", lugar_firma: "Ciudad", comprador: "Comprador Prueba",
+  comprador_tel: "000-0000", transporte: "air", observacion: "POC radios must have band 28",
+};
+
+test("C14 — el formulario de Hytera", () => {
+  // El número, con su prefijo; y si al borrador le cambian el proveedor.
+  assert.equal(C.numero("2026-12-23", 2, "hytera"), "AMPACE261223-02");
+  assert.equal(C.renumerar("20261223-02", "hytera"), "AMPACE261223-02");
+  assert.equal(C.renumerar("AMPACE261223-02", ""), "20261223-02");
+  assert.equal(C.renumerar("AMPACE261223-02", "hytera"), "AMPACE261223-02");
+
+  // El total en letras se calcula: no puede quedar el de otra orden.
+  for (const [n, t] of [[12330, "TWELVE THOUSAND THREE HUNDRED THIRTY WITH 00/100"], [45381.5, "FORTY-FIVE THOUSAND THREE HUNDRED EIGHTY-ONE WITH 50/100"],
+    [1717, "ONE THOUSAND SEVEN HUNDRED SEVENTEEN WITH 00/100"], [0.05, "ZERO WITH 05/100"], [1000019.99, "ONE MILLION NINETEEN WITH 99/100"],
+    [110, "ONE HUNDRED TEN WITH 00/100"], [20.1, "TWENTY WITH 10/100"]]) assert.equal(C.enLetras(n), t);
+
+  const base = { ...C.semillaDe(PROV_HYTERA), lineas: [{ parte: "MODELO-1", descripcion: "Radio PoC", cantidad: 30, precio: 411 }] };
+  assert.equal(base.instrucciones, "POC radios must have band 28", "la observación, no las instrucciones de las demás de importación");
+  assert.deepEqual(C.validar(base), []);
+  const h = C.hoja(oc(base, { numero: "AMPACE261223-02", fecha: "2026-12-23" }), { hoy: "2026-12-24" });
+  assert.equal(h.formato, "hytera");
+  assert.equal(h.total_letras, C.enLetras(h.total));
+  assert.equal(h.proveedor.nombre, "HYTERA PRUEBA, S.A. DE C.V.", "la razón social completa");
+  assert.equal(h.firmante, "HYTERA PRUEBA, S.A. DE C.V.", "sin firmante propio, firma el proveedor");
+  assert.equal(h.fecha_orden, "2026-12-23", "la fecha es la del número");
+
+  // Sin los datos fijos no sale la orden, y dice cuáles faltan.
+  assert.match(C.validar({ ...base, banco: "" })[0], /datos bancarios.*Proveedores/);
+  assert.match(C.validar({ ...base, transporte: "" })[0], /cómo viaja/);
+  assert.match(C.validar({ ...base, precios: "" })[0], /términos/);
+  assert.match(C.validar({ ...base, itbms_pct: 7 })[0], /ITBMS/);
+  assert.deepEqual(C.faltaEnFormulario({ nombre: "X" }).length, 7);
+
+  // Una forma de pago larga sale entera, no cortada.
+  const larga = "30% advance payment with the order, 70% balance payment before boarding, by wire transfer in dollars";
+  assert.equal(C.hoja(oc({ ...C.semillaDe({ ...PROV_HYTERA, pago: larga }), lineas: base.lineas })).pago, larga);
+
+  // Bodega no ve el banco; los demás proveedores no cambian.
+  assert.equal(/banco|PRUEBA\\n|ACCOUNT/.test(JSON.stringify(C.paraBodega(oc(base)))), false);
+  assert.equal(C.hoja(oc(EPCOM)).formato, "");
+  assert.equal(C.contenido({ ...EPCOM, formato: "otro" }).formato, "");
+  assert.equal(C.contenidoProveedor({ nombre: "X", formato: "hytera", formato_propio: true }).formato_propio, false);
 });

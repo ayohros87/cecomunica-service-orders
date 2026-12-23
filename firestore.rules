@@ -1757,11 +1757,13 @@ service cloud.firestore {
       function provOk(d) {
         return d.keys().hasOnly(["nombre", "tipo", "moneda", "direccion", "atencion", "email", "telefono",
                  "cuenta", "pago", "precios", "flete", "parciales", "enviar_a", "itbms_pct", "formato_propio",
+                 "formato", "banco", "lugar_firma", "firmante", "comprador", "comprador_tel", "transporte", "observacion",
                  "notas", "activo", "created_at", "created_by", "updated_at", "updated_by"])
           && d.nombre is string && d.nombre.size() >= 2 && d.nombre.size() <= 120
           && d.tipo in ["internacional", "local"]
           && d.moneda in ["USD", "EUR"]
           && d.activo is bool
+          && d.get("formato", "") in ["", "hytera"]
           && d.updated_by == request.auth.uid;
       }
       allow get, list: if isSignedIn() && userRole() in ["administrador", "contabilidad"];

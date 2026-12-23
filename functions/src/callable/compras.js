@@ -16,7 +16,9 @@ const C = require("../domain/compras");
  *
  *   { accion: "guardar",  id?, datos }                 → { id, numero }
  *       crea (20261013-01: la fecha de Panamá y el consecutivo del día) o
- *       corrige un borrador.
+ *       corrige un borrador. Si el proveedor usa el formulario de Hytera, sus
+ *       datos fijos (razón social, banco, lugar de firma…) se copian aquí del
+ *       maestro: lo que mande la pantalla en esos campos no cuenta.
  *   { accion: "enviar",   ids }                        a aprobación
  *   { accion: "aprobar",  ids }                        quien aprueba (según el monto)
  *   { accion: "devolver", ids, motivo }                quien aprueba → borrador
@@ -111,9 +113,12 @@ const firmaDe = (yo, ahora) => ({ por_uid: yo.uid, por_nombre: yo.nombre, at: ah
 // ── guardar: crear o corregir un borrador ────────────────────────────────
 async function guardar(yo, d) {
   if (d.id != null && !idOk(d.id)) throw new HttpsError("invalid-argument", "Orden inválida.");
-  const errores = C.validar(d.datos);
+  const crudo = d.datos && typeof d.datos === "object" ? d.datos : {};
+  const prov = idOk(crudo.proveedor_id) ? await db.collection("proveedores").doc(crudo.proveedor_id).get() : null;
+  const completo = { ...crudo, ...C.fijosDe(prov && prov.exists ? prov.data() : {}) };
+  const errores = C.validar(completo);
   if (errores.length) throw new HttpsError("invalid-argument", errores[0]);
-  const datos = C.contenido(d.datos);
+  const datos = C.contenido(completo);
   if (!C.puedePreparar(yo.rol, datos.tipo)) {
     throw new HttpsError("permission-denied", "Las órdenes a proveedores internacionales las prepara administración.");
   }
@@ -130,14 +135,15 @@ async function guardar(yo, d) {
       if (!C.acciones(oc, yo, {}).includes("editar")) {
         throw new HttpsError("failed-precondition", "Ya se envió a aprobación: no se puede cambiar. Si hay que corregirla, que la devuelvan.");
       }
-      tx.update(ref, { ...datos, historial: FieldValue.arrayUnion({ ...firma, accion: "editada" }), updated_at: FieldValue.serverTimestamp() });
-      return { id: ref.id, numero: oc.numero };
+      const numero = C.renumerar(oc.numero, datos.formato);
+      tx.update(ref, { ...datos, numero, historial: FieldValue.arrayUnion({ ...firma, accion: "editada" }), updated_at: FieldValue.serverTimestamp() });
+      return { id: ref.id, numero };
     }
     const hoy = C.fechaPanama(ahora.toMillis());
     const cRef = db.collection("contadores").doc(`compras_${hoy.replace(/-/g, "")}`);
     const c = await tx.get(cRef);
     const n = (c.exists ? Number(c.data().ultimo) || 0 : 0) + 1;
-    const numero = C.numero(hoy, n);
+    const numero = C.numero(hoy, n, datos.formato);
     const ref = col().doc();
     tx.set(cRef, { ultimo: n, updated_at: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(ref, {

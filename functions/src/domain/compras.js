@@ -22,9 +22,14 @@
 //  · Cada proveedor tiene su formato. Las de importación van en inglés
 //    ("ORDEN DE COMPRA INTERNACIONAL": ordered from / ordered by / invoice to
 //    / ship to, payment, currency, prices FOB, special instructions); las
-//    locales en español, con ITBMS. Hytera usa su propio formulario: esa se
-//    registra aquí y se adjunta el PDF firmado.
-//  · El número es la fecha y un consecutivo del día: 20261013-01.
+//    locales en español, con ITBMS.
+//  · Hytera exige SU formulario ("PURCHASE ORDER" con su logo). Lo llena el
+//    sistema (FORMATOS.hytera, 2026-12-23): los datos fijos (razón social,
+//    banco, lugar de firma…) salen del maestro de proveedores y el total en
+//    letras se calcula. A mano en Excel salían mezclados los de una orden con
+//    los de otra.
+//  · El número es la fecha y un consecutivo del día: 20261013-01. En el
+//    formulario de Hytera lleva su prefijo: AMPACE261013-01.
 //  · El pago hoy va aparte; lo que pidió: una solicitud de pago para una o
 //    varias órdenes, con abonos y el saldo de cada orden a la vista.
 //
@@ -64,6 +69,15 @@
     USD: { simbolo: "$", papel: "US$" },
     EUR: { simbolo: "€", papel: "EURO" },
   };
+  // El papel con que sale la orden. "" = el de C Comunica (inglés o español
+  // según el tipo). Es un dato del proveedor; la orden lo copia.
+  const FORMATOS = {
+    "": { label: "El de C Comunica" },
+    hytera: { label: "Formulario de Hytera", prefijo: "AMPACE" },
+  };
+  const formatoDe = (f) => (typeof f === "string" && f && Object.prototype.hasOwnProperty.call(FORMATOS, f) ? f : "");
+  // Como lo marca el formulario de Hytera ("By Air / Sea / Express").
+  const TRANSPORTES = { air: "Aéreo", sea: "Marítimo", express: "Courier" };
   const LINEA_TIPOS = { equipo: "Equipo", pieza: "Pieza o accesorio", otro: "Otro" };
   const ESTADOS = {
     borrador: { label: "Borrador", tono: "neutro" },
@@ -133,7 +147,29 @@
   const dmy = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? iso.split("-").reverse().join("/") : "");
   const esFecha = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
   // 2026-10-13 y el primero del día → "20261013-01", como las de hoy.
-  const numero = (fechaISO, n) => `${String(fechaISO || "").replace(/-/g, "")}-${String(n).padStart(2, "0")}`;
+  // Con el formulario de Hytera: "AMPACE261013-01" (el mismo consecutivo).
+  const numero = (fechaISO, n, formato = "") => renumerar(`${String(fechaISO || "").replace(/-/g, "")}-${String(n).padStart(2, "0")}`, formato);
+  // El mismo número con el prefijo que toca, si a un borrador le cambian el
+  // proveedor por uno de otro formato.
+  function renumerar(num, formato = "") {
+    const m = /^(?:20|[A-Z]+)(\d{6}-\d{2,})$/.exec(String(num || ""));
+    if (!m) return String(num || "");
+    return `${(FORMATOS[formatoDe(formato)] || {}).prefijo || "20"}${m[1]}`;
+  }
+
+  // 45381.5 → "FORTY-FIVE THOUSAND THREE HUNDRED EIGHTY-ONE WITH 50/100"
+  function enLetras(monto) {
+    const U = ["", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "ELEVEN", "TWELVE", "THIRTEEN",
+      "FOURTEEN", "FIFTEEN", "SIXTEEN", "SEVENTEEN", "EIGHTEEN", "NINETEEN"];
+    const D = ["", "", "TWENTY", "THIRTY", "FORTY", "FIFTY", "SIXTY", "SEVENTY", "EIGHTY", "NINETY"];
+    const cent = Math.max(0, centavos(monto));
+    const dos = (n) => (n < 20 ? U[n] : `${D[Math.floor(n / 10)]}${n % 10 ? `-${U[n % 10]}` : ""}`);
+    const tres = (n) => [n >= 100 ? `${U[Math.floor(n / 100)]} HUNDRED` : "", dos(n % 100)].filter(Boolean).join(" ");
+    const e = Math.floor(cent / 100);
+    const partes = [[Math.floor(e / 1000000), " MILLION"], [Math.floor(e / 1000) % 1000, " THOUSAND"], [e % 1000, ""]]
+      .filter(([n]) => n > 0).map(([n, s]) => `${tres(n)}${s}`);
+    return `${partes.join(" ") || "ZERO"} WITH ${String(cent % 100).padStart(2, "0")}/100`;
+  }
 
   function config(doc) {
     const d = doc || {};
@@ -324,12 +360,40 @@
     if (!(pct >= 0 && pct <= 15)) e.push("El ITBMS no es válido.");
     if (d.entrega_estimada && !esFecha(d.entrega_estimada)) e.push("La fecha estimada de entrega no es válida.");
     if ((Array.isArray(d.adjuntos) ? d.adjuntos : []).length > MAX_ADJUNTOS) e.push(`Máximo ${MAX_ADJUNTOS} adjuntos.`);
+    // El formulario de Hytera solo vale lleno: nada de esto puede faltar.
+    if (formatoDe(d.formato) === "hytera") {
+      const falta = faltaEnFormulario({ ...d, ...p });
+      if (falta.length) e.push(`Al proveedor le falta para llenar su formulario: ${falta.join(", ")}. Complétalo en Más · Proveedores.`);
+      if (!linea1(d.pago, 160)) e.push("Escribe la forma de pago.");
+      if (!linea1(d.precios, 60)) e.push("Escribe los términos (FOB Shenzhen…) en Precios.");
+      if (!TRANSPORTES[d.transporte]) e.push("Di cómo viaja la mercancía: aéreo, marítimo o courier.");
+      if (pct > 0) e.push("El formulario de Hytera no lleva ITBMS.");
+    }
     if (!e.length) {
       const t = totales(contenido(d));
       if (!(t.total > 0)) e.push("El total de la orden tiene que ser mayor que cero.");
       else if (t.total > MONTO_MAXIMO) e.push("El total es demasiado grande.");
     }
     return e;
+  }
+
+  // Los datos fijos del formulario de Hytera que no están en el proveedor.
+  // No impiden guardar el proveedor: impiden sacar una orden incompleta.
+  function faltaEnFormulario(prov) {
+    const p = prov || {};
+    return [["direccion", "dirección"], ["atencion", "atención a"], ["telefono", "teléfono"], ["banco", "datos bancarios"],
+      ["lugar_firma", "lugar de firma"], ["comprador", "nuestro contacto"], ["comprador_tel", "teléfono de nuestro contacto"]]
+      .filter(([k]) => !texto(p[k], 600)).map(([, v]) => v);
+  }
+  // Lo que en ese formulario sale SIEMPRE del maestro, no de la orden: el
+  // servidor lo vuelve a poner al guardar, así nadie lo escribe por orden.
+  function fijosDe(prov) {
+    const p = contenidoProveedor(prov || {});
+    if (p.formato !== "hytera") return { formato: "", banco: "", lugar_firma: "", firmante: "", comprador: "", comprador_tel: "" };
+    return {
+      formato: p.formato, banco: p.banco, lugar_firma: p.lugar_firma, firmante: p.firmante, comprador: p.comprador, comprador_tel: p.comprador_tel,
+      proveedor: { nombre: p.nombre, direccion: p.direccion, atencion: p.atencion, email: p.email, telefono: p.telefono, cuenta: p.cuenta },
+    };
   }
 
   // Lo que se guarda de un formulario ya validado (sin estado ni firmas).
@@ -349,6 +413,7 @@
     }));
     const out = {
       tipo,
+      formato: formatoDe(d.formato),
       moneda: moneda(d.moneda),
       proveedor_id: linea1(d.proveedor_id, 80),
       proveedor: {
@@ -361,7 +426,7 @@
       },
       cotizacion: linea1(d.cotizacion, 60),
       numero_proveedor: linea1(d.numero_proveedor, 40),
-      pago: linea1(d.pago, 80),
+      pago: linea1(d.pago, 160),
       precios: linea1(d.precios, 60),
       flete: linea1(d.flete, 60),
       parciales: d.parciales === true,
@@ -369,6 +434,14 @@
       entrega_estimada: esFecha(d.entrega_estimada) ? String(d.entrega_estimada) : "",
       instrucciones: texto(d.instrucciones, 1500),
       notas: texto(d.notas, 500),
+      // Solo los usa el formulario de Hytera.
+      transporte: TRANSPORTES[d.transporte] ? d.transporte : "",
+      agente_carga: linea1(d.agente_carga, 80),
+      banco: texto(d.banco, 600),
+      lugar_firma: linea1(d.lugar_firma, 60),
+      firmante: linea1(d.firmante, 120),
+      comprador: linea1(d.comprador, 80),
+      comprador_tel: linea1(d.comprador_tel, 40),
       lineas,
       cargos: (Array.isArray(d.cargos) ? d.cargos : []).slice(0, MAX_CARGOS)
         .map((c) => ({ concepto: linea1(c && c.concepto, 60), monto: num(c && c.monto) || 0 })),
@@ -403,13 +476,22 @@
       email: linea1(d.email, 120).toLowerCase(),
       telefono: linea1(d.telefono, 80),
       cuenta: linea1(d.cuenta, 40),
-      pago: linea1(d.pago, 80),
+      pago: linea1(d.pago, 160),
       precios: linea1(d.precios, 60),
       flete: linea1(d.flete, 60),
       parciales: d.parciales === true,
       enviar_a: texto(d.enviar_a, 500),
       itbms_pct: Math.max(0, Math.min(15, Number(d.itbms_pct) || 0)),
-      formato_propio: d.formato_propio === true,
+      // Su papel: el sistema lo llena (formato) o se adjunta lleno (formato_propio).
+      formato: formatoDe(d.formato),
+      formato_propio: d.formato_propio === true && !formatoDe(d.formato),
+      banco: texto(d.banco, 600),
+      lugar_firma: linea1(d.lugar_firma, 60),
+      firmante: linea1(d.firmante, 120),
+      comprador: linea1(d.comprador, 80),
+      comprador_tel: linea1(d.comprador_tel, 40),
+      transporte: TRANSPORTES[d.transporte] ? d.transporte : "",
+      observacion: texto(d.observacion, 500),
       notas: texto(d.notas, 500),
       activo: d.activo !== false,
     };
@@ -421,7 +503,11 @@
       tipo: p.tipo, moneda: p.moneda,
       proveedor: { nombre: p.nombre, direccion: p.direccion, atencion: p.atencion, email: p.email, telefono: p.telefono, cuenta: p.cuenta },
       pago: p.pago, precios: p.precios, flete: p.flete, parciales: p.parciales, enviar_a: p.enviar_a,
-      itbms_pct: p.itbms_pct, instrucciones: INSTRUCCIONES[p.tipo] || "",
+      itbms_pct: p.itbms_pct,
+      // En el formulario de Hytera ese espacio es "Remark".
+      instrucciones: p.formato ? p.observacion : (INSTRUCCIONES[p.tipo] || ""),
+      transporte: p.formato ? p.transporte : "",
+      ...fijosDe(p),
     };
   }
 
@@ -545,6 +631,16 @@
       itbms_pct: Number(o.itbms_pct) || 0,
       itbms: t.itbms,
       total: t.total,
+      total_letras: enLetras(t.total),
+      formato: formatoDe(o.formato),
+      fecha_orden: o.fecha || dia(o.created_at) || hoy,
+      transporte: o.transporte || "",
+      agente_carga: o.agente_carga || "",
+      banco: o.banco || "",
+      lugar_firma: o.lugar_firma || "",
+      firmante: o.firmante || (o.proveedor && o.proveedor.nombre) || "",
+      comprador: o.comprador || "",
+      comprador_tel: o.comprador_tel || "",
       instrucciones: o.instrucciones || "",
       borrador: !(o.aprobacion && o.aprobacion.at),
       preparo: { nombre: (o.preparado && o.preparado.por_nombre) || "", fecha: sello(o.preparado) },
@@ -635,6 +731,7 @@
   }
 
   const API = {
+    FORMATOS, TRANSPORTES, renumerar, enLetras, faltaEnFormulario, fijosDe,
     CONFIG_DEFECTO, ROLES, ROLES_RECIBEN, TIPOS, MONEDAS, LINEA_TIPOS, ESTADOS, ABIERTAS, EN_CAMINO, DIFERENCIAS,
     MAX_LINEAS, MAX_CARGOS, MAX_ADJUNTOS, MAX_LOTE, MONTO_MAXIMO, EMPRESA, INSTRUCCIONES,
     num, precio4, entero, dinero, fechaPanama, dmy, numero, config, configLista,

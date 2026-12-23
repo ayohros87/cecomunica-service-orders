@@ -8,6 +8,7 @@ import '/js/domain/compras.js';
 import '/js/domain/solicitudesPago.js';
 import '/js/services/comprasService.js';
 import '/js/ui/bandeja.js';
+import '/js/ui/compra-hoja-hytera.js';
 import '/js/ui/compra-hoja.js';
 import '/js/ui/compra-recepcion.js';
 import '/js/pages/compras-index.js';
