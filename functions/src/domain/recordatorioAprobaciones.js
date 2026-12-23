@@ -1,6 +1,6 @@
-// Recordatorio de lo que espera una DECISIÓN en los módulos de dinero:
-// solicitudes de pago (revisar, aprobar), órdenes de compra (aprobar) y caja
-// menuda (aprobar). Lo pidió Alberto el 2026-12-07 ("agrega recordatorios si
+// Recordatorio de lo que espera una DECISIÓN: solicitudes de pago (revisar,
+// aprobar), órdenes de compra, caja menuda y, desde 2026-12-23, contratos,
+// gestiones y cotizaciones fuera de política (aprobar). Lo pidió Alberto el 2026-12-07 ("agrega recordatorios si
 // algo se queda esperando"): el primer lote real de solicitudes de pago salió
 // un viernes a las 6 p. m., el único correo fue el de ese momento y el lunes a
 // mediodía seguía sin tocar.
@@ -50,11 +50,38 @@ function apruebanCaja(g, usuarios) {
   return Object.keys(usuarios).filter((uid) => usuarios[uid].rol === "administrador" && util(usuarios[uid]) && uid !== g.solicitante_uid);
 }
 
+// Contratos y gestiones los aprueba administración o gerencia (firestore.rules);
+// una cotización comercial, administración; una de servicio, la jefatura de
+// taller, y administración solo si no hay jefatura a quien escribirle (el
+// mismo reparto que el correo de solicitud, cotizaciones/onPolitica.js).
+const conRol = (usuarios, roles) => Object.keys(usuarios).filter((uid) => roles.includes(usuarios[uid].rol) && util(usuarios[uid]));
+function apruebanCotizacion(c, usuarios) {
+  const taller = c.origen === "orden" ? conRol(usuarios, ["jefe_taller"]) : [];
+  return taller.length ? taller : conRol(usuarios, ["administrador"]);
+}
+
+// Desde cuándo espera ESTA aprobación. Lo que ya se aprobó y volvió a la cola
+// (contrato editado, gestión con cambio de modelo, cotización devuelta por
+// política) cuenta desde que volvió, no desde que se creó.
+const desdeContrato = (c) => aMs(c.reaprobacion && c.reaprobacion.at) ?? aMs(c.fecha_creacion) ?? aMs(c.created_at);
+function desdeGestion(g) {
+  const cambios = Object.values(g.cambio_modelo || {}).filter((x) => x && x.estado === "pendiente").map((x) => aMs(x.propuesto_at)).filter((ms) => ms != null);
+  return cambios.length ? Math.min(...cambios) : aMs(g.fecha_solicitud) ?? aMs(g.created_at);
+}
+const desdeCotizacion = (c) => aMs(c.bloqueada_por_politica && c.bloqueada_por_politica.at) ?? aMs(c.fecha_creacion) ?? aMs(c.created_at);
+
+// Igual que TIPO_LABEL de lib/gestiones.js (aquí no se carga: usa Firestore).
+const TIPO_GESTION = { reemplazo: "Reemplazo", demo: "Demo", baja: "Baja de equipos", aumento: "Aumento de equipos", cambio_serial: "Cambio de serial" };
+const claseContrato = (c) => (c.reaprobacion ? "Contrato editado" : c.accion === "Renovación" ? "Renovación" : "Contrato nuevo");
+
 const GRUPOS = {
   pagos_revision: { orden: 1, uno: "solicitud de pago por revisar", varios: "solicitudes de pago por revisar", titulo: "Solicitudes de pago por revisar", path: "/pagos/index.html?ver=mias", label: "Revisar las solicitudes" },
   pagos_aprobacion: { orden: 2, uno: "solicitud de pago por aprobar", varios: "solicitudes de pago por aprobar", titulo: "Solicitudes de pago por aprobar", path: "/pagos/index.html?ver=mias", label: "Aprobar las solicitudes" },
   compras: { orden: 3, uno: "orden de compra por aprobar", varios: "órdenes de compra por aprobar", titulo: "Órdenes de compra por aprobar", path: "/compras/index.html?ver=mias", label: "Aprobar las órdenes" },
   caja: { orden: 4, uno: "gasto de caja menuda por aprobar", varios: "gastos de caja menuda por aprobar", titulo: "Caja menuda por aprobar", path: "/caja/index.html", label: "Aprobar los gastos" },
+  contratos: { orden: 5, uno: "contrato por aprobar", varios: "contratos por aprobar", titulo: "Contratos por aprobar", path: "/clientes/centro.html?aprobaciones=contratos", label: "Aprobar los contratos" },
+  gestiones: { orden: 6, uno: "gestión por aprobar", varios: "gestiones por aprobar", titulo: "Gestiones por aprobar", path: "/clientes/centro.html?aprobaciones=gestiones", label: "Aprobar las gestiones" },
+  cotizaciones: { orden: 7, uno: "cotización por aprobar", varios: "cotizaciones por aprobar", titulo: "Cotizaciones por aprobar", path: "/cotizaciones/index.html?estado=borrador&aprobar=1", label: "Aprobar las cotizaciones" },
 };
 
 /**
@@ -66,10 +93,13 @@ const GRUPOS = {
  * @param {Array}  e.ordenes      compras ({id, ...})
  * @param {object} e.cfgCompras   empresa/compras
  * @param {Array}  e.gastos       caja_menuda ({id, ...})
+ * @param {Array}  e.contratos    contratos ({id, ...})
+ * @param {Array}  e.gestiones    gestiones ({id, ...})
+ * @param {Array}  e.cotizaciones cotizaciones ({id, ...})
  * @param {object} e.usuarios     { [uid]: { email, nombre, rol, activo } }
  * @returns {Array<{uid, email, nombre, items: Array}>} solo quien tiene algo
  */
-function pendientes({ ahora, solicitudes = [], cfgPagos = {}, ordenes = [], cfgCompras = {}, gastos = [], usuarios = {} }) {
+function pendientes({ ahora, solicitudes = [], cfgPagos = {}, ordenes = [], cfgCompras = {}, gastos = [], contratos = [], gestiones = [], cotizaciones = [], usuarios = {} }) {
   const ahoraMs = ahora.getTime();
   const hoy = inicioDelDia(ahoraMs);
   const porUid = new Map();
@@ -102,6 +132,26 @@ function pendientes({ ahora, solicitudes = [], cfgPagos = {}, ordenes = [], cfgC
     for (const uid of apruebanCaja(g, usuarios)) {
       if (CM.esAprobador(g, { uid, rol: usuarios[uid].rol })) poner(uid, { ...item });
     }
+  }
+
+  // Los eliminados conservan su estado: no son cola de nadie.
+  const cliente = (x) => x.cliente_nombre || "Cliente sin nombre";
+  const aprobadores = conRol(usuarios, ["administrador", "gerente"]);
+  for (const c of contratos) {
+    if (!c || c.deleted === true || c.estado !== "pendiente_aprobacion") continue;
+    const mes = Number(c.total_mensual) || 0;
+    const item = { id: c.id, numero: c.contrato_id || c.id, que: `${cliente(c)} — ${claseContrato(c)}`, monto: mes ? `${S.dinero(mes)}/mes` : "", valor: null, urgente: false, grupo: "contratos", desdeMs: desdeContrato(c) };
+    for (const uid of aprobadores) poner(uid, { ...item });
+  }
+  for (const g of gestiones) {
+    if (!g || g.deleted === true || g.estado !== "pendiente_aprobacion") continue;
+    const item = { id: g.id, numero: g.id, que: `${cliente(g)} — ${TIPO_GESTION[g.tipo] || g.tipo || "Gestión"}`, monto: "", valor: null, urgente: false, grupo: "gestiones", desdeMs: desdeGestion(g) };
+    for (const uid of aprobadores) poner(uid, { ...item });
+  }
+  for (const c of cotizaciones) {
+    if (!c || c.deleted === true || c.estado !== "borrador" || c.requiere_aprobacion !== true) continue;
+    const item = { id: c.id, numero: c.cotizacion_id || c.id, que: cliente(c), monto: S.dinero(c.total), valor: null, urgente: false, grupo: "cotizaciones", desdeMs: desdeCotizacion(c) };
+    for (const uid of apruebanCotizacion(c, usuarios)) poner(uid, { ...item });
   }
 
   return [...porUid.entries()].map(([uid, items]) => ({
@@ -165,4 +215,4 @@ function correo(persona, baseUrl) {
   };
 }
 
-module.exports = { pendientes, correo, inicioDelDia, diasDesde, apruebanCaja, GRUPOS, MAX_FILAS };
+module.exports = { pendientes, correo, inicioDelDia, diasDesde, apruebanCaja, GRUPOS, TIPO_GESTION, MAX_FILAS };

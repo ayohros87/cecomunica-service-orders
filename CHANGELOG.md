@@ -1,5 +1,16 @@
 # Changelog
 
+## [Recordatorio de las 8:00: también contratos, gestiones y cotizaciones] — 2026-12-23
+
+> El correo de lunes a viernes con lo que espera tu decisión ya no se queda en
+> pagos, compras y caja menuda.
+>
+> - **Contratos y gestiones por aprobar:** a administración y gerencia.
+> - **Cotizaciones fuera de política:** las comerciales a administración; las de
+>   servicio a la jefatura de taller (sin jefatura, a administración).
+> - Sigue siendo un solo correo por persona y solo con lo que llegó ayer o
+>   antes. Lo que volvió a la cola cuenta desde que volvió.
+
 ## [Claves PoC: listas para empezar con clientes nuevos] — 2026-12-22
 
 > Una sola clave por cliente, empezando por los clientes nuevos.

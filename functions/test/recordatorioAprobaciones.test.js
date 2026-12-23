@@ -7,6 +7,8 @@
 
 const test = require("node:test");
 const assert = require("node:assert");
+const admin = require("firebase-admin");
+if (!admin.apps.length) admin.initializeApp({ projectId: "demo-test" });
 
 const R = require("../src/domain/recordatorioAprobaciones");
 
@@ -156,4 +158,80 @@ test("R14 · órdenes en dos monedas no se suman", () => {
   const c = R.correo(de(out, "alberto"), BASE);
   assert.doesNotMatch(c.bodyContent, /Total<\/b>/);
   assert.match(c.text, /€800\.00/);
+});
+
+// ── Contratos, gestiones y cotizaciones (2026-12-23) ─────────────────────
+const conTaller = { ...usuarios, sol: { email: "sol@x.com", nombre: "Sol", rol: "jefe_taller" } };
+const contrato = (extra = {}) => ({ id: "c1", contrato_id: "ALQ20261203-01", estado: "pendiente_aprobacion", cliente_nombre: "Cliente Uno", total_mensual: 42.8, fecha_creacion: ts("2026-12-03T15:00:00Z"), ...extra });
+const gestion = (extra = {}) => ({ id: "GR20261204-01", tipo: "reemplazo", estado: "pendiente_aprobacion", cliente_nombre: "Cliente Dos", fecha_solicitud: ts("2026-12-04T15:00:00Z"), ...extra });
+const cot = (extra = {}) => ({ id: "q1", cotizacion_id: "COT-2026-0001", estado: "borrador", requiere_aprobacion: true, deleted: false, cliente_nombre: "Cliente Tres", total: 6000, fecha_creacion: ts("2026-12-05T15:00:00Z"), ...extra });
+const uids = (lista) => lista.map((p) => p.uid).sort();
+
+test("R15 · contratos y gestiones: a administración y gerencia, a nadie más", () => {
+  const out = R.pendientes({ ahora: LUNES, contratos: [contrato()], gestiones: [gestion()], usuarios: conTaller });
+  assert.deepEqual(uids(out), ["alberto", "victor", "zuleika"]);
+  const c = R.correo(de(out, "alberto"), BASE);
+  assert.equal(c.subject, "Recordatorio · te esperan 1 contrato por aprobar y 1 gestión por aprobar (hace 4 días)");
+  assert.match(c.text, /ALQ20261203-01 · Cliente Uno — Contrato nuevo · \$42\.80\/mes · hace 4 días/);
+  assert.match(c.text, /GR20261204-01 · Cliente Dos — Reemplazo · hace 3 días/);
+  assert.match(c.text, /clientes\/centro\.html\?aprobaciones=gestiones/);
+});
+
+test("R16 · lo eliminado o ya decidido no se recuerda", () => {
+  assert.deepEqual(R.pendientes({ ahora: LUNES, usuarios: conTaller,
+    contratos: [contrato({ deleted: true }), contrato({ estado: "aprobado" })],
+    gestiones: [gestion({ deleted: true }), gestion({ estado: "pendiente_bodega" })],
+    cotizaciones: [cot({ deleted: true }), cot({ estado: "enviada" }), cot({ requiere_aprobacion: false })] }), []);
+});
+
+test("R17 · cotización comercial a administración; de servicio, a la jefatura de taller", () => {
+  assert.deepEqual(uids(R.pendientes({ ahora: LUNES, cotizaciones: [cot()], usuarios: conTaller })), ["alberto", "zuleika"]);
+  const servicio = [cot({ origen: "orden" })];
+  assert.deepEqual(uids(R.pendientes({ ahora: LUNES, cotizaciones: servicio, usuarios: conTaller })), ["sol"]);
+  assert.deepEqual(uids(R.pendientes({ ahora: LUNES, cotizaciones: servicio, usuarios })), ["alberto", "zuleika"], "sin jefatura, sube a administración");
+});
+
+test("R18 · lo que volvió a la cola cuenta desde que volvió", () => {
+  const vieja = ts("2026-08-01T15:00:00Z"), ayer = ts("2026-12-06T15:00:00Z"), hoy = ts("2026-12-07T12:30:00Z");
+  const out = R.pendientes({ ahora: LUNES, usuarios: conTaller,
+    contratos: [contrato({ fecha_creacion: vieja, reaprobacion: { at: ayer } })],
+    gestiones: [gestion({ fecha_solicitud: vieja, cambio_modelo: { a: { estado: "aceptado", propuesto_at: vieja }, b: { estado: "pendiente", propuesto_at: ayer } } })],
+    cotizaciones: [cot({ fecha_creacion: vieja, bloqueada_por_politica: { at: ayer } })] });
+  assert.deepEqual(de(out, "alberto").items.map((i) => i.dias), [1, 1, 1]);
+  assert.match(de(out, "alberto").items[0].que, /Contrato editado/);
+  assert.deepEqual(R.pendientes({ ahora: LUNES, contratos: [contrato({ fecha_creacion: vieja, reaprobacion: { at: hoy } })], usuarios }), [], "volvió hoy: ya tuvo su correo");
+});
+
+test("R19 · los nombres de tipo de gestión son los de lib/gestiones", () => {
+  assert.deepEqual(R.TIPO_GESTION, require("../src/lib/gestiones").TIPO_LABEL);
+});
+
+test("R20 · el cron lee las seis colas y encola un correo por persona", async () => {
+  const { db } = require("../src/lib/admin");
+  const datos = {
+    solicitudes_pago: [], compras: [], caja_menuda: [], contratos: [contrato()], gestiones: [gestion()], cotizaciones: [cot()],
+    usuarios: Object.entries(usuarios).map(([id, u]) => ({ id, ...u })),
+  };
+  const correos = [];
+  const consulta = (col, filtros = []) => ({
+    where: (c, op, v) => consulta(col, [...filtros, [c, op, v]]),
+    get: async () => {
+      if (datos[col] instanceof Error) throw datos[col];
+      const docs = datos[col].filter((d) => filtros.every(([c, op, v]) => (op === "in" ? v.includes(d[c]) : d[c] === v))).map((d) => ({ id: d.id, data: () => d }));
+      return { docs, forEach: (f) => docs.forEach(f) };
+    },
+    doc: () => ({ get: async () => ({ exists: false }) }),
+    add: async (d) => { correos.push(d); },
+  });
+  const original = db.collection;
+  db.collection = (col) => consulta(col);
+  try {
+    const { correr } = require("../src/triggers/scheduled/recordatorioAprobaciones")._interno;
+    assert.deepEqual(await correr(LUNES), { personas: 3, enviados: 3 });
+    assert.deepEqual(correos.map((c) => [c.to, c.meta.total]).sort(), [["alberto@x.com", 3], ["victor@x.com", 2], ["zuleika@x.com", 3]]);
+    // Una lectura que falla no sale como "nada pendiente": la corrida falla.
+    datos.contratos = new Error("sin conexión");
+    await assert.rejects(correr(LUNES), /sin conexión/);
+    assert.equal(correos.length, 3, "no se encoló nada a medias");
+  } finally { db.collection = original; }
 });

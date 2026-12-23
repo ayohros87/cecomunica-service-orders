@@ -1,6 +1,6 @@
 // Recordatorio de lunes a viernes, 8:00 a. m.: a cada quien, lo que espera su
 // revisión o su aprobación desde el día anterior en Solicitudes de pago,
-// Compras y Caja menuda. Un correo por persona (mail_queue → onMailQueued).
+// Compras, Caja menuda, Contratos, Gestiones y Cotizaciones. Un correo por persona (mail_queue → onMailQueued).
 //
 // La decisión —a quién, qué y desde cuándo— vive en
 // domain/recordatorioAprobaciones.js; aquí solo se lee y se encola. No escribe
@@ -19,10 +19,13 @@ const R = require("../../domain/recordatorioAprobaciones");
 const deSnap = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
 
 async function leer() {
-  const [sp, oc, cm, cfgP, cfgC, us] = await Promise.all([
+  const [sp, oc, cm, ct, ge, co, cfgP, cfgC, us] = await Promise.all([
     db.collection("solicitudes_pago").where("estado", "in", ["revision", "aprobacion"]).get(),
     db.collection("compras").where("estado", "==", "aprobacion").get(),
     db.collection("caja_menuda").where("estado", "==", "solicitado").get(),
+    db.collection("contratos").where("estado", "==", "pendiente_aprobacion").get(),
+    db.collection("gestiones").where("estado", "==", "pendiente_aprobacion").get(),
+    db.collection("cotizaciones").where("estado", "==", "borrador").where("requiere_aprobacion", "==", true).get(),
     db.collection("empresa").doc("solicitudes_pago").get(),
     db.collection("empresa").doc("compras").get(),
     db.collection("usuarios").get(),
@@ -31,6 +34,7 @@ async function leer() {
   us.forEach((d) => { const u = d.data() || {}; usuarios[d.id] = { email: u.email || "", nombre: u.nombre || "", rol: u.rol || "", activo: u.activo }; });
   return {
     solicitudes: deSnap(sp), ordenes: deSnap(oc), gastos: deSnap(cm),
+    contratos: deSnap(ct), gestiones: deSnap(ge), cotizaciones: deSnap(co),
     cfgPagos: cfgP.exists ? cfgP.data() : {}, cfgCompras: cfgC.exists ? cfgC.data() : {},
     usuarios,
   };
@@ -69,6 +73,8 @@ async function correr(ahora = new Date()) {
   }
   logger.info("[recordatorioAprobaciones] fin", {
     enRevisionOAprobacion: datos.solicitudes.length, ordenes: datos.ordenes.length, gastos: datos.gastos.length,
+    // Leídos, con los eliminados incluidos (el dominio los descarta).
+    contratos: datos.contratos.length, gestiones: datos.gestiones.length, cotizaciones: datos.cotizaciones.length,
     personas: personas.length, enviados,
   });
   return { personas: personas.length, enviados };
