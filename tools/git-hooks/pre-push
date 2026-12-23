@@ -1,0 +1,109 @@
+#!/bin/sh
+# pre-push — no deja empujar a `main` con `npm run verificar` en rojo.
+#
+# Este archivo es la copia con seguimiento. La que git ejecuta vive en
+# .git/hooks/pre-push del clon y vale para todos sus worktrees. Los hooks no
+# viajan con el repo; para instalarla o ponerla al día:
+#
+#   cp tools/git-hooks/pre-push "$(git rev-parse --git-common-dir)/hooks/pre-push"
+#
+# Qué hace:
+#   - Solo mira los pushes que mueven refs/heads/main del remoto. Las demás
+#     ramas, los tags y los borrados pasan sin revisar.
+#   - Corre `node tools/verificar.js` (lo mismo que `npm run verificar`) en la
+#     carpeta desde la que se empuja. Si sale en rojo, rechaza el push.
+#   - Como revisa los ARCHIVOS de la carpeta y no el commit, exige que la
+#     carpeta esté en el commit que se empuja y sin cambios sin commit en
+#     archivos con seguimiento. Si no, lo verde de aquí no diría nada del commit.
+#
+# Nació el 2026-12-23: `main` pasó una semana en rojo y varios pushes se
+# hicieron sabiéndolo. Una regla escrita no los detuvo; esto sí.
+
+ROJO_FIN='pre-push: no se empujó nada.'
+
+# git manda por la entrada una línea por ref: <ref local> <sha local> <ref remoto> <sha remoto>
+sha_main=''
+while read -r _ref_local sha_local ref_remoto _sha_remoto; do
+  [ "$ref_remoto" = 'refs/heads/main' ] || continue
+  case "$sha_local" in
+    *[!0]*) sha_main=$sha_local ;;   # todo ceros = borrado: nada que verificar
+  esac
+done
+
+[ -n "$sha_main" ] || exit 0
+
+exec 1>&2
+
+raiz=$(git rev-parse --show-toplevel 2>/dev/null)
+if [ -z "$raiz" ] || ! cd "$raiz"; then
+  echo 'pre-push: este push mueve main, pero no hay carpeta de trabajo donde verificar.'
+  echo 'Empuja desde una carpeta que esté en el commit (git worktree add <carpeta> <commit>).'
+  echo "$ROJO_FIN"
+  exit 1
+fi
+
+aqui=$(git rev-parse HEAD 2>/dev/null)
+if [ "$aqui" != "$sha_main" ]; then
+  echo "pre-push: vas a empujar a main el commit $(echo "$sha_main" | cut -c1-8), pero esta carpeta está en $(echo "$aqui" | cut -c1-8)."
+  echo 'La verificación corre sobre los archivos de la carpeta: no puede responder por otro commit.'
+  echo 'Empuja desde una carpeta que esté en ese commit (git worktree add <carpeta> <commit>).'
+  echo "$ROJO_FIN"
+  exit 1
+fi
+
+if [ ! -f tools/verificar.js ]; then
+  echo 'pre-push: a este commit le falta tools/verificar.js, o sea, lo último de main.'
+  echo 'Trae main primero (git fetch origin, y rebase o merge de origin/main) y vuelve a empujar.'
+  echo "$ROJO_FIN"
+  exit 1
+fi
+
+sucios=$(git status --porcelain --untracked-files=no 2>/dev/null)
+if [ -n "$sucios" ]; then
+  echo 'pre-push: hay cambios sin commit en archivos con seguimiento:'
+  echo "$sucios" | head -10
+  echo 'La verificación correría sobre ellos y no sobre el commit que se empuja.'
+  echo 'Haz commit de lo que falte, o guárdalo (git stash), y vuelve a empujar.'
+  echo "$ROJO_FIN"
+  exit 1
+fi
+
+if [ ! -d node_modules ] || [ ! -d functions/node_modules ]; then
+  echo 'pre-push: en esta carpeta faltan dependencias (node_modules o functions/node_modules),'
+  echo 'y sin ellas no se puede verificar. Instálalas (npm ci; npm --prefix functions ci)'
+  echo 'y vuelve a empujar.'
+  echo "$ROJO_FIN"
+  exit 1
+fi
+
+if ! command -v node >/dev/null 2>&1; then
+  echo 'pre-push: no encuentro node en el PATH; sin él no se puede verificar.'
+  echo "$ROJO_FIN"
+  exit 1
+fi
+
+# Un archivo nuevo que se olvidó agregar no falla aquí (está en la carpeta) y sí
+# en el CI. No se bloquea por eso, porque puede no ser de esta sesión; se avisa.
+sueltos=$(git status --porcelain --untracked-files=all -- public functions 2>/dev/null | grep '^??')
+if [ -n "$sueltos" ]; then
+  echo 'pre-push: OJO, hay archivos sin seguimiento en public/ o functions/. Si el commit'
+  echo 'los necesita, aquí saldrá verde y el CI no:'
+  echo "$sueltos" | head -5
+  echo ''
+fi
+
+echo 'pre-push: este push mueve main; corriendo npm run verificar (unos 40 s)...'
+echo ''
+node tools/verificar.js </dev/null
+codigo=$?
+echo ''
+if [ "$codigo" -ne 0 ]; then
+  echo 'pre-push: la verificación quedó en rojo. Arregla lo que falló y vuelve a empujar.'
+  echo 'Las reglas están en CLAUDE.md, «Antes de empujar a main».'
+  echo "$ROJO_FIN"
+  exit 1
+fi
+
+echo 'pre-push: verificación en verde; sigue el push.'
+echo 'Después, mira el CI: gh run list --branch main --limit 1'
+exit 0

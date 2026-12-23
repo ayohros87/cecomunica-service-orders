@@ -1,5 +1,28 @@
 # Changelog
 
+## [Un push que mueve `main` ya no pasa en rojo] — 2026-12-23
+
+> `CLAUDE.md` dice que no se empuja con `npm run verificar` en rojo, pero una
+> regla escrita no detiene un push: durante la semana en rojo, varios se
+> hicieron sabiéndolo. Ahora lo detiene git.
+>
+> - **Hook `pre-push`.** Cada push que mueve `main` corre `npm run verificar`
+>   en la carpeta desde la que se empuja y se rechaza si algo queda en rojo.
+>   Tarda unos 40 segundos. Las demás ramas, los tags y los borrados pasan sin
+>   revisar.
+> - **Verifica lo que de verdad se empuja.** Como revisa los archivos de la
+>   carpeta, rechaza el push si la carpeta no está en el commit que se empuja,
+>   si hay cambios sin commit en archivos con seguimiento o si faltan las
+>   dependencias, y dice qué hacer. Avisa, sin rechazar, si hay archivos sin
+>   seguimiento en `public/` o `functions/`.
+> - **Dónde vive.** Git ejecuta `.git/hooks/pre-push` del clon, que vale para
+>   todos sus worktrees. La copia con seguimiento está en
+>   `tools/git-hooks/pre-push`; los hooks no viajan con el repo, así que en un
+>   clon nuevo se instala con el `cp` que dice `CLAUDE.md`.
+> - **Lo que no cubre:** el deploy (`firebase deploy` no pasa por el hook) y lo
+>   que solo corre en el CI (lucide en defer y las pruebas de reglas con el
+>   emulador). Después del push se sigue mirando el CI.
+
 ## [CI de vuelta en verde y guardas que ya no dicen «OK» a secas] — 2026-12-23
 
 > `main` llevaba en rojo desde el 16 de diciembre, siempre en el mismo paso:

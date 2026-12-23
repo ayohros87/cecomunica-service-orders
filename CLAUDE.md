@@ -31,6 +31,24 @@ Reglas:
 4. **El deploy va después del push**, y solo si `origin/main` quedó en el commit
    que se va a desplegar. Otras sesiones empujan a `main` a la vez.
 
+### El hook `pre-push`
+
+En este clon hay un hook (`.git/hooks/pre-push`, copia de
+`tools/git-hooks/pre-push`) que corre `npm run verificar` cada vez que un push
+mueve `main` y lo rechaza si algo queda en rojo. Tarda unos 40 segundos. Los
+pushes a otras ramas no se revisan.
+
+- Revisa los archivos de la carpeta, no el commit. Por eso exige que la carpeta
+  esté en el commit que se empuja, sin cambios sin commit en archivos con
+  seguimiento y con sus dependencias instaladas. Cuando no puede verificar,
+  rechaza el push y dice qué falta.
+- Si rechaza el push, se arregla lo que falló y se vuelve a empujar. **No se
+  salta con `--no-verify`**, salvo que lo pida de forma expresa la persona para
+  la que trabajas.
+- No cubre el deploy: `firebase deploy` no pasa por el hook. Vale la regla 4.
+- Los hooks no viajan con el repo. En un clon nuevo, o si cambia el archivo:
+  `cp tools/git-hooks/pre-push "$(git rev-parse --git-common-dir)/hooks/pre-push"`
+
 ## Los guardas
 
 | Guarda | Qué impide |
