@@ -20,7 +20,9 @@
  *      public/, queda sin definir en alguna hoja (así desaparecieron 46
  *      bordes con `var(--border)`). Solo avisa; no falla.
  *
- * Uso:  node tools/check-tokens.js [--estricto]
+ * Uso:  node tools/check-tokens.js              sale 1 si las hojas no coinciden
+ *       node tools/check-tokens.js --informe    solo informa (siempre sale 0)
+ * (--estricto se sigue aceptando; es lo que hace sin pedirlo.)
  */
 
 'use strict';
@@ -30,7 +32,7 @@ const path = require('path');
 
 const RAIZ = path.resolve(__dirname, '..');
 const CSS = path.join(RAIZ, 'public', 'css');
-const estricto = process.argv.includes('--estricto');
+const estricto = !process.argv.includes('--informe');
 
 const COMPARTIDOS = [
   /^--tono-/, /^--(ok|warn|bad)(-deep|-solid|-solid-hover)?$/, /^--accent(-hover|-press|-text)?$/,

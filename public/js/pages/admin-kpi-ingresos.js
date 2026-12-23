@@ -37,9 +37,9 @@ import { httpsCallable } from 'firebase/functions';
   const UMBRAL_NOTA = 5000;     // NC desde este monto piden nota para la junta
   const TROZO = 300;
   const COLOR = {
-    'Recurrente': '#0B2A47', 'Contratos': '#0091D7', 'Taller': '#7A5AF8', 'Ventas': '#1FA56B',
-    'Otros Meses Gobierno': '#9AA7B4', 'Otros Meses': '#9AA7B4', 'Otros Ingresos': '#9AA7B4',
-    'Notas de Crédito': '#D24545', 'Facturas anuladas': '#C2CCD6', 'Facturas XXX': '#C2CCD6', 'Por revisar': '#E0A93A',
+    'Recurrente': 'var(--navy)', 'Contratos': 'var(--accent)', 'Taller': 'var(--ki-taller, #7A5AF8)', 'Ventas': 'var(--ok)',
+    'Otros Meses Gobierno': 'var(--fg-4)', 'Otros Meses': 'var(--fg-4)', 'Otros Ingresos': 'var(--fg-4)',
+    'Notas de Crédito': 'var(--bad)', 'Facturas anuladas': 'var(--gray-300)', 'Facturas XXX': 'var(--gray-300)', 'Por revisar': 'var(--warn)',
   };
 
   const S = {
@@ -260,7 +260,7 @@ import { httpsCallable } from 'firebase/functions';
     const max = Math.max(...ts.map((t) => Math.abs(inf.porTab[t])), 1);
     $('barras').innerHTML = ts.map((t) => `<button type="button" class="ki-bar" data-tab="${esc(t)}">
         <span class="lbl">${esc(t)}</span>
-        <span class="tr"><i style="width:${Math.abs(inf.porTab[t]) / max * 100}%;background:${COLOR[t] || '#9AA7B4'}"></i></span>
+        <span class="tr"><i style="width:${Math.abs(inf.porTab[t]) / max * 100}%;background:${COLOR[t] || 'var(--fg-4)'}"></i></span>
         <span class="v">${fm(inf.porTab[t])}</span><span class="n">${inf.nTab[t]}</span></button>`).join('');
     $('clasStats').innerHTML = [['Total del informe', inf.total_ingresos], ['Recurrente', inf.recurrente], ['Ventas', inf.ventas]]
       .map(([l, v]) => `<div class="ki-stat"><span>${l}</span><b>${fm(v)}</b></div>`).join('');

@@ -22,10 +22,11 @@
  *  6. CONTADORES de contexto: handlers inline, etiquetas sin ?v=, archivos que
  *     usan la API compat de Firebase, nombres libres sin proveedor conocido.
  *
- * Uso:  node tools/check-modular.js [--json salida.json] [--estricto]
- *   --estricto  sale con código 1 si hay puentes faltantes, estado mutable
- *               compartido, escrituras ajenas o archivos que no compilan como
- *               módulo (para CI, cuando toque).
+ * Uso:  node tools/check-modular.js [--json salida.json] [--informe]
+ *   Sale con código 1 si hay puentes faltantes, estado mutable compartido,
+ *   escrituras ajenas o archivos que no compilan como módulo.
+ *   --informe   solo informa (siempre sale 0).
+ *   (--estricto se sigue aceptando; es lo que hace sin pedirlo.)
  *
  * Depende de acorn, eslint-scope y globals; los toma de functions/node_modules
  * si no están en la raíz.
@@ -49,7 +50,7 @@ const globalsPkg = req('globals');
 
 const args = process.argv.slice(2);
 const jsonOut = args.includes('--json') ? args[args.indexOf('--json') + 1] : null;
-const estricto = args.includes('--estricto');
+const estricto = !args.includes('--informe');
 
 // ---------------------------------------------------------------- archivos
 

@@ -1,5 +1,33 @@
 # Changelog
 
+## [CI de vuelta en verde y guardas que ya no dicen «OK» a secas] — 2026-12-23
+
+> `main` llevaba en rojo desde el 16 de diciembre, siempre en el mismo paso:
+> «Estilos en línea y hex a mano no suben». Como el CI se detiene ahí, tampoco
+> corría el lint ni las pruebas unitarias (corridas a mano: en verde).
+>
+> - **Por qué pasó.** `check-estilos`, `check-tokens` y `check-modular` solo
+>   fallaban con `--estricto`; corridos a secas informaban y salían 0. Varias
+>   sesiones los corrieron así, vieron «OK» y empujaron. Con el CI ya en rojo,
+>   las siguientes lo dieron por heredado.
+> - **Guardas estrictos sin pedirlo.** Los tres salen 1 cuando fallan.
+>   `--informe` es el modo que solo informa; `--estricto` se sigue aceptando.
+> - **`npm run verificar`.** Un solo comando con los pasos del CI que no
+>   necesitan emulador (build, sintaxis, los cuatro guardas, carga de
+>   `functions/index.js`, lint y pruebas unitarias). Corre todos aunque uno
+>   falle y sale 1 si alguno quedó en rojo. `-- --rapido` deja fuera el build y
+>   las pruebas.
+> - **`CLAUDE.md` en la raíz**, con ese comando y las reglas para empujar: no
+>   se empuja en rojo, «ya estaba en rojo» no es permiso, y después del push se
+>   mira el CI.
+> - **Clasificador de ingresos (`admin/kpi-ingresos`).** Sus colores escritos a
+>   mano pasan a los tokens de la hoja base, casi todos con el mismo valor. Los
+>   de la cabecera azul y el morado de «Taller», que la hoja base no tiene,
+>   quedan como tokens de la pantalla. Cambian a la vista, apenas: el texto
+>   ámbar de los avisos es un tono más oscuro (mejor contraste) y los bordes y
+>   fondos de los dos recuadros de aviso toman los tonos de estado del sistema.
+> - **La base del guarda baja** a 4,300 estilos en línea y 2,179 hex.
+
 ## [Recordatorio de las 8:00: también contratos, gestiones y cotizaciones] — 2026-12-23
 
 > El correo de lunes a viernes con lo que espera tu decisión ya no se queda en

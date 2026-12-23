@@ -1,7 +1,7 @@
 {
  "total": {
-  "estilos": 4302,
-  "hex": 2212
+  "estilos": 4300,
+  "hex": 2179
  },
  "archivos": {
   "public/404.html": {
@@ -88,9 +88,13 @@
    "estilos": 13,
    "hex": 1
   },
-  "public/admin/kpi-reporte-print.html": {
-   "estilos": 6,
-   "hex": 13
+  "public/admin/kpi-activaciones.html": {
+   "estilos": 0,
+   "hex": 1
+  },
+  "public/admin/kpi-ingresos.html": {
+   "estilos": 4,
+   "hex": 1
   },
   "public/admin/kpi-reportes.html": {
    "estilos": 17,
@@ -428,6 +432,10 @@
    "estilos": 8,
    "hex": 7
   },
+  "public/js/domain/solicitudPlataforma.js": {
+   "estilos": 3,
+   "hex": 0
+  },
   "public/js/domain/stockAgg.js": {
    "estilos": 23,
    "hex": 6
@@ -468,9 +476,9 @@
    "estilos": 15,
    "hex": 11
   },
-  "public/js/pages/admin-kpi-reporte-print.js": {
-   "estilos": 16,
-   "hex": 22
+  "public/js/pages/admin-kpi-ingresos.js": {
+   "estilos": 4,
+   "hex": 0
   },
   "public/js/pages/admin-kpi-reportes.js": {
    "estilos": 7,
@@ -569,7 +577,7 @@
    "hex": 4
   },
   "public/js/pages/centro-gestiones.js": {
-   "estilos": 189,
+   "estilos": 192,
    "hex": 2
   },
   "public/js/pages/centro-menu-gestion.js": {
@@ -813,7 +821,7 @@
    "hex": 34
   },
   "public/js/pages/ordenes-reemplazo.js": {
-   "estilos": 29,
+   "estilos": 35,
    "hex": 3
   },
   "public/js/pages/ordenes-regularizar-reemplazo.js": {

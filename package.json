@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "verificar": "node tools/verificar.js",
     "check:modular": "node tools/check-modular.js",
     "check:estilos": "node tools/check-estilos.js",
     "check:tokens": "node tools/check-tokens.js",

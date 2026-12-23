@@ -17,13 +17,15 @@
  * y los compara con la base guardada en tools/estilos-base.json.
  *
  * Uso:
- *   node tools/check-estilos.js               informe (siempre sale 0)
- *   node tools/check-estilos.js --estricto    sale 1 si el TOTAL de estilos o
- *                                             de hex supera la base (para CI)
+ *   node tools/check-estilos.js               sale 1 si el TOTAL de estilos o
+ *                                             de hex supera la base
+ *   node tools/check-estilos.js --informe     solo informa (siempre sale 0)
  *   node tools/check-estilos.js --actualizar  reescribe la base con lo actual
  *   node tools/check-estilos.js --raiz <dir>  mide otra copia del repo
  *
- * Si --estricto falla: usa una clase (utilidades `.t-nota`, `.fila`, `.estado`…
+ * Sale 1 desde el 2026-12-23 sin pedirlo (antes hacía falta --estricto, que
+ * se sigue aceptando): corrido a secas decía «OK» con el total arriba y el CI
+ * pasó una semana en rojo. Si falla: usa una clase (utilidades `.t-nota`, `.fila`, `.estado`…
  * en ceco-ui.css) o un token (`var(--fg-3)`, `var(--warn-deep)`) en vez del
  * estilo en línea. Si de verdad hace falta (plantilla de correo, documento
  * para imprimir), corre --actualizar y sube la base en el mismo commit.
@@ -36,7 +38,7 @@ const fs = require('fs');
 const path = require('path');
 
 const args = process.argv.slice(2);
-const estricto = args.includes('--estricto');
+const estricto = !args.includes('--informe');   // --estricto se acepta y sobra
 const actualizar = args.includes('--actualizar');
 const RAIZ = args.includes('--raiz')
   ? path.resolve(args[args.indexOf('--raiz') + 1])
