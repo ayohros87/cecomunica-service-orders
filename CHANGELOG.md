@@ -1,5 +1,15 @@
 # Changelog
 
+## [Representante legal corregido en un contrato aprobado sin firmar] — 2026-12-22
+
+> El contrato SERV20261118-01 se confeccionó con el representante anterior; la
+> ficha del cliente ya tenía al vigente. Se copiaron al contrato los tres campos
+> de la ficha (`representante`, `_cedula`, `_doc_tipo`) y quedó
+> `representante_correccion` con el antes, el después y el motivo. El
+> documento y la solicitud de firma leen el representante del contrato, así
+> que basta con reenviar la firma desde el Centro; no hubo que anularlo.
+> `functions/scripts/corrige-representante-falcon-SERV20261118-01.js`.
+
 ## [Control de calidad: punto «SIM card»] — 2026-12-22
 
 > Pedido de la jefatura de taller: verificar la SIM antes de entregar.
