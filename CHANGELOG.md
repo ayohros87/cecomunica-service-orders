@@ -1,5 +1,18 @@
 # Changelog
 
+## [Pagos: lo aprobado sale de la lista de quien revisa · Consolas: el correo no promete un botón que no está] — 2026-12-28
+
+> - **Solicitudes de pago.** Lo que prepara quien revisa se quedaba en su «Me
+>   tocan» hasta el pago. Ahora, una vez aprobado, lo sigue contabilidad: sale
+>   de esa lista y del contador del menú, y el correo «Aprobada» va a
+>   contabilidad. Quien revisa lo encuentra en «Por Vo.Bo.» y «Por pagar», con
+>   las mismas acciones. Lo que prepara cualquier otra persona no cambia.
+> - **Cambio en consola.** Guardar usuario y clave es opcional en un cambio,
+>   pero el correo mandaba siempre al botón «Ver usuario y clave». Sin
+>   credencial guardada, el correo y la solicitud dicen que se entra con los de
+>   siempre y a quién pedirlos.
+> - Pruebas: S2, P14 y `emu-test-solicitudes-pago.mjs`.
+
 ## [Compras: el formulario de Hytera lo llena el sistema] — 2026-12-23
 
 > Hytera solo acepta su propio formulario, y hasta hoy se llenaba en Excel y se

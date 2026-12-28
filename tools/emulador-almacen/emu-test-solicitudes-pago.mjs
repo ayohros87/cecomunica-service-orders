@@ -33,11 +33,25 @@ import { abrir as abrirSesion, USUARIOS, FS_HOST, AUTH_HOST, PASS } from './emu-
 async function abrir(opts) {
   const s = await abrirSesion(opts);
   const uid = Object.keys(GENTE).find(k => GENTE[k].email === opts.email);
+  let enVuelo = 0, llamadas = 0;
   await s.page.exposeFunction('__callable', async (nombre, data) => {
     if (!CALLABLES[nombre]) throw new Error(`callable sin simular: ${nombre}`);
+    enVuelo++; llamadas++;
     try { return { ok: await CALLABLES[nombre].run({ data, auth: { uid, token: {} } }) }; }
     catch (e) { return { error: e.message || String(e) }; }
+    finally { enVuelo--; }
   });
+  // `quieto` mira el DOM y las consultas, no las callables: con una en camino
+  // la página parece quieta y la lista todavía no se ha vuelto a cargar.
+  const quieto = s.quieto;
+  let vistas = 0;
+  s.quieto = async (ms, max = 20000) => {
+    const fin = Date.now() + max;
+    await new Promise(r => setTimeout(r, 100));
+    while (enVuelo && Date.now() < fin) await new Promise(r => setTimeout(r, 50));
+    if (llamadas !== vistas) { vistas = llamadas; await new Promise(r => setTimeout(r, 700)); }
+    return quieto(ms, max);
+  };
   await s.page.evaluateOnNewDocument(() => {
     const fake = () => ({ ref: (p) => ({
       put: async () => ({}),
@@ -70,7 +84,7 @@ async function abrir(opts) {
   return s;
 }
 
-const require = createRequire('C:/Projects/cecomunica-service-orders/functions/');
+const require = createRequire(new URL('../../functions/index.js', import.meta.url));
 process.env.FIRESTORE_EMULATOR_HOST = FS_HOST;
 process.env.FIREBASE_AUTH_EMULATOR_HOST = AUTH_HOST;
 const admin = require('firebase-admin');
@@ -176,7 +190,7 @@ await che.captura('00-titulo-beta');
 ok(/Falta decir quién revisa y quién aprueba/.test(await che.texto('#spAviso')) && /Lo fija administración/.test(await che.texto('#spAviso')), 'la pantalla avisa que falta configurarlo, y que lo fija administración');
 ok(await che.page.$eval('#spConfig', e => e.hidden), 'contabilidad no ve el botón de "Quién aprueba"');
 ok(new Set(await che.page.$$eval('#spFiltros > *', els => els.map(e => e.offsetTop))).size === 1 && await che.page.$eval('#spMesGrupo', e => e.hidden),
-  'los filtros caben en una fila; el mes y el Excel solo salen con las terminadas');
+  `los filtros caben en una fila; el mes y el Excel solo salen con las terminadas (${await che.page.$$eval('#spFiltros > *', els => els.map(e => `${e.textContent.trim()}@${e.offsetTop}`).join(' '))})`);
 ok(/Aquí sale la solicitud con su factura/.test(await che.texto(panel)), 'escritorio: a la derecha queda el sitio de la solicitud');
 ok(/Nada espera por ti/.test(await che.texto('#spLista')), 'lista vacía');
 
@@ -568,7 +582,21 @@ ok(z1d.estado === 'aprobacion' && z1d.envio?.por_uid === 'zuleika' && z1d.revisi
 const nuevosZ = (await correos()).slice(antesZ);
 ok(nuevosZ.length === 1 && nuevosZ[0].to === GENTE.alberto.email && !nuevosZ[0].cc && /^Por aprobar · SP-\d+: DHL EXPRESS/.test(nuevosZ[0].subject) && /ya va revisada/.test(nuevosZ[0].preheader),
   `un solo correo, a Alberto y no a Zuleika: ${nuevosZ.map(c => `${c.to} «${c.subject}»`).join(' | ')}`);
+const antesAp = (await correos()).length;
 await llamar('alberto', { accion: 'aprobar', ids: [z1.id] });
+const nuevosAp = (await correos()).slice(antesAp);
+ok(nuevosAp.length === 1 && nuevosAp[0].to === GENTE.cheila.email && !nuevosAp[0].cc && /^Aprobada · SP-\d+: DHL EXPRESS/.test(nuevosAp[0].subject),
+  `aprobada, el correo va a contabilidad y no a quien revisa: ${nuevosAp.map(c => `${c.to} «${c.subject}»`).join(' | ')}`);
+{
+  await zul.ir('/pagos/index.html?ver=mias', { esperar: 1500 });
+  const lista = () => zul.page.$$eval('#spLista [data-sp-id]', els => els.map(e => e.dataset.spId));
+  await zul.page.evaluate(() => document.querySelector('#spFiltros [data-f="mias"]').click());
+  await zul.quieto(400);
+  ok(await zul.page.$eval('#spFiltros [data-f="mias"]', b => b.classList.contains('active')) && !(await lista()).includes(z1.id), 'aprobada, sale de "Me tocan" de quien revisa');
+  await zul.page.evaluate(() => document.querySelector('#spFiltros [data-f="aprobada"]').click());
+  await zul.quieto(400);
+  ok((await lista()).includes(z1.id), 'y la encuentra en "Por Vo.Bo."');
+}
 ok((await sp(z1.numero)).estado === 'aprobada', 'y Alberto la aprueba como cualquier otra');
 // Lo de contabilidad sigue igual: pasa por la revisión de Zuleika.
 const c1 = await llamar('cheila', { accion: 'guardar', datos: { beneficiario: 'ENSA', monto: 120.5, mediante: 'ach', concepto: 'Luz de diciembre', mes: '2026-12' } });

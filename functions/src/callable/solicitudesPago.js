@@ -59,12 +59,24 @@ async function emailsDe(uids) {
     .map((s) => String(s.data().email).trim().toLowerCase());
 }
 
+// A quién le toca lo aprobado: a quien lo preparó, y lo que preparó quien
+// revisa, a contabilidad (S.sigueContabilidad). Sin nadie en contabilidad le
+// llega a quien lo preparó: el aviso no se pierde.
+async function sigueLoAprobado(sps, cfg) {
+  const prepararon = (lista) => lista.map((s) => s.preparado && s.preparado.por_uid);
+  const deConta = sps.filter((s) => S.sigueContabilidad(s, cfg));
+  if (!deConta.length) return prepararon(sps);
+  const snap = await db.collection("usuarios").where("rol", "==", "contabilidad").get();
+  const conta = snap.docs.filter((x) => x.data().activo !== false && x.data().email).map((x) => x.id);
+  return [...prepararon(sps.filter((s) => !deConta.includes(s))), ...(conta.length ? conta : prepararon(deConta))];
+}
+
 // UN correo por envío: el lote entero, con su total.
 async function avisar(paso, sps, ctx, uids) {
   try {
     const av = S.aviso(paso, sps, ctx);
     if (!av) return;
-    const to = [...new Set(await emailsDe(uids))];
+    const to = [...new Set(await emailsDe(typeof uids === "function" ? await uids() : uids))];
     if (!to.length) {
       logger.warn("[solicitudesPago] aviso sin destinatarios", { paso, ids: sps.map((s) => s.id) });
       return;
@@ -351,7 +363,7 @@ async function mover(yo, accion, d, cfg) {
   if (directo) await avisar("aprobacion", sps, ctx, [cfg.aprobador_uid]);
   else if (accion === "enviar") await avisar("revision", sps, ctx, [cfg.revisor_uid]);
   if (accion === "revisar") await avisar("aprobacion", sps, ctx, [cfg.aprobador_uid]);
-  if (accion === "aprobar") await avisar("aprobada", sps, ctx, sps.map((s) => s.preparado && s.preparado.por_uid));
+  if (accion === "aprobar") await avisar("aprobada", sps, ctx, () => sigueLoAprobado(sps, cfg));
   if (accion === "devolver") await avisar("devuelta", sps, ctx, sps.map((s) => s.preparado && s.preparado.por_uid));
   return { ids: sps.map((s) => s.id), n: sps.length, lote, directo };
 }

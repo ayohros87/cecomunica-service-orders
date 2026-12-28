@@ -201,7 +201,15 @@ window.PlataformaUI = (() => {
   // El usuario y la clave de una consola: guardados en la bóveda. Aquí solo
   // va el botón; los valores los trae `verCredencial` y entran por textContent.
   function credencialHtml(s, yo, cfg) {
-    if (!P().esDeConsola(s) || !s.credencial) return '';
+    if (!P().esDeConsola(s)) return '';
+    if (!s.credencial) {
+      // Ya hecho el cambio y sin credencial: se dice, en vez de no enseñar nada.
+      if (s.tipo !== 'consola_cambio' || !['procesada', 'verificada'].includes(s.estado)) return '';
+      return `<div class="pl-bloque pl-cred">
+      <div class="pl-bloque-t"><span>Usuario y clave de la consola</span></div>
+      <p class="pl-ayuda">${esc(P().SIN_CREDENCIAL)}</p>
+    </div>`;
+    }
     const quien = `${s.credencial.por_nombre ? `${esc(s.credencial.por_nombre)}, ` : ''}${esc(fecha(s.credencial.at))}`;
     const puede = P().puedeVerCredencial(s, yo, cfg);
     return `<div class="pl-bloque pl-cred" data-pl-cred="${esc(s.id)}">

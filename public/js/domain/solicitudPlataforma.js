@@ -158,6 +158,9 @@
   const MAX_RENOMBRES = 20;
   const CLAVE_MIN = 6;
   const CLAVE_MAX = 64;
+  // Un cambio en la consola no obliga a guardar usuario y clave: sin ellos no
+  // hay botón "Ver usuario y clave", y el correo no puede mandar a buscarlo.
+  const SIN_CREDENCIAL = "Con este cambio no se guardaron usuario ni clave: se entra con los de siempre. Si no los tienes, pídeselos a quien hizo el cambio.";
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   // ── texto ───────────────────────────────────────────────────────────────
@@ -956,7 +959,9 @@
         if (nAgregar(s)) lineas.push(`Grupos que se le agregaron a la consola: ${gruposAgregarDe(s).join(", ")}`);
         responde("Nota de quien creó la consola", s.correccion && s.correccion.nota);
         return { para: ["pidio"], cc: [], asunto: `${base}: ${cambio ? "cambio hecho en la consola" : "consola creada"}, falta verificar`,
-          intro: `${por} ya ${cambio ? "hizo el cambio en la consola" : "creó la consola"} en plataforma. El usuario y la clave no van en este correo: están en la solicitud, botón "Ver usuario y clave". Entra a la consola y confirma en el app que ve los grupos.`,
+          intro: `${por} ya ${cambio ? "hizo el cambio en la consola" : "creó la consola"} en plataforma. ${s.credencial
+            ? 'El usuario y la clave no van en este correo: están en la solicitud, botón "Ver usuario y clave".'
+            : SIN_CREDENCIAL} Entra a la consola y confirma en el app que ve los grupos.`,
           lineas, notas, tabla: true, cta };
       }
       lineas.push(textoDiferencias(s.diferencias));
@@ -1041,7 +1046,7 @@
     ESTADOS, ABIERTAS, DE_PLATAFORMA, TIPOS, OPUESTO, ROLES_PIDE, ROLES_TALLER, MAX_EQUIPOS,
     vaATaller, deProgramacion, esRemoto, cruzar, motivoCruce, tonoTipo,
     MOTIVOS_BAJA, motivoBaja, baja, ACTIVO_AL_PEDIR, cambianDeEstado, responsablesSims, etiquetas,
-    SERIAL_CONSOLA, CLAVE_MIN, CLAVE_MAX, esConsola, esDeConsola, paraConsolas, seVerifica,
+    SERIAL_CONSOLA, CLAVE_MIN, CLAVE_MAX, SIN_CREDENCIAL, esConsola, esDeConsola, paraConsolas, seVerifica,
     responsablesConsolas, esDeConsolas, atiende, puedeVerCredencial, credencial,
     texto, correo, serialNorm, clave, plural, grupos,
     responsables, esResponsable, esPlataforma, esTaller, puedePedir,

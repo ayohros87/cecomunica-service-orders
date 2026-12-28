@@ -1113,6 +1113,16 @@ await s.cerrar();
   await ejecutar({ actor: await actorDe(quien), accion: 'procesar', datos: { id: AG.id }, secreto: SECRETO });
   const g9 = (await db.collection('poc_devices').doc(CONSOLA2).get()).data().grupos || [];
   ok(g9.includes(GRUPO_BIEN) && marcados9.every(x => g9.includes(x)), `al procesarla, los grupos quedan en la ficha de la consola (${g9.join(', ')})`);
+  // Sin usuario ni clave guardados: ni el correo ni la solicitud mandan a un botón que no está.
+  const c9m = (await correos(AG.id)).pop() || {};
+  ok(/no se guardaron usuario ni clave/.test(c9m.bodyContent || '') && !/Ver usuario y clave/.test(c9m.bodyContent || ''), `el correo no promete el botón (${c9m.subject})`);
+  s = await abrir({ email: USUARIOS.admin, carpeta: 'plataforma' }); p = s.page;
+  await s.ir(`/POC/plataforma.html?s=${AG.id}`, { esperar: 2500 });
+  await p.waitForSelector('.pl-card.is-open .pl-det', { timeout: 8000 });
+  const d9 = await p.evaluate(() => ({ t: document.querySelector('.pl-card.is-open .pl-det').innerText, b: !!document.querySelector('.pl-card.is-open [data-pl-cred-ver]') }));
+  ok(!d9.b && /no se guardaron usuario ni clave/.test(d9.t), 'y la solicitud lo dice donde iría el botón');
+  await foto(s, '24b-consola-sin-credencial');
+  await s.cerrar();
 }
 
 // (e) El SIM que llega después: la hoja y las etiquetas lo traen al día.

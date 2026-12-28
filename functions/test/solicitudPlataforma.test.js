@@ -561,6 +561,11 @@ test("P14 — consola: la credencial", () => {
   assert.equal(P.mover(dev2, "procesar", { credencial: { usuario: "MEDLEGAL1", clave: "Nueva2468xyz" } }, alberto, cfgCon).historial.nota, "usuario y clave nuevos, en la bóveda");
   const cambio = solCon({ tipo: "consola_cambio", nota: "agregar ML-MORGUE" });
   assert.equal(P.mover(cambio, "procesar", {}, alberto, cfgCon).credencial, null, "un cambio no exige credencial");
+  // Sin credencial guardada, el correo no manda a buscar un botón que no existe.
+  const sinCred = P.aviso("procesada", { ...cambio, estado: "procesada" }, "Alberto").intro;
+  assert.ok(sinCred.includes(P.SIN_CREDENCIAL) && /confirma en el app que ve los grupos/.test(sinCred));
+  assert.doesNotMatch(sinCred, /Ver usuario y clave/);
+  assert.match(P.aviso("procesada", { ...cambio, estado: "procesada", credencial: { version: 1 } }, "Alberto").intro, /botón "Ver usuario y clave"/);
   // Ningún aviso lleva la credencial: el aviso se arma del documento, que no la tiene.
   const aviso = JSON.stringify(P.aviso("procesada", { ...s, ...m.campos, estado: "procesada", credencial: { version: 1 } }, "Alberto"));
   assert.doesNotMatch(aviso, /Kp7mWq3xTz9a/);

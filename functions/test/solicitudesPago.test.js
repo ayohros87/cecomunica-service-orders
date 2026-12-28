@@ -66,6 +66,16 @@ test("S2 — me toca, y en manos de quién está", () => {
   assert.ok(S.meToca(sp({ estado: "aprobada" }), cheila, cfg) && S.meToca(sp({ estado: "por_pagar" }), cheila, cfg));
   assert.ok(!S.meToca(sp({ estado: "aprobada" }), alberto, cfg), "lo que espera el Vo.Bo. es trabajo de contabilidad");
   assert.ok(S.meToca(sp({ estado: "aprobada", preparado: { por_uid: "alb" } }), alberto, cfg), "…salvo que la haya preparado él");
+  // Lo que prepara quien revisa: su borrador le toca; aprobado, lo sigue contabilidad.
+  const suya = (estado) => sp({ estado, preparado: { por_uid: "zul" } });
+  assert.ok(S.meToca(suya("borrador"), zuleika, cfg));
+  for (const estado of ["aprobada", "por_pagar"]) {
+    assert.ok(!S.meToca(suya(estado), zuleika, cfg), `${estado}: sale de la lista de quien revisa`);
+    assert.ok(S.meToca(suya(estado), cheila, cfg), `${estado}: le toca a contabilidad`);
+    assert.ok(S.acciones(suya(estado), zuleika, cfg).length > 1, "si la busca, la puede seguir");
+  }
+  assert.ok(S.sigueContabilidad(suya("aprobada"), cfg));
+  assert.ok(!S.sigueContabilidad(sp(), cfg) && !S.sigueContabilidad(suya("aprobada"), {}) && !S.sigueContabilidad({}, {}));
   assert.ok(!S.meToca(sp({ estado: "pagada" }), cheila, cfg));
   assert.ok(!S.meToca(sp(), tecnico, cfg));
   const nombres = { zul: "Zuleika Diaz", alb: "Alberto Yohros" };

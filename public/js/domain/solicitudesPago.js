@@ -141,10 +141,20 @@
     if (sp.estado === "revision") return yo.uid === c.revisor_uid;
     if (sp.estado === "aprobacion") return yo.uid === c.aprobador_uid;
     // Lo demás es trabajo de contabilidad (y de quien la preparó).
-    if (["borrador", "aprobada", "por_pagar"].includes(sp.estado)) {
-      return yo.rol === "contabilidad" || (sp.preparado && sp.preparado.por_uid === yo.uid);
+    const suya = !!sp.preparado && sp.preparado.por_uid === yo.uid;
+    if (sp.estado === "borrador") return yo.rol === "contabilidad" || suya;
+    if (["aprobada", "por_pagar"].includes(sp.estado)) {
+      return yo.rol === "contabilidad" || (suya && !sigueContabilidad(sp, c));
     }
     return false;
+  }
+
+  // Lo que prepara quien revisa, una vez aprobado lo sigue contabilidad: el
+  // Vo.Bo. y el pago no se quedan en la lista de quien revisa (2026-12-17). Lo
+  // encuentra igual en los filtros "Por Vo.Bo." y "Por pagar".
+  function sigueContabilidad(sp, cfg) {
+    const uid = sp && sp.preparado && sp.preparado.por_uid;
+    return !!uid && uid === config(cfg).revisor_uid;
   }
 
   // Una frase: en manos de quién está. `nombres` = { [uid]: nombre }.
@@ -493,7 +503,8 @@
   // el lote llega entero a quien le toca, no un correo por solicitud.
   //   paso: "revision"   → a quien revisa (contabilidad envió el lote)
   //         "aprobacion" → a quien aprueba (ya están revisadas)
-  //         "aprobada"   → a quien las preparó (imprimir / pagar)
+  //         "aprobada"   → a quien las preparó (imprimir / pagar); las que
+  //                        preparó quien revisa, a contabilidad
   //         "devuelta"   → a quien las preparó (corregir y reenviar)
   function aviso(paso, lista, { por = "", motivo = "", urgente = false, directo = false } = {}) {
     const sps = (lista || []).filter(Boolean);
@@ -534,7 +545,7 @@
   const API = {
     CONFIG_DEFECTO, ROLES, MEDIANTE, ESTADOS, ABIERTAS, MAX_FACTURAS, MAX_ADJUNTOS, MAX_LOTE, MONTO_MAXIMO,
     num, dinero, fechaPanama, numero, numeroLote, config, configLista, saltaRevision, puedePreparar, voboDe,
-    acciones, meToca, esperaA, validar, contenido, desdeGasto, desdeReposicion, desdeCompras, origenTxt,
+    acciones, meToca, sigueContabilidad, esperaA, validar, contenido, desdeGasto, desdeReposicion, desdeCompras, origenTxt,
     enLetras, fechaLarga, horaPanama, CODIGO_LETRAS, codigoTxt, hoja, PORTADA_MEDIA, cabeEnMedia, paquete, descripcionBanco, cuadroBanco, aviso,
   };
 
