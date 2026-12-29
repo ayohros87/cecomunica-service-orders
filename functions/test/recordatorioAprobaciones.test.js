@@ -235,3 +235,24 @@ test("R20 · el cron lee las seis colas y encola un correo por persona", async (
     assert.equal(correos.length, 3, "no se encoló nada a medias");
   } finally { db.collection = original; }
 });
+
+test("R21 · a quien lo recibe a diario le llega aunque no haya nada, y a nadie más", () => {
+  const out = R.pendientes({ ahora: LUNES, cfgPagos, usuarios, diarios: ["alberto"] });
+  assert.deepEqual(uids(out), ["alberto"]);
+  const c = R.correo(out[0], BASE);
+  assert.equal(c.subject, "Recordatorio · no tienes nada por aprobar");
+  assert.match(c.bodyContent, /haya o no algo pendiente/);
+  assert.equal(c.ctaUrl, `${BASE}/index.html`);
+  assert.equal(c.total, 0);
+  // De baja, sin configurar o desconocido: no se inventa un destinatario.
+  assert.deepEqual(R.pendientes({ ahora: LUNES, usuarios: { alberto: { ...usuarios.alberto, activo: false } }, diarios: ["alberto", undefined, "nadie"] }), []);
+});
+
+test("R22 · a quien lo recibe a diario le entra lo de hoy; a los demás no", () => {
+  const hoy = gestion({ fecha_solicitud: ts("2026-12-07T12:42:00Z") });
+  const out = R.pendientes({ ahora: LUNES, gestiones: [hoy], cfgPagos, usuarios, diarios: ["alberto"] });
+  assert.deepEqual(uids(out), ["alberto"]);
+  const c = R.correo(out[0], BASE);
+  assert.match(c.subject, /te espera 1 gestión por aprobar$/);
+  assert.match(c.text, /desde hoy/);
+});

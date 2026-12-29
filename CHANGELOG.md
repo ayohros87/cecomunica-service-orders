@@ -1,5 +1,16 @@
 # Changelog
 
+## [Recordatorio de aprobaciones: a quien da la aprobación final, todos los días] — 2026-12-29
+
+> El correo de las 8:00 solo sale si algo espera desde el día anterior. Sin
+> correo no se sabía si no había nada o si se había dañado.
+>
+> - **Quien da la aprobación final de los pagos lo recibe de lunes a viernes,
+>   siempre.** Si no hay nada, dice «no tienes nada por aprobar». Trae también
+>   lo que llegó esa misma mañana.
+> - Para los demás no cambia nada.
+> - Pruebas: R21 y R22 de `recordatorioAprobaciones.test.js`.
+
 ## [Asignar: el reemplazo que salió con otro modelo también se cierra] — 2026-12-28
 
 > En Almacén · Asignar, «¿El radio ya salió por otra orden?» solo ofrecía

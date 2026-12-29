@@ -17,6 +17,9 @@
 //     tiene su correo de hoy.
 //   · UN correo por persona con todo lo suyo, no uno por documento.
 //   · Sin tope de días ni escalamiento: sale cada día hábil hasta que decida.
+//   · Excepción, `diarios` (Alberto, 2026-12-29): a esas personas les llega
+//     SIEMPRE, con lo de hoy incluido, y si no hay nada lo dice. Sin eso, que no
+//     llegue el correo no distingue «nada pendiente» de «se dañó».
 const S = require("./solicitudesPago");
 const C = require("./compras");
 const CM = require("./cajaMenuda");
@@ -97,16 +100,19 @@ const GRUPOS = {
  * @param {Array}  e.gestiones    gestiones ({id, ...})
  * @param {Array}  e.cotizaciones cotizaciones ({id, ...})
  * @param {object} e.usuarios     { [uid]: { email, nombre, rol, activo } }
- * @returns {Array<{uid, email, nombre, items: Array}>} solo quien tiene algo
+ * @param {Array}  e.diarios      uids que reciben el correo todos los días hábiles
+ * @returns {Array<{uid, email, nombre, items: Array, diario?: true}>} quien tiene algo, y los diarios
  */
-function pendientes({ ahora, solicitudes = [], cfgPagos = {}, ordenes = [], cfgCompras = {}, gastos = [], contratos = [], gestiones = [], cotizaciones = [], usuarios = {} }) {
+function pendientes({ ahora, solicitudes = [], cfgPagos = {}, ordenes = [], cfgCompras = {}, gastos = [], contratos = [], gestiones = [], cotizaciones = [], usuarios = {}, diarios = [] }) {
   const ahoraMs = ahora.getTime();
   const hoy = inicioDelDia(ahoraMs);
   const porUid = new Map();
+  const esDiario = new Set(diarios.filter((uid) => uid && util(usuarios[uid])));
+  for (const uid of esDiario) porUid.set(uid, []);
   const poner = (uid, item) => {
     if (!uid || !util(usuarios[uid])) return;
     // Lo de hoy ya tuvo su correo de hoy. Sin fecha no se sabe: se recuerda.
-    if (item.desdeMs != null && item.desdeMs >= hoy) return;
+    if (!esDiario.has(uid) && item.desdeMs != null && item.desdeMs >= hoy) return;
     item.dias = item.desdeMs == null ? null : diasDesde(item.desdeMs, ahoraMs);
     if (!porUid.has(uid)) porUid.set(uid, []);
     porUid.get(uid).push(item);
@@ -156,16 +162,30 @@ function pendientes({ ahora, solicitudes = [], cfgPagos = {}, ordenes = [], cfgC
 
   return [...porUid.entries()].map(([uid, items]) => ({
     uid, email: String(usuarios[uid].email).trim().toLowerCase(), nombre: usuarios[uid].nombre || "", items,
+    ...(esDiario.has(uid) ? { diario: true } : {}),
   }));
 }
 
-const espera = (dias) => (dias == null ? "" : dias <= 1 ? "desde ayer" : `hace ${dias} días`);
+const espera = (dias) => (dias == null ? "" : dias <= 0 ? "desde hoy" : dias === 1 ? "desde ayer" : `hace ${dias} días`);
 
 /**
  * El correo de una persona: { subject, preheader, bodyContent, ctaUrl,
  * ctaLabel, text, total, urgente, grupos }.
  */
 function correo(persona, baseUrl) {
+  if (!persona.items.length) {
+    const nada = "No tienes nada por aprobar.";
+    const pie = "Este correo te llega de lunes a viernes a las 8:00 a. m., haya o no algo pendiente.";
+    return {
+      subject: "Recordatorio · no tienes nada por aprobar", preheader: nada,
+      bodyContent: `
+      <p style="margin:0 0 4px;font:14px/1.5 Arial,sans-serif;">${nada}</p>
+      <p style="margin:14px 0 0;font:12px/1.5 Arial,sans-serif;color:#6b7280;">${pie}</p>`,
+      text: `${nada}\n\n${pie}`,
+      ctaUrl: `${baseUrl}/index.html`, ctaLabel: "Abrir el sistema",
+      total: 0, urgente: false, grupos: [],
+    };
+  }
   const grupos = Object.keys(GRUPOS)
     .map((k) => ({ k, ...GRUPOS[k], items: persona.items.filter((i) => i.grupo === k) }))
     .filter((g) => g.items.length)
@@ -179,7 +199,7 @@ function correo(persona, baseUrl) {
   const partes = grupos.map((g) => `${g.items.length} ${g.items.length === 1 ? g.uno : g.varios}`);
   const lista = partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes[partes.length - 1]}` : partes[0];
   const subject = `${urgente ? "URGENTE · " : ""}Recordatorio · ${total === 1 ? "te espera" : "te esperan"} ${lista}${masViejo >= 2 ? ` (hace ${masViejo} días)` : ""}`;
-  const intro = `Esto sigue esperando tu decisión${masViejo >= 2 ? `; lo más viejo lleva ${masViejo} días` : ""}. Mientras no lo pases, no avanza al siguiente paso.`;
+  const intro = `Esto ${persona.diario ? "espera" : "sigue esperando"} tu decisión${masViejo >= 2 ? `; lo más viejo lleva ${masViejo} días` : ""}. Mientras no lo pases, no avanza al siguiente paso.`;
 
   const td = "padding:5px 12px 5px 0;vertical-align:top;";
   const tag = '<b style="color:#b91c1c;">URGENTE</b> · ';
@@ -199,7 +219,7 @@ function correo(persona, baseUrl) {
   const bodyContent = `
       <p style="margin:0 0 4px;font:14px/1.5 Arial,sans-serif;">${escapeHtml(intro)}</p>
       ${html}
-      <p style="margin:14px 0 0;font:12px/1.5 Arial,sans-serif;color:#6b7280;">Este recordatorio sale de lunes a viernes a las 8:00 a. m. mientras tengas algo esperando desde el día anterior.</p>`;
+      <p style="margin:14px 0 0;font:12px/1.5 Arial,sans-serif;color:#6b7280;">${persona.diario ? "Este correo te llega de lunes a viernes a las 8:00 a. m., haya o no algo pendiente." : "Este recordatorio sale de lunes a viernes a las 8:00 a. m. mientras tengas algo esperando desde el día anterior."}</p>`;
 
   const text = [intro, "",
     ...grupos.flatMap((g) => [`${g.titulo} · ${g.items.length}`,

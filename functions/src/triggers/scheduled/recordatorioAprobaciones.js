@@ -1,6 +1,8 @@
 // Recordatorio de lunes a viernes, 8:00 a. m.: a cada quien, lo que espera su
 // revisión o su aprobación desde el día anterior en Solicitudes de pago,
 // Compras, Caja menuda, Contratos, Gestiones y Cotizaciones. Un correo por persona (mail_queue → onMailQueued).
+// Quien da la aprobación final de los pagos (empresa/solicitudes_pago.aprobador_uid)
+// lo recibe todos los días hábiles, aunque no tenga nada.
 //
 // La decisión —a quién, qué y desde cuándo— vive en
 // domain/recordatorioAprobaciones.js; aquí solo se lee y se encola. No escribe
@@ -42,7 +44,7 @@ async function leer() {
 
 async function correr(ahora = new Date()) {
   const datos = await leer();
-  const personas = R.pendientes({ ahora, ...datos });
+  const personas = R.pendientes({ ahora, ...datos, diarios: [datos.cfgPagos.aprobador_uid] });
   let enviados = 0;
   for (const p of personas) {
     try {
