@@ -45,6 +45,17 @@ window.CajaMenudaService = (() => {
     return C().config(crudo);
   }
 
+  // `yo` con su suplencia de caja, si tiene una. miPerfil solo trae rol y
+  // nombre; contabilidad y administración no la necesitan (sin lectura extra).
+  async function conSuplencia(p) {
+    if (C().esCustodio(p.rol)) return p;
+    try {
+      const s = await db().collection('usuarios').doc(p.uid).get();
+      const d = s.exists ? s.data() : {};
+      return d.caja_suplente ? { ...p, activo: d.activo, caja_suplente: d.caja_suplente } : p;
+    } catch (e) { console.warn('[caja] suplencia:', e?.message || e); return p; }
+  }
+
   async function guardarConfig(cfg) {
     const c = C().config(cfg);
     await db().collection('empresa').doc('caja_menuda').set({
@@ -276,7 +287,7 @@ window.CajaMenudaService = (() => {
   }
 
   return {
-    usar, config, guardarConfig, miJefe, subirRecibo, urlRecibo,
+    usar, conSuplencia, config, guardarConfig, miJefe, subirRecibo, urlRecibo,
     get, mios, porAprobar, bandeja,
     crear, editar, anular, aprobar, rechazar, entregar, rendir, cerrar, devolverRendicion, reclasificar,
     fondo, reponer, marcarCobrada,

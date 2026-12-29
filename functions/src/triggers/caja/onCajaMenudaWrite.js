@@ -46,7 +46,9 @@ async function destinatarios(para, g) {
     return (await emailsDeRol("administrador")).filter(u => u.uid !== g.solicitante_uid).map(u => u.email);
   }
   if (para === "custodios") {
-    const conta = await emailsDeRol("contabilidad");
+    // El suplente vigente también: es quien va a pagar mientras cubre.
+    const sup = await db.collection("usuarios").where("caja_suplente.hasta", ">", new Date()).get();
+    const conta = [...await emailsDeRol("contabilidad"), ...activos(sup).filter(u => C.esSuplente(u))];
     if (conta.length) return conta.map(u => u.email);
     return (await emailsDeRol("administrador")).map(u => u.email);
   }

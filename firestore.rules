@@ -25,6 +25,16 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.rol;
     }
     function isAdmin()    { return isSignedIn() && userRole() == "administrador"; }
+    // Caja menuda: contabilidad, administración, o el SUPLENTE vigente — quien
+    // cubre a contabilidad unos días sin cambiar de rol (2026-12-29).
+    // `caja_suplente` {desde, hasta} solo lo escribe el servidor (ver
+    // match /usuarios) y vence solo. Espejo: cajaMenuda.js custodia().
+    function custodiaCaja() {
+      let u = get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+      return isSignedIn() && (u.rol in ["administrador", "contabilidad"]
+        || ("caja_suplente" in u && u.get("activo", true) != false
+            && request.time >= u.caja_suplente.desde && request.time < u.caja_suplente.hasta));
+    }
     // Cotizaciones: aprobación separada por TIPO (ver match /cotizaciones).
     //   puedeCotizar → crear/listar;  verTodasCot → ver/editar/borrar cualquiera (como admin).
     //   Las comerciales las aprueba administración (auditoría de módulos
@@ -1588,7 +1598,7 @@ service cloud.firestore {
     // functions/test-emulator/caja-menuda-rules.js.
     match /caja_menuda/{docId} {
       function cmCustodio() {
-        return isSignedIn() && userRole() in ["administrador", "contabilidad"];
+        return custodiaCaja();
       }
       function cmMio() { return resource.data.solicitante_uid == request.auth.uid; }
       // Nadie aprueba lo suyo, salvo el administrador que quedó como su propio
@@ -1705,7 +1715,7 @@ service cloud.firestore {
     // efectivo volvió a la caja. Solo lo ve quien custodia el fondo.
     match /caja_menuda_reposiciones/{docId} {
       function crCustodio() {
-        return isSignedIn() && userRole() in ["administrador", "contabilidad"];
+        return custodiaCaja();
       }
       allow get, list: if crCustodio();
       allow update: if crCustodio()

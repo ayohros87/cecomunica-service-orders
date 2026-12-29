@@ -106,6 +106,10 @@
     if (window.lucide?.createIcons) lucide.createIcons({ nodes: [$('ccLista')] });
   }
 
+  // Contabilidad o administración, no un suplente de paso.
+  const deCasa = () => C().esCustodio(yo && yo.rol);
+  const PIDE_SOLICITUD = '<span class="form-hint">La solicitud de pago la crea administración.</span>';
+
   function pintarDetalle() {
     const cont = $('ccDetalle');
     const g = todos.find(x => x.id === sel);
@@ -127,7 +131,7 @@
             ${cats.map(c => `<option${c === g.categoria ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`}
           ${!C().llevaSolicitudPago(g) ? '' : (g.solicitud_pago_id
             ? `<a class="btn btn-ghost" href="../pagos/index.html?s=${encodeURIComponent(g.solicitud_pago_id)}" data-cc-solicitud-ver><i data-lucide="file-check"></i> Solicitud ${esc(g.solicitud_pago_numero || '')}</a>`
-            : (g.estado === 'aprobado' ? `<button type="button" class="btn btn-primary" data-cc-solicitud title="Va por ACH: se paga con solicitud de pago"><i data-lucide="file-check"></i> Crear solicitud de pago</button>` : ''))}
+            : (g.estado !== 'aprobado' ? '' : !deCasa() ? PIDE_SOLICITUD : `<button type="button" class="btn btn-primary" data-cc-solicitud title="Va por ACH: se paga con solicitud de pago"><i data-lucide="file-check"></i> Crear solicitud de pago</button>`))}
           ${orden.map(btn).join('')}</div>`;
     if (window.lucide?.createIcons) lucide.createIcons({ nodes: [cont] });
     CajaUI.cargarRecibos(cont, g);
@@ -297,7 +301,7 @@
         <div class="cc-rep-b">
           ${!esRep ? '' : (r.solicitud_pago_id
             ? `<a class="btn btn-ghost btn-sm" href="../pagos/index.html?s=${encodeURIComponent(r.solicitud_pago_id)}"><i data-lucide="file-check"></i> Solicitud ${esc(r.solicitud_pago_numero || '')}</a>`
-            : `<button type="button" class="btn btn-primary btn-sm" data-rep-solicitud="${esc(r.id)}" title="Para pedir el cheque"><i data-lucide="file-check"></i> Crear solicitud de pago</button>`)}
+            : !deCasa() ? PIDE_SOLICITUD : `<button type="button" class="btn btn-primary btn-sm" data-rep-solicitud="${esc(r.id)}" title="Para pedir el cheque"><i data-lucide="file-check"></i> Crear solicitud de pago</button>`)}
           ${esRep && r.estado === 'preparada' ? `<button type="button" class="btn ${r.solicitud_pago_id ? 'btn-primary' : 'btn-ghost'} btn-sm" data-rep-cobrada="${esc(r.id)}"><i data-lucide="check"></i> Anotar cheque cobrado</button>` : ''}
           <button type="button" class="btn btn-ghost btn-sm" data-rep-excel="${esc(r.id)}"><i data-lucide="file-spreadsheet"></i> Informe en Excel</button>
         </div></div>`;
@@ -479,8 +483,11 @@
         const p = await Sesion.miPerfil(user);
         window.userRole = p.rol || '';
         // El fondo y lo que pide cada quien: solo quien custodia la caja.
-        if (!C().esCustodio(window.userRole)) { MODULOS.rechazar('Esta bandeja es de contabilidad.'); return; }
-        yo = { uid: user.uid, rol: p.rol, nombre: p.nombre || user.displayName || '', email: user.email || '' };
+        yo = await S().conSuplencia({ uid: user.uid, rol: p.rol, nombre: p.nombre || user.displayName || '', email: user.email || '' });
+        if (!C().custodia(yo)) { MODULOS.rechazar('Esta bandeja es de contabilidad.'); return; }
+        // El suplente paga, entrega y repone; el fondo y el tope, y las
+        // solicitudes de pago, siguen siendo de contabilidad y administración.
+        if (!deCasa()) $('ccConfig')?.remove();
         S().usar(yo);
         cfg = await S().config();
         CajaUI.init({ yo, cfg, onCambio: cargar });

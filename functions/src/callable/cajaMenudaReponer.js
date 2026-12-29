@@ -29,7 +29,7 @@ const C = require("../domain/cajaMenuda");
  * Va por callable y no por reglas porque son muchos documentos que tienen
  * que cambiar juntos (el consecutivo, la reposición y cada gasto).
  *
- * Solo quien custodia la caja (contabilidad o administración).
+ * Solo quien custodia la caja (contabilidad, administración o el suplente vigente).
  */
 
 const MAX_GASTOS = 400; // una reposición real trae ~25 recibos
@@ -41,7 +41,7 @@ module.exports = onCall(
     if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión.");
     const u = await db.collection("usuarios").doc(uid).get();
     const yo = u.exists ? u.data() : null;
-    if (!yo || yo.activo === false || !C.esCustodio(yo.rol)) {
+    if (!yo || yo.activo === false || !C.custodia(yo)) {
       throw new HttpsError("permission-denied", "Solo quien custodia la caja menuda.");
     }
 

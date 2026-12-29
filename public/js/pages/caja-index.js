@@ -106,10 +106,11 @@
           return;
         }
         nombrarParaRol(yo.rol);
+        yo = await S().conSuplencia(yo);
         S().usar(yo);
         const cfg = await S().config();
         CajaUI.init({ yo, cfg, onCambio: cargar });
-        $('cmLinkConta').hidden = !C().esCustodio(yo.rol);
+        $('cmLinkConta').hidden = !C().custodia(yo);
         await cargar();
         // ?ver=toca (la tarjeta del inicio): a lo que espera mi aprobación, si hay.
         if (q.get('ver') === 'aprobar' || (q.get('ver') === 'toca' && aprobar.length)) { tab = 'aprobar'; pintar(); }

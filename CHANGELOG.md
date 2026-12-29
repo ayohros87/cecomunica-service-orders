@@ -1,5 +1,20 @@
 # Changelog
 
+## [Caja menuda: suplente con fecha de vencimiento] — 2026-12-29
+
+> Para cubrir a contabilidad unos días había que cambiarle el rol a alguien.
+>
+> - **Suplente de la caja.** Una persona lleva la caja entre dos fechas sin
+>   cambiar de rol: ve la bandeja, paga, entrega, cierra rendiciones, cuenta el
+>   efectivo y arma la reposición. Recibe los avisos de contabilidad y le sale
+>   el contador en el menú. El acceso vence solo.
+> - **No puede** aprobar gastos por ser suplente, cambiar el fondo o el tope,
+>   ni ver o crear solicitudes de pago.
+> - Se da, se cambia o se quita con `functions/scripts/caja-suplente.js`; queda
+>   en la auditoría de usuarios.
+> - Pruebas: S1 de `cajaMenuda.test.js`, `caja-menuda-rules.js` y el recorrido
+>   `emu-test-caja-menuda.mjs`, que ahora corre el servidor de su propia copia.
+
 ## [Recordatorio de aprobaciones: a quien da la aprobación final, todos los días] — 2026-12-29
 
 > El correo de las 8:00 solo sale si algo espera desde el día anterior. Sin

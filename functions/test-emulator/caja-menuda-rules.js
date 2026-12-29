@@ -25,6 +25,12 @@ const USUARIOS = {
   // lo suyo). Y un dato torcido: alguien que NO es administrador con lo mismo.
   cabeza: { rol: "administrador", nombre: "Alberto Y.", jefe_uid: "cabeza" },
   torcido: { rol: "tecnico", nombre: "Torcido", jefe_uid: "torcido" },
+  // Suplentes de la caja: el vigente, el que ya venció, el que no empieza y
+  // el vigente con la cuenta apagada. Ninguno cambia de rol.
+  suplente: { rol: "vendedor", nombre: "Suplente", caja_suplente: { desde: new Date(Date.now() - 86400000), hasta: new Date(Date.now() + 86400000) } },
+  vencido: { rol: "vendedor", nombre: "Vencido", caja_suplente: { desde: new Date(Date.now() - 2 * 86400000), hasta: new Date(Date.now() - 60000) } },
+  futuro: { rol: "vendedor", nombre: "Futuro", caja_suplente: { desde: new Date(Date.now() + 86400000), hasta: new Date(Date.now() + 2 * 86400000) } },
+  apagado: { rol: "vendedor", nombre: "Apagado", activo: false, caja_suplente: { desde: new Date(Date.now() - 86400000), hasta: new Date(Date.now() + 86400000) } },
 };
 
 const paso = (uid, accion, extra = {}) => ({ at: new Date(), por_uid: uid, por_nombre: USUARIOS[uid].nombre, accion, ...extra });
@@ -299,6 +305,33 @@ async function main() {
   await assertFails(setDoc(doc(as("tecnico"), "empresa/solicitudes_pago"), { revisor_uid: "tecnico", aprobador_uid: "admin" }));
   await assertSucceeds(setDoc(doc(as("admin"), "empresa/solicitudes_pago"), { revisor_uid: "admin", aprobador_uid: "admin2" }));
   ok("quién revisa y quién aprueba lo decide solo administración");
+
+  // ── Suplente de la caja (2026-12-29) ─────────────────────────────────
+  await sembrar("u1", gasto("tecnico", { estado: "aprobado" }));
+  await sembrar("u2", gasto("tecnico"));
+  await sembrar("u3", gasto("suplente"));
+  await sembrarRep("rep3", { ...reposicion, numero: "REP-0003" });
+  for (const u of ["vendedor", "vencido", "futuro", "apagado"]) {
+    await assertFails(getDoc(g(u, "u1")));
+    await assertFails(getDoc(rep(u, "rep3")));
+    await assertFails(getDocs(query(collection(as(u), "caja_menuda"), where("estado", "in", ["aprobado", "rendido"]))));
+    await assertFails(mover(u, "u1", { estado: "pagado", ...entrega(u) }, "pagado"));
+  }
+  ok("sin suplencia vigente (vencida, por empezar o con la cuenta apagada) no hay caja");
+  await assertSucceeds(getDocs(query(collection(as("suplente"), "caja_menuda"), where("estado", "in", ["aprobado", "rendido"]))));
+  await assertSucceeds(getDocs(query(collection(as("suplente"), "caja_menuda"), where("por_reponer", "==", true))));
+  await assertSucceeds(getDocs(collection(as("suplente"), "caja_menuda_reposiciones")));
+  await assertSucceeds(mover("suplente", "u1", { estado: "pagado", ...entrega("suplente") }, "pagado"));
+  await assertSucceeds(updateDoc(rep("suplente", "rep3"), cobro("suplente")));
+  ok("el suplente vigente ve la bandeja, paga y anota el cheque cobrado");
+  await assertFails(mover("suplente", "u2", aprob("suplente"), "aprobado"));
+  await assertFails(mover("suplente", "u3", aprob("suplente"), "aprobado"));
+  await assertFails(setDoc(doc(as("suplente"), "empresa/caja_menuda"), { fondo: 9999 }));
+  await assertFails(getDoc(sp("suplente", "sp1")));
+  ok("el suplente no aprueba, no cambia el fondo ni ve las solicitudes de pago");
+  await assertFails(updateDoc(doc(as("vencido"), "usuarios/vencido"), { caja_suplente: { desde: new Date(0), hasta: new Date(Date.now() + 86400000) } }));
+  await assertFails(updateDoc(doc(as("suplente"), "usuarios/suplente"), { "caja_suplente.hasta": new Date(Date.now() + 9 * 86400000) }));
+  ok("nadie se da ni se alarga la suplencia");
 
   await testEnv.cleanup();
   console.log(`\nCAJA MENUDA: ${n} grupos de reglas OK`);

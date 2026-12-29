@@ -106,6 +106,19 @@
 
   function esCustodio(rol) { return ROLES_CUSTODIO.includes(rol); }
 
+  // Suplente de la caja (2026-12-29): cubre a contabilidad unos días SIN
+  // cambiar de rol. Vive en usuarios/{uid}.caja_suplente = { desde, hasta }
+  // (Timestamps; `hasta` ya no cuenta) y solo lo escribe el servidor. Vence
+  // solo. Espejo de custodiaCaja() en firestore.rules.
+  function esSuplente(u, ahoraMs) {
+    const s = u && u.activo !== false && u.caja_suplente;
+    if (!s) return false;
+    const desde = msDe(s.desde), hasta = msDe(s.hasta), ahora = ahoraMs || Date.now();
+    return desde > 0 && hasta > 0 && ahora >= desde && ahora < hasta;
+  }
+  // ¿Esta persona ({ rol, caja_suplente }) lleva la caja hoy?
+  function custodia(u, ahoraMs) { return !!u && (esCustodio(u.rol) || esSuplente(u, ahoraMs)); }
+
   // Aprueba el jefe asignado al momento de pedir. Administración puede
   // aprobar cualquiera (suplencia, y los que no tienen jefe asignado). Nadie
   // aprueba lo suyo — salvo el administrador que quedó como su propio jefe
@@ -127,7 +140,7 @@
     const out = [];
     if (!g || !yo) return out;
     const mio = g.solicitante_uid === yo.uid;
-    const custodio = esCustodio(yo.rol);
+    const custodio = custodia(yo);
     if (g.estado === "solicitado") {
       if (mio) out.push("editar", "anular");
       if (esAprobador(g, yo)) out.push("aprobar", "rechazar");
@@ -387,7 +400,7 @@
 
   const API = {
     CONFIG_DEFECTO, TIPOS, ESTADOS, ABIERTOS, ROLES_CUSTODIO, MAX_RECIBOS, MONTO_MAXIMO, DENOMINACIONES,
-    num, config, via, esCustodio, esAprobador, apruebaLoSuyo, acciones, esperaA, diasSinRendir,
+    num, config, via, esCustodio, esSuplente, custodia, esAprobador, apruebaLoSuyo, acciones, esperaA, diasSinRendir,
     sinFactura, esViatico, llevaSolicitudPago,
     validar, rendicion, efectivoFuera, dinero,
     porReponer, enLaCalle, conteoValido, arqueo, cuadre, itemsInforme, numeroReposicion, informe, fechaPanama,

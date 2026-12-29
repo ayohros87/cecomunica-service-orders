@@ -42,7 +42,7 @@ window.TocaService = (() => {
   // las demás se trae aquí (dos archivos chicos, sin dependencias).
   async function _dominios(caja, pagos, compras, plataforma) {
     if (plataforma && !window.SolicitudPlataforma) await _script('/js/domain/solicitudPlataforma.js?v=toca6');
-    if (caja && !window.CajaMenuda) await _script('/js/domain/cajaMenuda.js?v=toca1');
+    if (caja && !window.CajaMenuda) await _script('/js/domain/cajaMenuda.js?v=toca2');
     if (pagos && !window.SolicitudesPago) await _script('/js/domain/solicitudesPago.js?v=toca2');
     if (compras && !window.Compras) await _script('/js/domain/compras.js?v=toca2');
   }
@@ -65,13 +65,18 @@ window.TocaService = (() => {
 
   async function _caja(yo) {
     const C = window.CajaMenuda;
+    // ¿Cubre la caja estos días? (usuarios/{uid}.caja_suplente)
+    if (!C.esCustodio(yo.rol)) {
+      const u = await db().collection('usuarios').doc(yo.uid).get().catch(() => null);
+      if (u?.exists && u.data().caja_suplente) yo = { ...yo, activo: u.data().activo, caja_suplente: u.data().caja_suplente };
+    }
     const col = db().collection('caja_menuda');
     const porAprobar = yo.rol === 'administrador'
       ? col.where('estado', '==', 'solicitado')
       : col.where('aprobador_uid', '==', yo.uid).where('estado', '==', 'solicitado');
     const [a, c] = await Promise.all([
       porAprobar.get(),
-      yo.rol === 'contabilidad' ? col.where('estado', 'in', ['aprobado', 'rendido']).get() : Promise.resolve(null),
+      yo.rol === 'contabilidad' || C.esSuplente(yo) ? col.where('estado', 'in', ['aprobado', 'rendido']).get() : Promise.resolve(null),
     ]);
     const aprobar = deSnap(a).filter(g => C.esAprobador(g, yo)).length;
     // Un ACH que ya tiene su solicitud de pago sigue su camino allá.

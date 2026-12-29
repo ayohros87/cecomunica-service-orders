@@ -78,7 +78,7 @@ async function abrir(opts) {
 }
 const stubStorage = async () => true; // ya viene puesto desde el arranque
 
-const require = createRequire('C:/Projects/cecomunica-service-orders/functions/');
+const require = createRequire(new URL('../../functions/', import.meta.url)) /* el servidor de ESTA copia, no el de otra */;
 process.env.FIRESTORE_EMULATOR_HOST = FS_HOST;
 process.env.FIREBASE_AUTH_EMULATOR_HOST = AUTH_HOST;
 const admin = require('firebase-admin');
@@ -671,10 +671,41 @@ ok(await insignia(cheE, 'caja') === String(nConta), `con el mismo número en su 
 ok(Number(await tarjeta(cheE, 'PAG')) >= 1 && await insignia(cheE, 'pagos') === await tarjeta(cheE, 'PAG'), `y las solicitudes de pago que le tocan: ${await tarjeta(cheE, 'PAG')}`);
 await cheE.captura('19-escritorio-inicio-contabilidad');
 
+// ═══ 12) Suplente de la caja: cubre unos días sin cambiar de rol ══════════
+console.log('\n12) Suplente de la caja (2026-12-29)');
+await db.doc('usuarios/marcos').update({ caja_suplente: { desde: new Date(Date.now() - 2 * 86400000), hasta: new Date(Date.now() - 60000) } });
+const sup = await abrir({ email: GENTE.marcos.email, carpeta: 'caja-menuda' });
+i = await sup.ir('/caja/contabilidad.html', { esperar: 2500 });
+ok(!i.url.startsWith('/caja/contabilidad.html') || !(await sup.page.$('#ccLista [data-cm-id]')), `con la suplencia vencida no entra a la bandeja (${i.url})`);
+await db.doc('usuarios/marcos').update({ caja_suplente: { desde: new Date(Date.now() - 86400000), hasta: new Date(Date.now() + 86400000) } });
+i = await sup.ir('/caja/index.html', { esperar: 2000 });
+ok(i.url.startsWith('/caja/index.html') && await sup.page.$eval('#cmLinkConta', e => !e.hidden), 'con la suplencia vigente le sale el enlace a la bandeja');
+i = await sup.ir('/caja/contabilidad.html', { esperar: 2500 });
+ok(i.url.startsWith('/caja/contabilidad.html') && !!(await sup.page.$('#ccLista [data-cm-id]')), `y entra (${i.url})`);
+ok(!(await sup.page.$('#ccConfig')), 'sin "Fondo y tope"');
+const porPagar = (await gastos()).find(g => g.estado === 'aprobado' && g.via === 'efectivo' && g.tipo === 'reembolso');
+await sup.ir(`/caja/contabilidad.html?g=${porPagar.id}`, { esperar: 2500 });
+ok(!!(await sup.page.$('#ccDetalle [data-cc-accion="pagar"]')) && !(await sup.page.$('#ccDetalle [data-cc-accion="aprobar"]')), 'puede pagar lo aprobado; no aprobar');
+await sup.captura('20-escritorio-suplente');
+await sup.page.click('#ccDetalle [data-cc-accion="pagar"]');
+await sup.page.waitForSelector('#cmEntMonto', { timeout: 5000 });
+await sup.page.click(`${hoja} .btn-primary[data-sheet-action]`); await sup.quieto(1200, 15000);
+const pagadoSup = (await gastos()).find(g => g.id === porPagar.id);
+ok(pagadoSup.estado === 'pagado' && pagadoSup.entrega.por_uid === 'marcos', 'el pago queda firmado por el suplente');
+ok(await llamar('marcos', { conteo: { b20: 1 }, solo_arqueo: true }) === 'ok', 'y puede contar la caja (corre la callable de verdad)');
+ok((await db.doc('usuarios/marcos').get()).data().rol === 'tecnico', 'su rol no cambió');
+const nMqSup = (await correos()).length;
+await db.collection('caja_menuda').add({ ...porPagar, id: null, estado: 'solicitado', numero: 'CM-0099' }).then(async (r) => {
+  const antes = await r.get(); await r.update({ estado: 'aprobado' });
+  await trigger.run({ data: { before: antes, after: await r.get() }, params: { gastoId: r.id } });
+});
+const mSup = (await correos()).slice(nMqSup);
+ok(mSup.some(m => `${m.to},${m.cc || ''}`.includes(GENTE.marcos.email) && `${m.to},${m.cc || ''}`.includes(GENTE.cheila.email)), `el aviso de "por pagar" le llega también al suplente: ${mSup.map(m => `${m.to} cc ${m.cc} · ${m.subject}`).join(' | ')}`);
+
 // Errores de consola de todo el recorrido.
-const errs = [che, zul, alb, cheE, mar].flatMap(s => s.errores).filter(e => !/favicon/.test(e));
+const errs = [che, zul, alb, cheE, mar, sup].flatMap(s => s.errores).filter(e => !/favicon/.test(e));
 ok(errs.length === 0, `sin errores de consola${errs.length ? ': ' + errs.slice(0, 6).join(' ‖ ') : ''}`);
 
-for (const s of [che, zul, alb, cheE, mar]) await s.cerrar();
+for (const s of [che, zul, alb, cheE, mar, sup]) await s.cerrar();
 console.log(fallos ? `\n${fallos} FALLAS` : '\nCAJA MENUDA: recorrido completo OK');
 process.exit(fallos ? 1 : 0);

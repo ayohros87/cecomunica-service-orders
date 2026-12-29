@@ -271,6 +271,24 @@ test("F5 — el informe en el formato del Excel de Cheila", () => {
   assert.equal(C.numeroReposicion("arqueo", 12), "ARQ-0012");
 });
 
+// S1 (2026-12-29): el suplente cubre la caja unos días sin cambiar de rol.
+test("S1 — el suplente lleva la caja solo entre sus fechas", () => {
+  const ms = (iso) => ({ toMillis: () => Date.parse(iso) });
+  const s = { desde: ms("2030-01-07T05:00:00Z"), hasta: ms("2030-02-06T05:00:00Z") };
+  const u = { uid: "v", rol: "vendedor", caja_suplente: s };
+  assert.equal(C.custodia(u, Date.parse("2030-01-07T04:59:59Z")), false, "antes no");
+  assert.equal(C.custodia(u, Date.parse("2030-01-07T05:00:00Z")), true, "desde el primer minuto");
+  assert.equal(C.custodia(u, Date.parse("2030-02-06T05:00:00Z")), false, "vence solo");
+  assert.equal(C.custodia({ ...u, activo: false }, Date.parse("2030-01-10T05:00:00Z")), false);
+  assert.equal(C.custodia({ uid: "v", rol: "vendedor" }), false);
+  assert.equal(C.custodia({ uid: "v", rol: "vendedor", caja_suplente: { hasta: s.hasta } }, Date.parse("2030-01-10T05:00:00Z")), false, "sin fecha de inicio no vale");
+  assert.equal(C.custodia({ rol: "contabilidad" }), true);
+  assert.equal(C.custodia(null), false);
+  const hoy = { uid: "v", rol: "vendedor", caja_suplente: { desde: new Date(Date.now() - 1000), hasta: new Date(Date.now() + 60000) } };
+  assert.deepEqual(C.acciones({ solicitante_uid: "x", aprobador_uid: "j", estado: "aprobado", tipo: "reembolso", via: "efectivo" }, hoy), ["pagar", "rechazar"]);
+  assert.deepEqual(C.acciones({ solicitante_uid: "x", aprobador_uid: "j", estado: "solicitado", tipo: "reembolso" }, hoy), [], "cubrir la caja no da para aprobar");
+});
+
 test("F6 — el servidor usa la misma lógica que la pantalla", () => {
   const publico = fs.readFileSync(path.join(__dirname, "../../public/js/domain/cajaMenuda.js"), "utf8");
   const servidor = fs.readFileSync(path.join(__dirname, "../src/domain/cajaMenuda.js"), "utf8");
