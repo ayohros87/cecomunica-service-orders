@@ -112,7 +112,9 @@ function planCierrePorOrden(g, gid, orden, ordenId, pares) {
     if (tomados.has(ent)) return no(`El radio ${ent} de la orden ${ordenId} ya cerró otro reemplazo.`);
     usados.add(ent);
     const r = radios.get(ent);
-    items.push({ ...it, serial_nuevo: ent, pool_doc_id_nuevo: r.pool_doc_id || ent });
+    // El modelo que dice la orden; quien llama lo corrige con la ficha del radio.
+    items.push({ ...it, serial_nuevo: ent, pool_doc_id_nuevo: r.pool_doc_id || ent,
+      modelo_id_nuevo: r.modelo_id || null, modelo_nuevo: r.modelo || null });
     listos.push({ saliente: sal, entrante: ent, modelo: r.modelo || it.modelo || "" });
   }
   return {

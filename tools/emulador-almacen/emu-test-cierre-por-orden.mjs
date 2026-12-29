@@ -10,7 +10,9 @@
 // runtime emulado `admin.firestore.FieldValue` llega undefined. El código que lo
 // usa (sección D "cerrada", la bitácora, el linaje) falla AQUÍ y no en
 // producción. Por eso se mide hasta las 4 condiciones de cierre en true — de
-// ahí a 'cerrada' es la sección D de siempre. Correr con --import de una
+// ahí a 'cerrada' es la sección D de siempre. Con
+// NODE_OPTIONS="--require <ruta>/emu-shim-fieldvalue.cjs" al arrancar los
+// emuladores ese límite desaparece y se ven también los correos y el cierre. Correr con --import de una
 // siembra hecha SIN functions: la siembra completa deja cientos de triggers
 // de clientes en cola delante de los de la gestión.
 import { abrir, USUARIOS } from './emu-lib.mjs';
@@ -82,7 +84,10 @@ await bod.captura('02-confirmar');
 await bod.page.evaluate(() => [...document.querySelectorAll('.overlay')].find(o => /con la orden/i.test(o.innerText)).querySelector('[data-action="confirm"]').click());
 const CUATRO = ['asignacion', 'programacion', 'entrega', 'entrada'];
 const completo = (d) => d && CUATRO.every(k => d.cierre?.[k] === true);
-const g1 = await hasta(async () => { const d = (await db.collection('gestiones').doc(e1.gid).get()).data(); return completo(d) ? d : null; }, 45000);
+// El primer caso paga el arranque en frío de todos los triggers: límite amplio.
+const t1 = Date.now();
+const g1 = await hasta(async () => { const d = (await db.collection('gestiones').doc(e1.gid).get()).data(); return completo(d) ? d : null; }, 120000);
+console.log(`  nota  caso 1 completo en ${Math.round((Date.now() - t1) / 1000)} s`);
 const g1f = g1 || (await db.collection('gestiones').doc(e1.gid).get()).data();
 ok(g1f.items?.[0]?.serial_nuevo === e1.ent, `serial nuevo amarrado: ${g1f.items?.[0]?.serial_nuevo}`);
 ok(g1f.ordenes?.programacion_id === e1.oid, `la orden de la venta es su orden: ${g1f.ordenes?.programacion_id}`);
@@ -111,6 +116,44 @@ await db.collection('ordenes_de_servicio').doc(e2.oid).update({ estado_reparacio
 const g2b = await hasta(async () => { const d = (await db.collection('gestiones').doc(e2.gid).get()).data(); return completo(d) ? d : null; }, 45000);
 ok(!!g2b, 'al entregarse la orden, las 4 condiciones de cierre quedan en true');
 
+// ── 5) Otro modelo: se ofrece por el serial que nombra la orden ──────────
+// La venta llevó OTRO modelo y la orden nombra al que se sustituye; y otra
+// orden de otro modelo que no lo nombra (no se ofrece). Se siembra
+// aquí y no al inicio: sus triggers harían cola delante de los del caso 1.
+const e5 = await sembrar(5, 'COMPLETADO (EN OFICINA)');
+const e6 = await sembrar(6, 'COMPLETADO (EN OFICINA)');
+const otroMod = { modelo_id: `MOD-CPO2-${TS}`, modelo_label: 'HYTERA PNC370-R' };
+for (const e of [e5, e6]) {
+  const g = (await db.collection('gestiones').doc(e.gid).get()).data();
+  await db.collection('gestiones').doc(e.gid).update({ items: [{ ...g.items[0], modelo: otroMod.modelo_label, modelo_id: otroMod.modelo_id, modelo_solicitado: otroMod.modelo_label, modelo_solicitado_id: otroMod.modelo_id }] });
+}
+{
+  const o = (await db.collection('ordenes_de_servicio').doc(e5.oid).get()).data();
+  await db.collection('ordenes_de_servicio').doc(e5.oid).update({ equipos: [{ ...o.equipos[0], observaciones: `SE REEMPLAZA LA RADIO ${e5.sal} PNC370 POR LA RADIO PNC360` }] });
+}
+await espera(4000);
+await bod.page.evaluate((g) => AlmacenPage.abrirAsignar({ g }), e5.gid);
+await bod.page.waitForSelector(`[data-as="cerrar-por-orden"][data-orden="${e5.oid}"]`, { timeout: 20000 }).catch(() => {});
+const ofrece = await bod.page.evaluate(() => [...document.querySelectorAll('[data-cpo-orden]')].map(x => x.getAttribute('data-cpo-orden')));
+ok(ofrece.length === 1 && ofrece[0] === e5.oid, `solo la orden que nombra al saliente: ${ofrece.join(',') || 'ninguna'}`);
+await bod.captura('05-otro-modelo');
+await bod.page.evaluate((o) => document.querySelector(`[data-as="cerrar-por-orden"][data-orden="${o}"]`).click(), e5.oid);
+await bod.page.waitForFunction(() => [...document.querySelectorAll('.overlay')].some(o => /con la orden/i.test(o.innerText)), { timeout: 10000 });
+const aviso = await bod.page.evaluate(() => [...document.querySelectorAll('.overlay')].find(o => /con la orden/i.test(o.innerText)).innerText);
+ok(/otro modelo/.test(aviso), 'la confirmación avisa que es de otro modelo');
+await bod.page.evaluate(() => [...document.querySelectorAll('.overlay')].find(o => /con la orden/i.test(o.innerText)).querySelector('[data-action="confirm"]').click());
+const g5 = await hasta(async () => { const d = (await db.collection('gestiones').doc(e5.gid).get()).data(); return d.cierre?.asignacion ? d : null; }, 30000);
+const cm = Object.values(g5?.cambio_modelo || {})[0];
+ok(g5?.estado === 'en_proceso' && g5.ordenes?.programacion_id === e5.oid && g5.items[0].modelo_id_nuevo === mod.modelo_id,
+  `amarrada a la orden, con el modelo real: ${g5?.estado} ${g5?.items?.[0]?.modelo_nuevo}`);
+ok(cm?.estado === 'pendiente' && cm.serial === e5.ent && cm.saliente === e5.sal, `la tarifa queda por decidir: ${JSON.stringify(cm?.estado)}`);
+await db.collection('ordenes_de_servicio').doc(e5.oid).update({ estado_reparacion: 'ENTREGADO AL CLIENTE' });
+const g5b = await hasta(async () => { const d = (await db.collection('gestiones').doc(e5.gid).get()).data(); return completo(d) ? d : null; }, 45000);
+ok(!!g5b, 'al entregarse, cierra aunque la tarifa siga por decidir');
+// Solo con FieldValue disponible en el runtime (ver el límite de arriba).
+const correos = (await db.collection('mail_queue').get()).docs.map(d => d.data()).filter(m => JSON.stringify(m).includes(e5.gid));
+console.log('  nota  correos de la gestión:', correos.map(m => m.message?.subject || m.subject).join(' | ') || 'ninguno', '· estado', (await db.collection('gestiones').doc(e5.gid).get()).data().estado);
+
 // ── 3) Un radio que no está en la orden → rechazo con motivo ─────────────
 await bod.page.evaluate(async (e) => GestionesService.pedirCierrePorOrden(e.gid, e.oid, [{ saliente: e.sal, entrante: 'NOEXISTE123' }]), e3);
 const g3 = await hasta(async () => { const d = (await db.collection('gestiones').doc(e3.gid).get()).data(); return d.cierre_por_orden_rechazo ? d : null; }, 30000);
@@ -134,7 +177,7 @@ const r4 = await tec.page.evaluate(async (e) => {
 ok(r4 === 'permission-denied', `el técnico no puede: ${r4}`);
 
 // Limpieza.
-for (const e of [e1, e2, e3]) {
+for (const e of [e1, e2, e3, e5, e6]) {
   await db.recursiveDelete(db.collection('gestiones').doc(e.gid)).catch(() => {});
   await db.collection('ordenes_de_servicio').doc(e.oid).delete().catch(() => {});
   for (const s of [e.sal, e.ent]) await db.recursiveDelete(db.collection('equipos_pool').doc(s)).catch(() => {});

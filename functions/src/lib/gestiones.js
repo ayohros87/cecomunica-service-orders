@@ -352,6 +352,16 @@ function cambioModeloEnEspera(g) {
   return Object.values(g?.cambio_modelo || {}).some((d) => d && d.estado === "pendiente");
 }
 
+// El radio YA SALIÓ con otro modelo (bodega cierra con una orden existente,
+// 2026-12-28): no hay nada que frenar, pero la tarifa la sigue decidiendo
+// administración. Hereda lo ya aprobado y dice qué queda por decidir. Un
+// rechazo anterior se vuelve a preguntar: el radio está con el cliente. Puro.
+function cambiosModeloYaSalidos(g) {
+  const heredadas = decisionesHeredadas(g);
+  const e = estadoCambiosModelo({ ...g, cambio_modelo: { ...(g?.cambio_modelo || {}), ...heredadas } });
+  return { heredadas, pendientes: [...e.sinDecidir, ...e.rechazados] };
+}
+
 // Tarifa que el cliente paga hoy por cada modelo en el contrato del saliente
 // (línea equipos[] del contrato). null = no hay contrato en el sistema o el
 // contrato no tiene ese modelo: se dice así, no se inventa un precio.
@@ -1304,7 +1314,7 @@ module.exports = {
   planAbsorcionEnOrigen, absorberEnOrdenOrigen,
   planSalienteEnOrdenOrigen, cerrarSalienteEnOrdenOrigen, CERRADA_REEMPLAZO,
   modeloEntrante, completarModeloEntrante,
-  cambiosDeModelo, estadoCambiosModelo, cambioModeloEnEspera, tarifasContrato,
+  cambiosDeModelo, estadoCambiosModelo, cambioModeloEnEspera, cambiosModeloYaSalidos, tarifasContrato,
   modeloSaliente, cambiosPedidos, decisionesHeredadas, tarifaDecididaTxt, COL_ENTRADA, COL_SALIDA,
   bodegaEmailTo,
   salientesDeReemplazo,

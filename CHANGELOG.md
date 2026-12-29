@@ -1,5 +1,20 @@
 # Changelog
 
+## [Asignar: el reemplazo que salió con otro modelo también se cierra] — 2026-12-28
+
+> En Almacén · Asignar, «¿El radio ya salió por otra orden?» solo ofrecía
+> órdenes con un radio del mismo modelo. Si la venta llevó otro, la orden no
+> aparecía y el reemplazo quedaba en bodega con recordatorios todos los días.
+>
+> - **Se ofrece la orden que nombra al radio sustituido**, en sus notas o en la
+>   línea del equipo, aunque el modelo sea otro. Va de primera y propone el
+>   radio que la orden dice que lo sustituye.
+> - **La tarifa la sigue decidiendo administración.** El cierre no se frena,
+>   porque el radio ya salió, pero la gestión guarda el modelo real, llega el
+>   correo «Decide la tarifa» y queda el botón en el expediente. Si ese modelo
+>   ya se aprobó con el reemplazo, no se pregunta otra vez.
+> - Pruebas: `cierrePorOrden.test.js` y `emu-test-cierre-por-orden.mjs`.
+
 ## [Pagos: lo aprobado sale de la lista de quien revisa · Consolas: el correo no promete un botón que no está] — 2026-12-28
 
 > - **Solicitudes de pago.** Lo que prepara quien revisa se quedaba en su «Me

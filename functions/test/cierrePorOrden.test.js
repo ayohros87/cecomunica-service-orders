@@ -70,6 +70,25 @@ test("solo un reemplazo vivo que espera a bodega", () => {
   assert.match(motivoNoCerrable({ ...gBalboa(), ordenes: { programacion_id: "X" } }), /ya tiene su orden/);
 });
 
+test("otro modelo: el cierre lleva el modelo de la orden y la tarifa queda por decidir", () => {
+  const fbAdmin = require("firebase-admin");
+  if (!fbAdmin.apps.length) fbAdmin.initializeApp({ projectId: "test-cierre-por-orden" });
+  const G = require("../src/lib/gestiones");
+  const g = { ...gBalboa(), items: [{ serial_saliente: "20820A0001", modelo: "HYTERA PNC370-R", modelo_id: "m370", modelo_solicitado: "HYTERA PNC370-R", modelo_solicitado_id: "m370" }] };
+  const r = planCierrePorOrden(g, "G", ordenVenta(), "O", [{ saliente: "20820A0001", entrante: "24708A1191" }]);
+  assert.strictEqual(r.items[0].modelo_id_nuevo, "x7h");
+  const { heredadas, pendientes } = G.cambiosModeloYaSalidos({ ...g, items: r.items });
+  assert.deepStrictEqual(heredadas, {});
+  assert.deepStrictEqual(pendientes.map(c => [c.saliente, c.serial, c.de_id, c.a_id]), [["20820A0001", "24708A1191", "m370", "x7h"]]);
+  // Si administración ya aprobó ese modelo al aprobar el reemplazo, no se pregunta otra vez.
+  const ya = G.cambiosModeloYaSalidos({ ...g, items: r.items, cambio_modelo_pedido: { "20820A0001": { estado: "aprobado", a: "PNC360S-R", a_id: "x7h", tarifa: "se_mantiene" } } });
+  assert.strictEqual(ya.pendientes.length, 0);
+  assert.strictEqual(ya.heredadas["24708A1191"].tarifa, "se_mantiene");
+  // Mismo modelo: nada que decidir.
+  const mismo = planCierrePorOrden(gBalboa(), "G", ordenVenta(), "O", [{ saliente: "24O31A0882", entrante: "24708A1191" }]);
+  assert.strictEqual(G.cambiosModeloYaSalidos({ ...gBalboa(), items: mismo.items }).pendientes.length, 0);
+});
+
 test("sin cliente_id compara por nombre", () => {
   const g = { ...gBalboa(), cliente_id: null };
   const r = planCierrePorOrden(g, "G", ordenVenta({ cliente_id: null, cliente_nombre: "Balboa Logistics & Airport Services" }), "O",

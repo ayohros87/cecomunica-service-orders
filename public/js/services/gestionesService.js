@@ -697,7 +697,9 @@ const GestionesService = {
   // Órdenes de PROGRAMACIÓN del cliente por las que el radio de un reemplazo
   // pudo haber salido: desde (casi) la creación de la gestión, sin otra
   // gestión dueña, con al menos un radio del modelo que se sustituye que no
-  // haya cerrado ya otro reemplazo. Las más recientes primero.
+  // haya cerrado ya otro reemplazo. También las de OTRO modelo cuando la orden
+  // nombra al radio que se sustituye: la venta puede llevar un modelo distinto
+  // (2026-12-28). Primero las que lo nombran; después, las más recientes.
   async ordenesParaCierre(g, gid) {
     if (!g?.cliente_id) return [];
     const ns = (s) => String(s || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -711,6 +713,12 @@ const GestionesService = {
       [it.modelo, it.modelo_solicitado].filter(Boolean).forEach(x => noms.add(nm(x)));
     });
     const delModelo = (e) => (e.modelo_id && ids.has(e.modelo_id)) || noms.has(nm(e.modelo || e.MODEL));
+    // Seriales que se sustituyen, y cuáles nombra un texto (como palabra entera).
+    const salientes = (g.items || []).map(it => ns(it.serial_saliente || it.serial)).filter(s => s.length >= 6);
+    const nombrados = (...txt) => {
+      const palabras = new Set(txt.join(' ').toUpperCase().split(/[^A-Z0-9]+/));
+      return salientes.filter(s => palabras.has(s));
+    };
     const snap = await firebase.firestore().collection('ordenes_de_servicio').where('cliente_id', '==', g.cliente_id).get();
     const out = [];
     snap.forEach(d => {
@@ -725,12 +733,13 @@ const GestionesService = {
       });
       const radios = (Array.isArray(o.equipos) ? o.equipos : [])
         .filter(e => e && !e.eliminado)
-        .map(e => ({ serial: ns(e.numero_de_serie || e.serial || e.SERIAL), modelo: e.modelo || e.MODEL || '', del_modelo: delModelo(e) }))
+        .map(e => ({ serial: ns(e.numero_de_serie || e.serial || e.SERIAL), modelo: e.modelo || e.MODEL || '', del_modelo: delModelo(e), nombra: nombrados(e.observaciones || '') }))
         .filter(r => r.serial && !tomados.has(r.serial));
-      if (!radios.some(r => r.del_modelo)) return;
-      out.push({ id: d.id, at: ms(o.fecha_creacion), estado: o.estado_reparacion || '', nota: o.contrato?.motivo_no_aplica || o.contrato?.contrato_id || '', radios });
+      const nombra = radios.length > 0 && (nombrados(o.observaciones || '').length > 0 || radios.some(r => r.nombra.length));
+      if (!nombra && !radios.some(r => r.del_modelo)) return;
+      out.push({ id: d.id, at: ms(o.fecha_creacion), estado: o.estado_reparacion || '', nota: o.contrato?.motivo_no_aplica || o.contrato?.contrato_id || '', nombra, radios });
     });
-    return out.sort((a, b) => b.at - a.at).slice(0, 6);
+    return out.sort((a, b) => (b.nombra - a.nombra) || (b.at - a.at)).slice(0, 6);
   },
 
   // Bodega asigna los seriales de un DEMO.

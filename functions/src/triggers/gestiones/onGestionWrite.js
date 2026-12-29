@@ -393,19 +393,24 @@ async function correoAdmins(gid, g) {
 // del cliente salió del modelo pedido, así que administración decide si la
 // tarifa se mantiene. Mismo buzón que toda aprobación (ventas@).
 const tarifaTxt = (n) => (n == null ? "sin línea en el contrato" : `$${Number(n).toFixed(2)}/mes`);
-async function correoCambioModelo(gid, g, cambios) {
+async function correoCambioModelo(gid, g, cambios, { ordenYaSalio = null } = {}) {
   const vend = await G.vendedorEmailDeCliente(g.cliente_id);
   await G.encolarCorreo({
     to: await G.aprobacionesTo(),
     cc: vend || null,
-    subject: `Aprobación requerida: cambio de modelo en el reemplazo ${gid} — ${g.cliente_nombre || "Cliente"}`,
-    preheader: "El radio que entra es de otro modelo que el que sale — no se programa hasta que decidas la tarifa",
+    subject: ordenYaSalio
+      ? `Decide la tarifa: cambio de modelo en el reemplazo ${gid} — ${g.cliente_nombre || "Cliente"}`
+      : `Aprobación requerida: cambio de modelo en el reemplazo ${gid} — ${g.cliente_nombre || "Cliente"}`,
+    preheader: ordenYaSalio
+      ? `El radio salió con la orden ${ordenYaSalio}; falta decidir la tarifa`
+      : "El radio que entra es de otro modelo que el que sale — no se programa hasta que decidas la tarifa",
     bodyContent: `
-      <h2 style="margin:0 0 12px;font:700 22px Arial,sans-serif;color:#92400e;">Cambio de modelo esperando aprobación</h2>
+      <h2 style="margin:0 0 12px;font:700 22px Arial,sans-serif;color:#92400e;">${ordenYaSalio ? "Cambio de modelo: falta la tarifa" : "Cambio de modelo esperando aprobación"}</h2>
       <p style="margin:0 0 12px;font:14px/1.5 Arial,sans-serif;">
         En el reemplazo <b>${G.escapeHtml(gid)}</b> de <b>${G.escapeHtml(g.cliente_nombre || "—")}</b>, el radio
-        asignado es de un modelo <b>distinto al que tenía el cliente</b>. La gestión no se programa hasta que administración decida
-        si lo acepta y si la tarifa del cliente se mantiene.
+        asignado es de un modelo <b>distinto al que tenía el cliente</b>. ${ordenYaSalio
+    ? `Ya salió con la orden <b>${G.escapeHtml(ordenYaSalio)}</b>, así que solo falta decidir si la tarifa del cliente se mantiene o se ajusta.`
+    : "La gestión no se programa hasta que administración decida si lo acepta y si la tarifa del cliente se mantiene."}
       </p>
       ${G.tablaHtml([G.COL_ENTRADA, "Modelo que tenía", G.COL_SALIDA, "Tarifa hoy", "Quién lo cambió"], cambios.map(c => [
         `<code>${G.escapeHtml(c.saliente || "—")}</code>`,
@@ -2230,10 +2235,31 @@ module.exports = onDocumentWritten(
             }, { merge: true });
             return { ok: false, ordenId, motivo: plan.motivo, por };
           }
+          // El modelo real sale de la ficha del radio. Si no es el del que se
+          // sustituye, el cierre sigue (ya salió) y la tarifa queda por decidir.
+          for (const it of plan.items) {
+            const f = (await tx.get(db.collection("equipos_pool").doc(it.pool_doc_id_nuevo))).data();
+            if (f && f.modelo_id) { it.modelo_id_nuevo = f.modelo_id; it.modelo_nuevo = f.modelo_label || ""; }
+          }
+          const { heredadas, pendientes } = G.cambiosModeloYaSalidos({ ...d, items: plan.items });
+          const cambioModelo = { ...heredadas };
+          const porDecidir = [];
+          for (const c of pendientes) {
+            const t = await G.tarifasContrato(c.contrato_doc_id, c.de_id, c.a_id);
+            const x = { ...c, tarifa_de: t[c.de_id] ?? null, tarifa_a: t[c.a_id] ?? null };
+            porDecidir.push(x);
+            cambioModelo[c.clave] = {
+              estado: "pendiente", serial: x.serial, saliente: x.saliente,
+              de: x.de, de_id: x.de_id, a: x.a, a_id: x.a_id, motivo: x.motivo, origen: x.origen || null,
+              tarifa_de: x.tarifa_de, tarifa_a: x.tarifa_a, contrato_doc_id: x.contrato_doc_id,
+              propuesto_at: FieldValue.serverTimestamp(),
+            };
+          }
           tx.set(ref, {
             cierre_por_orden_pendiente: FieldValue.delete(),
             cierre_por_orden_rechazo: FieldValue.delete(),
             items: plan.items,
+            ...(Object.keys(cambioModelo).length ? { cambio_modelo: cambioModelo } : {}),
             estado: "en_proceso",
             cierre: { ...(d.cierre || {}), asignacion: true },
             ordenes: {
@@ -2246,7 +2272,7 @@ module.exports = onDocumentWritten(
           tx.set(oRef, {
             reemplazos_absorbidos: { [gid]: { ...plan.absorbido, at: FieldValue.serverTimestamp() } },
           }, { merge: true });
-          return { ok: true, ordenId, pares: plan.pares, entregada: plan.entregada, por };
+          return { ok: true, ordenId, pares: plan.pares, entregada: plan.entregada, por, porDecidir, g: d };
         });
         if (r && r.ok) {
           await G.registrarEvento(gid, "asignar",
@@ -2254,7 +2280,12 @@ module.exports = onDocumentWritten(
             + r.pares.map(x => `${x.saliente}→${x.entrante}`).join(", ")
             + (r.entregada ? ". La orden ya estaba entregada: se registra la entrega." : ". La entrega se registra cuando esa orden se entregue.")
             + ` (${r.por})`);
-          logger.info("[onGestionWrite] reemplazo cerrado con una orden existente", { gid, orden: r.ordenId, entregada: r.entregada });
+          logger.info("[onGestionWrite] reemplazo cerrado con una orden existente", { gid, orden: r.ordenId, entregada: r.entregada, porDecidir: r.porDecidir.length });
+          if (r.porDecidir.length) {
+            await G.registrarEvento(gid, "cambio_modelo",
+              `El radio salió con otro modelo: ${r.porDecidir.map(c => `${c.serial} es ${c.a || "—"} (el cliente tenía ${c.de || "—"})`).join("; ")}. Administración decide si la tarifa se mantiene.`);
+            await correoCambioModelo(gid, r.g, r.porDecidir, { ordenYaSalio: r.ordenId });
+          }
         } else if (r) {
           await G.registrarEvento(gid, "asignar", `Bodega intentó cerrar el reemplazo con la orden ${r.ordenId}, pero no se pudo: ${r.motivo} (${r.por})`);
           logger.warn("[onGestionWrite] cierre por orden rechazado", { gid, orden: r.ordenId, motivo: r.motivo });

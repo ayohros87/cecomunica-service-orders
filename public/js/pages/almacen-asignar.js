@@ -901,11 +901,13 @@ window.AlmacenAsignar = (() => {
     }
     const fecha = (ms) => ms ? new Date(ms).toLocaleDateString('es-PA', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
     const tarjeta = (o) => {
-      const opciones = (sel) => o.radios.map(r => `<option value="${esc(r.serial)}" ${r.serial === sel ? 'selected' : ''}>${esc(r.serial)}${r.modelo ? ` · ${esc(r.modelo)}` : ''}${r.del_modelo ? '' : ' (otro modelo)'}</option>`).join('');
+      const opciones = (sel) => o.radios.map(r => `<option value="${esc(r.serial)}"${r.del_modelo ? '' : ' data-otro="1"'} ${r.serial === sel ? 'selected' : ''}>${esc(r.serial)}${r.modelo ? ` · ${esc(r.modelo)}` : ''}${r.del_modelo ? '' : ' (otro modelo)'}</option>`).join('');
       const delModelo = o.radios.filter(r => r.del_modelo);
       const filas = items.map((it, i) => {
         const sal = String(it.serial_saliente || it.serial).trim();
-        const def = (delModelo[i] || delModelo[0] || o.radios[0]).serial;
+        // El que la orden dice que lo sustituye; si no lo dice, el del modelo.
+        const dicho = o.radios.find(r => (r.nombra || []).includes(norm(sal)));
+        const def = (dicho || delModelo[i] || delModelo[0] || o.radios[0]).serial;
         return `<div class="as-cpo-fila">
           <span class="u-mono">${esc(sal)}</span><span class="u-sec">lo sustituye</span>
           <select class="input as-cpo-sel" data-cpo-sal="${esc(sal)}">${opciones(def)}</select></div>`;
@@ -935,11 +937,13 @@ window.AlmacenAsignar = (() => {
     const pares = [...caja.querySelectorAll('select[data-cpo-sal]')].map(s => ({ saliente: s.getAttribute('data-cpo-sal'), entrante: s.value }));
     const entrantes = pares.map(p => p.entrante);
     if (new Set(entrantes).size !== entrantes.length) { toast('Pusiste el mismo radio para dos salientes.', 'warn'); return; }
+    const otroModelo = [...caja.querySelectorAll('select[data-cpo-sal]')].some(s => s.selectedOptions[0]?.dataset.otro);
     const ok = await Modal.confirm({
       title: `Cerrar ${esc(t.gid)} con la orden ${esc(ordenId)}`,
       message: `El radio ya salió por la orden <b>${esc(ordenId)}</b>: `
         + pares.map(p => `<b>${esc(p.saliente)}</b> → <b>${esc(p.entrante)}</b>`).join(', ')
-        + '.<br><br>No se saca nada del estante ni se crea otra orden. La gestión se cierra sola cuando esa orden esté entregada.',
+        + '.<br><br>No se saca nada del estante ni se crea otra orden. La gestión se cierra sola cuando esa orden esté entregada.'
+        + (otroModelo ? '<br><br>Es de otro modelo: administración decide la tarifa aparte.' : ''),
       confirmLabel: 'Cerrar con esta orden',
     });
     if (!ok) return;
