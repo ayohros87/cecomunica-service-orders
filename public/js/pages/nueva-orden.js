@@ -109,39 +109,71 @@
       hint.hidden = !texto;
     }
 
-    // Guardia contra la OS duplicada (Brenda, 2026-09-08): un aumento,
-    // reemplazo o demo del Centro YA crea su OS de programación con los
-    // seriales cargados; recepción, acostumbrada a crear la orden a mano tras
-    // el contrato, la volvía a crear. Si el cliente tiene gestiones abiertas
-    // con OS, se avisa debajo del contrato con el enlace. No bloquea.
+    // Guardia contra la OS duplicada (Brenda, 2026-09-08 y 2026-12-30): un
+    // aumento, reemplazo o demo del Centro YA crea su OS de programación con
+    // los seriales cargados; recepción, acostumbrada a crear la orden a mano
+    // tras el contrato, la volvía a crear. El primer aviso era una nota debajo
+    // del contrato: la lista desplegada la tapaba y no se leía. Ahora va
+    // ARRIBA del contrato, con botón para abrir la orden, y al guardar hay que
+    // confirmar que de verdad es otra (confirmarOtraOs).
+    //
+    // Devuelve [{ gestion, ordenes: [id] }] con las OS que siguen en curso: la
+    // gestión puede seguir abierta (falta una firma) con la orden ya entregada.
+    async function osAbiertasDeGestiones(clienteId) {
+      if (!clienteId) return [];
+      const snap = await firebase.firestore().collection("gestiones")
+        .where("cliente_id", "==", clienteId).get();
+      const conOs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .filter(g => !g.deleted && !["cerrada", "anulada"].includes(g.estado) && (g.ordenes?.programacion_ids || []).length)
+        .sort((a, b) => String(b.id).localeCompare(String(a.id)));
+      const filas = await Promise.all(conOs.map(async g => {
+        const vivas = await Promise.all(g.ordenes.programacion_ids.map(async id => {
+          try {
+            const o = await OrdenesService.getOrder(id);   // null = eliminada
+            return o && !/^(ENTREGAD|CERRADA)/i.test(String(o.estado_reparacion || "")) ? id : null;
+          } catch (e) { return id; }   // ilegible: mejor avisar de más
+        }));
+        return { gestion: g.id, ordenes: vivas.filter(Boolean) };
+      }));
+      return filas.filter(f => f.ordenes.length);
+    }
+
+    const escOs = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+    let _avisoOsTurno = 0;   // cambiar de cliente rápido: solo pinta la última consulta
+
     async function avisarOsDeGestiones(clienteId) {
-      let caja = document.getElementById("gestionesOsHint");
-      if (!caja) {
-        caja = document.createElement("div");
-        caja.id = "gestionesOsHint";
-        caja.className = "form-hint";
-        caja.style.cssText = "margin-top:var(--sp-2);padding:8px 10px;border-radius:6px;background:#fef3c7;color:#92400e;";
-        caja.hidden = true;
-        contratoSelect.closest(".form-field")?.insertAdjacentElement("afterend", caja);
-      }
+      const caja = document.getElementById("gestionesOsHint");
+      if (!caja) return;
+      const turno = ++_avisoOsTurno;
       caja.hidden = true; caja.innerHTML = "";
-      if (!clienteId) return;
+      if (!clienteId || !esProgramacion(tipoSelect.value)) return;
       try {
-        const snap = await firebase.firestore().collection("gestiones")
-          .where("cliente_id", "==", clienteId).limit(50).get();
-        const conOs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-          .filter(g => !["cerrada", "anulada"].includes(g.estado) && (g.ordenes?.programacion_ids || []).length)
-          .sort((a, b) => String(b.id).localeCompare(String(a.id)));
-        if (!conOs.length) return;
-        const esc = (s) => String(s ?? "").replace(/</g, "&lt;");
-        caja.innerHTML = `⚠️ Este cliente ya tiene OS de programación creadas por gestión: ` +
-          conOs.map(g => {
-            const ids = g.ordenes.programacion_ids;
-            return `<a href="index.html?ids=${encodeURIComponent(ids.join(","))}" target="_blank"><b>${esc(ids.join(", "))}</b></a> (${esc(g.id)})`;
-          }).join(" · ") +
-          `. Si esta orden es para ese trámite, trabaja esa OS en vez de crear otra.`;
+        const abiertas = await osAbiertasDeGestiones(clienteId);
+        if (turno !== _avisoOsTurno || !abiertas.length) return;
+        caja.innerHTML = `<strong>Este cliente ya tiene una orden de programación creada por el sistema.</strong> `
+          + `Trae los equipos y el contrato: si es para ese trámite, ábrela y trabájala. No hay que crear otra.`
+          + abiertas.map(f => `<div class="os-abierta"><span><b>${escOs(f.ordenes.join(", "))}</b> · gestión ${escOs(f.gestion)}</span>`
+            + `<a class="btn btn-primary btn-sm" href="index.html?ids=${encodeURIComponent(f.ordenes.join(","))}">Abrir orden</a></div>`).join("");
         caja.hidden = false;
       } catch (e) { console.warn("gestiones del cliente ilegibles:", e); }
+    }
+
+    // Al guardar se vuelve a consultar: la gestión pudo crear su OS con esta
+    // pantalla abierta. true = seguir. Si no se puede leer, no frena la orden.
+    async function confirmarOtraOs(clienteId) {
+      let abiertas = [];
+      try { abiertas = await osAbiertasDeGestiones(clienteId); }
+      catch (e) { console.warn("gestiones del cliente ilegibles:", e); return true; }
+      if (!abiertas.length) return true;
+      const ids = abiertas.flatMap(f => f.ordenes);
+      return Modal.confirm({
+        title: "Ya hay una orden de programación",
+        message: `El sistema ya creó ${ids.length > 1 ? "las órdenes" : "la orden"} <b>${escOs(ids.join(", "))}</b> para este cliente, `
+          + `por la gestión ${escOs(abiertas.map(f => f.gestion).join(", "))}. Crea otra solo si es para un trámite distinto.`,
+        confirmLabel: "Crear otra orden",
+        cancelLabel: "Volver",
+        danger: true,
+      });
     }
 
     // Rellena el select de vendedores y preselecciona `preseleccionUid`. Sin
@@ -654,6 +686,15 @@
       guardandoOrden = true;
       const btnSubmitOrden = form.querySelector("button[type='submit']");
       if (btnSubmitOrden) btnSubmitOrden.disabled = true;
+
+      // Venta directa no nace de una gestión: no hay nada que duplicar.
+      if (esProgramacion(tipoSelect.value) && !prefillVenta && !(await confirmarOtraOs(clienteSelect.value))) {
+        guardandoOrden = false;
+        if (btnSubmitOrden) btnSubmitOrden.disabled = false;
+        await avisarOsDeGestiones(clienteSelect.value);
+        document.getElementById("gestionesOsHint")?.scrollIntoView({ block: "center", behavior: "smooth" });
+        return;
+      }
 
       // Correlativo REAL, reservado dentro del candado anti doble-submit:
       // transacción atómica + piso del día para sembrar el contador la

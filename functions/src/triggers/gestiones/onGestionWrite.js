@@ -882,7 +882,8 @@ async function correoRecepcion(gid, g, ordenIds, absorbida = null) {
       <p style="margin:0 0 12px;font:14px/1.5 Arial,sans-serif;">
         Bodega asignó los equipos de la gestión <b>${G.escapeHtml(gid)}</b>
         (<b>${G.escapeHtml(g.cliente_nombre || "—")}</b>) y el sistema creó la(s) orden(es)
-        <b>${ordenIds.map(G.escapeHtml).join(", ")}</b>.
+        <b>${ordenIds.map(G.escapeHtml).join(", ")}</b> con los equipos ya cargados.
+        <b>No hay que crear otra orden</b>: ábrela con el botón de abajo.
         ${g.tipo === "reemplazo"
           ? "Cada equipo que sale indica el serial que devuelve el cliente: <b>copia su configuración, coloca su ID y confirma</b>."
           : g.tipo === "aumento"

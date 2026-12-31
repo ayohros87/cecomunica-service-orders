@@ -49,6 +49,12 @@
       padding: var(--sp-3) var(--sp-4);
       margin-top: var(--sp-4);
     }
+    .os-abiertas {
+      margin-bottom: var(--sp-3); padding: 10px 12px; border-radius: 6px;
+      background: var(--tono-aviso-bg); border: 1px solid var(--tono-aviso-bd); color: var(--warn-deep);
+      font-size: var(--fs-body-s); line-height: 1.5;
+    }
+    .os-abierta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
     .contrato-hint {
       font-size: var(--fs-caption); color: var(--navy);
       margin-bottom: var(--sp-2);
@@ -134,6 +140,10 @@
 
         <!-- Bloque de Contrato (solo para PROGRAMACIÓN) -->
         <div id="contratoBlock" class="contrato-block" style="display: none;">
+          <!-- OS que el sistema ya creó por gestión (avisarOsDeGestiones): va arriba
+               del contrato para que la lista desplegada no la tape. -->
+          <div id="gestionesOsHint" class="os-abiertas" role="status" hidden></div>
+
           <div class="contrato-hint">
             <i data-lucide="info" style="width:14px;height:14px;"></i>
             <span><strong>Obligatorio para PROGRAMACIÓN y ENTRADA.</strong> En una ENTRADA es el contrato

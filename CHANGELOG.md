@@ -1,5 +1,18 @@
 # Changelog
 
+## [Nueva orden: avisa si el sistema ya creó la de programación] — 2026-12-31
+
+> Un aumento, reemplazo o demo crea solo su orden de programación. Recepción
+> la volvía a crear a mano: el aviso que había quedaba tapado por la lista de
+> contratos.
+>
+> - **El aviso va arriba del contrato**, con el botón «Abrir orden». Solo sale
+>   en PROGRAMACIÓN y si esa orden sigue en curso.
+> - **Al guardar se confirma** que la orden es para otro trámite. No sale en
+>   una venta directa.
+> - El correo «OS de programación lista» dice que no hay que crear otra orden.
+> - Pruebas: `nuevaOrdenYaCreada.test.js`.
+
 ## [Caja menuda: suplente con fecha de vencimiento] — 2026-12-29
 
 > Para cubrir a contabilidad unos días había que cambiarle el rol a alguien.
